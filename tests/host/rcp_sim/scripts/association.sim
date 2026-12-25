@@ -1,0 +1,23 @@
+# A device looks for a network, joins it through the RCP and polls. The host side is replayed:
+# beacon, Association Response as an indirect frame after the poll.
+peer dev ext=00124B0001020304 rssi=-60 channel=15
+at 1ms host 81032001
+at 2ms host 8203210F
+at 10ms host 830334AABBCCDDEEFF0011
+at 11ms host 8403350000
+at 12ms host 8503366210
+at 13ms host 86033701
+at 100ms dev join
+at 100ms expect host match=8006710A00030801FFFFFFFF07 within=5ms
+at 105ms host 870371 0E00 008033 6210 0000 FFCF 0000 00 0000 0F 01 04 01 01 00 01
+at 105ms expect peer dev beacon within=20ms count=1
+at 110ms expect ack from=rcp to=dev fp=0 within=30ms                  # Association Request
+at 110ms expect host match=800671150023C80262100000FFFF04030201004B12000180 within=30ms
+at 200ms expect ack from=rcp to=dev fp=1 within=100ms                 # its first poll
+# answer to the poll, 5 ms after it was sent (jitter-free because the script is deterministic)
+at 230ms host 880371 1B00 63CC44 6210 04030201004B1200 1100FFEEDDCCBBAA 02 3412 00 0000 0F 01 04 01 01 00 01
+at 230ms expect host match=8806000000010500020044 within=20ms
+at 230ms expect peer dev joined within=20ms count=1
+at 300ms dev poll src=short every=100ms
+at 300ms expect ack from=rcp to=dev fp=1 within=450ms count=5
+at 750ms quit

@@ -1,0 +1,6 @@
+# Core 1 runs this code with interrupts masked while core 0 may have the flash cache disabled,
+# so all code goes to IRAM and all constants to internal DRAM.
+[mapping:zb_mac]
+archive: libzb_mac.a
+entries:
+    * (noflash)

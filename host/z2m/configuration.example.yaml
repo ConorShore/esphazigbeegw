@@ -1,0 +1,59 @@
+# Zigbee2MQTT 2.14.4 configuration for the esphazigbeegw RCP (adapter: zoh).
+#
+# host/z2m/configuration.example.yaml is the TEMPLATE: never put real keys in it. init-config.mjs
+# (run by run-z2m.sh) copies it to host/z2m-data/configuration.yaml (gitignored) and replaces every
+# GENERATE with random values.
+# Zigbee2MQTT rewrites that file while it runs, so stop it before editing.
+#
+# BOARD-SPECIFIC TRAPS (Waveshare ESP32-S3-LCD-1.28, CH343P bridge on UART0)
+#
+# 1. Never enable tiSerialSkipBootloader (in zoh_config.json, next to this file). It drives
+#    DTR false / RTS true for 150 ms after opening the port; on this board DTR/RTS are wired to
+#    reset/boot, so that holds the chip in reset. The zoh README suggests it for TI hardware only.
+# 2. rtscts must be false: CTS is not connected. With rtscts false herdsman turns on XON/XOFF, in
+#    BOTH directions, and zoh offers no "no flow control" choice. So:
+#      - the firmware always escapes 0x11/0x13, and discards unescaped 0x11/0x13 it receives;
+#      - a stray raw 0x13 (XOFF) from boot-ROM output can stop the host transmitting. The firmware
+#        sends XON (0x11) + 0x7E at boot. If Z2M hangs with timeouts, restart Z2M (reopening the
+#        port clears the tty's XOFF state) and reset the board.
+# 3. Opening the port MAY reset the board (not verified on hardware). zoh's first request then goes
+#    unanswered and start fails after 10 s; zoh does not retry. run-z2m.sh restarts Z2M up to three
+#    times. If it happens every time, the firmware boots too slowly.
+# 4. zoh does not recover from an RCP reboot while running: it ignores the reset notification and
+#    never reconfigures the radio. If the board crashes or is reflashed, restart Z2M.
+# 5. Only one program can use the port. Stop Z2M before flashing, monitoring or sniffing.
+# 6. Nothing may log on UART0; any stray text corrupts the Spinel stream.
+#
+# SWITCHING TO TCP (network bridge, or the simulator tests/host/rcp_sim)
+#    Set  serial.port: tcp://HOST:PORT  (keep adapter: zoh). baudrate and rtscts are then ignored.
+#    For a simulator use a separate data folder so it cannot touch the real network state:
+#      RCP_PORT=tcp://127.0.0.1:PORT ./run-z2m.sh      (data goes to host/z2m-data/tcp)
+
+version: 5
+
+serial:
+  port: /dev/cu.usbmodemXXXX
+  adapter: zoh
+  baudrate: 921600          # firmware fallback is 460800; both sides must match
+  rtscts: false             # see trap 2
+
+mqtt:
+  base_topic: zigbee2mqtt
+  server: mqtt://127.0.0.1:1883
+
+homeassistant:
+  enabled: true             # publishes MQTT discovery for Home Assistant
+
+frontend:
+  enabled: true
+  host: 127.0.0.1           # local only; the UI has no password
+  port: 8080
+
+advanced:
+  # RF: the radio path is untested for compliance. Keep power modest.
+  channel: 25               # 11-26; pick one away from your Wi-Fi channel
+  transmit_power: 5         # dBm; zoh's own default
+  network_key: GENERATE
+  pan_id: GENERATE
+  ext_pan_id: GENERATE
+  log_level: info           # "debug" shows every Spinel exchange

@@ -1,0 +1,20 @@
+# NO_ACK after 1 + retries attempts; other statuses; TX without an ACK request.
+peer lamp short=1234 ext=00124B0001020304 rssi=-55 channel=15 pan=1062
+at 1ms host 81032001
+at 2ms host 8203210F
+at 50ms lamp ack off
+at 100ms host 890371 0D00 6188A56210341200 00DEAD0000 0F 01 04 01 01 00 01
+at 100ms expect tx match=6188A5 within=60ms count=5
+at 100ms expect host match=890600110001 within=60ms count=1
+at 200ms host 8A0371 0D00 6188A66210341200 00DEAD0000 0F 00 00 00
+at 200ms expect tx match=6188A6 within=60ms count=1
+at 200ms expect host match=8A0600110000 within=60ms
+at 300ms host 8B0371 0D00 4188A7621 0FFFF0000DEAD0000 0F
+at 300ms expect tx match=4188A7 within=60ms count=1
+at 300ms expect host match=8B06000000000000008000000A00 within=60ms
+# back on air: acknowledged at the first attempt
+at 400ms lamp ack on
+at 401ms host 8C0371 0D00 6188A862103412000 0DEAD0000 0F
+at 401ms expect tx match=6188A8 within=60ms count=1
+at 401ms expect host match=8C060000000005000200A8 within=60ms
+at 500ms quit

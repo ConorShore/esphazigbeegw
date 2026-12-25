@@ -1,0 +1,9 @@
+# Sourced by the scripts in this folder: locate Node 24 without changing the default node.
+NODE_DIR="${NODE_DIR:-/opt/homebrew/opt/node@24/bin}"
+if [ ! -x "$NODE_DIR/node" ]; then
+    echo "Node 24 not found in $NODE_DIR. Install with 'brew install node@24' or set NODE_DIR." >&2
+    exit 1
+fi
+NODE="$NODE_DIR/node"
+PATH="$NODE_DIR:$PATH"
+export PATH

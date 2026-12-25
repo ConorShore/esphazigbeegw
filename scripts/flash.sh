@@ -1,0 +1,8 @@
+#!/bin/sh
+# Flash an already built ESP-IDF project with paced writes:  scripts/flash.sh firmware/bringup [baud]
+set -eu
+HERE=$(cd "$(dirname "$0")" && pwd)
+B="$(cd "$1" && pwd)/build"
+cd "$B"
+exec python "$HERE/esptool_paced.py" --chip esp32s3 -p "${ESPPORT:?source scripts/env.sh first}" \
+    -b "${2:-921600}" write-flash @flash_args

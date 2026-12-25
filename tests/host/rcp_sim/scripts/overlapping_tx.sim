@@ -1,0 +1,51 @@
+# zoh may have 14 requests outstanding: all are sent in order, each with its own TID.
+# Generated once by hand-written Python; the 15th overlapping request gets NOMEM.
+peer lamp short=1234 ext=00124B0001020304 rssi=-55 channel=15 pan=1062
+at 1ms host 81032001
+at 2ms host 8203210F
+at 100ms host 810371 0D00 6188016210341200 00DEAD0000 0F 01 04 01 01 00 01 00000000 00000000 0F
+at 100ms host 820371 0D00 6188026210341200 00DEAD0000 0F 01 04 01 01 00 01 00000000 00000000 0F
+at 100ms host 830371 0D00 6188036210341200 00DEAD0000 0F 01 04 01 01 00 01 00000000 00000000 0F
+at 100ms host 840371 0D00 6188046210341200 00DEAD0000 0F 01 04 01 01 00 01 00000000 00000000 0F
+at 100ms host 850371 0D00 6188056210341200 00DEAD0000 0F 01 04 01 01 00 01 00000000 00000000 0F
+at 100ms host 860371 0D00 6188066210341200 00DEAD0000 0F 01 04 01 01 00 01 00000000 00000000 0F
+at 100ms host 870371 0D00 6188076210341200 00DEAD0000 0F 01 04 01 01 00 01 00000000 00000000 0F
+at 100ms host 880371 0D00 6188086210341200 00DEAD0000 0F 01 04 01 01 00 01 00000000 00000000 0F
+at 100ms host 890371 0D00 6188096210341200 00DEAD0000 0F 01 04 01 01 00 01 00000000 00000000 0F
+at 100ms host 8A0371 0D00 61880A6210341200 00DEAD0000 0F 01 04 01 01 00 01 00000000 00000000 0F
+at 100ms host 8B0371 0D00 61880B6210341200 00DEAD0000 0F 01 04 01 01 00 01 00000000 00000000 0F
+at 100ms host 8C0371 0D00 61880C6210341200 00DEAD0000 0F 01 04 01 01 00 01 00000000 00000000 0F
+at 100ms host 8D0371 0D00 61880D6210341200 00DEAD0000 0F 01 04 01 01 00 01 00000000 00000000 0F
+at 100ms host 8E0371 0D00 61880E6210341200 00DEAD0000 0F 01 04 01 01 00 01 00000000 00000000 0F
+at 100ms host 8F0371 0D00 6188FF621034120000DEAD0000 0F
+at 100ms expect host match=8F06000B within=1ms count=1
+at 100ms expect host match=8106000000010500020001 within=150ms count=1
+at 100ms expect tx match=618801 within=150ms count=1
+at 100ms expect host match=8206000000010500020002 within=150ms count=1
+at 100ms expect tx match=618802 within=150ms count=1
+at 100ms expect host match=8306000000010500020003 within=150ms count=1
+at 100ms expect tx match=618803 within=150ms count=1
+at 100ms expect host match=8406000000010500020004 within=150ms count=1
+at 100ms expect tx match=618804 within=150ms count=1
+at 100ms expect host match=8506000000010500020005 within=150ms count=1
+at 100ms expect tx match=618805 within=150ms count=1
+at 100ms expect host match=8606000000010500020006 within=150ms count=1
+at 100ms expect tx match=618806 within=150ms count=1
+at 100ms expect host match=8706000000010500020007 within=150ms count=1
+at 100ms expect tx match=618807 within=150ms count=1
+at 100ms expect host match=8806000000010500020008 within=150ms count=1
+at 100ms expect tx match=618808 within=150ms count=1
+at 100ms expect host match=8906000000010500020009 within=150ms count=1
+at 100ms expect tx match=618809 within=150ms count=1
+at 100ms expect host match=8A0600000001050002000A within=150ms count=1
+at 100ms expect tx match=61880A within=150ms count=1
+at 100ms expect host match=8B0600000001050002000B within=150ms count=1
+at 100ms expect tx match=61880B within=150ms count=1
+at 100ms expect host match=8C0600000001050002000C within=150ms count=1
+at 100ms expect tx match=61880C within=150ms count=1
+at 100ms expect host match=8D0600000001050002000D within=150ms count=1
+at 100ms expect tx match=61880D within=150ms count=1
+at 100ms expect host match=8E0600000001050002000E within=150ms count=1
+at 100ms expect tx match=61880E within=150ms count=1
+at 100ms expect tx match=6188FF within=150ms count=0
+at 300ms quit

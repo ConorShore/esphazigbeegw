@@ -1,0 +1,27 @@
+{
+  "name": "esphazigbeegw-z2m-host",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Local Zigbee2MQTT (adapter: zoh) test host for the esphazigbeegw RCP",
+  "type": "module",
+  "engines": {
+    "node": "^24"
+  },
+  "dependencies": {
+    "@serialport/bindings-cpp": "13.0.1",
+    "@serialport/stream": "13.0.0",
+    "aedes": "2.2.1",
+    "zigbee-on-host": "0.3.2",
+    "zigbee2mqtt": "2.14.4"
+  },
+  "overrides": {
+    "zigbee-herdsman": "11.3.0",
+    "zigbee-on-host": "$zigbee-on-host",
+    "@serialport/bindings-cpp": "$@serialport/bindings-cpp",
+    "@serialport/stream": "$@serialport/stream"
+  },
+  "scripts": {
+    "smoke": "node smoke.mjs",
+    "sniff": "node zoh-sniff.mjs"
+  }
+}

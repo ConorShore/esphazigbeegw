@@ -1,0 +1,16 @@
+# A sleepy child polls, the host answers while it listens. zoh's STREAM_RAW form.
+peer child short=1234 ext=00124B0001020304 rssi=-60 channel=15 pan=1062
+at 1ms host 81032001
+at 2ms host 8203210F
+at 10ms host 8303350000
+at 11ms host 8403366210
+at 12ms host 85033701
+at 100ms child poll
+at 100ms expect ack from=rcp to=child fp=1 within=2ms
+# header 89, 13-octet data frame to 1234, all metadata; answered with status 0 and the ACK
+at 105ms host 89 0371 0D00 6188A562103412000 0DEAD0000 0F 01 04 01 01 00 01 00000000 00000000 0F
+at 105ms expect ack from=child to=rcp within=15ms
+at 105ms expect host match=89060000000105000200 within=15ms
+at 105ms expect peer child data within=15ms
+at 105ms expect peer child nodata within=30ms count=0
+at 200ms quit

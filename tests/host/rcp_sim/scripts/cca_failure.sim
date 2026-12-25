@@ -1,0 +1,18 @@
+# A busy channel gives CCA_FAILURE without transmitting; CSMA off or threshold -128 sends anyway.
+at 1ms host 81032001
+at 2ms host 8203210F
+at 100ms noise -50 400ms channel=15
+at 110ms host 890371 0D00 4188A56210FFFF0000DEAD0000 0F 01 02 01
+at 110ms expect tx match=4188A5 within=100ms count=0
+at 110ms expect host match=890600120000 within=100ms
+at 250ms host 8A0371 0D00 4188A66210FFFF0000DEAD0000 0F 01 02 00
+at 250ms expect tx match=4188A6 within=20ms count=1
+at 250ms expect host match=8A060000 within=20ms
+at 300ms host 81032480
+at 301ms host 8B0371 0D00 4188A76210FFFF0000DEAD0000 0F 01 02 01
+at 301ms expect tx match=4188A7 within=20ms count=1
+at 330ms host 8203 24 B5
+# quiet again
+at 510ms host 8C0371 0D00 4188A86210FFFF0000DEAD0000 0F 01 02 01
+at 510ms expect tx match=4188A8 within=20ms count=1
+at 600ms quit

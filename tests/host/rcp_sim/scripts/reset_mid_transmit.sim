@@ -1,0 +1,17 @@
+# RESET(STACK) while frames are queued and one is on air: only 80 06 00 70, no late results.
+peer lamp short=1234 ext=00124B0001020304 rssi=-55 channel=15 ack=off pan=1062
+at 1ms host 81032001
+at 2ms host 8203210F
+at 50ms host 860383260 1
+at 100ms host 8903710D0061880162103412000 0DEAD00000F
+at 100ms host 8A03710D0061880262103412000 0DEAD00000F
+at 105ms host 8B0102
+at 105ms expect host match=80060070 within=10ms count=1
+at 105ms expect host match=8906 within=200ms count=0
+at 320ms host 8C02 8326                # source match is off again
+at 320ms expect host match=8C06832600 within=1ms
+at 330ms host 8D0220
+at 330ms expect host match=8D062000 within=1ms
+at 340ms lamp poll                     # and the radio is deaf
+at 340ms expect ack within=40ms count=0
+at 400ms quit

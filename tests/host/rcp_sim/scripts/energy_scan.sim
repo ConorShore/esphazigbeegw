@@ -1,0 +1,19 @@
+# Two channels, one noisy. A frame queued during the scan is sent after it; TX stays possible.
+at 1ms host 81032001
+at 2ms host 8203210F
+at 100ms host 8303310F14
+at 101ms host 8403323200               # 50 ms per channel
+at 120ms noise -48 100ms channel=20
+at 102ms host 85033002
+at 102ms expect host match=85063002 within=1ms count=1
+at 110ms host 8903710D004188A56210FFFF0000DEAD00000F
+at 110ms expect tx match=4188A5 within=40ms count=0
+at 110ms host 8603210F                 # no channel change during a scan
+at 110ms expect host match=86060004 within=1ms
+at 102ms expect host match=8006390FA1 within=70ms count=1    # -95 dBm
+at 102ms expect host match=80063914D0 within=140ms count=1   # -48 dBm
+at 102ms expect host match=80063000 within=140ms count=1
+at 151ms expect tx match=4188A5 within=100ms count=1
+at 300ms host 8703210F                 # allowed again
+at 300ms expect host match=8706210F within=1ms
+at 400ms quit

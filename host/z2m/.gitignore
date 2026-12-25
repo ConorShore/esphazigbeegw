@@ -1,0 +1,3 @@
+# Sniffer captures hold the PAN ID and network traffic.
+*.pcap
+*.pcapng

@@ -1,0 +1,18 @@
+# PHY_ENABLED = 1 while it is on already, in the middle of an off-channel transmission: the
+# receiver must stay on channel 20 for the ACK and return to 15 only afterwards.
+peer lamp short=1234 ext=00124B0001020304 rssi=-55 channel=20 pan=1062
+peer home short=5678 ext=00124B0005060708 rssi=-55 channel=15 pan=1062
+at 1ms host 81032001
+at 2ms host 8203210F
+at 10ms host 83033701
+at 11ms host 8403366210
+at 12ms host 8503350000
+# PSDU, channel 20, 1 backoff, 0 retries, no CSMA, zero delays, back to channel 15
+at 100ms host 8903710D00618801621034120000DEAD0000 14 01 00 00 01 00 01 00000000 00000000 0F
+at 100ms expect tx match=618801 within=10ms count=1
+at 104300us host 83032001              # the frame is on air from 104.1 to 104.7 ms
+at 104300us expect host match=890600000001 within=10ms count=1
+at 104300us expect host match=83062001 within=10ms count=1
+at 150ms home poll
+at 150ms expect ack from=rcp to=home within=2ms
+at 200ms quit

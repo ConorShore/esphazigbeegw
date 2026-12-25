@@ -1,0 +1,48 @@
+# Frame-pending bit in ACKs to Data Requests, with source match off and on, and the ACKED_FP flag.
+peer lamp   short=1234 ext=00124B0001020304 rssi=-60 channel=15 pan=1062
+peer sensor short=5678 ext=00124B0005060708 rssi=-60 channel=15 pan=1062
+
+at 1ms host 81032001            # PHY on
+at 2ms host 8203210F            # channel 15
+at 10ms host 8303350000         # short address 0
+at 11ms host 8403366210         # PAN 0x1062
+at 12ms host 85033701           # raw stream on
+
+# Source match disabled: always pending
+at 100ms lamp poll
+at 100ms expect ack from=rcp to=lamp fp=1 within=2ms
+at 100ms expect host match=8006710C0063 within=3ms
+at 100ms expect peer lamp nodata within=30ms
+
+# Enabled with empty tables: never
+at 200ms host 8603832601
+at 200ms expect host match=8606832601 within=1ms
+at 201ms lamp poll
+at 201ms expect ack from=rcp to=lamp fp=0 within=2ms
+at 201ms expect peer lamp nodata within=30ms count=0
+
+# Short table holds the lamp only
+at 300ms host 870384263412
+at 301ms lamp poll
+at 301ms expect ack from=rcp to=lamp fp=1 within=2ms
+at 310ms sensor poll
+at 310ms expect ack from=rcp to=sensor fp=0 within=2ms
+
+# The extended address is another table
+at 400ms lamp poll src=ext
+at 400ms expect ack from=rcp to=lamp fp=0 within=2ms
+at 410ms host 8803852600124B0001020304
+at 411ms lamp poll src=ext
+at 411ms expect ack from=rcp to=lamp fp=1 within=2ms
+
+# Pending is only ever set for Data Requests
+at 500ms lamp send 618801621000003412AABB
+at 500ms expect ack from=rcp to=lamp fp=0 within=2ms
+at 500ms expect peer lamp acked within=2ms
+
+# A poll for another PAN: no ACK, nothing to the host
+at 600ms lamp poll pan=2222
+at 600ms expect ack from=rcp within=50ms count=0
+at 600ms expect host match=800671 within=50ms count=0
+at 600ms expect peer lamp noack within=50ms
+at 700ms quit
