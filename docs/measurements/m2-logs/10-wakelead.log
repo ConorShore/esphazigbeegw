@@ -1,0 +1,117 @@
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0x39 (SPI_FAST_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x1540
+load:0x403c8700,len:0xf24
+load:0x403cb700,len:0x318c
+entry 0x403c8920
+I (24) boot: ESP-IDF v6.1.1 2nd stage bootloader
+I (25) boot: compile time Dec 25 2026 21:23:46
+I (25) boot: chip revision: v0.2
+I (25) qio_mode: Enabling QIO for flash chip WinBond
+I (29) boot.esp32s3: Boot SPI Speed : 80MHz
+I (33) boot.esp32s3: SPI Mode       : QIO
+I (37) boot.esp32s3: SPI Flash Size : 16MB
+I (41) boot: Partition Table:
+I (44) boot: ## Label            Usage          Type ST Offset   Length
+I (50) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (56) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (63) boot:  2 factory          factory app      00 00 00010000 00177000
+I (70) esp_image: segment 0: paddr=00010020 vaddr=3c080020 size=17574h ( 95604) map
+I (92) esp_image: segment 1: paddr=0002759c vaddr=3fc98900 size=061ech ( 25068) load
+I (97) esp_image: segment 2: paddr=0002d790 vaddr=40374000 size=02888h ( 10376) load
+I (99) esp_image: segment 3: paddr=00030020 vaddr=42000020 size=78b44h (494404) map
+I (179) esp_image: segment 4: paddr=000a8b6c vaddr=40376888 size=11ff8h ( 73720) load
+I (194) esp_image: segment 5: paddr=000bab6c vaddr=50000000 size=00024h (    36) load
+I (204) boot: Loaded app from partition at offset 0x10000
+I (209) cpu_start: Multicore app
+I (218) cpu_start: GPIO 44 and 43 are used as console UART I/O pins
+I (218) cpu_start: Pro cpu start user code
+I (218) cpu_start: cpu freq: 240000000 Hz
+I (220) app_init: Application information:
+I (224) app_init: Project name:     bringup_coex
+I (228) app_init: App version:      2f5ea04
+I (232) app_init: Compile time:     Dec 25 2026 21:23:41
+I (237) app_init: ELF file SHA256:  0dd150d3a...
+I (241) app_init: ESP-IDF:          v6.1.1
+I (245) efuse_init: Min chip rev:     v0.0
+I (249) efuse_init: Max chip rev:     v0.99 
+I (253) efuse_init: Chip rev:         v0.2
+I (257) heap_init: Initializing. RAM available for dynamic allocation:
+I (263) heap_init: At 3FCA5830 len 0000A7D0 (41 KiB): RAM
+I (268) heap_init: At 3FCE0000 len 00009710 (37 KiB): RAM
+I (273) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (278) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (284) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (290) spi_flash: detected chip: winbond
+I (293) spi_flash: flash io: qio
+I (296) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (302) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (309) main_task: Started on CPU0
+I (312) main_task: Calling app_main()
+
+M2 coexistence, idf v6.1.1, app elf 0dd150d3a, reset reason 1
+heap[boot] free=117148 min=117148 largest=40960 integrity=1
+ready
+I (1507) pp: pp rom version: e7ae62f
+I (1508) net80211: net80211 rom version: e7ae62f
+I (1510) wifi:wifi driver task: 3fce8088, prio:23, stack:6656, core=0
+I (1512) wifi:wifi firmware version: 5bb751d
+I (1512) wifi:wifi certification version: v7.0
+I (1513) wifi:config NVS flash: disabled
+I (1519) wifi:config nano formatting: disabled
+I (1520) wifi:Init data frame dynamic rx buffer num: 32
+I (1530) wifi:Init static rx mgmt buffer num: 5
+I (1531) wifi:Init management short buffer num: 32
+I (1532) wifi:Init dynamic tx buffer num: 32
+I (1542) wifi:Init static tx FG buffer num: 2
+I (1542) wifi:Init static rx buffer size: 1600
+I (1552) wifi:Init static rx buffer num: 10
+I (1553) wifi:Init dynamic rx buffer num: 32
+I (1554) wifi_init: rx ba win: 6
+I (1555) wifi_init: accept mbox: 6
+I (1564) wifi_init: tcpip mbox: 32
+I (1564) wifi_init: udp mbox: 6
+I (1565) wifi_init: tcp mbox: 6
+I (1575) wifi_init: tcp tx win: 5760
+I (1575) wifi_init: tcp rx win: 5760
+I (1575) wifi_init: tcp mss: 1440
+I (1576) wifi_init: WiFi IRAM OP enabled
+I (1586) wifi_init: WiFi RX IRAM OP enabled
+I (1587) phy_init: phy_version 712,87e8c20e,Apr 13 2026,18:51:10
+I (1630) wifi:mode : sta (<mac-redacted>)
+I (1631) wifi:enable tsf
+I (1632) wifi:Set ps type: 0, coexist: 0
+
+wifi up: ESP_OK init=79904us total=125594us heap 97676 -> E (1636) esp_timer: Task is already initialized
+58368
+ok wifi
+I (1635) wifi:ic_enable_sniffer
+promiscuous=1 err=ESP_OK
+ok sniff
+I (1641) esp_sdr: receiver ready, bank 0x3fcd0000
+esp_sdr_init err=0 13215us
+gain err=0; PLL word 2405=302aaa 2480=32aaaa; LO readback check: 2410=2410.00 2423=2423.00 2436=2436.00 2449=2449.00 2462=2462.00 2475=2475.00
+ok sdr
+WAKE ap ch=1 rssi=-78 beacons in 5 s=46 span=47.99 intervals of 102.4 ms
+WAKE fast=1 lead=6000 late=6000 wakes=40 beacons=31 skipped=0 bad_lo=0 give=641(max 731) take=417(max 428) deaf=7733(max 12255)us per wake, listening 3.79 of 4.10 s
+WAKE t=4.10 air=3.78 win=40 blk=59133 miss=0 stall=0 cost=12008/12858 lag=5 aa=172 ok=121 inv=0 badcrc=46 badlen=5 pwr=21.8 gain=64.0[64..64] loud=0 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2480.00
+WAKEREF t=4.10 air=4.10 win=82 blk=64042 miss=0 stall=0 cost=12008/12877 lag=5 aa=194 ok=129 inv=0 badcrc=61 badlen=3 pwr=21.2 gain=64.0[64..64] loud=0 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2480.00
+ok wake
+WAKE ap ch=1 rssi=-77 beacons in 5 s=48 span=48.00 intervals of 102.4 ms
+WAKE fast=1 lead=12000 late=6000 wakes=40 beacons=36 skipped=0 bad_lo=0 give=641(max 709) take=419(max 433) deaf=12865(max 18277)us per wake, listening 3.53 of 4.05 s
+WAKE t=4.05 air=3.52 win=40 blk=55063 miss=0 stall=0 cost=12007/12884 lag=5 aa=142 ok=92 inv=0 badcrc=48 badlen=2 pwr=20.2 gain=64.0[64..64] loud=0 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2480.00
+WAKEREF t=4.05 air=4.05 win=81 blk=63261 miss=0 stall=0 cost=12007/12876 lag=5 aa=160 ok=110 inv=0 badcrc=44 badlen=6 pwr=20.0 gain=64.0[64..64] loud=0 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2480.00
+ok wake
+WAKE ap ch=1 rssi=-77 beacons in 5 s=48 span=47.00 intervals of 102.4 ms
+WAKE fast=1 lead=25000 late=6000 wakes=40 beacons=38 skipped=0 bad_lo=0 give=641(max 711) take=418(max 426) deaf=25573(max 31273)us per wake, listening 3.08 of 4.11 s
+WAKE t=4.11 air=3.08 win=40 blk=48078 miss=0 stall=0 cost=12008/12881 lag=5 aa=141 ok=108 inv=0 badcrc=31 badlen=2 pwr=20.4 gain=64.0[64..64] loud=0 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2480.00
+WAKEREF t=4.11 air=4.10 win=82 blk=64042 miss=0 stall=0 cost=12007/12891 lag=5 aa=180 ok=127 inv=0 badcrc=44 badlen=8 pwr=19.9 gain=64.0[64..64] loud=0 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2480.00
+ok wake
+WAKE ap ch=1 rssi=-76 beacons in 5 s=49 span=48.00 intervals of 102.4 ms
+WAKE fast=1 lead=50000 late=6000 wakes=40 beacons=40 skipped=0 bad_lo=0 give=635(max 709) take=420(max 429) deaf=50336(max 53765)us per wake, listening 2.04 of 4.06 s
+WAKE t=4.06 air=2.04 win=40 blk=31909 miss=0 stall=0 cost=12007/12882 lag=5 aa=89 ok=57 inv=0 badcrc=31 badlen=1 pwr=20.4 gain=64.0[64..64] loud=0 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2480.00
+WAKEREF t=4.06 air=4.10 win=82 blk=64042 miss=0 stall=0 cost=12008/12891 lag=5 aa=179 ok=114 inv=0 badcrc=62 badlen=2 pwr=20.7 gain=64.0[64..64] loud=0 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2480.00
+ok wake

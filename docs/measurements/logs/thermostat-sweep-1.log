@@ -1,0 +1,265 @@
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0x39 (SPI_FAST_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x1540
+load:0x403c8700,len:0xf24
+load:0x403cb700,len:0x318c
+entry 0x403c8920
+I (24) boot: ESP-IDF v6.1.1 2nd stage bootloader
+I (25) boot: compile time Dec 25 2026 20:08:37
+I (25) boot: chip revision: v0.2
+I (25) qio_mode: Enabling QIO for flash chip WinBond
+I (29) boot.esp32s3: Boot SPI Speed : 80MHz
+I (33) boot.esp32s3: SPI Mode       : QIO
+I (37) boot.esp32s3: SPI Flash Size : 16MB
+I (41) boot: Partition Table:
+I (44) boot: ## Label            Usage          Type ST Offset   Length
+I (50) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (56) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (63) boot:  2 factory          factory app      00 00 00010000 00177000
+I (70) esp_image: segment 0: paddr=00010020 vaddr=3c030020 size=0b850h ( 47184) map
+I (84) esp_image: segment 1: paddr=0001b878 vaddr=3fc93000 size=047a0h ( 18336) load
+I (88) esp_image: segment 2: paddr=00020020 vaddr=42000020 size=22258h (139864) map
+I (113) esp_image: segment 3: paddr=00042280 vaddr=3fc977a0 size=00400h (  1024) load
+I (114) esp_image: segment 4: paddr=00042688 vaddr=40374000 size=0ef38h ( 61240) load
+I (129) esp_image: segment 5: paddr=000515c8 vaddr=50000000 size=00024h (    36) load
+I (136) boot: Loaded app from partition at offset 0x10000
+I (143) cpu_start: Multicore app
+I (151) cpu_start: GPIO 44 and 43 are used as console UART I/O pins
+I (152) cpu_start: Pro cpu start user code
+I (152) cpu_start: cpu freq: 240000000 Hz
+I (153) app_init: Application information:
+I (157) app_init: Project name:     bringup
+I (161) app_init: App version:      2f5ea04
+I (165) app_init: Compile time:     Dec 25 2026 20:08:18
+I (170) app_init: ELF file SHA256:  7260b5a8d...
+I (174) app_init: ESP-IDF:          v6.1.1
+I (178) efuse_init: Min chip rev:     v0.0
+I (182) efuse_init: Max chip rev:     v0.99 
+I (186) efuse_init: Chip rev:         v0.2
+I (190) heap_init: Initializing. RAM available for dynamic allocation:
+I (196) heap_init: At 3FCA7F80 len 00008080 (32 KiB): RAM
+I (201) heap_init: At 3FCE0000 len 00009710 (37 KiB): RAM
+I (206) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (212) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (217) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (223) spi_flash: detected chip: winbond
+I (226) spi_flash: flash io: qio
+I (229) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (235) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (242) main_task: Started on CPU0
+I (245) main_task: Calling app_main()
+E (250) esp_timer: Task is already initialized
+
+hello: ESP32-S3 rev v0.2, 2 cores, flash id 0xef4018 16 MB, mac e4:b0:63:xx:xx:xx
+idf v6.1.1, app elf 7260b5a8d, reset reason 1
+I (252) phy_init: phy_version 712,87e8c20e,Apr 13 2026,18:51:10
+I (289) esp_sdr: receiver ready, bank 0x3fcd0000
+esp_sdr_init err=0 time=38887 us
+tune ch=15 2425 MHz err=0 time=3828 us
+heap free=90100 min=88176 largest=36864 (internal 8-bit)
+feed=0x4037794c consume=0x40376eb8 listen=0x40377b50 stream=0x3fc954cc
+ready
+improved=1
+ok improved
+log bad crc=1
+ok bad
+S ch=11 gain=64 windows=40 blocks=62480 lag=4 cost_max=12820 cost_avg=11654/15360 misses=0 sync=268 sfd=0 badlen=0 badcrc=0 valid=0 acks=0 dropped=0 gap_avg=171us gap_max=178us seam=139160/0
+S ch=12 gain=64 windows=40 blocks=62480 lag=4 cost_max=12779 cost_avg=11690/15360 misses=0 sync=336 sfd=0 badlen=0 badcrc=0 valid=0 acks=0 dropped=0 gap_avg=172us gap_max=178us seam=139277/0
+F t=10025998 ch=13 len=10 q=64 pol=0 pwr=46.0dB gain=64 crc=ok 030848ffffffff07b10a
+F t=10289449 ch=13 len=10 q=35 pol=1 pwr=48.2dB gain=64 crc=ok 030849ffffffff079a0e
+F t=10553610 ch=13 len=10 q=92 pol=0 pwr=46.5dB gain=64 crc=ok 03084affffffff07e702
+F t=11874576 ch=13 len=10 q=27 pol=1 pwr=54.1dB gain=64 crc=ok 03084fffffffff076016
+F t=12138179 ch=13 len=10 q=0 pol=0 pwr=54.4dB gain=64 crc=ok 030850ffffffff075969
+F t=12402733 ch=13 len=10 q=2 pol=1 pwr=26.6dB gain=64 crc=ok 030851ffffffff07726d
+S ch=13 gain=64 windows=40 blocks=62480 lag=4 cost_max=13207 cost_avg=11682/15360 misses=0 sync=391 sfd=6 badlen=0 badcrc=0 valid=6 acks=0 dropped=0 gap_avg=173us gap_max=181us seam=139301/0
+F t=15284556 ch=14 len=10 q=43 pol=1 pwr=22.7dB gain=64 crc=ok 030858ffffffff070148
+F t=15852009 ch=14 len=10 q=56 pol=1 pwr=42.2dB gain=64 crc=ok 03085affffffff075740
+F t=17173336 ch=14 len=10 q=42 pol=0 pwr=54.7dB gain=64 crc=ok 03085fffffffff07d054
+F t=17441625 ch=14 len=10 q=30 pol=1 pwr=54.0dB gain=64 crc=ok 030860ffffffff0789ae
+F t=17705135 ch=14 len=10 q=72 pol=0 pwr=38.2dB gain=64 crc=ok 030861ffffffff07a2aa
+S ch=14 gain=64 windows=40 blocks=62480 lag=4 cost_max=13416 cost_avg=11709/15360 misses=0 sync=375 sfd=5 badlen=0 badcrc=0 valid=5 acks=0 dropped=0 gap_avg=172us gap_max=183us seam=139519/0
+F t=20890802 ch=15 len=10 q=37 pol=1 pwr=43.8dB gain=64 crc=ok 030869ffffffff07fa8b
+F t=21154545 ch=15 len=10 q=0 pol=0 pwr=43.5dB gain=64 crc=ok 03086affffffff078787
+S ch=15 gain=64 windows=40 blocks=62480 lag=4 cost_max=12773 cost_avg=11678/15360 misses=0 sync=346 sfd=2 badlen=0 badcrc=0 valid=2 acks=0 dropped=0 gap_avg=172us gap_max=180us seam=139492/0
+F t=23007752 ch=16 len=10 q=0 pol=0 pwr=42.8dB gain=64 crc=ok 030871ffffffff0712e8
+F t=23271948 ch=16 len=10 q=40 pol=1 pwr=40.3dB gain=64 crc=ok 030872ffffffff076fe4
+F t=23536798 ch=16 len=10 q=94 pol=0 pwr=37.2dB gain=64 crc=ok 030873ffffffff0744e0
+S ch=16 gain=64 windows=40 blocks=62480 lag=4 cost_max=12911 cost_avg=11684/15360 misses=0 sync=279 sfd=3 badlen=0 badcrc=0 valid=3 acks=0 dropped=0 gap_avg=172us gap_max=181us seam=139510/0
+F t=26150272 ch=17 len=10 q=127 pol=1 pwr=20.9dB gain=64 crc=ok 030879ffffffff074ac9
+F t=26415375 ch=17 len=10 q=88 pol=0 pwr=41.8dB gain=64 crc=ok 03087affffffff0737c5
+F t=26680173 ch=17 len=10 q=101 pol=0 pwr=41.0dB gain=64 crc=ok 03087bffffffff071cc1
+F t=28267895 ch=17 len=10 q=44 pol=1 pwr=42.8dB gain=64 crc=ok 030881ffffffff07b128
+F t=28531877 ch=17 len=10 q=8 pol=0 pwr=42.8dB gain=64 crc=ok 030882ffffffff07cc24
+F t=28795578 ch=17 len=10 q=72 pol=1 pwr=42.1dB gain=64 crc=ok 030883ffffffff07e720
+S ch=17 gain=64 windows=40 blocks=62480 lag=4 cost_max=13172 cost_avg=11694/15360 misses=0 sync=333 sfd=6 badlen=0 badcrc=0 valid=6 acks=0 dropped=0 gap_avg=173us gap_max=183us seam=139499/0
+F t=31935161 ch=18 len=10 q=50 pol=1 pwr=41.0dB gain=64 crc=ok 03088bffffffff07bf01
+F t=32199410 ch=18 len=10 q=93 pol=0 pwr=38.1dB gain=64 crc=ok 03088cffffffff076e1d
+F t=33793593 ch=18 len=10 q=42 pol=1 pwr=41.9dB gain=64 crc=ok 030892ffffffff077c66
+S ch=18 gain=64 windows=40 blocks=62480 lag=4 cost_max=13280 cost_avg=11689/15360 misses=0 sync=194 sfd=3 badlen=0 badcrc=0 valid=3 acks=0 dropped=0 gap_avg=172us gap_max=183us seam=139414/0
+F t=34057805 ch=19 len=10 q=36 pol=1 pwr=41.5dB gain=64 crc=ok 030893ffffffff075762
+F t=34321240 ch=19 len=10 q=117 pol=0 pwr=36.9dB gain=64 crc=ok 030894ffffffff07867e
+F t=37198987 ch=19 len=10 q=0 pol=0 pwr=41.1dB gain=64 crc=ok 03089bffffffff070f43
+F t=37464149 ch=19 len=10 q=44 pol=1 pwr=39.5dB gain=64 crc=ok 03089cffffffff07de5f
+S ch=19 gain=64 windows=40 blocks=62480 lag=4 cost_max=13560 cost_avg=11575/15360 misses=0 sync=156 sfd=4 badlen=0 badcrc=0 valid=4 acks=0 dropped=0 gap_avg=173us gap_max=187us seam=139015/0
+F t=39322062 ch=20 len=10 q=49 pol=0 pwr=38.9dB gain=64 crc=ok 0308a3ffffffff0787a5
+F t=39586550 ch=20 len=10 q=30 pol=1 pwr=38.4dB gain=64 crc=ok 0308a4ffffffff0756b9
+F t=39851927 ch=20 len=10 q=100 pol=0 pwr=36.2dB gain=64 crc=ok 0308a5ffffffff077dbd
+S ch=20 gain=64 windows=40 blocks=62480 lag=4 cost_max=12845 cost_avg=11722/15360 misses=0 sync=370 sfd=3 badlen=0 badcrc=0 valid=3 acks=0 dropped=0 gap_avg=172us gap_max=182us seam=139082/0
+F t=42465063 ch=21 len=10 q=71 pol=0 pwr=38.8dB gain=64 crc=ok 0308abffffffff07df84
+F t=42730261 ch=21 len=10 q=39 pol=1 pwr=39.8dB gain=64 crc=ok 0308acffffffff070e98
+F t=44847409 ch=21 len=10 q=0 pol=0 pwr=39.2dB gain=64 crc=ok 0308b4ffffffff07e6fb
+F t=45113246 ch=21 len=10 q=105 pol=1 pwr=37.6dB gain=64 crc=ok 0308b5ffffffff07cdff
+S ch=21 gain=64 windows=40 blocks=62480 lag=4 cost_max=12924 cost_avg=11403/15360 misses=0 sync=56 sfd=4 badlen=0 badcrc=0 valid=4 acks=0 dropped=0 gap_avg=173us gap_max=182us seam=138490/0
+F t=48248546 ch=22 len=10 q=75 pol=0 pwr=33.4dB gain=64 crc=ok 0308bdffffffff0795de
+S ch=22 gain=64 windows=40 blocks=62480 lag=4 cost_max=13077 cost_avg=11723/15360 misses=0 sync=408 sfd=1 badlen=0 badcrc=0 valid=1 acks=0 dropped=0 gap_avg=172us gap_max=181us seam=139875/0
+F t=50103229 ch=23 len=10 q=116 pol=0 pwr=37.3dB gain=64 crc=ok 0308c4ffffffff07e73e
+F t=50367336 ch=23 len=10 q=51 pol=1 pwr=38.0dB gain=64 crc=ok 0308c5ffffffff07cc3a
+F t=50632166 ch=23 len=10 q=0 pol=0 pwr=37.3dB gain=64 crc=ok 0308c6ffffffff07b136
+F t=53511023 ch=23 len=10 q=37 pol=1 pwr=36.3dB gain=64 crc=ok 0308cdffffffff07941b
+S ch=23 gain=64 windows=40 blocks=62480 lag=4 cost_max=13339 cost_avg=11720/15360 misses=0 sync=348 sfd=4 badlen=0 badcrc=0 valid=4 acks=0 dropped=0 gap_avg=172us gap_max=182us seam=139206/0
+F t=55627752 ch=24 len=10 q=66 pol=0 pwr=35.6dB gain=64 crc=ok 0308d5ffffffff077c78
+F t=55892558 ch=24 len=10 q=40 pol=1 pwr=40.2dB gain=64 crc=ok 0308d6ffffffff070174
+F t=56158429 ch=24 len=10 q=153 pol=0 pwr=33.7dB gain=64 crc=BAD a308d7ffffffff072a70
+S ch=24 gain=64 windows=40 blocks=62480 lag=4 cost_max=12928 cost_avg=11726/15360 misses=0 sync=377 sfd=3 badlen=0 badcrc=1 valid=2 acks=0 dropped=0 gap_avg=172us gap_max=183us seam=139392/0
+F t=58767535 ch=25 len=10 q=39 pol=1 pwr=35.3dB gain=64 crc=ok 0308ddffffffff072459
+F t=59032759 ch=25 len=10 q=0 pol=0 pwr=35.6dB gain=64 crc=ok 0308deffffffff075955
+F t=61441740 ch=25 len=10 q=56 pol=1 pwr=34.9dB gain=64 crc=ok 0308e7ffffffff07fab7
+S ch=25 gain=64 windows=40 blocks=62480 lag=5 cost_max=13267 cost_avg=11687/15360 misses=0 sync=301 sfd=3 badlen=0 badcrc=0 valid=3 acks=0 dropped=0 gap_avg=172us gap_max=184us seam=139097/0
+F t=64052883 ch=26 len=10 q=61 pol=0 pwr=33.4dB gain=64 crc=ok 0308edffffffff07f49e
+F t=64318364 ch=26 len=10 q=50 pol=1 pwr=35.9dB gain=64 crc=ok 0308eeffffffff078992
+S ch=26 gain=64 windows=40 blocks=62480 lag=4 cost_max=13275 cost_avg=11714/15360 misses=0 sync=335 sfd=2 badlen=0 badcrc=0 valid=2 acks=0 dropped=0 gap_avg=172us gap_max=182us seam=139708/0
+F t=66366224 ch=11 len=50 q=179 pol=0 pwr=19.8dB gain=64 crc=ok <redacted>
+F t=68022221 ch=11 len=10 q=0 pol=0 pwr=46.4dB gain=64 crc=ok 0308f8ffffffff07c3c8
+F t=69874750 ch=11 len=10 q=34 pol=1 pwr=45.2dB gain=64 crc=ok 0308ffffffffff0712d4
+S ch=11 gain=64 windows=40 blocks=62480 lag=4 cost_max=13241 cost_avg=11661/15360 misses=0 sync=306 sfd=3 badlen=0 badcrc=0 valid=3 acks=0 dropped=0 gap_avg=172us gap_max=182us seam=139373/0
+F t=70138160 ch=12 len=10 q=30 pol=1 pwr=44.2dB gain=64 crc=ok 030800ffffffff073829
+F t=73313831 ch=12 len=10 q=26 pol=1 pwr=46.1dB gain=64 crc=ok 030808ffffffff076008
+F t=73577435 ch=12 len=10 q=97 pol=0 pwr=41.5dB gain=64 crc=ok 030809ffffffff074b0c
+S ch=12 gain=64 windows=40 blocks=62480 lag=5 cost_max=12894 cost_avg=11685/15360 misses=0 sync=285 sfd=3 badlen=0 badcrc=0 valid=3 acks=0 dropped=0 gap_avg=172us gap_max=182us seam=139175/0
+F t=75166687 ch=13 len=10 q=25 pol=1 pwr=45.3dB gain=64 crc=ok 03080fffffffff07b114
+F t=75431242 ch=13 len=10 q=0 pol=0 pwr=44.9dB gain=64 crc=ok 030810ffffffff07886b
+S ch=13 gain=64 windows=40 blocks=62480 lag=5 cost_max=12927 cost_avg=11670/15360 misses=0 sync=337 sfd=2 badlen=0 badcrc=0 valid=2 acks=0 dropped=0 gap_avg=172us gap_max=182us seam=139110/0
+F t=78868902 ch=14 len=10 q=0 pol=0 pwr=44.0dB gain=64 crc=ok 030819ffffffff07fb4e
+F t=80460027 ch=14 len=10 q=83 pol=0 pwr=43.3dB gain=64 crc=ok 03081fffffffff070156
+F t=80723550 ch=14 len=10 q=28 pol=1 pwr=44.6dB gain=64 crc=ok 030820ffffffff0758ac
+F t=80988761 ch=14 len=10 q=74 pol=0 pwr=40.7dB gain=64 crc=ok 030821ffffffff0773a8
+S ch=14 gain=64 windows=40 blocks=62480 lag=4 cost_max=13358 cost_avg=11703/15360 misses=0 sync=388 sfd=4 badlen=0 badcrc=0 valid=4 acks=0 dropped=0 gap_avg=172us gap_max=185us seam=139564/0
+F t=84126026 ch=15 len=10 q=29 pol=1 pwr=43.7dB gain=64 crc=ok 030829ffffffff072b89
+F t=84390191 ch=15 len=10 q=0 pol=0 pwr=43.2dB gain=64 crc=ok 03082affffffff075685
+F t=85714985 ch=15 len=10 q=66 pol=1 pwr=20.4dB gain=64 crc=ok 03082fffffffff07d191
+F t=85980425 ch=15 len=10 q=129 pol=0 pwr=42.9dB gain=64 crc=ok 030830ffffffff07e8ee
+S ch=15 gain=64 windows=40 blocks=62480 lag=4 cost_max=12885 cost_avg=11660/15360 misses=0 sync=336 sfd=4 badlen=0 badcrc=0 valid=4 acks=0 dropped=0 gap_avg=172us gap_max=182us seam=139056/0
+F t=86244163 ch=16 len=10 q=0 pol=0 pwr=41.9dB gain=64 crc=ok 030831ffffffff07c3ea
+F t=86509926 ch=16 len=10 q=37 pol=1 pwr=40.9dB gain=64 crc=ok 030832ffffffff07bee6
+F t=86773993 ch=16 len=10 q=65 pol=0 pwr=37.8dB gain=64 crc=ok 030833ffffffff0795e2
+F t=89652731 ch=16 len=10 q=33 pol=1 pwr=41.9dB gain=64 crc=ok 03083affffffff07e6c7
+S ch=16 gain=64 windows=40 blocks=62480 lag=4 cost_max=12919 cost_avg=11688/15360 misses=0 sync=291 sfd=4 badlen=0 badcrc=0 valid=4 acks=0 dropped=0 gap_avg=173us gap_max=184us seam=139344/0
+F t=91503682 ch=17 len=10 q=35 pol=1 pwr=41.1dB gain=64 crc=ok 030841ffffffff07c22f
+F t=91768761 ch=17 len=10 q=0 pol=0 pwr=41.3dB gain=64 crc=ok 030842ffffffff07bf23
+F t=92034347 ch=17 len=10 q=39 pol=1 pwr=40.1dB gain=64 crc=ok 030843ffffffff079427
+S ch=17 gain=64 windows=40 blocks=62480 lag=4 cost_max=12788 cost_avg=11695/15360 misses=0 sync=317 sfd=3 badlen=0 badcrc=0 valid=3 acks=0 dropped=0 gap_avg=172us gap_max=185us seam=139572/0
+F t=95176351 ch=18 len=10 q=41 pol=1 pwr=40.1dB gain=64 crc=ok 03084bffffffff07cc06
+F t=95442276 ch=18 len=10 q=86 pol=0 pwr=37.4dB gain=64 crc=ok 03084cffffffff071d1a
+F t=96764015 ch=18 len=10 q=43 pol=0 pwr=39.1dB gain=64 crc=ok 030851ffffffff07726d
+F t=97029450 ch=18 len=10 q=39 pol=1 pwr=40.7dB gain=64 crc=ok 030852ffffffff070f61
+F t=97294178 ch=18 len=10 q=0 pol=0 pwr=40.9dB gain=64 crc=ok 030853ffffffff072465
+S ch=18 gain=64 windows=40 blocks=62480 lag=4 cost_max=13305 cost_avg=11690/15360 misses=0 sync=181 sfd=5 badlen=0 badcrc=0 valid=5 acks=0 dropped=0 gap_avg=173us gap_max=182us seam=139571/0
+F t=100438096 ch=19 len=10 q=0 pol=0 pwr=40.0dB gain=64 crc=ok 03085bffffffff077c44
+F t=100702263 ch=19 len=10 q=79 pol=1 pwr=38.4dB gain=64 crc=ok 03085cffffffff07ad58
+S ch=19 gain=64 windows=40 blocks=62480 lag=4 cost_max=12766 cost_avg=11487/15360 misses=0 sync=76 sfd=2 badlen=0 badcrc=0 valid=2 acks=0 dropped=0 gap_avg=172us gap_max=182us seam=138641/0
+F t=102562828 ch=20 len=10 q=54 pol=0 pwr=38.4dB gain=64 crc=ok 030863ffffffff07f4a2
+F t=102828680 ch=20 len=10 q=38 pol=1 pwr=37.7dB gain=64 crc=ok 030864ffffffff0725be
+F t=103094083 ch=20 len=10 q=119 pol=0 pwr=35.1dB gain=64 crc=ok 030865ffffffff070eba
+F t=105707846 ch=20 len=10 q=41 pol=1 pwr=39.6dB gain=64 crc=ok 03086bffffffff07ac83
+F t=105971693 ch=20 len=10 q=0 pol=0 pwr=38.4dB gain=64 crc=ok 03086cffffffff077d9f
+S ch=20 gain=64 windows=40 blocks=62480 lag=4 cost_max=12992 cost_avg=11718/15360 misses=0 sync=376 sfd=5 badlen=0 badcrc=0 valid=5 acks=0 dropped=0 gap_avg=172us gap_max=183us seam=139791/0
+F t=108088717 ch=21 len=10 q=0 pol=0 pwr=37.8dB gain=64 crc=ok 030874ffffffff0795fc
+F t=108353219 ch=21 len=10 q=50 pol=1 pwr=36.5dB gain=64 crc=ok 030875ffffffff07bef8
+S ch=21 gain=64 windows=40 blocks=62480 lag=4 cost_max=12941 cost_avg=11404/15360 misses=0 sync=39 sfd=2 badlen=0 badcrc=0 valid=2 acks=0 dropped=0 gap_avg=172us gap_max=184us seam=138655/0
+F t=111227637 ch=22 len=10 q=68 pol=0 pwr=35.9dB gain=64 crc=ok 03087cffffffff07cddd
+F t=113346445 ch=22 len=10 q=108 pol=1 pwr=38.4dB gain=64 crc=ok 030884ffffffff07363c
+F t=113610315 ch=22 len=10 q=0 pol=0 pwr=36.9dB gain=64 crc=ok 030885ffffffff071d38
+F t=113874330 ch=22 len=10 q=74 pol=1 pwr=35.3dB gain=64 crc=ok 030886ffffffff076034
+S ch=22 gain=64 windows=40 blocks=62480 lag=4 cost_max=12990 cost_avg=11716/15360 misses=0 sync=347 sfd=4 badlen=0 badcrc=0 valid=4 acks=0 dropped=0 gap_avg=173us gap_max=182us seam=139546/0
+F t=116778445 ch=23 len=10 q=77 pol=1 pwr=30.9dB gain=64 crc=ok 03088dffffffff074519
+S ch=23 gain=64 windows=40 blocks=62480 lag=5 cost_max=12759 cost_avg=11725/15360 misses=0 sync=419 sfd=1 badlen=0 badcrc=0 valid=1 acks=0 dropped=0 gap_avg=172us gap_max=181us seam=139316/0
+F t=118893729 ch=24 len=10 q=94 pol=0 pwr=29.4dB gain=64 crc=ok 030895ffffffff07ad7a
+F t=119158925 ch=24 len=10 q=89 pol=1 pwr=30.1dB gain=64 crc=BAD 030896ffffffff01d076
+F t=122077178 ch=24 len=10 q=0 pol=0 pwr=30.1dB gain=64 crc=ok 03089dffffffff07f55b
+S ch=24 gain=64 windows=40 blocks=62480 lag=4 cost_max=13227 cost_avg=11723/15360 misses=0 sync=372 sfd=3 badlen=0 badcrc=1 valid=2 acks=0 dropped=0 gap_avg=172us gap_max=181us seam=139263/0
+F t=122340704 ch=25 len=10 q=0 pol=0 pwr=30.5dB gain=64 crc=ok 03089effffffff078857
+F t=124459390 ch=25 len=10 q=135 pol=0 pwr=27.8dB gain=64 crc=BAD 0308a68fff1fff0700b1
+F t=124724342 ch=25 len=10 q=117 pol=1 pwr=29.9dB gain=64 crc=ok 0308a7ffffffff072bb5
+S ch=25 gain=64 windows=40 blocks=62480 lag=4 cost_max=13063 cost_avg=11679/15360 misses=0 sync=283 sfd=3 badlen=0 badcrc=1 valid=2 acks=0 dropped=0 gap_avg=172us gap_max=180us seam=139216/0
+F t=130030310 ch=26 len=10 q=0 pol=0 pwr=30.9dB gain=64 crc=ok 0308b7ffffffff079bf7
+S ch=26 gain=64 windows=40 blocks=62480 lag=4 cost_max=12859 cost_avg=11718/15360 misses=0 sync=318 sfd=1 badlen=0 badcrc=0 valid=1 acks=0 dropped=0 gap_avg=172us gap_max=181us seam=139330/0
+F t=131351775 ch=11 len=10 q=0 pol=0 pwr=41.2dB gain=64 crc=ok 0308b8ffffffff0712ca
+F t=131402582 ch=11 len=27 q=174 pol=0 pwr=18.7dB gain=64 crc=BAD <redacted>
+F t=133206885 ch=11 len=10 q=37 pol=1 pwr=40.2dB gain=64 crc=ok 0308bfffffffff07c3d6
+F t=133470819 ch=11 len=10 q=67 pol=0 pwr=36.7dB gain=64 crc=ok 0308c0ffffffff074b2e
+S ch=11 gain=64 windows=40 blocks=62480 lag=4 cost_max=13090 cost_avg=11660/15360 misses=0 sync=285 sfd=4 badlen=0 badcrc=1 valid=3 acks=0 dropped=0 gap_avg=172us gap_max=182us seam=139261/0
+F t=136613050 ch=12 len=10 q=27 pol=1 pwr=40.7dB gain=64 crc=ok 0308c8ffffffff07130f
+S ch=12 gain=64 windows=40 blocks=62480 lag=5 cost_max=12902 cost_avg=11679/15360 misses=0 sync=336 sfd=1 badlen=0 badcrc=0 valid=1 acks=0 dropped=0 gap_avg=172us gap_max=182us seam=139313/0
+F t=138740640 ch=13 len=10 q=0 pol=0 pwr=39.7dB gain=64 crc=ok 0308d0ffffffff07fb6c
+F t=142141176 ch=13 len=10 q=32 pol=1 pwr=37.8dB gain=64 crc=ok 0308d9ffffffff078849
+S ch=13 gain=64 windows=40 blocks=62480 lag=4 cost_max=12974 cost_avg=11668/15360 misses=0 sync=328 sfd=2 badlen=0 badcrc=0 valid=2 acks=0 dropped=0 gap_avg=172us gap_max=183us seam=139247/0
+F t=142407005 ch=14 len=10 q=46 pol=1 pwr=36.9dB gain=64 crc=ok 0308daffffffff07f545
+F t=143731932 ch=14 len=10 q=62 pol=0 pwr=38.0dB gain=64 crc=ok 0308dfffffffff077251
+F t=143997379 ch=14 len=10 q=35 pol=1 pwr=39.6dB gain=64 crc=ok 0308e0ffffffff072bab
+F t=144263156 ch=14 len=10 q=74 pol=0 pwr=34.8dB gain=64 crc=ok 0308e1ffffffff0700af
+S ch=14 gain=64 windows=40 blocks=62480 lag=5 cost_max=12936 cost_avg=11693/15360 misses=0 sync=363 sfd=4 badlen=0 badcrc=0 valid=4 acks=0 dropped=0 gap_avg=172us gap_max=183us seam=139440/0
+F t=147669797 ch=15 len=10 q=0 pol=0 pwr=37.5dB gain=64 crc=ok 0308eaffffffff072582
+F t=149790574 ch=15 len=10 q=74 pol=0 pwr=33.3dB gain=64 crc=ok 0308f2ffffffff07cde1
+S ch=15 gain=64 windows=40 blocks=62480 lag=4 cost_max=12949 cost_avg=11685/15360 misses=0 sync=339 sfd=2 badlen=0 badcrc=0 valid=2 acks=0 dropped=0 gap_avg=172us gap_max=182us seam=139347/0
+F t=152667075 ch=16 len=10 q=60 pol=0 pwr=34.8dB gain=64 crc=ok 0308f9ffffffff07e8cc
+F t=152931236 ch=16 len=10 q=36 pol=1 pwr=37.0dB gain=64 crc=ok 0308faffffffff0795c0
+S ch=16 gain=64 windows=40 blocks=62480 lag=4 cost_max=12930 cost_avg=11690/15360 misses=0 sync=264 sfd=2 badlen=0 badcrc=0 valid=2 acks=0 dropped=0 gap_avg=172us gap_max=182us seam=139400/0
+F t=154784412 ch=17 len=10 q=29 pol=1 pwr=40.0dB gain=64 crc=ok 030801ffffffff07132d
+F t=155048440 ch=17 len=10 q=0 pol=0 pwr=55.1dB gain=64 crc=ok 030802ffffffff076e21
+F t=155312322 ch=17 len=10 q=46 pol=1 pwr=54.6dB gain=64 crc=ok 030803ffffffff074525
+F t=158196141 ch=17 len=10 q=92 pol=0 pwr=44.0dB gain=64 crc=ok 03080affffffff073600
+S ch=17 gain=64 windows=40 blocks=62480 lag=4 cost_max=12922 cost_avg=11695/15360 misses=0 sync=315 sfd=4 badlen=0 badcrc=0 valid=4 acks=0 dropped=0 gap_avg=172us gap_max=184us seam=139503/0
+F t=158459988 ch=18 len=10 q=37 pol=1 pwr=41.8dB gain=64 crc=ok 03080bffffffff071d04
+F t=158725434 ch=18 len=10 q=109 pol=0 pwr=41.3dB gain=64 crc=ok 03080cffffffff07cc18
+F t=160051007 ch=18 len=10 q=102 pol=0 pwr=43.4dB gain=64 crc=BAD 030611ffffffff07a36f
+F t=160315233 ch=18 len=10 q=28 pol=1 pwr=43.1dB gain=64 crc=ok 030812ffffffff07de63
+F t=160579944 ch=18 len=10 q=0 pol=0 pwr=43.9dB gain=64 crc=ok 030813ffffffff07f567
+S ch=18 gain=64 windows=40 blocks=62480 lag=5 cost_max=12927 cost_avg=11698/15360 misses=0 sync=258 sfd=6 badlen=1 badcrc=1 valid=4 acks=0 dropped=0 gap_avg=173us gap_max=181us seam=139462/0
+F t=163719064 ch=19 len=10 q=1 pol=0 pwr=33.4dB gain=64 crc=ok 03081bffffffff07ad46
+F t=163983021 ch=19 len=10 q=97 pol=1 pwr=35.4dB gain=64 crc=ok 03081cffffffff077c5a
+F t=165836086 ch=19 len=10 q=67 pol=1 pwr=33.2dB gain=64 crc=ok 030823ffffffff0725a0
+S ch=19 gain=64 windows=40 blocks=62480 lag=4 cost_max=13012 cost_avg=11481/15360 misses=0 sync=94 sfd=3 badlen=0 badcrc=0 valid=3 acks=0 dropped=0 gap_avg=172us gap_max=182us seam=138637/0
+F t=166365356 ch=20 len=10 q=63 pol=0 pwr=36.3dB gain=64 crc=ok 030825ffffffff07dfb8
+F t=168976285 ch=20 len=10 q=55 pol=1 pwr=39.8dB gain=64 crc=ok 03082bffffffff077d81
+F t=169241388 ch=20 len=10 q=0 pol=0 pwr=39.2dB gain=64 crc=ok 03082cffffffff07ac9d
+S ch=20 gain=64 windows=40 blocks=62480 lag=5 cost_max=12864 cost_avg=11721/15360 misses=0 sync=382 sfd=3 badlen=0 badcrc=0 valid=3 acks=0 dropped=0 gap_avg=173us gap_max=189us seam=139476/0
+F t=171359247 ch=21 len=10 q=0 pol=0 pwr=38.3dB gain=64 crc=ok 030834ffffffff0744fe
+F t=171622862 ch=21 len=10 q=53 pol=1 pwr=37.5dB gain=64 crc=ok 030835ffffffff076ffa
+F t=174235634 ch=21 len=10 q=70 pol=0 pwr=38.2dB gain=64 crc=ok 03083bffffffff07cdc3
+S ch=21 gain=64 windows=40 blocks=62480 lag=4 cost_max=12888 cost_avg=11412/15360 misses=0 sync=59 sfd=3 badlen=0 badcrc=0 valid=3 acks=0 dropped=0 gap_avg=172us gap_max=185us seam=138545/0
+F t=174499529 ch=22 len=10 q=59 pol=0 pwr=38.0dB gain=64 crc=ok 03083cffffffff071cdf
+F t=174763648 ch=22 len=10 q=116 pol=0 pwr=35.8dB gain=64 crc=ok 03083dffffffff0737db
+F t=176660920 ch=22 len=10 q=57 pol=1 pwr=33.4dB gain=64 crc=ok 030844ffffffff07453b
+F t=176926181 ch=22 len=10 q=0 pol=0 pwr=33.4dB gain=64 crc=ok 030845ffffffff076e3f
+F t=177191348 ch=22 len=10 q=60 pol=1 pwr=33.3dB gain=64 crc=ok 030846ffffffff071333
+S ch=22 gain=64 windows=40 blocks=62480 lag=4 cost_max=12973 cost_avg=11722/15360 misses=0 sync=348 sfd=5 badlen=0 badcrc=0 valid=5 acks=0 dropped=0 gap_avg=173us gap_max=184us seam=139618/0
+F t=180069303 ch=23 len=10 q=77 pol=1 pwr=30.2dB gain=64 crc=ok 03084dffffffff07361e
+F t=181971347 ch=23 len=10 q=47 pol=0 pwr=43.3dB gain=64 crc=ok 030854ffffffff07f579
+F t=182241354 ch=23 len=10 q=103 pol=1 pwr=45.6dB gain=64 crc=ok 030855ffffffff07de7d
+S ch=23 gain=64 windows=40 blocks=62480 lag=4 cost_max=13630 cost_avg=11717/15360 misses=0 sync=414 sfd=3 badlen=0 badcrc=0 valid=3 acks=0 dropped=0 gap_avg=172us gap_max=184us seam=139269/0
+F t=182505795 ch=24 len=10 q=39 pol=1 pwr=45.9dB gain=64 crc=ok 030856ffffffff07a371
+F t=182769650 ch=24 len=10 q=82 pol=0 pwr=43.0dB gain=64 crc=ok 030857ffffffff078875
+F t=185382126 ch=24 len=10 q=0 pol=0 pwr=42.3dB gain=64 crc=ok 03085dffffffff07865c
+F t=185647883 ch=24 len=10 q=33 pol=1 pwr=41.0dB gain=64 crc=ok 03085effffffff07fb50
+S ch=24 gain=64 windows=40 blocks=62480 lag=5 cost_max=13424 cost_avg=11726/15360 misses=0 sync=391 sfd=4 badlen=0 badcrc=0 valid=4 acks=0 dropped=0 gap_avg=173us gap_max=185us seam=139216/0
+F t=187539511 ch=25 len=10 q=131 pol=1 pwr=33.8dB gain=64 crc=BAD 030865fffeff2f0709ba
+F t=188068676 ch=25 len=10 q=72 pol=1 pwr=50.4dB gain=64 crc=ok 030867ffffffff0758b2
+S ch=25 gain=64 windows=40 blocks=62480 lag=5 cost_max=13553 cost_avg=11688/15360 misses=0 sync=285 sfd=2 badlen=0 badcrc=1 valid=1 acks=0 dropped=0 gap_avg=172us gap_max=183us seam=139308/0
+F t=190685227 ch=26 len=10 q=116 pol=0 pwr=46.4dB gain=64 crc=ok 03086dffffffff07569b
+F t=190950608 ch=26 len=10 q=40 pol=1 pwr=48.6dB gain=64 crc=ok 03086effffffff072b97
+F t=193371240 ch=26 len=10 q=0 pol=0 pwr=45.8dB gain=64 crc=ok 030877ffffffff07e8f0
+S ch=26 gain=64 windows=40 blocks=62480 lag=4 cost_max=12951 cost_avg=11716/15360 misses=0 sync=319 sfd=3 badlen=0 badcrc=0 valid=3 acks=0 dropped=0 gap_avg=172us gap_max=186us seam=139430/0
+ok sweep

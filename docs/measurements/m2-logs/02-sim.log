@@ -1,0 +1,190 @@
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0x39 (SPI_FAST_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x1540
+load:0x403c8700,len:0xf24
+load:0x403cb700,len:0x318c
+entry 0x403c8920
+I (24) boot: ESP-IDF v6.1.1 2nd stage bootloader
+I (25) boot: compile time Dec 25 2026 21:23:46
+I (25) boot: chip revision: v0.2
+I (25) qio_mode: Enabling QIO for flash chip WinBond
+I (29) boot.esp32s3: Boot SPI Speed : 80MHz
+I (33) boot.esp32s3: SPI Mode       : QIO
+I (37) boot.esp32s3: SPI Flash Size : 16MB
+I (41) boot: Partition Table:
+I (44) boot: ## Label            Usage          Type ST Offset   Length
+I (50) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (56) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (63) boot:  2 factory          factory app      00 00 00010000 00177000
+I (70) esp_image: segment 0: paddr=00010020 vaddr=3c080020 size=17534h ( 95540) map
+I (92) esp_image: segment 1: paddr=0002755c vaddr=3fc98a00 size=061ech ( 25068) load
+I (97) esp_image: segment 2: paddr=0002d750 vaddr=40374000 size=028c8h ( 10440) load
+I (99) esp_image: segment 3: paddr=00030020 vaddr=42000020 size=78960h (493920) map
+I (179) esp_image: segment 4: paddr=000a8988 vaddr=403768c8 size=1202ch ( 73772) load
+I (194) esp_image: segment 5: paddr=000ba9bc vaddr=50000000 size=00024h (    36) load
+I (204) boot: Loaded app from partition at offset 0x10000
+I (209) cpu_start: Multicore app
+I (218) cpu_start: GPIO 44 and 43 are used as console UART I/O pins
+I (218) cpu_start: Pro cpu start user code
+I (218) cpu_start: cpu freq: 240000000 Hz
+I (220) app_init: Application information:
+I (224) app_init: Project name:     bringup_coex
+I (228) app_init: App version:      2f5ea04
+I (232) app_init: Compile time:     Dec 25 2026 21:23:41
+I (237) app_init: ELF file SHA256:  164d979c3...
+I (241) app_init: ESP-IDF:          v6.1.1
+I (245) efuse_init: Min chip rev:     v0.0
+I (249) efuse_init: Max chip rev:     v0.99 
+I (253) efuse_init: Chip rev:         v0.2
+I (257) heap_init: Initializing. RAM available for dynamic allocation:
+I (263) heap_init: At 3FCA5930 len 0000A6D0 (41 KiB): RAM
+I (268) heap_init: At 3FCE0000 len 00009710 (37 KiB): RAM
+I (273) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (278) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (284) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (289) spi_flash: detected chip: winbond
+I (293) spi_flash: flash io: qio
+I (296) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (302) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (309) main_task: Started on CPU0
+I (312) main_task: Calling app_main()
+
+M2 coexistence, idf v6.1.1, app elf 164d979c3, reset reason 1
+heap[boot] free=116892 min=116892 largest=40960 integrity=1
+ready
+I (1515) pp: pp rom version: e7ae62f
+I (1516) net80211: net80211 rom version: e7ae62f
+I (1518) wifi:wifi driver task: 3fce8088, prio:23, stack:6656, core=0
+I (1520) wifi:wifi firmware version: 5bb751d
+I (1521) wifi:wifi certification version: v7.0
+I (1521) wifi:config NVS flash: disabled
+I (1530) wifi:config nano formatting: disabled
+I (1531) wifi:Init data frame dynamic rx buffer num: 32
+I (1532) wifi:Init static rx mgmt buffer num: 5
+I (1542) wifi:Init management short buffer num: 32
+I (1542) wifi:Init dynamic tx buffer num: 32
+I (1553) wifi:Init static tx FG buffer num: 2
+I (1553) wifi:Init static rx buffer size: 1600
+I (1554) wifi:Init static rx buffer num: 10
+I (1564) wifi:Init dynamic rx buffer num: 32
+I (1565) wifi_init: rx ba win: 6
+I (1565) wifi_init: accept mbox: 6
+I (1575) wifi_init: tcpip mbox: 32
+I (1575) wifi_init: udp mbox: 6
+I (1576) wifi_init: tcp mbox: 6
+I (1576) wifi_init: tcp tx win: 5760
+I (1586) wifi_init: tcp rx win: 5760
+I (1586) wifi_init: tcp mss: 1440
+I (1587) wifi_init: WiFi IRAM OP enabled
+I (1597) wifi_init: WiFi RX IRAM OP enabled
+I (1598) phy_init: phy_version 712,87e8c20e,Apr 13 2026,18:51:10
+I (1632) wifi:mode : sta (<mac-redacted>)
+I (1633) wifi:enable tsf
+I (1634) wifi:Set ps type: 0, coexist: 0
+
+wifi up: ESP_OK init=82304us total=119500us heap 97420 -> E (1639) esp_timer: Task is already initialized
+58112
+ok wifi
+I (1638) wifi:ic_enable_sniffer
+promiscuous=1 err=ESP_OK
+ok sniff
+I (1644) esp_sdr: receiver ready, bank 0x3fcd0000
+esp_sdr_init err=0 13247us
+gain err=0; PLL word 2405=302aaa 2480=32aaaa; LO readback check: 2410=2410.00 2423=2423.00 2436=2436.00 2449=2449.00 2462=2462.00 2475=2475.00
+ok sdr
+SIMA t=12.04 air=12.00 win=240 blk=187440 miss=0 stall=0 cost=13843/14110 lag=5 aa=583 ok=301 inv=0 badcrc=247 badlen=31 pwr=26.5 gain=64.0[64..64] loud=832 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2480.00
+SIMA wifi t=12.04 beacons=0 (0.0/s) mgmt=0 data=0 fcsbad=0 probe_resp_to_us=0 rssi=0.0
+SIMA round=0 scans=0 aps=0 per_scan=0.0 windows=240 lo_not_2480=0
+SIMB t=12.04 air=0.00 win=0 blk=0 miss=0 stall=0 cost=0/0 lag=0 aa=0 ok=0 inv=0 badcrc=0 badlen=0 pwr=-30.0 gain=0.0[255..0] loud=0 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2412.00
+SIMB wifi t=12.04 beacons=30 (2.5/s) mgmt=57 data=13 fcsbad=0 probe_resp_to_us=20 rssi=-86.2
+SIMB round=0 scans=5 aps=23 per_scan=4.6 windows=0 lo_not_2480=0
+SIMC t=12.04 air=12.00 win=240 blk=187440 miss=0 stall=0 cost=13851/14289 lag=6 aa=100 ok=2 inv=0 badcrc=21 badlen=77 pwr=34.1 gain=64.0[64..64] loud=1371 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2412.00
+SIMC wifi t=12.04 beacons=27 (2.2/s) mgmt=48 data=11 fcsbad=0 probe_resp_to_us=14 rssi=-85.3
+SIMC round=0 scans=5 aps=21 per_scan=4.2 windows=240 lo_not_2480=238
+I (45267) phy: error: pll_cal exceeds 2ms!!!
+SIMD t=14.44 air=11.15 win=223 blk=174163 miss=0 stall=0 cost=13844/14262 lag=6 aa=442 ok=220 inv=0 badcrc=198 badlen=23 pwr=33.6 gain=64.0[64..64] loud=1473 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2412.00
+SIMD wifi t=14.44 beacons=13 (0.9/s) mgmt=26 data=7 fcsbad=0 probe_resp_to_us=12 rssi=-83.4
+SIMD round=0 scans=6 aps=14 per_scan=2.3 windows=223 lo_not_2480=70
+SIMA t=12.04 air=12.00 win=240 blk=187440 miss=0 stall=0 cost=13843/14132 lag=5 aa=602 ok=324 inv=0 badcrc=263 badlen=11 pwr=26.8 gain=64.0[64..64] loud=813 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2480.00
+SIMA wifi t=12.04 beacons=0 (0.0/s) mgmt=0 data=0 fcsbad=0 probe_resp_to_us=0 rssi=0.0
+SIMA round=1 scans=0 aps=0 per_scan=0.0 windows=240 lo_not_2480=0
+SIMB t=12.04 air=0.00 win=0 blk=0 miss=0 stall=0 cost=0/0 lag=0 aa=0 ok=0 inv=0 badcrc=0 badlen=0 pwr=-30.0 gain=0.0[255..0] loud=0 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2412.00
+SIMB wifi t=12.04 beacons=40 (3.3/s) mgmt=75 data=14 fcsbad=0 probe_resp_to_us=29 rssi=-84.2
+SIMB round=1 scans=5 aps=25 per_scan=5.0 windows=0 lo_not_2480=0
+SIMC t=12.04 air=12.00 win=240 blk=187440 miss=0 stall=0 cost=13851/14264 lag=5 aa=96 ok=4 inv=0 badcrc=22 badlen=70 pwr=34.6 gain=64.0[64..64] loud=1528 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2412.00
+SIMC wifi t=12.04 beacons=38 (3.2/s) mgmt=76 data=10 fcsbad=0 probe_resp_to_us=37 rssi=-83.7
+SIMC round=1 scans=5 aps=24 per_scan=4.8 windows=240 lo_not_2480=238
+I (93734) phy: error: pll_cal exceeds 2ms!!!
+I (99678) phy: error: pll_cal exceeds 2ms!!!
+SIMD t=14.44 air=11.15 win=223 blk=174163 miss=0 stall=0 cost=13844/14297 lag=5 aa=423 ok=225 inv=0 badcrc=171 badlen=26 pwr=34.2 gain=64.0[64..64] loud=1578 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2412.00
+SIMD wifi t=14.44 beacons=17 (1.2/s) mgmt=57 data=3 fcsbad=0 probe_resp_to_us=40 rssi=-83.1
+SIMD round=1 scans=6 aps=23 per_scan=3.8 windows=223 lo_not_2480=70
+SIMA t=12.04 air=12.00 win=240 blk=187440 miss=0 stall=0 cost=13844/14131 lag=5 aa=568 ok=314 inv=0 badcrc=222 badlen=29 pwr=27.0 gain=64.0[64..64] loud=825 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2480.00
+SIMA wifi t=12.04 beacons=0 (0.0/s) mgmt=0 data=0 fcsbad=0 probe_resp_to_us=0 rssi=0.0
+SIMA round=2 scans=0 aps=0 per_scan=0.0 windows=240 lo_not_2480=0
+SIMB t=12.04 air=0.00 win=0 blk=0 miss=0 stall=0 cost=0/0 lag=0 aa=0 ok=0 inv=0 badcrc=0 badlen=0 pwr=-30.0 gain=0.0[255..0] loud=0 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2412.00
+SIMB wifi t=12.04 beacons=34 (2.8/s) mgmt=62 data=16 fcsbad=0 probe_resp_to_us=27 rssi=-84.6
+SIMB round=2 scans=5 aps=26 per_scan=5.2 windows=0 lo_not_2480=0
+SIMC t=12.04 air=12.00 win=240 blk=187440 miss=0 stall=0 cost=13851/14352 lag=5 aa=95 ok=3 inv=0 badcrc=24 badlen=68 pwr=34.2 gain=64.0[64..64] loud=1407 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2412.00
+SIMC wifi t=12.04 beacons=29 (2.4/s) mgmt=65 data=33 fcsbad=0 probe_resp_to_us=19 rssi=-83.7
+SIMC round=2 scans=5 aps=25 per_scan=5.0 windows=240 lo_not_2480=238
+I (142304) phy: error: pll_cal exceeds 2ms!!!
+I (143711) phy: error: pll_cal exceeds 2ms!!!
+SIMD t=14.44 air=11.15 win=223 blk=174163 miss=0 stall=0 cost=13844/14287 lag=5 aa=470 ok=275 inv=0 badcrc=169 badlen=24 pwr=33.7 gain=64.0[64..64] loud=1514 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2412.00
+SIMD wifi t=14.44 beacons=14 (1.0/s) mgmt=40 data=1 fcsbad=0 probe_resp_to_us=22 rssi=-82.8
+SIMD round=2 scans=6 aps=13 per_scan=2.2 windows=223 lo_not_2480=70
+SIMA t=12.04 air=12.00 win=240 blk=187440 miss=0 stall=0 cost=13843/14099 lag=5 aa=569 ok=325 inv=0 badcrc=222 badlen=21 pwr=26.8 gain=64.0[64..64] loud=832 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2480.00
+SIMA wifi t=12.04 beacons=0 (0.0/s) mgmt=0 data=0 fcsbad=0 probe_resp_to_us=0 rssi=0.0
+SIMA round=3 scans=0 aps=0 per_scan=0.0 windows=240 lo_not_2480=0
+SIMB t=12.04 air=0.00 win=0 blk=0 miss=0 stall=0 cost=0/0 lag=0 aa=0 ok=0 inv=0 badcrc=0 badlen=0 pwr=-30.0 gain=0.0[255..0] loud=0 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2412.00
+SIMB wifi t=12.04 beacons=39 (3.2/s) mgmt=97 data=15 fcsbad=0 probe_resp_to_us=28 rssi=-86.4
+SIMB round=3 scans=5 aps=25 per_scan=5.0 windows=0 lo_not_2480=0
+SIMC t=12.04 air=12.00 win=240 blk=187440 miss=0 stall=0 cost=13851/14314 lag=5 aa=104 ok=9 inv=0 badcrc=21 badlen=73 pwr=34.4 gain=64.0[64..64] loud=1482 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2412.00
+SIMC wifi t=12.04 beacons=34 (2.8/s) mgmt=66 data=44 fcsbad=0 probe_resp_to_us=29 rssi=-83.9
+SIMC round=3 scans=5 aps=26 per_scan=5.2 windows=240 lo_not_2480=238
+I (190064) phy: error: pll_cal exceeds 2ms!!!
+SIMD t=14.44 air=11.15 win=223 blk=174163 miss=0 stall=0 cost=13845/14248 lag=5 aa=404 ok=242 inv=0 badcrc=143 badlen=18 pwr=33.9 gain=64.0[64..64] loud=1559 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2412.00
+SIMD wifi t=14.44 beacons=10 (0.7/s) mgmt=32 data=10 fcsbad=0 probe_resp_to_us=22 rssi=-84.9
+SIMD round=3 scans=6 aps=17 per_scan=2.8 windows=223 lo_not_2480=70
+SIMA t=12.04 air=12.00 win=240 blk=187440 miss=0 stall=0 cost=13844/14139 lag=5 aa=521 ok=327 inv=0 badcrc=176 badlen=18 pwr=26.6 gain=64.0[64..64] loud=894 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2480.00
+SIMA wifi t=12.04 beacons=0 (0.0/s) mgmt=0 data=0 fcsbad=0 probe_resp_to_us=0 rssi=0.0
+SIMA round=4 scans=0 aps=0 per_scan=0.0 windows=240 lo_not_2480=0
+SIMB t=12.04 air=0.00 win=0 blk=0 miss=0 stall=0 cost=0/0 lag=0 aa=0 ok=0 inv=0 badcrc=0 badlen=0 pwr=-30.0 gain=0.0[255..0] loud=0 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2412.00
+SIMB wifi t=12.04 beacons=35 (2.9/s) mgmt=73 data=8 fcsbad=0 probe_resp_to_us=22 rssi=-83.9
+SIMB round=4 scans=5 aps=26 per_scan=5.2 windows=0 lo_not_2480=0
+SIMC t=12.04 air=12.00 win=240 blk=187440 miss=0 stall=0 cost=13851/14341 lag=5 aa=89 ok=5 inv=0 badcrc=21 badlen=63 pwr=34.6 gain=64.0[64..64] loud=1503 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2412.00
+SIMC wifi t=12.04 beacons=31 (2.6/s) mgmt=73 data=11 fcsbad=0 probe_resp_to_us=36 rssi=-84.4
+SIMC round=4 scans=5 aps=26 per_scan=5.2 windows=240 lo_not_2480=238
+SIMD t=14.44 air=11.15 win=223 blk=174163 miss=0 stall=0 cost=13844/14226 lag=6 aa=408 ok=239 inv=0 badcrc=140 badlen=29 pwr=33.9 gain=64.0[64..64] loud=1538 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2412.00
+SIMD wifi t=14.44 beacons=27 (1.9/s) mgmt=56 data=2 fcsbad=0 probe_resp_to_us=26 rssi=-82.3
+SIMD round=4 scans=6 aps=25 per_scan=4.2 windows=223 lo_not_2480=70
+SIMA t=12.04 air=12.00 win=240 blk=187440 miss=0 stall=0 cost=13844/14101 lag=5 aa=501 ok=342 inv=0 badcrc=142 badlen=12 pwr=26.5 gain=64.0[64..64] loud=786 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2480.00
+SIMA wifi t=12.04 beacons=0 (0.0/s) mgmt=0 data=0 fcsbad=0 probe_resp_to_us=0 rssi=0.0
+SIMA round=5 scans=0 aps=0 per_scan=0.0 windows=240 lo_not_2480=0
+SIMB t=12.04 air=0.00 win=0 blk=0 miss=0 stall=0 cost=0/0 lag=0 aa=0 ok=0 inv=0 badcrc=0 badlen=0 pwr=-30.0 gain=0.0[255..0] loud=0 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2412.00
+SIMB wifi t=12.04 beacons=45 (3.7/s) mgmt=75 data=7 fcsbad=0 probe_resp_to_us=27 rssi=-85.2
+SIMB round=5 scans=5 aps=27 per_scan=5.4 windows=0 lo_not_2480=0
+SIMC t=12.04 air=12.00 win=240 blk=187440 miss=0 stall=0 cost=13851/14296 lag=5 aa=97 ok=8 inv=0 badcrc=26 badlen=62 pwr=34.5 gain=64.0[64..64] loud=1507 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2412.00
+SIMC wifi t=12.04 beacons=39 (3.2/s) mgmt=95 data=6 fcsbad=0 probe_resp_to_us=34 rssi=-84.5
+SIMC round=5 scans=5 aps=25 per_scan=5.0 windows=240 lo_not_2480=238
+I (292225) phy: error: pll_cal exceeds 2ms!!!
+I (298223) phy: error: pll_cal exceeds 2ms!!!
+SIMD t=14.44 air=11.15 win=223 blk=174163 miss=0 stall=0 cost=13844/14280 lag=5 aa=443 ok=300 inv=0 badcrc=122 badlen=20 pwr=34.0 gain=64.0[64..64] loud=1561 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2412.00
+SIMD wifi t=14.44 beacons=21 (1.5/s) mgmt=71 data=10 fcsbad=0 probe_resp_to_us=27 rssi=-83.9
+SIMD round=5 scans=6 aps=20 per_scan=3.3 windows=223 lo_not_2480=70
+AP table: id ch then n/mean RSSI per condition
+AP ap06 ch=11 0/0 29/-85 26/-83 13/-86 0/0
+AP ap02 ch=1 0/0 24/-79 24/-80 22/-80 0/0
+AP ap01 ch=1 0/0 24/-79 24/-80 23/-79 0/0
+AP ap03 ch=1 0/0 21/-79 19/-80 14/-80 0/0
+AP ap04 ch=1 0/0 23/-92 24/-92 23/-92 0/0
+AP ap05 ch=11 0/0 28/-91 30/-90 17/-89 0/0
+AP ap07 ch=1 0/0 3/-96 0/0 0/0 0/0
+ok sim
+heap[now] free=57864 min=55068 largest=31744 integrity=1
+ok mem
+? see main.cpp
+ok zz

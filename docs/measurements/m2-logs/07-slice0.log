@@ -1,0 +1,404 @@
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0x39 (SPI_FAST_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x1540
+load:0x403c8700,len:0xf24
+load:0x403cb700,len:0x318c
+entry 0x403c8920
+I (24) boot: ESP-IDF v6.1.1 2nd stage bootloader
+I (25) boot: compile time Dec 25 2026 21:23:46
+I (25) boot: chip revision: v0.2
+I (25) qio_mode: Enabling QIO for flash chip WinBond
+I (29) boot.esp32s3: Boot SPI Speed : 80MHz
+I (33) boot.esp32s3: SPI Mode       : QIO
+I (37) boot.esp32s3: SPI Flash Size : 16MB
+I (41) boot: Partition Table:
+I (44) boot: ## Label            Usage          Type ST Offset   Length
+I (50) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (56) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (63) boot:  2 factory          factory app      00 00 00010000 00177000
+I (70) esp_image: segment 0: paddr=00010020 vaddr=3c080020 size=17534h ( 95540) map
+I (92) esp_image: segment 1: paddr=0002755c vaddr=3fc98900 size=061ech ( 25068) load
+I (97) esp_image: segment 2: paddr=0002d750 vaddr=40374000 size=028c8h ( 10440) load
+I (99) esp_image: segment 3: paddr=00030020 vaddr=42000020 size=78988h (493960) map
+I (179) esp_image: segment 4: paddr=000a89b0 vaddr=403768c8 size=11fb8h ( 73656) load
+I (194) esp_image: segment 5: paddr=000ba970 vaddr=50000000 size=00024h (    36) load
+I (204) boot: Loaded app from partition at offset 0x10000
+I (209) cpu_start: Multicore app
+I (218) cpu_start: GPIO 44 and 43 are used as console UART I/O pins
+I (218) cpu_start: Pro cpu start user code
+I (218) cpu_start: cpu freq: 240000000 Hz
+I (220) app_init: Application information:
+I (224) app_init: Project name:     bringup_coex
+I (228) app_init: App version:      2f5ea04
+I (232) app_init: Compile time:     Dec 25 2026 21:23:41
+I (237) app_init: ELF file SHA256:  0295bd763...
+I (241) app_init: ESP-IDF:          v6.1.1
+I (245) efuse_init: Min chip rev:     v0.0
+I (249) efuse_init: Max chip rev:     v0.99 
+I (253) efuse_init: Chip rev:         v0.2
+I (257) heap_init: Initializing. RAM available for dynamic allocation:
+I (263) heap_init: At 3FCA5830 len 0000A7D0 (41 KiB): RAM
+I (268) heap_init: At 3FCE0000 len 00009710 (37 KiB): RAM
+I (273) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (278) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (284) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (289) spi_flash: detected chip: winbond
+I (293) spi_flash: flash io: qio
+I (296) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (302) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (309) main_task: Started on CPU0
+I (312) main_task: Calling app_main()
+
+M2 coexistence, idf v6.1.1, app elf 0295bd763, reset reason 1
+heap[boot] free=117148 min=117148 largest=40960 integrity=1
+ready
+I (1544) pp: pp rom version: e7ae62f
+I (1545) net80211: net80211 rom version: e7ae62f
+I (1547) wifi:wifi driver task: 3fce8088, prio:23, stack:6656, core=0
+I (1549) wifi:wifi firmware version: 5bb751d
+I (1549) wifi:wifi certification version: v7.0
+I (1550) wifi:config NVS flash: disabled
+I (1557) wifi:config nano formatting: disabled
+I (1557) wifi:Init data frame dynamic rx buffer num: 32
+I (1568) wifi:Init static rx mgmt buffer num: 5
+I (1568) wifi:Init management short buffer num: 32
+I (1569) wifi:Init dynamic tx buffer num: 32
+I (1579) wifi:Init static tx FG buffer num: 2
+I (1579) wifi:Init static rx buffer size: 1600
+I (1580) wifi:Init static rx buffer num: 10
+I (1590) wifi:Init dynamic rx buffer num: 32
+I (1591) wifi_init: rx ba win: 6
+I (1592) wifi_init: accept mbox: 6
+I (1601) wifi_init: tcpip mbox: 32
+I (1601) wifi_init: udp mbox: 6
+I (1602) wifi_init: tcp mbox: 6
+I (1612) wifi_init: tcp tx win: 5760
+I (1612) wifi_init: tcp rx win: 5760
+I (1613) wifi_init: tcp mss: 1440
+I (1613) wifi_init: WiFi IRAM OP enabled
+I (1623) wifi_init: WiFi RX IRAM OP enabled
+I (1624) phy_init: phy_version 712,87e8c20e,Apr 13 2026,18:51:10
+I (1667) wifi:mode : sta (<mac-redacted>)
+I (1668) wifi:enable tsf
+I (1669) wifi:Set ps type: 0, coexist: 0
+
+wifi up: ESP_OK init=80151us total=1E 2(16776) esp_tim7er: Task 6is already3 initializued
+s heap 97676 -> 58368
+ok wifi
+I (1672) wifi:ic_enable_sniffer
+promiscuous=1 err=ESP_OK
+ok sniff
+I (1677) esp_sdr: receiver ready, bank 0x3fcd0000
+esp_sdr_init err=0 4201us
+gain err=0; PLL word 2405=302aaa 2480=32aaaa; LO readback check: 2410=2410.00 2423=2423.00 2436=2436.00 2449=2449.00 2462=2462.00 2475=2475.00
+ok sdr
+I (1729) phy: error: pll_cal exceeds 2ms!!!
+CYC n=0 kind=0 ctl=0 ch=1 aps=0 probe=0 give=16 scan=31058 stop=0 take=4021 deaf=35118 err=0/0/0 lo=2480.00 ok=9 aa=20 blk=7810 miss=0 pwr=21.2 g=64..64 heap=58120 ok_heap=1
+CYC n=0 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=22 blk=7810 miss=0 pwr=21.2 g=64..64 heap=58120 ok_heap=1
+CYC n=1 kind=0 ctl=0 ch=6 aps=0 probe=0 give=32 scan=31541 stop=0 take=3968 deaf=35564 err=0/0/0 lo=2480.00 ok=13 aa=24 blk=7810 miss=0 pwr=21.5 g=64..64 heap=58120 ok_heap=1
+CYC n=1 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=14 aa=25 blk=7810 miss=0 pwr=21.8 g=64..64 heap=58120 ok_heap=1
+CYC n=2 kind=0 ctl=0 ch=11 aps=1 probe=0 give=31 scan=31630 stop=0 take=3969 deaf=35649 err=0/0/0 lo=2480.00 ok=8 aa=16 blk=7810 miss=0 pwr=21.5 g=64..64 heap=58120 ok_heap=1
+CYC n=2 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=12 aa=20 blk=7810 miss=0 pwr=21.6 g=64..64 heap=58120 ok_heap=1
+CYC n=3 kind=0 ctl=0 ch=1 aps=0 probe=0 give=30 scan=31000 stop=0 take=4025 deaf=35076 err=0/0/0 lo=2480.00 ok=16 aa=25 blk=7810 miss=0 pwr=22.0 g=64..64 heap=58120 ok_heap=1
+CYC n=3 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=12 aa=25 blk=7810 miss=0 pwr=21.9 g=64..64 heap=58120 ok_heap=1
+CYC n=4 kind=0 ctl=0 ch=6 aps=0 probe=0 give=30 scan=31539 stop=1 take=3964 deaf=35557 err=0/0/0 lo=2480.00 ok=11 aa=20 blk=7810 miss=0 pwr=21.5 g=64..64 heap=58120 ok_heap=1
+CYC n=4 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=11 aa=20 blk=7810 miss=0 pwr=20.9 g=64..64 heap=58120 ok_heap=1
+CYC n=5 kind=0 ctl=0 ch=11 aps=0 probe=0 give=31 scan=31532 stop=0 take=3971 deaf=35555 err=0/0/0 lo=2480.00 ok=11 aa=23 blk=7810 miss=0 pwr=21.2 g=64..64 heap=58120 ok_heap=1
+CYC n=5 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=19 aa=29 blk=7810 miss=0 pwr=20.8 g=64..64 heap=58120 ok_heap=1
+CYC n=6 kind=0 ctl=0 ch=1 aps=0 probe=0 give=31 scan=30985 stop=1 take=4051 deaf=35086 err=0/0/0 lo=2480.00 ok=13 aa=23 blk=7810 miss=0 pwr=20.8 g=64..64 heap=58120 ok_heap=1
+CYC n=6 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=16 aa=23 blk=7810 miss=0 pwr=21.4 g=64..64 heap=58120 ok_heap=1
+CYC n=7 kind=0 ctl=0 ch=6 aps=0 probe=0 give=30 scan=31511 stop=0 take=3968 deaf=35529 err=0/0/0 lo=2480.00 ok=12 aa=24 blk=7810 miss=0 pwr=21.3 g=64..64 heap=58120 ok_heap=1
+CYC n=7 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=14 aa=26 blk=7810 miss=0 pwr=21.2 g=64..64 heap=58120 ok_heap=1
+CYC n=8 kind=0 ctl=0 ch=11 aps=1 probe=2 give=31 scan=31633 stop=1 take=3995 deaf=35680 err=0/0/0 lo=2480.00 ok=14 aa=23 blk=7810 miss=0 pwr=21.3 g=64..64 heap=58120 ok_heap=1
+CYC n=8 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=14 aa=28 blk=7810 miss=0 pwr=21.8 g=64..64 heap=58120 ok_heap=1
+CYC n=9 kind=0 ctl=0 ch=1 aps=0 probe=0 give=30 scan=30983 stop=1 take=4026 deaf=35060 err=0/0/0 lo=2480.00 ok=12 aa=24 blk=7810 miss=0 pwr=21.3 g=64..64 heap=58120 ok_heap=1
+CYC n=9 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=21 blk=7810 miss=0 pwr=21.7 g=64..64 heap=58120 ok_heap=1
+CYC n=10 kind=0 ctl=0 ch=6 aps=0 probe=0 give=30 scan=31549 stop=1 take=4003 deaf=35603 err=0/0/0 lo=2480.00 ok=9 aa=18 blk=7810 miss=0 pwr=20.9 g=64..64 heap=58120 ok_heap=1
+CYC n=10 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=14 aa=23 blk=7810 miss=0 pwr=20.7 g=64..64 heap=58120 ok_heap=1
+CYC n=11 kind=0 ctl=0 ch=11 aps=0 probe=0 give=31 scan=31535 stop=0 take=3966 deaf=35554 err=0/0/0 lo=2480.00 ok=13 aa=21 blk=7810 miss=0 pwr=20.6 g=64..64 heap=58120 ok_heap=1
+CYC n=11 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=11 aa=19 blk=7810 miss=0 pwr=21.0 g=64..64 heap=58120 ok_heap=1
+CYC n=12 kind=0 ctl=0 ch=1 aps=0 probe=0 give=31 scan=30990 stop=1 take=4032 deaf=35071 err=0/0/0 lo=2480.00 ok=13 aa=21 blk=7810 miss=0 pwr=21.1 g=64..64 heap=58120 ok_heap=1
+CYC n=12 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=16 aa=25 blk=7810 miss=0 pwr=21.3 g=64..64 heap=58120 ok_heap=1
+CYC n=13 kind=0 ctl=0 ch=6 aps=0 probe=0 give=30 scan=31539 stop=1 take=3964 deaf=35553 err=0/0/0 lo=2480.00 ok=14 aa=24 blk=7810 miss=0 pwr=20.9 g=64..64 heap=58120 ok_heap=1
+CYC n=13 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=11 aa=24 blk=7810 miss=0 pwr=21.0 g=64..64 heap=58120 ok_heap=1
+CYC n=14 kind=0 ctl=0 ch=11 aps=0 probe=0 give=31 scan=31528 stop=0 take=3970 deaf=35549 err=0/0/0 lo=2480.00 ok=13 aa=23 blk=7810 miss=0 pwr=21.0 g=64..64 heap=58120 ok_heap=1
+CYC n=14 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=12 aa=22 blk=7810 miss=0 pwr=20.9 g=64..64 heap=58120 ok_heap=1
+CYC n=15 kind=0 ctl=0 ch=1 aps=0 probe=0 give=31 scan=30990 stop=1 take=4026 deaf=35066 err=0/0/0 lo=2480.00 ok=9 aa=22 blk=7810 miss=0 pwr=21.3 g=64..64 heap=58120 ok_heap=1
+CYC n=15 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=12 aa=19 blk=7810 miss=0 pwr=21.5 g=64..64 heap=58120 ok_heap=1
+CYC n=16 kind=0 ctl=0 ch=6 aps=0 probe=0 give=30 scan=31532 stop=1 take=3962 deaf=35545 err=0/0/0 lo=2480.00 ok=15 aa=23 blk=7810 miss=0 pwr=21.3 g=64..64 heap=58120 ok_heap=1
+CYC n=16 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=14 aa=21 blk=7810 miss=0 pwr=21.2 g=64..64 heap=58120 ok_heap=1
+CYC n=17 kind=0 ctl=0 ch=11 aps=1 probe=3 give=32 scan=31642 stop=0 take=3993 deaf=35689 err=0/0/0 lo=2480.00 ok=14 aa=23 blk=7810 miss=0 pwr=22.1 g=64..64 heap=58120 ok_heap=1
+CYC n=17 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=12 aa=25 blk=7810 miss=0 pwr=21.3 g=64..64 heap=58120 ok_heap=1
+CYC n=18 kind=0 ctl=0 ch=1 aps=0 probe=0 give=30 scan=30979 stop=1 take=4023 deaf=35053 err=0/0/0 lo=2480.00 ok=12 aa=22 blk=7810 miss=0 pwr=22.2 g=64..64 heap=58120 ok_heap=1
+CYC n=18 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=11 aa=20 blk=7810 miss=0 pwr=22.1 g=64..64 heap=58120 ok_heap=1
+CYC n=19 kind=0 ctl=0 ch=6 aps=0 probe=0 give=30 scan=31537 stop=1 take=3961 deaf=35549 err=0/0/0 lo=2480.00 ok=10 aa=18 blk=7810 miss=0 pwr=22.1 g=64..64 heap=58120 ok_heap=1
+CYC n=19 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=19 blk=7810 miss=0 pwr=21.7 g=64..64 heap=58120 ok_heap=1
+CYC n=20 kind=0 ctl=0 ch=11 aps=1 probe=2 give=31 scan=31630 stop=0 take=3964 deaf=35646 err=0/0/0 lo=2480.00 ok=14 aa=26 blk=7810 miss=0 pwr=21.9 g=64..64 heap=58120 ok_heap=1
+CYC n=20 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=14 aa=20 blk=7810 miss=0 pwr=21.7 g=64..64 heap=58120 ok_heap=1
+CYC n=21 kind=0 ctl=0 ch=1 aps=0 probe=0 give=30 scan=30991 stop=1 take=4027 deaf=35069 err=0/0/0 lo=2480.00 ok=15 aa=20 blk=7810 miss=0 pwr=21.1 g=64..64 heap=58120 ok_heap=1
+CYC n=21 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=22 blk=7810 miss=0 pwr=21.7 g=64..64 heap=58120 ok_heap=1
+CYC n=22 kind=0 ctl=0 ch=6 aps=0 probe=0 give=30 scan=31541 stop=1 take=3962 deaf=35553 err=0/0/0 lo=2480.00 ok=17 aa=27 blk=7810 miss=0 pwr=21.6 g=64..64 heap=58120 ok_heap=1
+CYC n=22 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=17 aa=25 blk=7810 miss=0 pwr=21.5 g=64..64 heap=58120 ok_heap=1
+CYC n=23 kind=0 ctl=0 ch=11 aps=2 probe=2 give=31 scan=31735 stop=1 take=3952 deaf=35740 err=0/0/0 lo=2480.00 ok=15 aa=24 blk=7810 miss=0 pwr=21.8 g=64..64 heap=58120 ok_heap=1
+CYC n=23 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=12 aa=22 blk=7810 miss=0 pwr=21.8 g=64..64 heap=58120 ok_heap=1
+CYC n=24 kind=0 ctl=0 ch=1 aps=0 probe=0 give=30 scan=30999 stop=1 take=4054 deaf=35103 err=0/0/0 lo=2480.00 ok=16 aa=24 blk=7810 miss=0 pwr=21.2 g=64..64 heap=58120 ok_heap=1
+CYC n=24 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=15 aa=25 blk=7810 miss=0 pwr=21.8 g=64..64 heap=58120 ok_heap=1
+CYC n=25 kind=0 ctl=0 ch=6 aps=0 probe=0 give=30 scan=31526 stop=0 take=5962 deaf=37540 err=0/0/0 lo=2480.00 ok=13 aa=23 blk=7810 miss=0 pwr=21.5 g=64..64 heap=58120 ok_heap=1
+CYC n=25 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=12 aa=20 blk=7810 miss=0 pwr=21.4 g=64..64 heap=58120 ok_heap=1
+CYC n=26 kind=0 ctl=0 ch=11 aps=1 probe=0 give=31 scan=31629 stop=1 take=3960 deaf=35642 err=0/0/0 lo=2480.00 ok=16 aa=21 blk=7810 miss=0 pwr=21.3 g=64..64 heap=58120 ok_heap=1
+CYC n=26 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=12 aa=27 blk=7810 miss=0 pwr=21.7 g=64..64 heap=58120 ok_heap=1
+CYC n=27 kind=0 ctl=0 ch=1 aps=0 probe=0 give=30 scan=31004 stop=0 take=4032 deaf=35087 err=0/0/0 lo=2480.00 ok=11 aa=21 blk=7810 miss=0 pwr=21.7 g=64..64 heap=58120 ok_heap=1
+CYC n=27 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=15 aa=23 blk=7810 miss=0 pwr=21.9 g=64..64 heap=58120 ok_heap=1
+CYC n=28 kind=0 ctl=0 ch=6 aps=0 probe=0 give=30 scan=31543 stop=1 take=3961 deaf=35556 err=0/0/0 lo=2480.00 ok=13 aa=24 blk=7810 miss=0 pwr=21.4 g=64..64 heap=58120 ok_heap=1
+CYC n=28 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=18 aa=25 blk=7810 miss=0 pwr=21.4 g=64..64 heap=58120 ok_heap=1
+CYC n=29 kind=0 ctl=0 ch=11 aps=2 probe=3 give=31 scan=31625 stop=1 take=3960 deaf=35636 err=0/0/0 lo=2480.00 ok=12 aa=20 blk=7810 miss=0 pwr=21.9 g=64..64 heap=58120 ok_heap=1
+CYC n=29 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=11 aa=21 blk=7810 miss=0 pwr=22.0 g=64..64 heap=58120 ok_heap=1
+CYC n=30 kind=0 ctl=0 ch=1 aps=0 probe=0 give=30 scan=30999 stop=1 take=4030 deaf=35079 err=0/0/0 lo=2480.00 ok=13 aa=22 blk=7810 miss=0 pwr=22.6 g=64..64 heap=58120 ok_heap=1
+CYC n=30 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=14 aa=25 blk=7810 miss=0 pwr=22.5 g=64..64 heap=58120 ok_heap=1
+CYC n=31 kind=0 ctl=0 ch=6 aps=0 probe=0 give=30 scan=31527 stop=1 take=3963 deaf=35540 err=0/0/0 lo=2480.00 ok=13 aa=20 blk=7810 miss=0 pwr=21.6 g=64..64 heap=58120 ok_heap=1
+CYC n=31 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=17 aa=26 blk=7810 miss=0 pwr=21.7 g=64..64 heap=58120 ok_heap=1
+CYC n=32 kind=0 ctl=0 ch=11 aps=1 probe=2 give=31 scan=31640 stop=6 take=4001 deaf=35697 err=0/0/0 lo=2480.00 ok=11 aa=21 blk=7810 miss=0 pwr=21.8 g=64..64 heap=58120 ok_heap=1
+CYC n=32 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=16 aa=28 blk=7810 miss=0 pwr=22.3 g=64..64 heap=58120 ok_heap=1
+CYC n=33 kind=0 ctl=0 ch=1 aps=0 probe=0 give=30 scan=30980 stop=1 take=4022 deaf=35053 err=0/0/0 lo=2480.00 ok=15 aa=24 blk=7810 miss=0 pwr=21.9 g=64..64 heap=58120 ok_heap=1
+CYC n=33 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=19 aa=33 blk=7810 miss=0 pwr=22.2 g=64..64 heap=58120 ok_heap=1
+CYC n=34 kind=0 ctl=0 ch=6 aps=0 probe=0 give=30 scan=31551 stop=1 take=3969 deaf=35573 err=0/0/0 lo=2480.00 ok=18 aa=25 blk=7810 miss=0 pwr=22.4 g=64..64 heap=58120 ok_heap=1
+CYC n=34 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=10 aa=19 blk=7810 miss=0 pwr=21.6 g=64..64 heap=58120 ok_heap=1
+CYC n=35 kind=0 ctl=0 ch=11 aps=1 probe=0 give=31 scan=31643 stop=1 take=3980 deaf=35679 err=0/0/0 lo=2480.00 ok=10 aa=17 blk=7810 miss=0 pwr=22.0 g=64..64 heap=58120 ok_heap=1
+CYC n=35 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=17 aa=25 blk=7810 miss=0 pwr=22.2 g=64..64 heap=58120 ok_heap=1
+CYC n=36 kind=0 ctl=0 ch=1 aps=0 probe=0 give=31 scan=30990 stop=1 take=4021 deaf=35064 err=0/0/0 lo=2480.00 ok=14 aa=25 blk=7810 miss=0 pwr=21.8 g=64..64 heap=58120 ok_heap=1
+CYC n=36 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=25 blk=7810 miss=0 pwr=21.7 g=64..64 heap=58120 ok_heap=1
+CYC n=37 kind=0 ctl=0 ch=6 aps=0 probe=0 give=30 scan=31534 stop=0 take=3963 deaf=35549 err=0/0/0 lo=2480.00 ok=16 aa=23 blk=7810 miss=0 pwr=22.1 g=64..64 heap=58120 ok_heap=1
+CYC n=37 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=15 aa=22 blk=7810 miss=0 pwr=22.2 g=64..64 heap=58120 ok_heap=1
+CYC n=38 kind=0 ctl=0 ch=11 aps=1 probe=2 give=31 scan=31638 stop=1 take=3957 deaf=35646 err=0/0/0 lo=2480.00 ok=16 aa=22 blk=7810 miss=0 pwr=22.0 g=64..64 heap=58120 ok_heap=1
+CYC n=38 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=23 blk=7810 miss=0 pwr=21.7 g=64..64 heap=58120 ok_heap=1
+CYC n=39 kind=0 ctl=0 ch=1 aps=0 probe=0 give=30 scan=31000 stop=1 take=4059 deaf=35110 err=0/0/0 lo=2480.00 ok=17 aa=26 blk=7810 miss=0 pwr=21.7 g=64..64 heap=58120 ok_heap=1
+CYC n=39 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=22 blk=7810 miss=0 pwr=21.9 g=64..64 heap=58120 ok_heap=1
+CYC n=40 kind=0 ctl=0 ch=6 aps=0 probe=0 give=30 scan=31536 stop=1 take=3968 deaf=35555 err=0/0/0 lo=2480.00 ok=17 aa=25 blk=7810 miss=0 pwr=21.7 g=64..64 heap=58120 ok_heap=1
+CYC n=40 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=11 aa=20 blk=7810 miss=0 pwr=21.7 g=64..64 heap=58120 ok_heap=1
+CYC n=41 kind=0 ctl=0 ch=11 aps=0 probe=0 give=31 scan=31547 stop=1 take=3966 deaf=35564 err=0/0/0 lo=2480.00 ok=15 aa=22 blk=7810 miss=0 pwr=21.9 g=64..64 heap=58120 ok_heap=1
+CYC n=41 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=15 aa=26 blk=7810 miss=0 pwr=22.1 g=64..64 heap=58120 ok_heap=1
+CYC n=42 kind=0 ctl=0 ch=1 aps=0 probe=0 give=32 scan=30994 stop=1 take=4021 deaf=35066 err=0/0/0 lo=2480.00 ok=11 aa=23 blk=7810 miss=0 pwr=22.0 g=64..64 heap=58120 ok_heap=1
+CYC n=42 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=11 aa=21 blk=7810 miss=0 pwr=22.2 g=64..64 heap=58120 ok_heap=1
+CYC n=43 kind=0 ctl=0 ch=6 aps=0 probe=0 give=30 scan=31519 stop=1 take=3960 deaf=35532 err=0/0/0 lo=2480.00 ok=18 aa=27 blk=7810 miss=0 pwr=22.1 g=64..64 heap=58120 ok_heap=1
+CYC n=43 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=21 blk=7810 miss=0 pwr=21.2 g=64..64 heap=58120 ok_heap=1
+CYC n=44 kind=0 ctl=0 ch=11 aps=0 probe=0 give=32 scan=31539 stop=1 take=3986 deaf=35578 err=0/0/0 lo=2480.00 ok=13 aa=22 blk=7810 miss=0 pwr=21.4 g=64..64 heap=58120 ok_heap=1
+CYC n=44 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=10 aa=20 blk=7810 miss=0 pwr=21.5 g=64..64 heap=58120 ok_heap=1
+CYC n=45 kind=0 ctl=0 ch=1 aps=0 probe=0 give=31 scan=30983 stop=0 take=4023 deaf=35056 err=0/0/0 lo=2480.00 ok=19 aa=25 blk=7810 miss=0 pwr=22.2 g=64..64 heap=58120 ok_heap=1
+CYC n=45 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=17 aa=26 blk=7810 miss=0 pwr=21.9 g=64..64 heap=58120 ok_heap=1
+CYC n=46 kind=0 ctl=0 ch=6 aps=0 probe=0 give=30 scan=31539 stop=1 take=4003 deaf=35592 err=0/0/0 lo=2480.00 ok=11 aa=21 blk=7810 miss=0 pwr=22.2 g=64..64 heap=58120 ok_heap=1
+CYC n=46 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=27 blk=7810 miss=0 pwr=21.6 g=64..64 heap=58120 ok_heap=1
+CYC n=47 kind=0 ctl=0 ch=11 aps=1 probe=2 give=31 scan=31629 stop=1 take=3956 deaf=35636 err=0/0/0 lo=2480.00 ok=9 aa=20 blk=7810 miss=0 pwr=22.3 g=64..64 heap=58120 ok_heap=1
+CYC n=47 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=14 aa=25 blk=7810 miss=0 pwr=22.4 g=64..64 heap=58120 ok_heap=1
+CYC n=48 kind=0 ctl=0 ch=1 aps=0 probe=0 give=30 scan=30997 stop=1 take=4061 deaf=35109 err=0/0/0 lo=2480.00 ok=12 aa=21 blk=7810 miss=0 pwr=22.0 g=64..64 heap=58120 ok_heap=1
+CYC n=48 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=7 aa=18 blk=7810 miss=0 pwr=21.5 g=64..64 heap=58120 ok_heap=1
+CYC n=49 kind=0 ctl=0 ch=6 aps=0 probe=0 give=30 scan=31530 stop=1 take=3966 deaf=35547 err=0/0/0 lo=2480.00 ok=13 aa=19 blk=7810 miss=0 pwr=21.8 g=64..64 heap=58120 ok_heap=1
+CYC n=49 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=14 aa=25 blk=7810 miss=0 pwr=21.5 g=64..64 heap=58120 ok_heap=1
+CYC n=50 kind=0 ctl=0 ch=11 aps=0 probe=0 give=31 scan=31551 stop=1 take=4008 deaf=35613 err=0/0/0 lo=2480.00 ok=10 aa=21 blk=7810 miss=0 pwr=22.1 g=64..64 heap=58120 ok_heap=1
+CYC n=50 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=8 aa=20 blk=7810 miss=0 pwr=21.9 g=64..64 heap=58120 ok_heap=1
+CYC n=51 kind=0 ctl=0 ch=1 aps=0 probe=0 give=31 scan=30989 stop=1 take=4022 deaf=35061 err=0/0/0 lo=2480.00 ok=15 aa=25 blk=7810 miss=0 pwr=21.4 g=64..64 heap=58120 ok_heap=1
+CYC n=51 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=12 aa=21 blk=7810 miss=0 pwr=22.0 g=64..64 heap=58120 ok_heap=1
+CYC n=52 kind=0 ctl=0 ch=6 aps=0 probe=0 give=31 scan=31533 stop=1 take=3965 deaf=35548 err=0/0/0 lo=2480.00 ok=16 aa=24 blk=7810 miss=0 pwr=21.7 g=64..64 heap=58120 ok_heap=1
+CYC n=52 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=11 aa=20 blk=7810 miss=0 pwr=21.1 g=64..64 heap=58120 ok_heap=1
+CYC n=53 kind=0 ctl=0 ch=11 aps=1 probe=0 give=32 scan=31623 stop=1 take=3956 deaf=35631 err=0/0/0 lo=2480.00 ok=13 aa=22 blk=7810 miss=0 pwr=21.7 g=64..64 heap=58120 ok_heap=1
+CYC n=53 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=15 aa=28 blk=7810 miss=0 pwr=21.8 g=64..64 heap=58120 ok_heap=1
+CYC n=54 kind=0 ctl=0 ch=1 aps=0 probe=0 give=31 scan=31004 stop=0 take=6018 deaf=37073 err=0/0/0 lo=2480.00 ok=11 aa=19 blk=7810 miss=0 pwr=21.7 g=64..64 heap=58120 ok_heap=1
+CYC n=54 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=20 blk=7810 miss=0 pwr=21.5 g=64..64 heap=58120 ok_heap=1
+CYC n=55 kind=0 ctl=0 ch=6 aps=0 probe=0 give=31 scan=31543 stop=1 take=4010 deaf=35606 err=0/0/0 lo=2480.00 ok=14 aa=22 blk=7810 miss=0 pwr=21.4 g=64..64 heap=58120 ok_heap=1
+CYC n=55 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=8 aa=15 blk=7810 miss=0 pwr=21.2 g=64..64 heap=58120 ok_heap=1
+CYC n=56 kind=0 ctl=0 ch=11 aps=2 probe=3 give=31 scan=31637 stop=1 take=3963 deaf=35652 err=0/0/0 lo=2480.00 ok=12 aa=18 blk=7810 miss=0 pwr=22.2 g=64..64 heap=58120 ok_heap=1
+CYC n=56 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=16 aa=24 blk=7810 miss=0 pwr=22.5 g=64..64 heap=58120 ok_heap=1
+CYC n=57 kind=0 ctl=0 ch=1 aps=0 probe=0 give=30 scan=30998 stop=1 take=4032 deaf=35082 err=0/0/0 lo=2480.00 ok=12 aa=18 blk=7810 miss=0 pwr=21.8 g=64..64 heap=58120 ok_heap=1
+CYC n=57 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=14 aa=20 blk=7810 miss=0 pwr=22.1 g=64..64 heap=58120 ok_heap=1
+CYC n=58 kind=0 ctl=0 ch=6 aps=0 probe=0 give=30 scan=31542 stop=1 take=3962 deaf=35556 err=0/0/0 lo=2480.00 ok=10 aa=17 blk=7810 miss=0 pwr=21.1 g=64..64 heap=58120 ok_heap=1
+CYC n=58 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=17 aa=21 blk=7810 miss=0 pwr=21.7 g=64..64 heap=58120 ok_heap=1
+CYC n=59 kind=0 ctl=0 ch=11 aps=1 probe=2 give=32 scan=31630 stop=1 take=3963 deaf=35645 err=0/0/0 lo=2480.00 ok=12 aa=18 blk=7810 miss=0 pwr=21.7 g=64..64 heap=58120 ok_heap=1
+CYC n=59 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=25 blk=7810 miss=0 pwr=22.1 g=64..64 heap=58120 ok_heap=1
+CYC n=60 kind=0 ctl=0 ch=1 aps=0 probe=0 give=30 scan=31000 stop=1 take=4030 deaf=35082 err=0/0/0 lo=2480.00 ok=12 aa=19 blk=7810 miss=0 pwr=22.1 g=64..64 heap=58120 ok_heap=1
+CYC n=60 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=10 aa=18 blk=7810 miss=0 pwr=21.8 g=64..64 heap=58120 ok_heap=1
+CYC n=61 kind=0 ctl=0 ch=6 aps=0 probe=0 give=30 scan=31538 stop=1 take=3961 deaf=35549 err=0/0/0 lo=2480.00 ok=15 aa=24 blk=7810 miss=0 pwr=22.4 g=64..64 heap=58120 ok_heap=1
+CYC n=61 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=12 aa=21 blk=7810 miss=0 pwr=22.1 g=64..64 heap=58120 ok_heap=1
+CYC n=62 kind=0 ctl=0 ch=11 aps=0 probe=0 give=31 scan=31539 stop=1 take=4011 deaf=35603 err=0/0/0 lo=2480.00 ok=12 aa=21 blk=7810 miss=0 pwr=21.4 g=64..64 heap=58120 ok_heap=1
+CYC n=62 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=15 aa=23 blk=7810 miss=0 pwr=21.6 g=64..64 heap=58120 ok_heap=1
+CYC n=63 kind=0 ctl=0 ch=1 aps=0 probe=0 give=31 scan=30984 stop=0 take=4023 deaf=35056 err=0/0/0 lo=2480.00 ok=6 aa=18 blk=7810 miss=0 pwr=21.5 g=64..64 heap=58120 ok_heap=1
+CYC n=63 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=11 aa=17 blk=7810 miss=0 pwr=21.9 g=64..64 heap=58120 ok_heap=1
+CYC n=64 kind=0 ctl=0 ch=6 aps=0 probe=0 give=30 scan=31541 stop=1 take=3962 deaf=35553 err=0/0/0 lo=2480.00 ok=10 aa=18 blk=7810 miss=0 pwr=22.0 g=64..64 heap=58120 ok_heap=1
+CYC n=64 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=11 aa=23 blk=7810 miss=0 pwr=22.2 g=64..64 heap=58120 ok_heap=1
+CYC n=65 kind=0 ctl=0 ch=11 aps=1 probe=3 give=31 scan=31640 stop=1 take=3965 deaf=35657 err=0/0/0 lo=2480.00 ok=15 aa=23 blk=7810 miss=0 pwr=21.5 g=64..64 heap=58120 ok_heap=1
+CYC n=65 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=8 aa=18 blk=7810 miss=0 pwr=21.3 g=64..64 heap=58120 ok_heap=1
+CYC n=66 kind=0 ctl=0 ch=1 aps=0 probe=0 give=33 scan=30993 stop=1 take=4022 deaf=35070 err=0/0/0 lo=2480.00 ok=10 aa=18 blk=7810 miss=0 pwr=21.9 g=64..64 heap=58120 ok_heap=1
+CYC n=66 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=25 blk=7810 miss=0 pwr=21.6 g=64..64 heap=58120 ok_heap=1
+CYC n=67 kind=0 ctl=0 ch=6 aps=0 probe=0 give=30 scan=31547 stop=1 take=3961 deaf=35560 err=0/0/0 lo=2480.00 ok=11 aa=20 blk=7810 miss=0 pwr=21.3 g=64..64 heap=58120 ok_heap=1
+CYC n=67 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=15 aa=21 blk=7810 miss=0 pwr=21.2 g=64..64 heap=58120 ok_heap=1
+CYC n=68 kind=0 ctl=0 ch=11 aps=1 probe=3 give=31 scan=31637 stop=1 take=3965 deaf=35655 err=0/0/0 lo=2480.00 ok=12 aa=19 blk=7810 miss=0 pwr=21.1 g=64..64 heap=58120 ok_heap=1
+CYC n=68 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=11 aa=21 blk=7810 miss=0 pwr=21.5 g=64..64 heap=58120 ok_heap=1
+I (73729) phy: error: pll_cal exceeds 2ms!!!
+CYC n=69 kind=0 ctl=0 ch=1 aps=0 probe=0 give=30 scan=31005 stop=1 take=7310 deaf=38364 err=0/0/0 lo=2480.00 ok=12 aa=21 blk=7810 miss=0 pwr=22.0 g=64..64 heap=58120 ok_heap=1
+CYC n=69 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=11 aa=21 blk=7810 miss=0 pwr=21.8 g=64..64 heap=58120 ok_heap=1
+CYC n=70 kind=0 ctl=0 ch=6 aps=0 probe=0 give=30 scan=31550 stop=0 take=3965 deaf=35565 err=0/0/0 lo=2480.00 ok=9 aa=18 blk=7810 miss=0 pwr=21.3 g=64..64 heap=58120 ok_heap=1
+CYC n=70 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=11 aa=18 blk=7810 miss=0 pwr=21.2 g=64..64 heap=58120 ok_heap=1
+CYC n=71 kind=0 ctl=0 ch=11 aps=1 probe=2 give=31 scan=31644 stop=1 take=3960 deaf=35656 err=0/0/0 lo=2480.00 ok=15 aa=20 blk=7810 miss=0 pwr=21.4 g=64..64 heap=58120 ok_heap=1
+CYC n=71 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=11 aa=21 blk=7810 miss=0 pwr=21.2 g=64..64 heap=58120 ok_heap=1
+CYC n=72 kind=0 ctl=0 ch=1 aps=0 probe=0 give=30 scan=30986 stop=1 take=4024 deaf=35060 err=0/0/0 lo=2480.00 ok=13 aa=22 blk=7810 miss=0 pwr=21.8 g=64..64 heap=58120 ok_heap=1
+CYC n=72 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=10 aa=20 blk=7810 miss=0 pwr=21.0 g=64..64 heap=58120 ok_heap=1
+CYC n=73 kind=0 ctl=0 ch=6 aps=0 probe=0 give=30 scan=31534 stop=1 take=3993 deaf=35579 err=0/0/0 lo=2480.00 ok=11 aa=16 blk=7810 miss=0 pwr=20.7 g=64..64 heap=58120 ok_heap=1
+CYC n=73 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=12 aa=18 blk=7810 miss=0 pwr=20.9 g=64..64 heap=58120 ok_heap=1
+CYC n=74 kind=0 ctl=0 ch=11 aps=1 probe=3 give=31 scan=31630 stop=1 take=3962 deaf=35645 err=0/0/0 lo=2480.00 ok=12 aa=18 blk=7810 miss=0 pwr=21.9 g=64..64 heap=58120 ok_heap=1
+CYC n=74 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=15 aa=21 blk=7810 miss=0 pwr=22.1 g=64..64 heap=58120 ok_heap=1
+CYC n=75 kind=0 ctl=0 ch=1 aps=0 probe=0 give=30 scan=31009 stop=1 take=4031 deaf=35094 err=0/0/0 lo=2480.00 ok=10 aa=17 blk=7810 miss=0 pwr=22.1 g=64..64 heap=58120 ok_heap=1
+CYC n=75 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=12 aa=17 blk=7810 miss=0 pwr=22.0 g=64..64 heap=58120 ok_heap=1
+CYC n=76 kind=0 ctl=0 ch=6 aps=0 probe=0 give=30 scan=31545 stop=0 take=3962 deaf=35560 err=0/0/0 lo=2480.00 ok=13 aa=19 blk=7810 miss=0 pwr=21.5 g=64..64 heap=58120 ok_heap=1
+CYC n=76 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=10 aa=19 blk=7810 miss=0 pwr=21.3 g=64..64 heap=58120 ok_heap=1
+CYC n=77 kind=0 ctl=0 ch=11 aps=1 probe=2 give=31 scan=31643 stop=1 take=3986 deaf=35680 err=0/0/0 lo=2480.00 ok=9 aa=17 blk=7810 miss=0 pwr=21.0 g=64..64 heap=58120 ok_heap=1
+CYC n=77 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=24 blk=7810 miss=0 pwr=20.5 g=64..64 heap=58120 ok_heap=1
+CYC n=78 kind=0 ctl=0 ch=1 aps=0 probe=0 give=30 scan=30992 stop=1 take=4028 deaf=35070 err=0/0/0 lo=2480.00 ok=9 aa=20 blk=7810 miss=0 pwr=20.8 g=64..64 heap=58120 ok_heap=1
+CYC n=78 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=14 aa=20 blk=7810 miss=0 pwr=24.0 g=64..64 heap=58120 ok_heap=1
+CYC n=79 kind=0 ctl=0 ch=6 aps=0 probe=0 give=30 scan=31546 stop=1 take=3969 deaf=35565 err=0/0/0 lo=2480.00 ok=12 aa=19 blk=7810 miss=0 pwr=21.3 g=64..64 heap=58120 ok_heap=1
+CYC n=79 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=9 aa=16 blk=7810 miss=0 pwr=21.0 g=64..64 heap=58120 ok_heap=1
+CYC n=80 kind=0 ctl=0 ch=11 aps=1 probe=3 give=31 scan=31633 stop=1 take=3968 deaf=35651 err=0/0/0 lo=2480.00 ok=13 aa=17 blk=7810 miss=0 pwr=20.2 g=64..64 heap=58120 ok_heap=1
+CYC n=80 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=15 aa=23 blk=7810 miss=0 pwr=20.5 g=64..64 heap=58120 ok_heap=1
+CYC n=81 kind=0 ctl=0 ch=1 aps=0 probe=0 give=30 scan=30992 stop=1 take=4032 deaf=35074 err=0/0/0 lo=2480.00 ok=17 aa=22 blk=7810 miss=0 pwr=22.5 g=64..64 heap=58120 ok_heap=1
+CYC n=81 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=14 aa=20 blk=7810 miss=0 pwr=20.7 g=64..64 heap=58120 ok_heap=1
+CYC n=82 kind=0 ctl=0 ch=6 aps=0 probe=0 give=30 scan=31544 stop=1 take=3986 deaf=35582 err=0/0/0 lo=2480.00 ok=15 aa=20 blk=7810 miss=0 pwr=20.4 g=64..64 heap=58120 ok_heap=1
+CYC n=82 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=14 aa=20 blk=7810 miss=0 pwr=20.7 g=64..64 heap=58120 ok_heap=1
+CYC n=83 kind=0 ctl=0 ch=11 aps=0 probe=0 give=31 scan=31523 stop=1 take=3966 deaf=35543 err=0/0/0 lo=2480.00 ok=9 aa=24 blk=7810 miss=0 pwr=20.6 g=64..64 heap=58120 ok_heap=1
+CYC n=83 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=9 aa=23 blk=7810 miss=0 pwr=23.2 g=64..64 heap=58120 ok_heap=1
+CYC n=84 kind=0 ctl=0 ch=1 aps=0 probe=0 give=31 scan=30988 stop=1 take=4064 deaf=35103 err=0/0/0 lo=2480.00 ok=9 aa=22 blk=7810 miss=0 pwr=21.1 g=64..64 heap=58120 ok_heap=1
+CYC n=84 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=20 blk=7810 miss=0 pwr=21.4 g=64..64 heap=58120 ok_heap=1
+CYC n=85 kind=0 ctl=0 ch=6 aps=0 probe=0 give=30 scan=31533 stop=1 take=3970 deaf=35554 err=0/0/0 lo=2480.00 ok=8 aa=20 blk=7810 miss=0 pwr=20.7 g=64..64 heap=58120 ok_heap=1
+CYC n=85 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=10 aa=17 blk=7810 miss=0 pwr=20.9 g=64..64 heap=58120 ok_heap=1
+CYC n=86 kind=0 ctl=0 ch=11 aps=1 probe=3 give=31 scan=31647 stop=1 take=3957 deaf=35654 err=0/0/0 lo=2480.00 ok=14 aa=18 blk=7810 miss=0 pwr=23.1 g=64..64 heap=58120 ok_heap=1
+CYC n=86 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=14 aa=24 blk=7810 miss=0 pwr=21.7 g=64..64 heap=58120 ok_heap=1
+CYC n=87 kind=0 ctl=0 ch=1 aps=0 probe=0 give=30 scan=30987 stop=1 take=4024 deaf=35062 err=0/0/0 lo=2480.00 ok=11 aa=21 blk=7810 miss=0 pwr=22.0 g=64..64 heap=58120 ok_heap=1
+CYC n=87 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=9 aa=18 blk=7810 miss=0 pwr=22.0 g=64..64 heap=58120 ok_heap=1
+CYC n=88 kind=0 ctl=0 ch=6 aps=0 probe=0 give=30 scan=31523 stop=1 take=3961 deaf=35535 err=0/0/0 lo=2480.00 ok=13 aa=23 blk=7810 miss=0 pwr=22.2 g=64..64 heap=58120 ok_heap=1
+CYC n=88 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=7 aa=11 blk=7810 miss=0 pwr=23.5 g=64..64 heap=58120 ok_heap=1
+CYC n=89 kind=0 ctl=0 ch=11 aps=1 probe=2 give=31 scan=31632 stop=0 take=3989 deaf=35673 err=0/0/0 lo=2480.00 ok=9 aa=15 blk=7810 miss=0 pwr=21.5 g=64..64 heap=58120 ok_heap=1
+CYC n=89 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=11 aa=20 blk=7810 miss=0 pwr=21.4 g=64..64 heap=58120 ok_heap=1
+CYC n=90 kind=0 ctl=0 ch=1 aps=0 probe=0 give=30 scan=30989 stop=1 take=4023 deaf=35061 err=0/0/0 lo=2480.00 ok=10 aa=18 blk=7810 miss=0 pwr=21.5 g=64..64 heap=58120 ok_heap=1
+CYC n=90 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=12 aa=14 blk=7810 miss=0 pwr=21.3 g=64..64 heap=58120 ok_heap=1
+CYC n=91 kind=0 ctl=0 ch=6 aps=0 probe=0 give=31 scan=31548 stop=1 take=4006 deaf=35604 err=0/0/0 lo=2480.00 ok=12 aa=21 blk=7810 miss=0 pwr=22.9 g=64..64 heap=58120 ok_heap=1
+CYC n=91 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=12 aa=21 blk=7810 miss=0 pwr=21.3 g=64..64 heap=58120 ok_heap=1
+CYC n=92 kind=0 ctl=0 ch=11 aps=1 probe=2 give=32 scan=31627 stop=1 take=3954 deaf=35632 err=0/0/0 lo=2480.00 ok=17 aa=23 blk=7810 miss=0 pwr=21.9 g=64..64 heap=58120 ok_heap=1
+CYC n=92 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=8 aa=16 blk=7810 miss=0 pwr=21.6 g=64..64 heap=58120 ok_heap=1
+CYC n=93 kind=0 ctl=0 ch=1 aps=0 probe=0 give=30 scan=31000 stop=1 take=6042 deaf=37092 err=0/0/0 lo=2480.00 ok=10 aa=19 blk=7810 miss=0 pwr=21.4 g=64..64 heap=58120 ok_heap=1
+CYC n=93 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=15 aa=19 blk=7810 miss=0 pwr=23.5 g=64..64 heap=58120 ok_heap=1
+CYC n=94 kind=0 ctl=0 ch=6 aps=0 probe=0 give=30 scan=31548 stop=1 take=4011 deaf=35610 err=0/0/0 lo=2480.00 ok=16 aa=22 blk=7810 miss=0 pwr=22.3 g=64..64 heap=58120 ok_heap=1
+CYC n=94 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=15 aa=24 blk=7810 miss=0 pwr=21.9 g=64..64 heap=58120 ok_heap=1
+CYC n=95 kind=0 ctl=0 ch=11 aps=1 probe=3 give=31 scan=31638 stop=1 take=3951 deaf=35641 err=0/0/0 lo=2480.00 ok=13 aa=25 blk=7810 miss=0 pwr=22.3 g=64..64 heap=58120 ok_heap=1
+CYC n=95 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=16 aa=24 blk=7810 miss=0 pwr=22.0 g=64..64 heap=58120 ok_heap=1
+CYC n=96 kind=0 ctl=0 ch=1 aps=0 probe=0 give=30 scan=30994 stop=1 take=4038 deaf=35084 err=0/0/0 lo=2480.00 ok=12 aa=18 blk=7810 miss=0 pwr=22.6 g=64..64 heap=58120 ok_heap=1
+CYC n=96 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=11 aa=23 blk=7810 miss=0 pwr=21.4 g=64..64 heap=58120 ok_heap=1
+CYC n=97 kind=0 ctl=0 ch=6 aps=0 probe=0 give=30 scan=31543 stop=1 take=3965 deaf=35560 err=0/0/0 lo=2480.00 ok=20 aa=26 blk=7810 miss=0 pwr=21.7 g=64..64 heap=58120 ok_heap=1
+CYC n=97 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=10 aa=24 blk=7810 miss=0 pwr=21.1 g=64..64 heap=58120 ok_heap=1
+CYC n=98 kind=0 ctl=0 ch=11 aps=0 probe=0 give=31 scan=31530 stop=1 take=3971 deaf=35553 err=0/0/0 lo=2480.00 ok=12 aa=18 blk=7810 miss=0 pwr=21.3 g=64..64 heap=58120 ok_heap=1
+CYC n=98 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=14 aa=22 blk=7810 miss=0 pwr=22.3 g=64..64 heap=58120 ok_heap=1
+CYC n=99 kind=0 ctl=0 ch=1 aps=0 probe=0 give=31 scan=30999 stop=1 take=4022 deaf=35071 err=0/0/0 lo=2480.00 ok=13 aa=19 blk=7810 miss=0 pwr=22.6 g=64..64 heap=58120 ok_heap=1
+CYC n=99 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=16 aa=21 blk=7810 miss=0 pwr=21.2 g=64..64 heap=58120 ok_heap=1
+CYC n=100 kind=0 ctl=0 ch=6 aps=0 probe=0 give=30 scan=31533 stop=1 take=3959 deaf=35543 err=0/0/0 lo=2480.00 ok=14 aa=19 blk=7810 miss=0 pwr=21.4 g=64..64 heap=58120 ok_heap=1
+CYC n=100 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=12 aa=20 blk=7810 miss=0 pwr=21.4 g=64..64 heap=58120 ok_heap=1
+CYC n=101 kind=0 ctl=0 ch=11 aps=1 probe=0 give=31 scan=31636 stop=1 take=3999 deaf=35690 err=0/0/0 lo=2480.00 ok=11 aa=21 blk=7810 miss=0 pwr=22.6 g=64..64 heap=58120 ok_heap=1
+CYC n=101 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=10 aa=20 blk=7810 miss=0 pwr=21.6 g=64..64 heap=58120 ok_heap=1
+CYC n=102 kind=0 ctl=0 ch=1 aps=0 probe=0 give=30 scan=30984 stop=1 take=4033 deaf=35069 err=0/0/0 lo=2480.00 ok=11 aa=20 blk=7810 miss=0 pwr=21.2 g=64..64 heap=58120 ok_heap=1
+CYC n=102 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=14 aa=23 blk=7810 miss=0 pwr=21.9 g=64..64 heap=58120 ok_heap=1
+CYC n=103 kind=0 ctl=0 ch=6 aps=0 probe=0 give=35 scan=31535 stop=1 take=3972 deaf=35567 err=0/0/0 lo=2480.00 ok=12 aa=23 blk=7810 miss=0 pwr=21.6 g=64..64 heap=58120 ok_heap=1
+CYC n=103 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=10 aa=20 blk=7810 miss=0 pwr=22.3 g=64..64 heap=58120 ok_heap=1
+CYC n=104 kind=0 ctl=0 ch=11 aps=0 probe=0 give=31 scan=31537 stop=0 take=3994 deaf=35583 err=0/0/0 lo=2480.00 ok=8 aa=21 blk=7810 miss=0 pwr=22.9 g=64..64 heap=58120 ok_heap=1
+CYC n=104 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=15 aa=22 blk=7810 miss=0 pwr=21.7 g=64..64 heap=58120 ok_heap=1
+CYC n=105 kind=0 ctl=0 ch=1 aps=0 probe=0 give=33 scan=30986 stop=1 take=4023 deaf=35062 err=0/0/0 lo=2480.00 ok=15 aa=20 blk=7810 miss=0 pwr=22.4 g=64..64 heap=58120 ok_heap=1
+CYC n=105 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=17 aa=24 blk=7810 miss=0 pwr=22.0 g=64..64 heap=58120 ok_heap=1
+CYC n=106 kind=0 ctl=0 ch=6 aps=0 probe=0 give=30 scan=31536 stop=1 take=4421 deaf=36006 err=0/0/0 lo=2480.00 ok=12 aa=24 blk=7810 miss=0 pwr=22.7 g=64..64 heap=58120 ok_heap=1
+CYC n=106 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=19 aa=23 blk=7810 miss=0 pwr=22.3 g=64..64 heap=58120 ok_heap=1
+CYC n=107 kind=0 ctl=0 ch=11 aps=1 probe=0 give=31 scan=31619 stop=1 take=3960 deaf=35630 err=0/0/0 lo=2480.00 ok=17 aa=23 blk=7810 miss=0 pwr=22.0 g=64..64 heap=58120 ok_heap=1
+CYC n=107 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=9 aa=13 blk=7810 miss=0 pwr=21.7 g=64..64 heap=58120 ok_heap=1
+CYC n=108 kind=0 ctl=0 ch=1 aps=0 probe=0 give=30 scan=31004 stop=1 take=4042 deaf=35097 err=0/0/0 lo=2480.00 ok=10 aa=21 blk=7810 miss=0 pwr=21.7 g=64..64 heap=58120 ok_heap=1
+CYC n=108 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=23 blk=7810 miss=0 pwr=22.5 g=64..64 heap=58120 ok_heap=1
+CYC n=109 kind=0 ctl=0 ch=6 aps=0 probe=0 give=30 scan=31525 stop=1 take=3966 deaf=35543 err=0/0/0 lo=2480.00 ok=14 aa=26 blk=7810 miss=0 pwr=23.5 g=64..64 heap=58120 ok_heap=1
+CYC n=109 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=14 aa=23 blk=7810 miss=0 pwr=22.1 g=64..64 heap=58120 ok_heap=1
+CYC n=110 kind=0 ctl=0 ch=11 aps=0 probe=0 give=32 scan=31543 stop=1 take=3963 deaf=35560 err=0/0/0 lo=2480.00 ok=12 aa=23 blk=7810 miss=0 pwr=22.2 g=64..64 heap=58120 ok_heap=1
+CYC n=110 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=12 aa=20 blk=7810 miss=0 pwr=22.4 g=64..64 heap=58120 ok_heap=1
+CYC n=111 kind=0 ctl=0 ch=1 aps=0 probe=0 give=31 scan=30988 stop=1 take=4027 deaf=35064 err=0/0/0 lo=2480.00 ok=18 aa=26 blk=7810 miss=0 pwr=22.8 g=64..64 heap=58120 ok_heap=1
+CYC n=111 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=15 aa=21 blk=7810 miss=0 pwr=22.0 g=64..64 heap=58120 ok_heap=1
+CYC n=112 kind=0 ctl=0 ch=6 aps=0 probe=0 give=30 scan=31542 stop=1 take=4007 deaf=35599 err=0/0/0 lo=2480.00 ok=15 aa=24 blk=7810 miss=0 pwr=22.4 g=64..64 heap=58120 ok_heap=1
+CYC n=112 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=22 blk=7810 miss=0 pwr=22.7 g=64..64 heap=58120 ok_heap=1
+CYC n=113 kind=0 ctl=0 ch=11 aps=0 probe=0 give=31 scan=31527 stop=1 take=3965 deaf=35543 err=0/0/0 lo=2480.00 ok=14 aa=16 blk=7810 miss=0 pwr=22.3 g=64..64 heap=58120 ok_heap=1
+CYC n=113 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=14 aa=21 blk=7810 miss=0 pwr=22.8 g=64..64 heap=58120 ok_heap=1
+CYC n=114 kind=0 ctl=0 ch=1 aps=0 probe=0 give=31 scan=31013 stop=1 take=4027 deaf=35090 err=0/0/0 lo=2480.00 ok=16 aa=24 blk=7810 miss=0 pwr=23.1 g=64..64 heap=58120 ok_heap=1
+CYC n=114 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=15 aa=26 blk=7810 miss=0 pwr=22.5 g=64..64 heap=58120 ok_heap=1
+CYC n=115 kind=0 ctl=0 ch=6 aps=0 probe=0 give=30 scan=31548 stop=1 take=3966 deaf=35565 err=0/0/0 lo=2480.00 ok=19 aa=23 blk=7810 miss=0 pwr=22.4 g=64..64 heap=58120 ok_heap=1
+CYC n=115 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=19 blk=7810 miss=0 pwr=22.1 g=64..64 heap=58120 ok_heap=1
+CYC n=116 kind=0 ctl=0 ch=11 aps=1 probe=2 give=31 scan=31625 stop=1 take=3963 deaf=35640 err=0/0/0 lo=2480.00 ok=20 aa=31 blk=7810 miss=0 pwr=23.3 g=64..64 heap=58120 ok_heap=1
+CYC n=116 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=23 blk=7810 miss=0 pwr=21.4 g=64..64 heap=58120 ok_heap=1
+CYC n=117 kind=0 ctl=0 ch=1 aps=0 probe=0 give=31 scan=30997 stop=0 take=4487 deaf=35535 err=0/0/0 lo=2480.00 ok=12 aa=24 blk=7810 miss=0 pwr=22.0 g=64..64 heap=58120 ok_heap=1
+CYC n=117 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=15 aa=23 blk=7810 miss=0 pwr=22.3 g=64..64 heap=58120 ok_heap=1
+CYC n=118 kind=0 ctl=0 ch=6 aps=0 probe=0 give=30 scan=31529 stop=1 take=3962 deaf=35542 err=0/0/0 lo=2480.00 ok=19 aa=26 blk=7810 miss=0 pwr=22.1 g=64..64 heap=58120 ok_heap=1
+CYC n=118 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=15 aa=21 blk=7810 miss=0 pwr=22.2 g=64..64 heap=58120 ok_heap=1
+CYC n=119 kind=0 ctl=0 ch=11 aps=1 probe=3 give=31 scan=31639 stop=1 take=3966 deaf=35657 err=0/0/0 lo=2480.00 ok=14 aa=19 blk=7810 miss=0 pwr=22.3 g=64..64 heap=58120 ok_heap=1
+CYC n=119 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=14 aa=19 blk=7810 miss=0 pwr=21.1 g=64..64 heap=58120 ok_heap=1
+CYC n=120 kind=0 ctl=0 ch=1 aps=0 probe=0 give=30 scan=30987 stop=1 take=4036 deaf=35075 err=0/0/0 lo=2480.00 ok=14 aa=24 blk=7810 miss=0 pwr=21.6 g=64..64 heap=58120 ok_heap=1
+CYC n=120 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=14 aa=23 blk=7810 miss=0 pwr=22.2 g=64..64 heap=58120 ok_heap=1
+CYC n=121 kind=0 ctl=0 ch=6 aps=0 probe=0 give=30 scan=31526 stop=0 take=3961 deaf=35538 err=0/0/0 lo=2480.00 ok=12 aa=20 blk=7810 miss=0 pwr=23.1 g=64..64 heap=58120 ok_heap=1
+CYC n=121 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=9 aa=22 blk=7810 miss=0 pwr=22.6 g=64..64 heap=58120 ok_heap=1
+CYC n=122 kind=0 ctl=0 ch=11 aps=0 probe=0 give=32 scan=31540 stop=1 take=3990 deaf=35584 err=0/0/0 lo=2480.00 ok=12 aa=25 blk=7810 miss=0 pwr=22.4 g=64..64 heap=58120 ok_heap=1
+CYC n=122 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=10 aa=20 blk=7810 miss=0 pwr=21.9 g=64..64 heap=58120 ok_heap=1
+CYC n=123 kind=0 ctl=0 ch=1 aps=0 probe=0 give=31 scan=30984 stop=1 take=4024 deaf=35058 err=0/0/0 lo=2480.00 ok=9 aa=20 blk=7810 miss=0 pwr=21.9 g=64..64 heap=58120 ok_heap=1
+CYC n=123 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=20 blk=7810 miss=0 pwr=21.7 g=64..64 heap=58120 ok_heap=1
+CYC n=124 kind=0 ctl=0 ch=6 aps=0 probe=0 give=30 scan=31545 stop=1 take=4007 deaf=35603 err=0/0/0 lo=2480.00 ok=19 aa=29 blk=7810 miss=0 pwr=23.0 g=64..64 heap=58120 ok_heap=1
+CYC n=124 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=9 aa=19 blk=7810 miss=0 pwr=22.3 g=64..64 heap=58120 ok_heap=1
+CYC n=125 kind=0 ctl=0 ch=11 aps=1 probe=3 give=32 scan=31633 stop=0 take=3955 deaf=35639 err=0/0/0 lo=2480.00 ok=14 aa=24 blk=7810 miss=0 pwr=22.1 g=64..64 heap=58120 ok_heap=1
+CYC n=125 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=16 aa=24 blk=7810 miss=0 pwr=21.7 g=64..64 heap=58120 ok_heap=1
+CYC n=126 kind=0 ctl=0 ch=1 aps=0 probe=0 give=30 scan=31009 stop=1 take=4040 deaf=35101 err=0/0/0 lo=2480.00 ok=11 aa=23 blk=7810 miss=0 pwr=21.1 g=64..64 heap=58120 ok_heap=1
+CYC n=126 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=20 blk=7810 miss=0 pwr=22.8 g=64..64 heap=58120 ok_heap=1
+CYC n=127 kind=0 ctl=0 ch=6 aps=0 probe=0 give=34 scan=31535 stop=1 take=3974 deaf=35565 err=0/0/0 lo=2480.00 ok=17 aa=23 blk=7810 miss=0 pwr=22.5 g=64..64 heap=58120 ok_heap=1
+CYC n=127 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=21 blk=7810 miss=0 pwr=21.6 g=64..64 heap=58120 ok_heap=1
+CYC n=128 kind=0 ctl=0 ch=11 aps=1 probe=0 give=31 scan=31619 stop=1 take=3963 deaf=35634 err=0/0/0 lo=2480.00 ok=9 aa=21 blk=7810 miss=0 pwr=21.7 g=64..64 heap=58120 ok_heap=1
+CYC n=128 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=11 aa=23 blk=7810 miss=0 pwr=22.4 g=64..64 heap=58120 ok_heap=1
+CYC n=129 kind=0 ctl=0 ch=1 aps=0 probe=0 give=30 scan=31003 stop=1 take=4440 deaf=35494 err=0/0/0 lo=2480.00 ok=12 aa=23 blk=7810 miss=0 pwr=23.5 g=64..64 heap=58120 ok_heap=1
+CYC n=129 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=16 aa=29 blk=7810 miss=0 pwr=22.4 g=64..64 heap=58120 ok_heap=1
+CYC n=130 kind=0 ctl=0 ch=6 aps=0 probe=0 give=30 scan=31530 stop=1 take=3966 deaf=35547 err=0/0/0 lo=2480.00 ok=10 aa=18 blk=7810 miss=0 pwr=22.2 g=64..64 heap=58120 ok_heap=1
+CYC n=130 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=16 aa=22 blk=7810 miss=0 pwr=22.5 g=64..64 heap=58120 ok_heap=1
+CYC n=131 kind=0 ctl=0 ch=11 aps=1 probe=3 give=31 scan=31636 stop=1 take=3963 deaf=35651 err=0/0/0 lo=2480.00 ok=15 aa=21 blk=7810 miss=0 pwr=23.1 g=64..64 heap=58120 ok_heap=1
+CYC n=131 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=15 aa=28 blk=7810 miss=0 pwr=23.4 g=64..64 heap=58120 ok_heap=1
+CYC n=132 kind=0 ctl=0 ch=1 aps=0 probe=0 give=31 scan=30994 stop=0 take=4024 deaf=35068 err=0/0/0 lo=2480.00 ok=10 aa=17 blk=7810 miss=0 pwr=22.5 g=64..64 heap=58120 ok_heap=1
+CYC n=132 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=11 aa=17 blk=7810 miss=0 pwr=22.5 g=64..64 heap=58120 ok_heap=1
+CYC n=133 kind=0 ctl=0 ch=6 aps=0 probe=0 give=30 scan=31525 stop=1 take=3964 deaf=35542 err=0/0/0 lo=2480.00 ok=11 aa=18 blk=7810 miss=0 pwr=21.2 g=64..64 heap=58120 ok_heap=1
+CYC n=133 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=10 aa=20 blk=7810 miss=0 pwr=22.1 g=64..64 heap=58120 ok_heap=1
+CYC n=134 kind=0 ctl=0 ch=11 aps=1 probe=2 give=32 scan=31631 stop=1 take=3982 deaf=35666 err=0/0/0 lo=2480.00 ok=12 aa=24 blk=7810 miss=0 pwr=23.6 g=64..64 heap=58120 ok_heap=1
+CYC n=134 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=14 aa=24 blk=7810 miss=0 pwr=22.4 g=64..64 heap=58120 ok_heap=1
+CYC n=135 kind=0 ctl=0 ch=1 aps=0 probe=0 give=30 scan=30987 stop=1 take=4027 deaf=35063 err=0/0/0 lo=2480.00 ok=18 aa=23 blk=7810 miss=0 pwr=22.2 g=64..64 heap=58120 ok_heap=1
+CYC n=135 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=11 aa=17 blk=7810 miss=0 pwr=22.3 g=64..64 heap=58120 ok_heap=1
+CYC n=136 kind=0 ctl=0 ch=6 aps=0 probe=0 give=30 scan=31556 stop=1 take=4007 deaf=35614 err=0/0/0 lo=2480.00 ok=16 aa=20 blk=7810 miss=0 pwr=22.5 g=64..64 heap=58120 ok_heap=1
+CYC n=136 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=12 aa=22 blk=7810 miss=0 pwr=23.0 g=64..64 heap=58120 ok_heap=1
+CYC n=137 kind=0 ctl=0 ch=11 aps=0 probe=0 give=31 scan=31536 stop=0 take=3964 deaf=35553 err=0/0/0 lo=2480.00 ok=15 aa=24 blk=7810 miss=0 pwr=22.1 g=64..64 heap=58120 ok_heap=1
+CYC n=137 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=10 aa=21 blk=7810 miss=0 pwr=21.6 g=64..64 heap=58120 ok_heap=1
+CYC n=138 kind=0 ctl=0 ch=1 aps=0 probe=0 give=32 scan=31001 stop=1 take=6020 deaf=37073 err=0/0/0 lo=2480.00 ok=11 aa=22 blk=7810 miss=0 pwr=22.1 g=64..64 heap=58120 ok_heap=1
+CYC n=138 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=10 aa=21 blk=7810 miss=0 pwr=22.3 g=64..64 heap=58120 ok_heap=1
+CYC n=139 kind=0 ctl=0 ch=6 aps=0 probe=0 give=30 scan=31539 stop=1 take=4009 deaf=35598 err=0/0/0 lo=2480.00 ok=11 aa=25 blk=7810 miss=0 pwr=23.5 g=64..64 heap=58120 ok_heap=1
+CYC n=139 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=16 aa=27 blk=7810 miss=0 pwr=22.4 g=64..64 heap=58120 ok_heap=1
+CYC n=140 kind=0 ctl=0 ch=11 aps=1 probe=2 give=31 scan=31640 stop=1 take=3951 deaf=35643 err=0/0/0 lo=2480.00 ok=12 aa=26 blk=7810 miss=0 pwr=22.1 g=64..64 heap=58120 ok_heap=1
+CYC n=140 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=10 aa=22 blk=7810 miss=0 pwr=21.8 g=64..64 heap=58120 ok_heap=1
+CYC n=141 kind=0 ctl=0 ch=1 aps=0 probe=0 give=30 scan=30999 stop=1 take=4035 deaf=35087 err=0/0/0 lo=2480.00 ok=12 aa=23 blk=7810 miss=0 pwr=21.8 g=64..64 heap=58120 ok_heap=1
+CYC n=141 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=10 aa=19 blk=7810 miss=0 pwr=22.6 g=64..64 heap=58120 ok_heap=1
+CYC n=142 kind=0 ctl=0 ch=6 aps=0 probe=0 give=30 scan=31531 stop=1 take=3964 deaf=35548 err=0/0/0 lo=2480.00 ok=11 aa=24 blk=7810 miss=0 pwr=21.1 g=64..64 heap=58120 ok_heap=1
+CYC n=142 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=12 aa=23 blk=7810 miss=0 pwr=21.1 g=64..64 heap=58120 ok_heap=1
+CYC n=143 kind=0 ctl=0 ch=11 aps=0 probe=0 give=31 scan=31528 stop=1 take=3965 deaf=35547 err=0/0/0 lo=2480.00 ok=14 aa=30 blk=7810 miss=0 pwr=21.7 g=64..64 heap=58120 ok_heap=1
+CYC n=143 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=12 aa=21 blk=7810 miss=0 pwr=21.1 g=64..64 heap=58120 ok_heap=1
+CYC n=144 kind=0 ctl=0 ch=1 aps=0 probe=0 give=31 scan=30991 stop=1 take=4025 deaf=35066 err=0/0/0 lo=2480.00 ok=15 aa=21 blk=7810 miss=0 pwr=22.1 g=64..64 heap=58120 ok_heap=1
+CYC n=144 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=25 blk=7810 miss=0 pwr=22.5 g=64..64 heap=58120 ok_heap=1
+CYC n=145 kind=0 ctl=0 ch=6 aps=0 probe=0 give=30 scan=31529 stop=1 take=3965 deaf=35545 err=0/0/0 lo=2480.00 ok=11 aa=21 blk=7810 miss=0 pwr=21.7 g=64..64 heap=58120 ok_heap=1
+CYC n=145 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=10 aa=24 blk=7810 miss=0 pwr=22.0 g=64..64 heap=58120 ok_heap=1
+CYC n=146 kind=0 ctl=0 ch=11 aps=0 probe=0 give=31 scan=31541 stop=1 take=4009 deaf=35600 err=0/0/0 lo=2480.00 ok=7 aa=22 blk=7810 miss=0 pwr=21.2 g=64..64 heap=58120 ok_heap=1
+CYC n=146 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=15 aa=25 blk=7810 miss=0 pwr=22.4 g=64..64 heap=58120 ok_heap=1
+CYC n=147 kind=0 ctl=0 ch=1 aps=0 probe=0 give=31 scan=30980 stop=1 take=4018 deaf=35048 err=0/0/0 lo=2480.00 ok=9 aa=20 blk=7810 miss=0 pwr=21.3 g=64..64 heap=58120 ok_heap=1
+CYC n=147 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=8 aa=18 blk=7810 miss=0 pwr=21.1 g=64..64 heap=58120 ok_heap=1
+CYC n=148 kind=0 ctl=0 ch=6 aps=0 probe=0 give=30 scan=31537 stop=1 take=3969 deaf=35558 err=0/0/0 lo=2480.00 ok=14 aa=22 blk=7810 miss=0 pwr=21.6 g=64..64 heap=58120 ok_heap=1
+CYC n=148 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=16 aa=27 blk=7810 miss=0 pwr=21.6 g=64..64 heap=58120 ok_heap=1
+CYC n=149 kind=0 ctl=0 ch=11 aps=0 probe=0 give=31 scan=31542 stop=1 take=3969 deaf=35564 err=0/0/0 lo=2480.00 ok=13 aa=24 blk=7810 miss=0 pwr=22.8 g=64..64 heap=58120 ok_heap=1
+CYC n=149 kind=0 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=11 aa=20 blk=7810 miss=0 pwr=22.5 g=64..64 heap=58120 ok_heap=1
+ok slice
+heap[now] free=58120 min=57520 largest=31744 integrity=1
+ok mem
+? see main.cpp
+ok zz

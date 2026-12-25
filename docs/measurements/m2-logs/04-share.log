@@ -1,0 +1,202 @@
+€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0x39 (SPI_FAST_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x1540
+load:0x403c8700,len:0xf24
+load:0x403cb700,len:0x318c
+entry 0x403c8920
+I (24) boot: ESP-IDF v6.1.1 2nd stage bootloader
+I (25) boot: compile time Dec 25 2026 21:23:46
+I (25) boot: chip revision: v0.2
+I (25) qio_mode: Enabling QIO for flash chip WinBond
+I (29) boot.esp32s3: Boot SPI Speed : 80MHz
+I (33) boot.esp32s3: SPI Mode       : QIO
+I (37) boot.esp32s3: SPI Flash Size : 16MB
+I (41) boot: Partition Table:
+I (44) boot: ## Label            Usage          Type ST Offset   Length
+I (50) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (56) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (63) boot:  2 factory          factory app      00 00 00010000 00177000
+I (70) esp_image: segment 0: paddr=00010020 vaddr=3c080020 size=17534h ( 95540) map
+I (92) esp_image: segment 1: paddr=0002755c vaddr=3fc98900 size=061ech ( 25068) load
+I (97) esp_image: segment 2: paddr=0002d750 vaddr=40374000 size=028c8h ( 10440) load
+I (99) esp_image: segment 3: paddr=00030020 vaddr=42000020 size=78988h (493960) map
+I (179) esp_image: segment 4: paddr=000a89b0 vaddr=403768c8 size=11fb8h ( 73656) load
+I (194) esp_image: segment 5: paddr=000ba970 vaddr=50000000 size=00024h (    36) load
+I (204) boot: Loaded app from partition at offset 0x10000
+I (209) cpu_start: Multicore app
+I (218) cpu_start: GPIO 44 and 43 are used as console UART I/O pins
+I (218) cpu_start: Pro cpu start user code
+I (218) cpu_start: cpu freq: 240000000 Hz
+I (220) app_init: Application information:
+I (224) app_init: Project name:     bringup_coex
+I (228) app_init: App version:      2f5ea04
+I (232) app_init: Compile time:     Dec 25 2026 21:23:41
+I (237) app_init: ELF file SHA256:  0295bd763...
+I (241) app_init: ESP-IDF:          v6.1.1
+I (245) efuse_init: Min chip rev:     v0.0
+I (249) efuse_init: Max chip rev:     v0.99 
+I (253) efuse_init: Chip rev:         v0.2
+I (257) heap_init: Initializing. RAM available for dynamic allocation:
+I (263) heap_init: At 3FCA5830 len 0000A7D0 (41 KiB): RAM
+I (268) heap_init: At 3FCE0000 len 00009710 (37 KiB): RAM
+I (273) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (278) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (284) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (289) spi_flash: detected chip: winbond
+I (293) spi_flash: flash io: qio
+I (296) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (302) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (309) main_task: Started on CPU0
+I (312) main_task: Calling app_main()
+
+M2 coexistence, idf v6.1.1, app elf 0295bd763, reset reason 1
+heap[boot] free=117148 min=117148 largest=40960 integrity=1
+ready
+I (1549) pp: pp rom version: e7ae62f
+I (1550) net80211: net80211 rom version: e7ae62f
+I (1552) wifi:wifi driver task: 3fce8088, prio:23, stack:6656, core=0
+I (1554) wifi:wifi firmware version: 5bb751d
+I (1555) wifi:wifi certification version: v7.0
+I (1555) wifi:config NVS flash: disabled
+I (1564) wifi:config nano formatting: disabled
+I (1564) wifi:Init data frame dynamic rx buffer num: 32
+I (1565) wifi:Init static rx mgmt buffer num: 5
+I (1575) wifi:Init management short buffer num: 32
+I (1576) wifi:Init dynamic tx buffer num: 32
+I (1586) wifi:Init static tx FG buffer num: 2
+I (1586) wifi:Init static rx buffer size: 1600
+I (1587) wifi:Init static rx buffer num: 10
+I (1597) wifi:Init dynamic rx buffer num: 32
+I (1598) wifi_init: rx ba win: 6
+I (1599) wifi_init: accept mbox: 6
+I (1608) wifi_init: tcpip mbox: 32
+I (1608) wifi_init: udp mbox: 6
+I (1609) wifi_init: tcp mbox: 6
+I (1609) wifi_init: tcp tx win: 5760
+I (1619) wifi_init: tcp rx win: 5760
+I (1620) wifi_init: tcp mss: 1440
+I (1620) wifi_init: WiFi IRAM OP enabled
+I (1630) wifi_init: WiFi RX IRAM OP enabled
+I (1631) phy_init: phy_version 712,87e8c20e,Apr 13 2026,18:51:10
+I (1666) wifi:mode : sta (<mac-redacted>)
+I (1667) wifi:enable tsf
+I (1668) wifi:Set ps type: 0, coexist: 0
+
+wifi up: ESP_OK init=81842us total=12E (01676) 3esp_timer6: Task is4 already iunitializeds
+ heap 97676 -> 58368
+ok wifi
+I (1671) wifi:ic_enable_sniffer
+promiscuous=1 err=ESP_OK
+ok sniff
+I (1676) esp_sdr: receiver ready, bank 0x3fcd0000
+esp_sdr_init err=0 4205us
+gain err=0; PLL word 2405=302aaa 2480=32aaaa; LO readback check: 2410=2410.00 2423=2423.00 2436=2436.00 2449=2449.00 2462=2462.00 2475=2475.00
+ok sdr
+SHRN t=10.02 air=10.00 win=200 blk=156200 miss=0 stall=0 cost=12023/12870 lag=5 aa=620 ok=469 inv=0 badcrc=139 badlen=9 pwr=30.0 gain=64.0[64..64] loud=723 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2426.00
+SHRN wifi t=10.02 beacons=0 (0.0/s) mgmt=0 data=0 fcsbad=0 probe_resp_to_us=0 rssi=0.0
+SHRS t=10.02 air=10.00 win=200 blk=156200 miss=0 stall=0 cost=11361/12237 lag=5 aa=573 ok=317 inv=0 badcrc=243 badlen=11 pwr=38.7 gain=76.5[49..82] loud=20466 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2422.00
+SHRS wifi t=10.02 beacons=0 (0.0/s) mgmt=0 data=0 fcsbad=0 probe_resp_to_us=0 rssi=0.0
+SHRF t=10.02 air=10.00 win=200 blk=156200 miss=0 stall=0 cost=11361/12237 lag=5 aa=571 ok=426 inv=0 badcrc=139 badlen=3 pwr=30.5 gain=64.0[64..64] loud=709 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2422.00
+SHRF wifi t=10.02 beacons=0 (0.0/s) mgmt=0 data=0 fcsbad=0 probe_resp_to_us=0 rssi=0.0
+SHRO t=10.02 air=10.00 win=200 blk=156200 miss=0 stall=0 cost=11361/12251 lag=5 aa=570 ok=425 inv=0 badcrc=131 badlen=11 pwr=30.3 gain=64.0[64..64] loud=694 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2422.00
+SHRO wifi t=10.02 beacons=0 (0.0/s) mgmt=0 data=0 fcsbad=0 probe_resp_to_us=0 rssi=0.0
+SHRP t=10.02 air=10.00 win=200 blk=156200 miss=0 stall=0 cost=11348/12148 lag=5 aa=58 ok=0 inv=0 badcrc=33 badlen=25 pwr=37.9 gain=76.4[49..82] loud=15331 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2422.00
+SHRP wifi t=10.02 beacons=0 (0.0/s) mgmt=1 data=0 fcsbad=0 probe_resp_to_us=0 rssi=0.0
+SHRN t=10.02 air=10.00 win=200 blk=156200 miss=0 stall=0 cost=12022/12878 lag=5 aa=556 ok=432 inv=0 badcrc=114 badlen=9 pwr=29.9 gain=64.0[64..64] loud=715 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2426.00
+SHRN wifi t=10.02 beacons=0 (0.0/s) mgmt=0 data=0 fcsbad=0 probe_resp_to_us=0 rssi=0.0
+SHRS t=10.02 air=10.00 win=200 blk=156200 miss=0 stall=0 cost=11362/12251 lag=5 aa=598 ok=363 inv=0 badcrc=230 badlen=5 pwr=37.3 gain=76.4[49..82] loud=12969 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2422.00
+SHRS wifi t=10.02 beacons=0 (0.0/s) mgmt=0 data=0 fcsbad=0 probe_resp_to_us=0 rssi=0.0
+SHRF t=10.02 air=10.00 win=200 blk=156200 miss=0 stall=0 cost=11362/12254 lag=5 aa=596 ok=458 inv=0 badcrc=123 badlen=14 pwr=30.2 gain=64.0[64..64] loud=710 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2422.00
+SHRF wifi t=10.02 beacons=0 (0.0/s) mgmt=0 data=0 fcsbad=0 probe_resp_to_us=0 rssi=0.0
+SHRO t=10.02 air=10.00 win=200 blk=156200 miss=0 stall=0 cost=11362/12246 lag=5 aa=587 ok=447 inv=0 badcrc=132 badlen=5 pwr=30.6 gain=64.0[64..64] loud=875 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2422.00
+SHRO wifi t=10.02 beacons=0 (0.0/s) mgmt=5 data=0 fcsbad=0 probe_resp_to_us=0 rssi=0.0
+SHRP t=10.02 air=10.00 win=200 blk=156200 miss=0 stall=0 cost=11349/12123 lag=5 aa=49 ok=0 inv=0 badcrc=28 badlen=21 pwr=37.7 gain=76.8[49..82] loud=14732 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2422.00
+SHRP wifi t=10.02 beacons=0 (0.0/s) mgmt=0 data=0 fcsbad=0 probe_resp_to_us=0 rssi=0.0
+SHRN t=10.02 air=10.00 win=200 blk=156200 miss=0 stall=0 cost=12023/12891 lag=5 aa=595 ok=442 inv=0 badcrc=135 badlen=14 pwr=30.3 gain=64.0[64..64] loud=717 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2426.00
+SHRN wifi t=10.02 beacons=0 (0.0/s) mgmt=0 data=0 fcsbad=0 probe_resp_to_us=0 rssi=0.0
+SHRS t=10.02 air=10.00 win=200 blk=156200 miss=0 stall=0 cost=11362/12246 lag=5 aa=580 ok=375 inv=0 badcrc=193 badlen=9 pwr=38.8 gain=76.6[49..82] loud=20460 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2422.00
+SHRS wifi t=10.02 beacons=0 (0.0/s) mgmt=0 data=0 fcsbad=0 probe_resp_to_us=0 rssi=0.0
+SHRF t=10.02 air=10.00 win=200 blk=156200 miss=0 stall=0 cost=11362/12238 lag=5 aa=567 ok=436 inv=0 badcrc=122 badlen=7 pwr=30.5 gain=64.0[64..64] loud=714 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2422.00
+SHRF wifi t=10.02 beacons=0 (0.0/s) mgmt=0 data=0 fcsbad=0 probe_resp_to_us=0 rssi=0.0
+SHRO t=10.02 air=10.00 win=200 blk=156200 miss=0 stall=0 cost=11362/12253 lag=5 aa=597 ok=451 inv=0 badcrc=125 badlen=14 pwr=30.8 gain=64.0[64..64] loud=741 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2422.00
+SHRO wifi t=10.02 beacons=0 (0.0/s) mgmt=0 data=0 fcsbad=0 probe_resp_to_us=0 rssi=0.0
+SHRP t=10.02 air=10.00 win=200 blk=156200 miss=0 stall=0 cost=11349/12123 lag=5 aa=99 ok=0 inv=0 badcrc=54 badlen=44 pwr=37.4 gain=76.6[49..82] loud=13857 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2422.00
+SHRP wifi t=10.02 beacons=0 (0.0/s) mgmt=0 data=0 fcsbad=0 probe_resp_to_us=0 rssi=0.0
+SHRN t=10.02 air=10.00 win=200 blk=156200 miss=0 stall=0 cost=12022/12894 lag=5 aa=582 ok=456 inv=0 badcrc=116 badlen=9 pwr=30.4 gain=64.0[64..64] loud=721 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2426.00
+SHRN wifi t=10.02 beacons=0 (0.0/s) mgmt=0 data=0 fcsbad=0 probe_resp_to_us=0 rssi=0.0
+SHRS t=10.02 air=10.00 win=200 blk=156200 miss=0 stall=0 cost=11362/12241 lag=5 aa=598 ok=335 inv=0 badcrc=252 badlen=8 pwr=36.9 gain=76.6[49..82] loud=11938 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2422.00
+SHRS wifi t=10.02 beacons=0 (0.0/s) mgmt=2 data=0 fcsbad=0 probe_resp_to_us=0 rssi=0.0
+SHRF t=10.02 air=10.00 win=200 blk=156200 miss=0 stall=0 cost=11362/12251 lag=5 aa=591 ok=446 inv=0 badcrc=132 badlen=10 pwr=30.3 gain=64.0[64..64] loud=706 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2422.00
+SHRF wifi t=10.02 beacons=0 (0.0/s) mgmt=0 data=0 fcsbad=0 probe_resp_to_us=0 rssi=0.0
+SHRO t=10.02 air=10.00 win=200 blk=156200 miss=0 stall=0 cost=11362/12250 lag=5 aa=618 ok=465 inv=0 badcrc=136 badlen=14 pwr=30.6 gain=64.0[64..64] loud=723 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2422.00
+SHRO wifi t=10.02 beacons=0 (0.0/s) mgmt=0 data=0 fcsbad=0 probe_resp_to_us=0 rssi=0.0
+SHRP t=10.02 air=10.00 win=200 blk=156200 miss=0 stall=0 cost=11349/12123 lag=6 aa=90 ok=0 inv=0 badcrc=54 badlen=36 pwr=38.8 gain=76.7[49..82] loud=21583 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2422.00
+SHRP wifi t=10.02 beacons=0 (0.0/s) mgmt=0 data=0 fcsbad=0 probe_resp_to_us=0 rssi=0.0
+SHRN t=10.02 air=10.00 win=200 blk=156200 miss=0 stall=0 cost=12023/12893 lag=5 aa=587 ok=428 inv=0 badcrc=145 badlen=9 pwr=31.1 gain=64.0[64..64] loud=725 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2426.00
+SHRN wifi t=10.02 beacons=0 (0.0/s) mgmt=0 data=0 fcsbad=0 probe_resp_to_us=0 rssi=0.0
+SHRS t=10.02 air=10.00 win=200 blk=156200 miss=0 stall=0 cost=11362/12251 lag=5 aa=575 ok=292 inv=0 badcrc=268 badlen=12 pwr=38.8 gain=76.5[49..82] loud=21750 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2422.00
+SHRS wifi t=10.02 beacons=0 (0.0/s) mgmt=0 data=0 fcsbad=0 probe_resp_to_us=0 rssi=0.0
+SHRF t=10.02 air=10.00 win=200 blk=156200 miss=0 stall=0 cost=11362/12248 lag=6 aa=585 ok=456 inv=0 badcrc=117 badlen=9 pwr=30.4 gain=64.0[64..64] loud=710 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2422.00
+SHRF wifi t=10.02 beacons=0 (0.0/s) mgmt=0 data=0 fcsbad=0 probe_resp_to_us=0 rssi=0.0
+SHRO t=10.02 air=10.00 win=200 blk=156200 miss=0 stall=0 cost=11361/12245 lag=5 aa=575 ok=441 inv=0 badcrc=117 badlen=12 pwr=30.6 gain=64.0[64..64] loud=740 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2422.00
+SHRO wifi t=10.02 beacons=0 (0.0/s) mgmt=0 data=0 fcsbad=0 probe_resp_to_us=0 rssi=0.0
+SHRP t=10.02 air=10.00 win=200 blk=156200 miss=0 stall=0 cost=11349/12161 lag=5 aa=94 ok=0 inv=0 badcrc=56 badlen=38 pwr=38.1 gain=76.5[49..82] loud=17714 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2422.00
+SHRP wifi t=10.02 beacons=0 (0.0/s) mgmt=0 data=0 fcsbad=0 probe_resp_to_us=0 rssi=0.0
+SHRN t=10.02 air=10.00 win=200 blk=156200 miss=0 stall=0 cost=12023/12903 lag=5 aa=582 ok=461 inv=0 badcrc=104 badlen=12 pwr=31.3 gain=64.0[64..64] loud=733 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2426.00
+SHRN wifi t=10.02 beacons=0 (0.0/s) mgmt=0 data=0 fcsbad=0 probe_resp_to_us=0 rssi=0.0
+SHRS t=10.02 air=10.00 win=200 blk=156200 miss=0 stall=0 cost=11362/12251 lag=5 aa=588 ok=313 inv=0 badcrc=265 badlen=8 pwr=39.2 gain=76.5[49..82] loud=25253 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2422.00
+SHRS wifi t=10.02 beacons=0 (0.0/s) mgmt=0 data=0 fcsbad=0 probe_resp_to_us=0 rssi=0.0
+SHRF t=10.02 air=10.00 win=200 blk=156200 miss=0 stall=0 cost=11362/12255 lag=5 aa=575 ok=423 inv=0 badcrc=138 badlen=9 pwr=30.8 gain=64.0[64..64] loud=867 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2422.00
+SHRF wifi t=10.02 beacons=0 (0.0/s) mgmt=5 data=0 fcsbad=0 probe_resp_to_us=0 rssi=0.0
+SHRO t=10.02 air=10.00 win=200 blk=156200 miss=0 stall=0 cost=11362/12240 lag=6 aa=583 ok=428 inv=0 badcrc=138 badlen=16 pwr=30.1 gain=64.0[64..64] loud=735 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2422.00
+SHRO wifi t=10.02 beacons=0 (0.0/s) mgmt=2 data=0 fcsbad=0 probe_resp_to_us=0 rssi=0.0
+SHRP t=10.02 air=10.00 win=200 blk=156200 miss=0 stall=0 cost=11349/12230 lag=5 aa=83 ok=0 inv=0 badcrc=49 badlen=34 pwr=38.3 gain=77.0[49..82] loud=19725 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2422.00
+SHRP wifi t=10.02 beacons=0 (0.0/s) mgmt=0 data=0 fcsbad=0 probe_resp_to_us=0 rssi=0.0
+SHRN t=10.02 air=10.00 win=200 blk=156200 miss=0 stall=0 cost=12022/12897 lag=5 aa=570 ok=497 inv=0 badcrc=60 badlen=8 pwr=30.3 gain=64.0[64..64] loud=738 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2426.00
+SHRN wifi t=10.02 beacons=0 (0.0/s) mgmt=0 data=0 fcsbad=0 probe_resp_to_us=0 rssi=0.0
+SHRS t=10.02 air=10.00 win=200 blk=156200 miss=0 stall=0 cost=11362/12248 lag=5 aa=588 ok=348 inv=0 badcrc=221 badlen=15 pwr=38.0 gain=77.0[49..82] loud=17217 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2422.00
+SHRS wifi t=10.02 beacons=0 (0.0/s) mgmt=0 data=0 fcsbad=0 probe_resp_to_us=0 rssi=0.0
+SHRF t=10.02 air=10.00 win=200 blk=156200 miss=0 stall=0 cost=11362/12254 lag=5 aa=605 ok=469 inv=0 badcrc=121 badlen=12 pwr=30.3 gain=64.0[64..64] loud=727 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2422.00
+SHRF wifi t=10.02 beacons=0 (0.0/s) mgmt=0 data=0 fcsbad=0 probe_resp_to_us=0 rssi=0.0
+SHRO t=10.02 air=10.00 win=200 blk=156200 miss=0 stall=0 cost=11362/12259 lag=5 aa=607 ok=480 inv=0 badcrc=116 badlen=8 pwr=30.4 gain=64.0[64..64] loud=733 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2422.00
+SHRO wifi t=10.02 beacons=0 (0.0/s) mgmt=0 data=0 fcsbad=0 probe_resp_to_us=0 rssi=0.0
+SHRP t=10.02 air=10.00 win=200 blk=156200 miss=0 stall=0 cost=11349/12120 lag=5 aa=96 ok=0 inv=0 badcrc=53 badlen=43 pwr=37.2 gain=76.6[49..82] loud=11956 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2422.00
+SHRP wifi t=10.02 beacons=0 (0.0/s) mgmt=0 data=0 fcsbad=0 probe_resp_to_us=0 rssi=0.0
+SHRN t=10.02 air=10.00 win=200 blk=156200 miss=0 stall=0 cost=12022/12880 lag=5 aa=580 ok=474 inv=0 badcrc=99 badlen=6 pwr=30.5 gain=64.0[64..64] loud=744 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2426.00
+SHRN wifi t=10.02 beacons=0 (0.0/s) mgmt=0 data=0 fcsbad=0 probe_resp_to_us=0 rssi=0.0
+SHRS t=10.02 air=10.00 win=200 blk=156200 miss=0 stall=0 cost=11361/12242 lag=5 aa=547 ok=342 inv=0 badcrc=197 badlen=6 pwr=37.3 gain=76.8[49..82] loud=12478 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2422.00
+SHRS wifi t=10.02 beacons=0 (0.0/s) mgmt=0 data=0 fcsbad=0 probe_resp_to_us=0 rssi=0.0
+SHRF t=10.02 air=10.00 win=200 blk=156200 miss=0 stall=0 cost=11361/12223 lag=5 aa=576 ok=459 inv=0 badcrc=107 badlen=9 pwr=30.5 gain=64.0[64..64] loud=753 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2422.00
+SHRF wifi t=10.02 beacons=0 (0.0/s) mgmt=0 data=0 fcsbad=0 probe_resp_to_us=0 rssi=0.0
+SHRO t=10.02 air=10.00 win=200 blk=156200 miss=0 stall=0 cost=11362/12250 lag=5 aa=608 ok=480 inv=0 badcrc=117 badlen=8 pwr=30.4 gain=64.0[64..64] loud=721 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2422.00
+SHRO wifi t=10.02 beacons=0 (0.0/s) mgmt=0 data=0 fcsbad=0 probe_resp_to_us=0 rssi=0.0
+SHRP t=10.02 air=10.00 win=200 blk=156200 miss=0 stall=0 cost=11349/12126 lag=5 aa=101 ok=0 inv=0 badcrc=56 badlen=45 pwr=38.2 gain=76.9[49..82] loud=16636 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2422.00
+SHRP wifi t=10.02 beacons=0 (0.0/s) mgmt=0 data=0 fcsbad=0 probe_resp_to_us=0 rssi=0.0
+ok share
+SHRW t=10.00 air=0.00 win=0 blk=0 miss=0 stall=0 cost=0/0 lag=0 aa=0 ok=0 inv=0 badcrc=0 badlen=0 pwr=-30.0 gain=0.0[255..0] loud=0 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2412.00
+SHRW wifi t=10.00 beacons=438 (43.8/s) mgmt=497 data=156 fcsbad=0 probe_resp_to_us=0 rssi=-85.5
+SHRS t=10.02 air=10.00 win=200 blk=156200 miss=0 stall=0 cost=11343/12064 lag=5 aa=13 ok=0 inv=0 badcrc=2 badlen=11 pwr=37.5 gain=76.6[48..82] loud=12596 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2412.00
+SHRS wifi t=10.02 beacons=448 (44.7/s) mgmt=513 data=170 fcsbad=0 probe_resp_to_us=0 rssi=-85.0
+SHRW t=10.00 air=0.00 win=0 blk=0 miss=0 stall=0 cost=0/0 lag=0 aa=0 ok=0 inv=0 badcrc=0 badlen=0 pwr=-30.0 gain=0.0[255..0] loud=0 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2412.00
+SHRW wifi t=10.00 beacons=441 (44.1/s) mgmt=520 data=212 fcsbad=0 probe_resp_to_us=0 rssi=-85.0
+SHRS t=10.02 air=10.00 win=200 blk=156200 miss=0 stall=0 cost=11342/12067 lag=5 aa=7 ok=0 inv=0 badcrc=3 badlen=4 pwr=36.9 gain=76.7[48..82] loud=10245 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2412.00
+SHRS wifi t=10.02 beacons=449 (44.8/s) mgmt=497 data=144 fcsbad=0 probe_resp_to_us=0 rssi=-85.4
+SHRW t=10.00 air=0.00 win=0 blk=0 miss=0 stall=0 cost=0/0 lag=0 aa=0 ok=0 inv=0 badcrc=0 badlen=0 pwr=-30.0 gain=0.0[255..0] loud=0 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2412.00
+SHRW wifi t=10.00 beacons=458 (45.8/s) mgmt=485 data=126 fcsbad=0 probe_resp_to_us=0 rssi=-85.3
+SHRS t=10.02 air=10.00 win=200 blk=156200 miss=0 stall=0 cost=11341/12098 lag=5 aa=11 ok=0 inv=0 badcrc=5 badlen=6 pwr=36.5 gain=76.3[48..82] loud=9375 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2412.00
+SHRS wifi t=10.02 beacons=458 (45.7/s) mgmt=489 data=120 fcsbad=0 probe_resp_to_us=0 rssi=-84.0
+SHRW t=10.00 air=0.00 win=0 blk=0 miss=0 stall=0 cost=0/0 lag=0 aa=0 ok=0 inv=0 badcrc=0 badlen=0 pwr=-30.0 gain=0.0[255..0] loud=0 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2412.00
+SHRW wifi t=10.00 beacons=449 (44.9/s) mgmt=462 data=137 fcsbad=0 probe_resp_to_us=0 rssi=-85.2
+SHRS t=10.02 air=10.00 win=200 blk=156200 miss=0 stall=0 cost=11343/12047 lag=5 aa=9 ok=0 inv=0 badcrc=1 badlen=8 pwr=36.6 gain=76.6[48..82] loud=10097 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2412.00
+SHRS wifi t=10.02 beacons=451 (45.0/s) mgmt=493 data=145 fcsbad=0 probe_resp_to_us=0 rssi=-85.5
+SHRW t=10.00 air=0.00 win=0 blk=0 miss=0 stall=0 cost=0/0 lag=0 aa=0 ok=0 inv=0 badcrc=0 badlen=0 pwr=-30.0 gain=0.0[255..0] loud=0 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2412.00
+SHRW wifi t=10.00 beacons=438 (43.8/s) mgmt=476 data=208 fcsbad=0 probe_resp_to_us=0 rssi=-86.1
+SHRS t=10.02 air=10.00 win=200 blk=156200 miss=0 stall=0 cost=11342/12070 lag=5 aa=11 ok=0 inv=0 badcrc=2 badlen=9 pwr=36.5 gain=76.4[48..82] loud=9745 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2412.00
+SHRS wifi t=10.02 beacons=457 (45.6/s) mgmt=527 data=129 fcsbad=0 probe_resp_to_us=0 rssi=-85.3
+SHRW t=10.00 air=0.00 win=0 blk=0 miss=0 stall=0 cost=0/0 lag=0 aa=0 ok=0 inv=0 badcrc=0 badlen=0 pwr=-30.0 gain=0.0[255..0] loud=0 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2412.00
+SHRW wifi t=10.00 beacons=445 (44.5/s) mgmt=490 data=161 fcsbad=0 probe_resp_to_us=0 rssi=-84.9
+SHRS t=10.02 air=10.00 win=200 blk=156200 miss=0 stall=0 cost=11343/12209 lag=5 aa=14 ok=0 inv=0 badcrc=6 badlen=8 pwr=36.9 gain=76.4[48..82] loud=10107 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2412.00
+SHRS wifi t=10.02 beacons=455 (45.4/s) mgmt=521 data=139 fcsbad=0 probe_resp_to_us=0 rssi=-84.3

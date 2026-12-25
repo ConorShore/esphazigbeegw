@@ -1,0 +1,948 @@
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0x39 (SPI_FAST_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x1540
+load:0x403c8700,len:0xf24
+load:0x403cb700,len:0x318c
+entry 0x403c8920
+I (24) boot: ESP-IDF v6.1.1 2nd stage bootloader
+I (25) boot: compile time Dec 25 2026 21:23:46
+I (25) boot: chip revision: v0.2
+I (25) qio_mode: Enabling QIO for flash chip WinBond
+I (29) boot.esp32s3: Boot SPI Speed : 80MHz
+I (33) boot.esp32s3: SPI Mode       : QIO
+I (37) boot.esp32s3: SPI Flash Size : 16MB
+I (41) boot: Partition Table:
+I (44) boot: ## Label            Usage          Type ST Offset   Length
+I (50) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (56) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (63) boot:  2 factory          factory app      00 00 00010000 00177000
+I (70) esp_image: segment 0: paddr=00010020 vaddr=3c080020 size=17534h ( 95540) map
+I (92) esp_image: segment 1: paddr=0002755c vaddr=3fc98900 size=061ech ( 25068) load
+I (97) esp_image: segment 2: paddr=0002d750 vaddr=40374000 size=028c8h ( 10440) load
+I (99) esp_image: segment 3: paddr=00030020 vaddr=42000020 size=78988h (493960) map
+I (179) esp_image: segment 4: paddr=000a89b0 vaddr=403768c8 size=11fb8h ( 73656) load
+I (194) esp_image: segment 5: paddr=000ba970 vaddr=50000000 size=00024h (    36) load
+I (204) boot: Loaded app from partition at offset 0x10000
+I (209) cpu_start: Multicore app
+I (218) cpu_start: GPIO 44 and 43 are used as console UART I/O pins
+I (218) cpu_start: Pro cpu start user code
+I (218) cpu_start: cpu freq: 240000000 Hz
+I (220) app_init: Application information:
+I (224) app_init: Project name:     bringup_coex
+I (228) app_init: App version:      2f5ea04
+I (232) app_init: Compile time:     Dec 25 2026 21:23:41
+I (237) app_init: ELF file SHA256:  0295bd763...
+I (241) app_init: ESP-IDF:          v6.1.1
+I (245) efuse_init: Min chip rev:     v0.0
+I (249) efuse_init: Max chip rev:     v0.99 
+I (253) efuse_init: Chip rev:         v0.2
+I (257) heap_init: Initializing. RAM available for dynamic allocation:
+I (263) heap_init: At 3FCA5830 len 0000A7D0 (41 KiB): RAM
+I (268) heap_init: At 3FCE0000 len 00009710 (37 KiB): RAM
+I (273) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (278) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (284) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (289) spi_flash: detected chip: winbond
+I (293) spi_flash: flash io: qio
+I (296) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (302) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (309) main_task: Started on CPU0
+I (312) main_task: Calling app_main()
+
+M2 coexistence, idf v6.1.1, app elf 0295bd763, reset reason 1
+heap[boot] free=117148 min=117148 largest=40960 integrity=1
+ready
+I (1506) pp: pp rom version: e7ae62f
+I (1507) net80211: net80211 rom version: e7ae62f
+I (1509) wifi:wifi driver task: 3fce8088, prio:23, stack:6656, core=0
+I (1511) wifi:wifi firmware version: 5bb751d
+I (1511) wifi:wifi certification version: v7.0
+I (1518) wifi:config NVS flash: disabled
+I (1518) wifi:config nano formatting: disabled
+I (1519) wifi:Init data frame dynamic rx buffer num: 32
+I (1529) wifi:Init static rx mgmt buffer num: 5
+I (1530) wifi:Init management short buffer num: 32
+I (1530) wifi:Init dynamic tx buffer num: 32
+I (1540) wifi:Init static tx FG buffer num: 2
+I (1541) wifi:Init static rx buffer size: 1600
+I (1551) wifi:Init static rx buffer num: 10
+I (1552) wifi:Init dynamic rx buffer num: 32
+I (1553) wifi_init: rx ba win: 6
+I (1562) wifi_init: accept mbox: 6
+I (1562) wifi_init: tcpip mbox: 32
+I (1563) wifi_init: udp mbox: 6
+I (1563) wifi_init: tcp mbox: 6
+I (1573) wifi_init: tcp tx win: 5760
+I (1574) wifi_init: tcp rx win: 5760
+I (1574) wifi_init: tcp mss: 1440
+I (1575) wifi_init: WiFi IRAM OP enabled
+I (1585) wifi_init: WiFi RX IRAM OP enabled
+I (1585) phy_init: phy_version 712,87e8c20e,Apr 13 2026,18:51:10
+I (1628) wifi:mode : sta (<mac-redacted>)
+I (1629) wifi:enable tsf
+I (1630) wifi:Set ps type: 0, coexist: 0
+
+wifi up: ESP_OK init=79614us total=12E (51638)5 esp_time4r: Task i5s already uinitializesd
+ heap 97676 -> 58368
+ok wifi
+I (1632) wifi:ic_enable_sniffer
+promiscuous=1 err=ESP_OK
+ok sniff
+I (1638) esp_sdr: receiver ready, bank 0x3fcd0000
+esp_sdr_init err=0 4187us
+gain err=0; PLL word 2405=302aaa 2480=32aaaa; LO readback check: 2410=2410.00 2423=2423.00 2436=2436.00 2449=2449.00 2462=2462.00 2475=2475.00
+ok sdr
+I (1684) wifi:ic_disable_sniffer
+I (1686) wifi:flush txq
+I (1686) wifi:stop sw txq
+I (1686) wifi:lmac stop hw txq
+I (1692) wifi:mode : sta (<mac-redacted>)
+I (1693) wifi:enable tsf
+I (1725) wifi:flush txq
+I (1726) wifi:stop sw txq
+I (1726) wifi:lmac stop hw txq
+CYC n=0 kind=1 ctl=0 ch=1 aps=0 probe=0 give=2166 scan=31053 stop=2491 take=4463 deaf=40208 err=0/0/0 lo=2480.00 ok=13 aa=20 blk=7810 miss=0 pwr=20.5 g=64..64 heap=59908 ok_heap=1
+CYC n=0 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=10 aa=19 blk=7810 miss=0 pwr=21.1 g=64..64 heap=59908 ok_heap=1
+I (2740) wifi:mode : sta (<mac-redacted>)
+I (2741) wifi:enable tsf
+I (2780) wifi:flush txq
+I (2780) wifi:stop sw txq
+I (2781) wifi:lmac stop hw txq
+CYC n=1 kind=1 ctl=0 ch=6 aps=0 probe=0 give=8410 scan=31499 stop=2495 take=4225 deaf=46651 err=0/0/0 lo=2480.00 ok=12 aa=24 blk=7810 miss=0 pwr=21.6 g=64..64 heap=59908 ok_heap=1
+CYC n=1 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=11 aa=21 blk=7810 miss=0 pwr=20.7 g=64..64 heap=59908 ok_heap=1
+I (3794) wifi:mode : sta (<mac-redacted>)
+I (3795) wifi:enable tsf
+I (3828) wifi:flush txq
+I (3828) wifi:stop sw txq
+I (3829) wifi:lmac stop hw txq
+CYC n=2 kind=1 ctl=0 ch=11 aps=1 probe=0 give=2265 scan=31603 stop=2630 take=4258 deaf=40786 err=0/0/0 lo=2480.00 ok=12 aa=21 blk=7810 miss=0 pwr=20.4 g=64..64 heap=59908 ok_heap=1
+CYC n=2 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=22 blk=7810 miss=0 pwr=20.9 g=64..64 heap=59908 ok_heap=1
+I (4842) wifi:mode : sta (<mac-redacted>)
+I (4843) wifi:enable tsf
+I (4875) wifi:flush txq
+I (4876) wifi:stop sw txq
+I (4877) wifi:lmac stop hw txq
+CYC n=3 kind=1 ctl=0 ch=1 aps=1 probe=0 give=2278 scan=31014 stop=2654 take=4258 deaf=40232 err=0/0/0 lo=2480.00 ok=11 aa=24 blk=7810 miss=0 pwr=21.8 g=64..64 heap=59908 ok_heap=1
+CYC n=3 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=10 aa=20 blk=7810 miss=0 pwr=20.7 g=64..64 heap=59908 ok_heap=1
+I (5890) wifi:mode : sta (<mac-redacted>)
+I (5891) wifi:enable tsf
+I (5930) wifi:flush txq
+I (5930) wifi:stop sw txq
+I (5931) wifi:lmac stop hw txq
+CYC n=4 kind=1 ctl=0 ch=6 aps=0 probe=0 give=8385 scan=31505 stop=2504 take=7172 deaf=49588 err=0/0/0 lo=2480.00 ok=13 aa=20 blk=7810 miss=0 pwr=20.6 g=64..64 heap=59908 ok_heap=1
+CYC n=4 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=15 aa=28 blk=7810 miss=0 pwr=20.9 g=64..64 heap=59908 ok_heap=1
+I (6947) wifi:mode : sta (<mac-redacted>)
+I (6948) wifi:enable tsf
+I (6987) wifi:flush txq
+I (6987) wifi:stop sw txq
+I (6988) wifi:lmac stop hw txq
+CYC n=5 kind=1 ctl=0 ch=11 aps=1 probe=0 give=8489 scan=31591 stop=2624 take=4274 deaf=47002 err=0/0/0 lo=2480.00 ok=12 aa=19 blk=7810 miss=0 pwr=20.5 g=64..64 heap=59908 ok_heap=1
+CYC n=5 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=11 aa=20 blk=7810 miss=0 pwr=21.6 g=64..64 heap=59908 ok_heap=1
+I (8001) wifi:mode : sta (<mac-redacted>)
+I (8002) wifi:enable tsf
+I (8034) wifi:flush txq
+I (8035) wifi:stop sw txq
+I (8036) wifi:lmac stop hw txq
+CYC n=6 kind=1 ctl=0 ch=1 aps=4 probe=0 give=2276 scan=31028 stop=2583 take=4268 deaf=40186 err=0/0/0 lo=2480.00 ok=14 aa=21 blk=7810 miss=0 pwr=21.6 g=64..64 heap=59908 ok_heap=1
+CYC n=6 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=26 blk=7810 miss=0 pwr=20.5 g=64..64 heap=59908 ok_heap=1
+I (9049) wifi:mode : sta (<mac-redacted>)
+I (9050) wifi:enable tsf
+I (9083) wifi:flush txq
+I (9083) wifi:stop sw txq
+I (9084) wifi:lmac stop hw txq
+CYC n=7 kind=1 ctl=0 ch=6 aps=0 probe=0 give=2285 scan=31496 stop=2499 take=4388 deaf=40696 err=0/0/0 lo=2480.00 ok=14 aa=25 blk=7810 miss=0 pwr=20.8 g=64..64 heap=59908 ok_heap=1
+CYC n=7 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=23 blk=7810 miss=0 pwr=20.6 g=64..64 heap=59908 ok_heap=1
+I (10097) wifi:mode : sta (<mac-redacted>)
+I (10098) wifi:enable tsf
+I (10131) wifi:flush txq
+I (10131) wifi:stop sw txq
+I (10132) wifi:lmac stop hw txq
+CYC n=8 kind=1 ctl=0 ch=11 aps=0 probe=0 give=2292 scan=31488 stop=2527 take=4764 deaf=41100 err=0/0/0 lo=2480.00 ok=12 aa=20 blk=7810 miss=0 pwr=22.2 g=64..64 heap=59908 ok_heap=1
+CYC n=8 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=18 blk=7810 miss=0 pwr=21.0 g=64..64 heap=59908 ok_heap=1
+I (11146) wifi:mode : sta (<mac-redacted>)
+I (11147) wifi:enable tsf
+I (11185) wifi:flush txq
+I (11186) wifi:stop sw txq
+I (11186) wifi:lmac stop hw txq
+CYC n=9 kind=1 ctl=0 ch=1 aps=0 probe=0 give=8424 scan=30937 stop=2513 take=4740 deaf=46635 err=0/0/0 lo=2480.00 ok=11 aa=21 blk=7810 miss=0 pwr=21.4 g=64..64 heap=59908 ok_heap=1
+CYC n=9 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=12 aa=20 blk=7810 miss=0 pwr=21.6 g=64..64 heap=59908 ok_heap=1
+I (12200) wifi:mode : sta (<mac-redacted>)
+I (12205) wifi:enable tsf
+I (12237) wifi:flush txq
+I (12238) wifi:stop sw txq
+I (12238) wifi:lmac stop hw txq
+CYC n=10 kind=1 ctl=0 ch=6 aps=0 probe=0 give=6375 scan=31485 stop=2526 take=4774 deaf=45184 err=0/0/0 lo=2480.00 ok=11 aa=20 blk=7810 miss=0 pwr=21.9 g=64..64 heap=59908 ok_heap=1
+CYC n=10 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=11 aa=23 blk=7810 miss=0 pwr=22.4 g=64..64 heap=59908 ok_heap=1
+I (13252) wifi:mode : sta (<mac-redacted>)
+I (13253) wifi:enable tsf
+I (13286) wifi:flush txq
+I (13287) wifi:stop sw txq
+I (13287) wifi:lmac stop hw txq
+CYC n=11 kind=1 ctl=0 ch=11 aps=1 probe=0 give=2300 scan=31592 stop=2717 take=4216 deaf=40856 err=0/0/0 lo=2480.00 ok=12 aa=23 blk=7810 miss=0 pwr=23.5 g=64..64 heap=59908 ok_heap=1
+CYC n=11 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=10 aa=20 blk=7810 miss=0 pwr=21.8 g=64..64 heap=59908 ok_heap=1
+I (14301) wifi:mode : sta (<mac-redacted>)
+I (14306) wifi:enable tsf
+I (14338) wifi:flush txq
+I (14338) wifi:stop sw txq
+I (14339) wifi:lmac stop hw txq
+CYC n=12 kind=1 ctl=0 ch=1 aps=2 probe=0 give=6276 scan=31029 stop=2629 take=4217 deaf=44178 err=0/0/0 lo=2480.00 ok=12 aa=19 blk=7810 miss=0 pwr=21.7 g=64..64 heap=59908 ok_heap=1
+CYC n=12 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=24 blk=7810 miss=0 pwr=22.2 g=64..64 heap=59908 ok_heap=1
+I (15352) wifi:mode : sta (<mac-redacted>)
+I (15353) wifi:enable tsf
+I (15392) wifi:flush txq
+I (15393) wifi:stop sw txq
+I (15393) wifi:lmac stop hw txq
+CYC n=13 kind=1 ctl=0 ch=6 aps=0 probe=0 give=8409 scan=31490 stop=2537 take=4751 deaf=47209 err=0/0/0 lo=2480.00 ok=12 aa=21 blk=7810 miss=0 pwr=23.2 g=64..64 heap=59908 ok_heap=1
+CYC n=13 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=11 aa=18 blk=7810 miss=0 pwr=22.0 g=64..64 heap=59908 ok_heap=1
+I (16407) wifi:mode : sta (<mac-redacted>)
+I (16408) wifi:enable tsf
+I (16447) wifi:flush txq
+I (16447) wifi:stop sw txq
+I (16448) wifi:lmac stop hw txq
+CYC n=14 kind=1 ctl=0 ch=11 aps=1 probe=0 give=8332 scan=31595 stop=2656 take=4272 deaf=46875 err=0/0/0 lo=2480.00 ok=13 aa=20 blk=7810 miss=0 pwr=22.1 g=64..64 heap=59908 ok_heap=1
+CYC n=14 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=15 aa=19 blk=7810 miss=0 pwr=22.5 g=64..64 heap=59908 ok_heap=1
+I (17461) wifi:mode : sta (<mac-redacted>)
+I (17462) wifi:enable tsf
+I (17494) wifi:flush txq
+I (17495) wifi:stop sw txq
+I (17496) wifi:lmac stop hw txq
+CYC n=15 kind=1 ctl=0 ch=1 aps=3 probe=0 give=2301 scan=31019 stop=2687 take=4256 deaf=40296 err=0/0/0 lo=2480.00 ok=12 aa=18 blk=7810 miss=0 pwr=22.3 g=64..64 heap=59908 ok_heap=1
+CYC n=15 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=14 aa=20 blk=7810 miss=0 pwr=22.5 g=64..64 heap=59908 ok_heap=1
+I (18511) wifi:mode : sta (<mac-redacted>)
+I (18512) wifi:enable tsf
+I (18544) wifi:flush txq
+I (18545) wifi:stop sw txq
+I (18546) wifi:lmac stop hw txq
+CYC n=16 kind=1 ctl=0 ch=6 aps=0 probe=0 give=2310 scan=31543 stop=2522 take=4234 deaf=40639 err=0/0/0 lo=2480.00 ok=14 aa=22 blk=7810 miss=0 pwr=22.3 g=64..64 heap=59908 ok_heap=1
+CYC n=16 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=19 blk=7810 miss=0 pwr=21.2 g=64..64 heap=59908 ok_heap=1
+I (19559) wifi:mode : sta (<mac-redacted>)
+I (19560) wifi:enable tsf
+I (19593) wifi:flush txq
+I (19593) wifi:stop sw txq
+I (19594) wifi:lmac stop hw txq
+CYC n=17 kind=1 ctl=0 ch=11 aps=1 probe=0 give=2292 scan=31600 stop=2670 take=4260 deaf=40851 err=0/0/0 lo=2480.00 ok=8 aa=19 blk=7810 miss=0 pwr=21.7 g=64..64 heap=59908 ok_heap=1
+CYC n=17 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=14 aa=20 blk=7810 miss=0 pwr=21.8 g=64..64 heap=59908 ok_heap=1
+I (20607) wifi:mode : sta (<mac-redacted>)
+I (20608) wifi:enable tsf
+I (20640) wifi:flush txq
+I (20641) wifi:stop sw txq
+I (20642) wifi:lmac stop hw txq
+CYC n=18 kind=1 ctl=0 ch=1 aps=4 probe=0 give=2309 scan=31021 stop=2615 take=4261 deaf=40239 err=0/0/0 lo=2480.00 ok=14 aa=21 blk=7810 miss=0 pwr=21.5 g=64..64 heap=59908 ok_heap=1
+CYC n=18 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=12 aa=21 blk=7810 miss=0 pwr=21.5 g=64..64 heap=59908 ok_heap=1
+I (21657) wifi:mode : sta (<mac-redacted>)
+I (21657) wifi:enable tsf
+I (21696) wifi:flush txq
+I (21697) wifi:stop sw txq
+I (21697) wifi:lmac stop hw txq
+CYC n=19 kind=1 ctl=0 ch=6 aps=0 probe=0 give=8421 scan=31492 stop=2525 take=4772 deaf=47230 err=0/0/0 lo=2480.00 ok=14 aa=21 blk=7810 miss=0 pwr=22.2 g=64..64 heap=59908 ok_heap=1
+CYC n=19 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=11 aa=19 blk=7810 miss=0 pwr=22.0 g=64..64 heap=59908 ok_heap=1
+I (22711) wifi:mode : sta (<mac-redacted>)
+I (22712) wifi:enable tsf
+I (22745) wifi:flush txq
+I (22746) wifi:stop sw txq
+I (22746) wifi:lmac stop hw txq
+CYC n=20 kind=1 ctl=0 ch=11 aps=1 probe=0 give=2305 scan=31590 stop=2668 take=4272 deaf=40867 err=0/0/0 lo=2480.00 ok=12 aa=23 blk=7810 miss=0 pwr=21.9 g=64..64 heap=59908 ok_heap=1
+CYC n=20 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=21 blk=7810 miss=0 pwr=21.8 g=64..64 heap=59908 ok_heap=1
+I (23760) wifi:mode : sta (<mac-redacted>)
+I (23760) wifi:enable tsf
+I (23793) wifi:flush txq
+I (23793) wifi:stop sw txq
+I (23794) wifi:lmac stop hw txq
+CYC n=21 kind=1 ctl=0 ch=1 aps=2 probe=0 give=2298 scan=31055 stop=2683 take=4256 deaf=40323 err=0/0/0 lo=2480.00 ok=11 aa=19 blk=7810 miss=0 pwr=21.2 g=64..64 heap=59908 ok_heap=1
+CYC n=21 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=11 aa=19 blk=7810 miss=0 pwr=20.5 g=64..64 heap=59908 ok_heap=1
+I (24807) wifi:mode : sta (<mac-redacted>)
+I (24808) wifi:enable tsf
+I (24841) wifi:flush txq
+I (24842) wifi:stop sw txq
+I (24842) wifi:lmac stop hw txq
+CYC n=22 kind=1 ctl=0 ch=6 aps=0 probe=0 give=2298 scan=31491 stop=2539 take=4739 deaf=41095 err=0/0/0 lo=2480.00 ok=10 aa=22 blk=7810 miss=0 pwr=21.6 g=64..64 heap=59908 ok_heap=1
+CYC n=22 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=12 aa=21 blk=7810 miss=0 pwr=22.3 g=64..64 heap=59908 ok_heap=1
+I (25856) wifi:mode : sta (<mac-redacted>)
+I (25857) wifi:enable tsf
+I (25890) wifi:flush txq
+I (25890) wifi:stop sw txq
+I (25891) wifi:lmac stop hw txq
+CYC n=23 kind=1 ctl=0 ch=11 aps=1 probe=0 give=2294 scan=31600 stop=2559 take=4773 deaf=41254 err=0/0/0 lo=2480.00 ok=12 aa=17 blk=7810 miss=0 pwr=22.1 g=64..64 heap=59908 ok_heap=1
+CYC n=23 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=15 aa=20 blk=7810 miss=0 pwr=21.8 g=64..64 heap=59908 ok_heap=1
+I (26905) wifi:mode : sta (<mac-redacted>)
+I (26906) wifi:enable tsf
+I (26944) wifi:flush txq
+I (26944) wifi:stop sw txq
+I (26945) wifi:lmac stop hw txq
+CYC n=24 kind=1 ctl=0 ch=1 aps=2 probe=0 give=8343 scan=30994 stop=2626 take=4217 deaf=46202 err=0/0/0 lo=2480.00 ok=21 aa=26 blk=7810 miss=0 pwr=21.8 g=64..64 heap=59908 ok_heap=1
+CYC n=24 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=14 aa=19 blk=7810 miss=0 pwr=21.9 g=64..64 heap=59908 ok_heap=1
+I (27958) wifi:mode : sta (<mac-redacted>)
+I (27959) wifi:enable tsf
+I (27992) wifi:flush txq
+I (27993) wifi:stop sw txq
+I (27993) wifi:lmac stop hw txq
+CYC n=25 kind=1 ctl=0 ch=6 aps=0 probe=0 give=2291 scan=31492 stop=2538 take=4261 deaf=40606 err=0/0/0 lo=2480.00 ok=11 aa=19 blk=7810 miss=0 pwr=22.2 g=64..64 heap=59908 ok_heap=1
+CYC n=25 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=20 aa=28 blk=7810 miss=0 pwr=21.7 g=64..64 heap=59908 ok_heap=1
+I (29007) wifi:mode : sta (<mac-redacted>)
+I (29007) wifi:enable tsf
+I (29040) wifi:flush txq
+I (29041) wifi:stop sw txq
+I (29041) wifi:lmac stop hw txq
+CYC n=26 kind=1 ctl=0 ch=11 aps=0 probe=0 give=2292 scan=31485 stop=2530 take=6762 deaf=43099 err=0/0/0 lo=2480.00 ok=17 aa=25 blk=7810 miss=0 pwr=22.5 g=64..64 heap=59908 ok_heap=1
+CYC n=26 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=10 aa=18 blk=7810 miss=0 pwr=21.6 g=64..64 heap=59908 ok_heap=1
+I (30057) wifi:mode : sta (<mac-redacted>)
+I (30058) wifi:enable tsf
+I (30096) wifi:flush txq
+I (30097) wifi:stop sw txq
+I (30098) wifi:lmac stop hw txq
+CYC n=27 kind=1 ctl=0 ch=1 aps=2 probe=0 give=8506 scan=31003 stop=2626 take=4264 deaf=46422 err=0/0/0 lo=2480.00 ok=10 aa=17 blk=7810 miss=0 pwr=21.4 g=64..64 heap=59908 ok_heap=1
+CYC n=27 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=11 aa=24 blk=7810 miss=0 pwr=22.0 g=64..64 heap=59908 ok_heap=1
+I (31111) wifi:mode : sta (<mac-redacted>)
+I (31112) wifi:enable tsf
+I (31151) wifi:flush txq
+I (31151) wifi:stop sw txq
+I (31152) wifi:lmac stop hw txq
+CYC n=28 kind=1 ctl=0 ch=6 aps=0 probe=0 give=8406 scan=31504 stop=2650 take=4215 deaf=46796 err=0/0/0 lo=2480.00 ok=11 aa=24 blk=7810 miss=0 pwr=27.1 g=64..64 heap=59908 ok_heap=1
+CYC n=28 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=15 aa=24 blk=7810 miss=0 pwr=22.6 g=64..64 heap=59908 ok_heap=1
+I (32165) wifi:mode : sta (<mac-redacted>)
+I (32170) wifi:enable tsf
+I (32203) wifi:flush txq
+I (32204) wifi:stop sw txq
+I (32204) wifi:lmac stop hw txq
+CYC n=29 kind=1 ctl=0 ch=11 aps=1 probe=0 give=6300 scan=31589 stop=2553 take=4773 deaf=45239 err=0/0/0 lo=2480.00 ok=11 aa=20 blk=7810 miss=0 pwr=22.0 g=64..64 heap=59908 ok_heap=1
+CYC n=29 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=20 aa=26 blk=7810 miss=0 pwr=22.2 g=64..64 heap=59908 ok_heap=1
+I (33218) wifi:mode : sta (<mac-redacted>)
+I (33219) wifi:enable tsf
+I (33257) wifi:flush txq
+I (33258) wifi:stop sw txq
+I (33258) wifi:lmac stop hw txq
+CYC n=30 kind=1 ctl=0 ch=1 aps=0 probe=0 give=8507 scan=30925 stop=2713 take=4260 deaf=46427 err=0/0/0 lo=2480.00 ok=11 aa=21 blk=7810 miss=0 pwr=21.5 g=64..64 heap=59908 ok_heap=1
+CYC n=30 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=17 aa=25 blk=7810 miss=0 pwr=24.0 g=64..64 heap=59908 ok_heap=1
+I (34272) wifi:mode : sta (<mac-redacted>)
+I (34273) wifi:enable tsf
+I (34305) wifi:flush txq
+I (34306) wifi:stop sw txq
+I (34306) wifi:lmac stop hw txq
+CYC n=31 kind=1 ctl=0 ch=6 aps=0 probe=0 give=2299 scan=31494 stop=2526 take=4773 deaf=41124 err=0/0/0 lo=2480.00 ok=15 aa=25 blk=7810 miss=0 pwr=24.7 g=64..64 heap=59908 ok_heap=1
+CYC n=31 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=23 blk=7810 miss=0 pwr=22.2 g=64..64 heap=59908 ok_heap=1
+I (35320) wifi:mode : sta (<mac-redacted>)
+I (35321) wifi:enable tsf
+I (35354) wifi:flush txq
+I (35355) wifi:stop sw txq
+I (35355) wifi:lmac stop hw txq
+CYC n=32 kind=1 ctl=0 ch=11 aps=1 probe=0 give=2305 scan=31589 stop=2653 take=4217 deaf=40794 err=0/0/0 lo=2480.00 ok=13 aa=23 blk=7810 miss=0 pwr=21.6 g=64..64 heap=59908 ok_heap=1
+CYC n=32 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=10 aa=22 blk=7810 miss=0 pwr=22.1 g=64..64 heap=59908 ok_heap=1
+I (36369) wifi:mode : sta (<mac-redacted>)
+I (36369) wifi:enable tsf
+I (36402) wifi:flush txq
+I (36402) wifi:stop sw txq
+I (36403) wifi:lmac stop hw txq
+CYC n=33 kind=1 ctl=0 ch=1 aps=3 probe=0 give=2308 scan=31049 stop=2625 take=4215 deaf=40230 err=0/0/0 lo=2480.00 ok=18 aa=24 blk=7810 miss=0 pwr=25.0 g=64..64 heap=59908 ok_heap=1
+CYC n=33 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=19 aa=25 blk=7810 miss=0 pwr=22.5 g=64..64 heap=59908 ok_heap=1
+I (37416) wifi:mode : sta (<mac-redacted>)
+I (37417) wifi:enable tsf
+I (37456) wifi:flush txq
+I (37457) wifi:stop sw txq
+I (37457) wifi:lmac stop hw txq
+CYC n=34 kind=1 ctl=0 ch=6 aps=0 probe=0 give=8485 scan=31496 stop=2533 take=6727 deaf=49263 err=0/0/0 lo=2480.00 ok=16 aa=24 blk=7810 miss=0 pwr=22.5 g=64..64 heap=59908 ok_heap=1
+CYC n=34 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=11 aa=19 blk=7810 miss=0 pwr=22.2 g=64..64 heap=59908 ok_heap=1
+I (38473) wifi:mode : sta (<mac-redacted>)
+I (38474) wifi:enable tsf
+I (38513) wifi:flush txq
+I (38513) wifi:stop sw txq
+I (38514) wifi:lmac stop hw txq
+CYC n=35 kind=1 ctl=0 ch=11 aps=1 probe=0 give=8353 scan=31590 stop=2658 take=4265 deaf=46884 err=0/0/0 lo=2480.00 ok=15 aa=23 blk=7810 miss=0 pwr=22.2 g=64..64 heap=59908 ok_heap=1
+CYC n=35 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=14 aa=18 blk=7810 miss=0 pwr=24.2 g=64..64 heap=59908 ok_heap=1
+I (39527) wifi:mode : sta (<mac-redacted>)
+I (39528) wifi:enable tsf
+I (39560) wifi:flush txq
+I (39561) wifi:stop sw txq
+I (39562) wifi:lmac stop hw txq
+CYC n=36 kind=1 ctl=0 ch=1 aps=2 probe=0 give=2297 scan=31059 stop=2624 take=4282 deaf=40285 err=0/0/0 lo=2480.00 ok=15 aa=24 blk=7810 miss=0 pwr=24.7 g=64..64 heap=59908 ok_heap=1
+CYC n=36 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=20 blk=7810 miss=0 pwr=22.3 g=64..64 heap=59908 ok_heap=1
+I (40575) wifi:mode : sta (<mac-redacted>)
+I (40576) wifi:enable tsf
+I (40609) wifi:flush txq
+I (40609) wifi:stop sw txq
+I (40610) wifi:lmac stop hw txq
+CYC n=37 kind=1 ctl=0 ch=6 aps=0 probe=0 give=2311 scan=31504 stop=2536 take=4770 deaf=41143 err=0/0/0 lo=2480.00 ok=13 aa=21 blk=7810 miss=0 pwr=22.6 g=64..64 heap=59908 ok_heap=1
+CYC n=37 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=17 aa=22 blk=7810 miss=0 pwr=22.3 g=64..64 heap=59908 ok_heap=1
+I (41624) wifi:mode : sta (<mac-redacted>)
+I (41625) wifi:enable tsf
+I (41657) wifi:flush txq
+I (41658) wifi:stop sw txq
+I (41658) wifi:lmac stop hw txq
+CYC n=38 kind=1 ctl=0 ch=11 aps=1 probe=0 give=2300 scan=31587 stop=2546 take=4231 deaf=40692 err=0/0/0 lo=2480.00 ok=14 aa=21 blk=7810 miss=0 pwr=24.7 g=64..64 heap=59908 ok_heap=1
+CYC n=38 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=14 aa=20 blk=7810 miss=0 pwr=21.9 g=64..64 heap=59908 ok_heap=1
+I (42672) wifi:mode : sta (<mac-redacted>)
+I (42673) wifi:enable tsf
+I (42705) wifi:flush txq
+I (42706) wifi:stop sw txq
+I (42706) wifi:lmac stop hw txq
+CYC n=39 kind=1 ctl=0 ch=1 aps=2 probe=0 give=2302 scan=31004 stop=2682 take=4254 deaf=40272 err=0/0/0 lo=2480.00 ok=11 aa=19 blk=7810 miss=0 pwr=22.0 g=64..64 heap=59908 ok_heap=1
+CYC n=39 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=15 aa=22 blk=7810 miss=0 pwr=22.2 g=64..64 heap=59908 ok_heap=1
+I (43721) wifi:mode : sta (<mac-redacted>)
+I (43722) wifi:enable tsf
+I (43761) wifi:flush txq
+I (43762) wifi:stop sw txq
+I (43762) wifi:lmac stop hw txq
+CYC n=40 kind=1 ctl=0 ch=6 aps=0 probe=0 give=8573 scan=31500 stop=2524 take=4773 deaf=47390 err=0/0/0 lo=2480.00 ok=12 aa=20 blk=7810 miss=0 pwr=22.2 g=64..64 heap=59908 ok_heap=1
+CYC n=40 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=12 aa=20 blk=7810 miss=0 pwr=24.2 g=64..64 heap=59908 ok_heap=1
+I (44776) wifi:mode : sta (<mac-redacted>)
+I (44777) wifi:enable tsf
+I (44810) wifi:flush txq
+I (44811) wifi:stop sw txq
+I (44811) wifi:lmac stop hw txq
+CYC n=41 kind=1 ctl=0 ch=11 aps=1 probe=0 give=2309 scan=31601 stop=2732 take=4260 deaf=40934 err=0/0/0 lo=2480.00 ok=13 aa=23 blk=7810 miss=0 pwr=24.6 g=64..64 heap=59908 ok_heap=1
+CYC n=41 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=20 blk=7810 miss=0 pwr=22.7 g=64..64 heap=59908 ok_heap=1
+I (45825) wifi:mode : sta (<mac-redacted>)
+I (45825) wifi:enable tsf
+I (45858) wifi:flush txq
+I (45858) wifi:stop sw txq
+I (45859) wifi:lmac stop hw txq
+CYC n=42 kind=1 ctl=0 ch=1 aps=2 probe=0 give=2306 scan=31013 stop=2622 take=4209 deaf=40181 err=0/0/0 lo=2480.00 ok=13 aa=18 blk=7810 miss=0 pwr=22.6 g=64..64 heap=59908 ok_heap=1
+CYC n=42 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=23 blk=7810 miss=0 pwr=22.5 g=64..64 heap=59908 ok_heap=1
+I (46872) wifi:mode : sta (<mac-redacted>)
+I (46873) wifi:enable tsf
+I (46906) wifi:flush txq
+I (46907) wifi:stop sw txq
+I (46907) wifi:lmac stop hw txq
+CYC n=43 kind=1 ctl=0 ch=6 aps=0 probe=0 give=2310 scan=31534 stop=2534 take=4771 deaf=41177 err=0/0/0 lo=2480.00 ok=12 aa=24 blk=7810 miss=0 pwr=22.2 g=64..64 heap=59908 ok_heap=1
+CYC n=43 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=14 aa=25 blk=7810 miss=0 pwr=24.3 g=64..64 heap=59908 ok_heap=1
+I (47921) wifi:mode : sta (<mac-redacted>)
+I (47922) wifi:enable tsf
+I (47961) wifi:flush txq
+I (47961) wifi:stop sw txq
+I (47962) wifi:lmac stop hw txq
+CYC n=44 kind=1 ctl=0 ch=11 aps=1 probe=0 give=8558 scan=31600 stop=2664 take=4234 deaf=47074 err=0/0/0 lo=2480.00 ok=16 aa=23 blk=7810 miss=0 pwr=22.2 g=64..64 heap=59908 ok_heap=1
+CYC n=44 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=14 aa=21 blk=7810 miss=0 pwr=22.2 g=64..64 heap=59908 ok_heap=1
+I (48975) wifi:mode : sta (<mac-redacted>)
+I (48976) wifi:enable tsf
+I (49014) wifi:flush txq
+I (49015) wifi:stop sw txq
+I (49016) wifi:lmac stop hw txq
+CYC n=45 kind=1 ctl=0 ch=1 aps=0 probe=0 give=8413 scan=30936 stop=2699 take=4258 deaf=46327 err=0/0/0 lo=2480.00 ok=13 aa=20 blk=7810 miss=0 pwr=22.1 g=64..64 heap=59908 ok_heap=1
+CYC n=45 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=8 aa=20 blk=7810 miss=0 pwr=21.5 g=64..64 heap=59908 ok_heap=1
+I (50029) wifi:mode : sta (<mac-redacted>)
+I (50030) wifi:enable tsf
+I (50063) wifi:flush txq
+I (50063) wifi:stop sw txq
+I (50064) wifi:lmac stop hw txq
+CYC n=46 kind=1 ctl=0 ch=6 aps=0 probe=0 give=2309 scan=31497 stop=2537 take=4770 deaf=41143 err=0/0/0 lo=2480.00 ok=12 aa=18 blk=7810 miss=0 pwr=23.9 g=64..64 heap=59908 ok_heap=1
+CYC n=46 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=23 blk=7810 miss=0 pwr=21.5 g=64..64 heap=59908 ok_heap=1
+I (51078) wifi:mode : sta (<mac-redacted>)
+I (51083) wifi:enable tsf
+I (51115) wifi:flush txq
+I (51116) wifi:stop sw txq
+I (51117) wifi:lmac stop hw txq
+CYC n=47 kind=1 ctl=0 ch=11 aps=1 probe=0 give=6379 scan=31593 stop=2737 take=4265 deaf=44996 err=0/0/0 lo=2480.00 ok=14 aa=25 blk=7810 miss=0 pwr=22.2 g=64..64 heap=59908 ok_heap=1
+CYC n=47 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=14 aa=20 blk=7810 miss=0 pwr=22.5 g=64..64 heap=59908 ok_heap=1
+I (52130) wifi:mode : sta (<mac-redacted>)
+I (52131) wifi:enable tsf
+I (52163) wifi:flush txq
+I (52164) wifi:stop sw txq
+I (52164) wifi:lmac stop hw txq
+CYC n=48 kind=1 ctl=0 ch=1 aps=4 probe=0 give=2308 scan=31020 stop=2533 take=4253 deaf=40144 err=0/0/0 lo=2480.00 ok=10 aa=19 blk=7810 miss=0 pwr=22.8 g=64..64 heap=59908 ok_heap=1
+CYC n=48 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=25 blk=7810 miss=0 pwr=24.2 g=64..64 heap=59908 ok_heap=1
+I (53178) wifi:mode : sta (<mac-redacted>)
+I (53179) wifi:enable tsf
+I (53211) wifi:flush txq
+I (53212) wifi:stop sw txq
+I (53212) wifi:lmac stop hw txq
+CYC n=49 kind=1 ctl=0 ch=6 aps=0 probe=0 give=2301 scan=31506 stop=2525 take=4775 deaf=41136 err=0/0/0 lo=2480.00 ok=17 aa=22 blk=7810 miss=0 pwr=22.4 g=64..64 heap=59908 ok_heap=1
+CYC n=49 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=14 aa=22 blk=7810 miss=0 pwr=22.1 g=64..64 heap=59908 ok_heap=1
+I (54226) wifi:mode : sta (<mac-redacted>)
+I (54227) wifi:enable tsf
+I (54260) wifi:flush txq
+I (54261) wifi:stop sw txq
+I (54261) wifi:lmac stop hw txq
+CYC n=50 kind=1 ctl=0 ch=11 aps=1 probe=0 give=2296 scan=31584 stop=2716 take=4212 deaf=40839 err=0/0/0 lo=2480.00 ok=14 aa=21 blk=7810 miss=0 pwr=22.7 g=64..64 heap=59908 ok_heap=1
+CYC n=50 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=15 aa=26 blk=7810 miss=0 pwr=22.6 g=64..64 heap=59908 ok_heap=1
+I (55275) wifi:mode : sta (<mac-redacted>)
+I (55280) wifi:enable tsf
+I (55312) wifi:flush txq
+I (55312) wifi:stop sw txq
+I (55313) wifi:lmac stop hw txq
+CYC n=51 kind=1 ctl=0 ch=1 aps=0 probe=0 give=6280 scan=30969 stop=2637 take=4214 deaf=44128 err=0/0/0 lo=2480.00 ok=10 aa=21 blk=7810 miss=0 pwr=25.0 g=64..64 heap=59908 ok_heap=1
+CYC n=51 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=23 blk=7810 miss=0 pwr=21.7 g=64..64 heap=59908 ok_heap=1
+I (56326) wifi:mode : sta (<mac-redacted>)
+I (56331) wifi:enable tsf
+I (56364) wifi:flush txq
+I (56364) wifi:stop sw txq
+I (56365) wifi:lmac stop hw txq
+CYC n=52 kind=1 ctl=0 ch=6 aps=0 probe=0 give=6298 scan=31495 stop=2634 take=4270 deaf=44723 err=0/0/0 lo=2480.00 ok=18 aa=23 blk=7810 miss=0 pwr=22.4 g=64..64 heap=59908 ok_heap=1
+CYC n=52 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=22 blk=7810 miss=0 pwr=22.4 g=64..64 heap=59908 ok_heap=1
+I (57379) wifi:mode : sta (<mac-redacted>)
+I (57379) wifi:enable tsf
+I (57412) wifi:flush txq
+I (57413) wifi:stop sw txq
+I (57413) wifi:lmac stop hw txq
+CYC n=53 kind=1 ctl=0 ch=11 aps=2 probe=0 give=2301 scan=31589 stop=2715 take=4206 deaf=40840 err=0/0/0 lo=2480.00 ok=9 aa=18 blk=7810 miss=0 pwr=22.0 g=64..64 heap=59908 ok_heap=1
+CYC n=53 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=12 aa=19 blk=7810 miss=0 pwr=24.0 g=64..64 heap=59908 ok_heap=1
+I (58427) wifi:mode : sta (<mac-redacted>)
+I (58432) wifi:enable tsf
+I (58464) wifi:flush txq
+I (58464) wifi:stop sw txq
+I (58465) wifi:lmac stop hw txq
+CYC n=54 kind=1 ctl=0 ch=1 aps=2 probe=0 give=6275 scan=31033 stop=2624 take=4217 deaf=44176 err=0/0/0 lo=2480.00 ok=10 aa=19 blk=7810 miss=0 pwr=21.9 g=64..64 heap=59908 ok_heap=1
+CYC n=54 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=14 aa=23 blk=7810 miss=0 pwr=22.3 g=64..64 heap=59908 ok_heap=1
+I (59478) wifi:mode : sta (<mac-redacted>)
+I (59479) wifi:enable tsf
+I (59518) wifi:flush txq
+I (59519) wifi:stop sw txq
+I (59519) wifi:lmac stop hw txq
+CYC n=55 kind=1 ctl=0 ch=6 aps=0 probe=0 give=8409 scan=31493 stop=2537 take=4233 deaf=46694 err=0/0/0 lo=2480.00 ok=13 aa=23 blk=7810 miss=0 pwr=21.5 g=64..64 heap=59908 ok_heap=1
+CYC n=55 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=17 aa=22 blk=7810 miss=0 pwr=21.3 g=64..64 heap=59908 ok_heap=1
+I (60532) wifi:mode : sta (<mac-redacted>)
+I (60533) wifi:enable tsf
+I (60566) wifi:flush txq
+I (60567) wifi:stop sw txq
+I (60567) wifi:lmac stop hw txq
+CYC n=56 kind=1 ctl=0 ch=11 aps=0 probe=0 give=2291 scan=31489 stop=2526 take=4770 deaf=41104 err=0/0/0 lo=2480.00 ok=17 aa=24 blk=7810 miss=0 pwr=25.5 g=64..64 heap=59908 ok_heap=1
+CYC n=56 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=8 aa=15 blk=7810 miss=0 pwr=21.8 g=64..64 heap=59908 ok_heap=1
+I (61581) wifi:mode : sta (<mac-redacted>)
+I (61582) wifi:enable tsf
+I (61620) wifi:flush txq
+I (61621) wifi:stop sw txq
+I (61621) wifi:lmac stop hw txq
+CYC n=57 kind=1 ctl=0 ch=1 aps=2 probe=0 give=8173 scan=31004 stop=2687 take=4210 deaf=46098 err=0/0/0 lo=2480.00 ok=12 aa=14 blk=7810 miss=0 pwr=21.5 g=64..64 heap=59908 ok_heap=1
+CYC n=57 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=14 aa=22 blk=7810 miss=0 pwr=21.6 g=64..64 heap=59908 ok_heap=1
+I (62635) wifi:mode : sta (<mac-redacted>)
+I (62635) wifi:enable tsf
+I (62674) wifi:flush txq
+I (62675) wifi:stop sw txq
+I (62675) wifi:lmac stop hw txq
+CYC n=58 kind=1 ctl=0 ch=6 aps=0 probe=0 give=8492 scan=31491 stop=2529 take=4774 deaf=47304 err=0/0/0 lo=2480.00 ok=15 aa=23 blk=7810 miss=0 pwr=22.8 g=64..64 heap=59908 ok_heap=1
+CYC n=58 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=12 aa=20 blk=7810 miss=0 pwr=24.6 g=64..64 heap=59908 ok_heap=1
+I (63689) wifi:mode : sta (<mac-redacted>)
+I (63690) wifi:enable tsf
+I (63723) wifi:flush txq
+I (63724) wifi:stop sw txq
+I (63724) wifi:lmac stop hw txq
+CYC n=59 kind=1 ctl=0 ch=11 aps=0 probe=0 give=2296 scan=31487 stop=2522 take=4738 deaf=41074 err=0/0/0 lo=2480.00 ok=14 aa=21 blk=7810 miss=0 pwr=22.4 g=64..64 heap=59908 ok_heap=1
+CYC n=59 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=20 blk=7810 miss=0 pwr=21.5 g=64..64 heap=59908 ok_heap=1
+I (64738) wifi:mode : sta (<mac-redacted>)
+I (64739) wifi:enable tsf
+I (64771) wifi:flush txq
+I (64772) wifi:stop sw txq
+I (64772) wifi:lmac stop hw txq
+CYC n=60 kind=1 ctl=0 ch=1 aps=3 probe=0 give=2297 scan=31010 stop=2687 take=4256 deaf=40280 err=0/0/0 lo=2480.00 ok=15 aa=21 blk=7810 miss=0 pwr=21.5 g=64..64 heap=59908 ok_heap=1
+CYC n=60 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=14 aa=23 blk=7810 miss=0 pwr=21.9 g=64..64 heap=59908 ok_heap=1
+I (65786) wifi:mode : sta (<mac-redacted>)
+I (65787) wifi:enable tsf
+I (65825) wifi:flush txq
+I (65826) wifi:stop sw txq
+I (65826) wifi:lmac stop hw txq
+CYC n=61 kind=1 ctl=0 ch=6 aps=0 probe=0 give=8273 scan=31495 stop=2530 take=4773 deaf=47091 err=0/0/0 lo=2480.00 ok=13 aa=22 blk=7810 miss=0 pwr=25.4 g=64..64 heap=59908 ok_heap=1
+CYC n=61 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=18 blk=7810 miss=0 pwr=22.6 g=64..64 heap=59908 ok_heap=1
+I (66840) wifi:mode : sta (<mac-redacted>)
+I (66841) wifi:enable tsf
+I (66874) wifi:flush txq
+I (66875) wifi:stop sw txq
+I (66875) wifi:lmac stop hw txq
+CYC n=62 kind=1 ctl=0 ch=11 aps=1 probe=0 give=2292 scan=31585 stop=2661 take=4274 deaf=40845 err=0/0/0 lo=2480.00 ok=14 aa=19 blk=7810 miss=0 pwr=22.3 g=64..64 heap=59908 ok_heap=1
+CYC n=62 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=9 aa=17 blk=7810 miss=0 pwr=21.2 g=64..64 heap=59908 ok_heap=1
+I (67889) wifi:mode : sta (<mac-redacted>)
+I (67889) wifi:enable tsf
+I (67922) wifi:flush txq
+I (67922) wifi:stop sw txq
+I (67923) wifi:lmac stop hw txq
+CYC n=63 kind=1 ctl=0 ch=1 aps=0 probe=0 give=2301 scan=30941 stop=2718 take=4209 deaf=40199 err=0/0/0 lo=2480.00 ok=10 aa=18 blk=7810 miss=0 pwr=22.4 g=64..64 heap=59908 ok_heap=1
+CYC n=63 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=20 blk=7810 miss=0 pwr=24.3 g=64..64 heap=59908 ok_heap=1
+I (68938) wifi:mode : sta (<mac-redacted>)
+I (68939) wifi:enable tsf
+I (68978) wifi:flush txq
+I (68978) wifi:stop sw txq
+I (68979) wifi:lmac stop hw txq
+CYC n=64 kind=1 ctl=0 ch=6 aps=0 probe=0 give=8499 scan=31495 stop=2523 take=4758 deaf=47297 err=0/0/0 lo=2480.00 ok=16 aa=23 blk=7810 miss=0 pwr=22.2 g=64..64 heap=59908 ok_heap=1
+CYC n=64 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=12 aa=23 blk=7810 miss=0 pwr=22.6 g=64..64 heap=59908 ok_heap=1
+I (69993) wifi:mode : sta (<mac-redacted>)
+I (69994) wifi:enable tsf
+I (70032) wifi:flush txq
+I (70033) wifi:stop sw txq
+I (70034) wifi:lmac stop hw txq
+CYC n=65 kind=1 ctl=0 ch=11 aps=2 probe=0 give=8262 scan=31590 stop=2725 take=4235 deaf=46832 err=0/0/0 lo=2480.00 ok=20 aa=25 blk=7810 miss=0 pwr=21.5 g=64..64 heap=59908 ok_heap=1
+CYC n=65 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=14 aa=24 blk=7810 miss=0 pwr=21.9 g=64..64 heap=59908 ok_heap=1
+I (71047) wifi:mode : sta (<mac-redacted>)
+I (71048) wifi:enable tsf
+I (71086) wifi:flush txq
+I (71087) wifi:stop sw txq
+I (71087) wifi:lmac stop hw txq
+CYC n=66 kind=1 ctl=0 ch=1 aps=2 probe=0 give=8494 scan=31006 stop=2623 take=4283 deaf=46429 err=0/0/0 lo=2480.00 ok=12 aa=20 blk=7810 miss=0 pwr=25.4 g=64..64 heap=59908 ok_heap=1
+CYC n=66 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=12 aa=22 blk=7810 miss=0 pwr=22.0 g=64..64 heap=59908 ok_heap=1
+I (72101) wifi:mode : sta (<mac-redacted>)
+I (72102) wifi:enable tsf
+I (72134) wifi:flush txq
+I (72135) wifi:stop sw txq
+I (72136) wifi:lmac stop hw txq
+CYC n=67 kind=1 ctl=0 ch=6 aps=0 probe=0 give=2305 scan=31509 stop=2531 take=4777 deaf=41150 err=0/0/0 lo=2480.00 ok=14 aa=20 blk=7810 miss=0 pwr=22.1 g=64..64 heap=59908 ok_heap=1
+CYC n=67 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=10 aa=23 blk=7810 miss=0 pwr=22.1 g=64..64 heap=59908 ok_heap=1
+I (73150) wifi:mode : sta (<mac-redacted>)
+I (73150) wifi:enable tsf
+I (73183) wifi:flush txq
+I (73184) wifi:stop sw txq
+I (73184) wifi:lmac stop hw txq
+CYC n=68 kind=1 ctl=0 ch=11 aps=0 probe=0 give=2301 scan=31499 stop=2521 take=4733 deaf=41083 err=0/0/0 lo=2480.00 ok=13 aa=21 blk=7810 miss=0 pwr=22.1 g=64..64 heap=59908 ok_heap=1
+CYC n=68 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=21 blk=7810 miss=0 pwr=24.0 g=64..64 heap=59908 ok_heap=1
+I (74198) wifi:mode : sta (<mac-redacted>)
+I (74199) wifi:enable tsf
+I (74237) wifi:flush txq
+I (74238) wifi:stop sw txq
+I (74238) wifi:lmac stop hw txq
+CYC n=69 kind=1 ctl=0 ch=1 aps=2 probe=0 give=8415 scan=31008 stop=2518 take=4780 deaf=46742 err=0/0/0 lo=2480.00 ok=12 aa=18 blk=7810 miss=0 pwr=21.0 g=64..64 heap=59908 ok_heap=1
+CYC n=69 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=16 aa=24 blk=7810 miss=0 pwr=22.3 g=64..64 heap=59908 ok_heap=1
+I (75252) wifi:mode : sta (<mac-redacted>)
+I (75253) wifi:enable tsf
+I (75286) wifi:flush txq
+I (75287) wifi:stop sw txq
+I (75287) wifi:lmac stop hw txq
+CYC n=70 kind=1 ctl=0 ch=6 aps=0 probe=0 give=2299 scan=31494 stop=2528 take=4727 deaf=41080 err=0/0/0 lo=2480.00 ok=11 aa=19 blk=7810 miss=0 pwr=21.5 g=64..64 heap=59908 ok_heap=1
+CYC n=70 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=11 aa=23 blk=7810 miss=0 pwr=21.6 g=64..64 heap=59908 ok_heap=1
+I (76301) wifi:mode : sta (<mac-redacted>)
+I (76302) wifi:enable tsf
+I (76335) wifi:flush txq
+I (76335) wifi:stop sw txq
+I (76336) wifi:lmac stop hw txq
+CYC n=71 kind=1 ctl=0 ch=11 aps=1 probe=0 give=2296 scan=31599 stop=2648 take=4276 deaf=40847 err=0/0/0 lo=2480.00 ok=12 aa=24 blk=7810 miss=0 pwr=24.8 g=64..64 heap=59908 ok_heap=1
+CYC n=71 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=15 aa=24 blk=7810 miss=0 pwr=22.3 g=64..64 heap=59908 ok_heap=1
+I (77349) wifi:mode : sta (<mac-redacted>)
+I (77350) wifi:enable tsf
+I (77382) wifi:flush txq
+I (77383) wifi:stop sw txq
+I (77384) wifi:lmac stop hw txq
+CYC n=72 kind=1 ctl=0 ch=1 aps=2 probe=0 give=2309 scan=31018 stop=2621 take=4278 deaf=40258 err=0/0/0 lo=2480.00 ok=11 aa=20 blk=7810 miss=0 pwr=21.9 g=64..64 heap=59908 ok_heap=1
+CYC n=72 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=24 blk=7810 miss=0 pwr=21.9 g=64..64 heap=59908 ok_heap=1
+I (78397) wifi:mode : sta (<mac-redacted>)
+I (78398) wifi:enable tsf
+I (78437) wifi:flush txq
+I (78437) wifi:stop sw txq
+I (78438) wifi:lmac stop hw txq
+CYC n=73 kind=1 ctl=0 ch=6 aps=0 probe=0 give=8485 scan=31500 stop=2534 take=4761 deaf=47299 err=0/0/0 lo=2480.00 ok=11 aa=18 blk=7810 miss=0 pwr=22.9 g=64..64 heap=59908 ok_heap=1
+CYC n=73 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=10 aa=18 blk=7810 miss=0 pwr=23.7 g=64..64 heap=59908 ok_heap=1
+I (79452) wifi:mode : sta (<mac-redacted>)
+I (79453) wifi:enable tsf
+I (79491) wifi:flush txq
+I (79492) wifi:stop sw txq
+I (79492) wifi:lmac stop hw txq
+CYC n=74 kind=1 ctl=0 ch=11 aps=0 probe=0 give=8260 scan=31486 stop=2530 take=4726 deaf=47022 err=0/0/0 lo=2480.00 ok=12 aa=17 blk=7810 miss=0 pwr=21.5 g=64..64 heap=59908 ok_heap=1
+CYC n=74 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=15 aa=21 blk=7810 miss=0 pwr=21.8 g=64..64 heap=59908 ok_heap=1
+I (80506) wifi:mode : sta (<mac-redacted>)
+I (80507) wifi:enable tsf
+I (80545) wifi:flush txq
+I (80546) wifi:stop sw txq
+I (80547) wifi:lmac stop hw txq
+CYC n=75 kind=1 ctl=0 ch=1 aps=1 probe=0 give=8480 scan=30999 stop=2686 take=4265 deaf=46451 err=0/0/0 lo=2480.00 ok=13 aa=20 blk=7810 miss=0 pwr=22.1 g=64..64 heap=59908 ok_heap=1
+CYC n=75 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=23 blk=7810 miss=0 pwr=22.6 g=64..64 heap=59908 ok_heap=1
+I (81560) wifi:mode : sta (<mac-redacted>)
+I (81561) wifi:enable tsf
+I (81594) wifi:flush txq
+I (81594) wifi:stop sw txq
+I (81595) wifi:lmac stop hw txq
+CYC n=76 kind=1 ctl=0 ch=6 aps=0 probe=0 give=2308 scan=31496 stop=2539 take=4769 deaf=41141 err=0/0/0 lo=2480.00 ok=15 aa=24 blk=7810 miss=0 pwr=24.9 g=64..64 heap=59908 ok_heap=1
+CYC n=76 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=16 aa=23 blk=7810 miss=0 pwr=22.0 g=64..64 heap=59908 ok_heap=1
+I (82609) wifi:mode : sta (<mac-redacted>)
+I (82614) wifi:enable tsf
+I (82646) wifi:flush txq
+I (82647) wifi:stop sw txq
+I (82648) wifi:lmac stop hw txq
+CYC n=77 kind=1 ctl=0 ch=11 aps=1 probe=0 give=6392 scan=31598 stop=2560 take=4776 deaf=45346 err=0/0/0 lo=2480.00 ok=15 aa=20 blk=7810 miss=0 pwr=21.7 g=64..64 heap=59908 ok_heap=1
+CYC n=77 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=23 blk=7810 miss=0 pwr=21.7 g=64..64 heap=59908 ok_heap=1
+I (83662) wifi:mode : sta (<mac-redacted>)
+I (83662) wifi:enable tsf
+I (83695) wifi:flush txq
+I (83695) wifi:stop sw txq
+I (83696) wifi:lmac stop hw txq
+CYC n=78 kind=1 ctl=0 ch=1 aps=2 probe=0 give=2295 scan=31062 stop=2684 take=4254 deaf=40324 err=0/0/0 lo=2480.00 ok=12 aa=21 blk=7810 miss=0 pwr=21.8 g=64..64 heap=59908 ok_heap=1
+CYC n=78 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=21 blk=7810 miss=0 pwr=24.1 g=64..64 heap=59908 ok_heap=1
+I (84711) wifi:mode : sta (<mac-redacted>)
+I (84712) wifi:enable tsf
+I (84745) wifi:flush txq
+I (84745) wifi:stop sw txq
+I (84746) wifi:lmac stop hw txq
+CYC n=79 kind=1 ctl=0 ch=6 aps=0 probe=0 give=2305 scan=31535 stop=2658 take=4216 deaf=40737 err=0/0/0 lo=2480.00 ok=19 aa=26 blk=7810 miss=0 pwr=22.9 g=64..64 heap=59908 ok_heap=1
+CYC n=79 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=11 aa=19 blk=7810 miss=0 pwr=22.4 g=64..64 heap=59908 ok_heap=1
+I (85759) wifi:mode : sta (<mac-redacted>)
+I (85760) wifi:enable tsf
+I (85799) wifi:flush txq
+I (85800) wifi:stop sw txq
+I (85800) wifi:lmac stop hw txq
+CYC n=80 kind=1 ctl=0 ch=11 aps=1 probe=0 give=8483 scan=31595 stop=2666 take=4205 deaf=46969 err=0/0/0 lo=2480.00 ok=9 aa=21 blk=7810 miss=0 pwr=21.9 g=64..64 heap=59908 ok_heap=1
+CYC n=80 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=10 aa=19 blk=7810 miss=0 pwr=22.3 g=64..64 heap=59908 ok_heap=1
+I (86814) wifi:mode : sta (<mac-redacted>)
+I (86815) wifi:enable tsf
+I (86847) wifi:flush txq
+I (86848) wifi:stop sw txq
+I (86848) wifi:lmac stop hw txq
+CYC n=81 kind=1 ctl=0 ch=1 aps=2 probe=0 give=2296 scan=31006 stop=2511 take=4779 deaf=40622 err=0/0/0 lo=2480.00 ok=13 aa=20 blk=7810 miss=0 pwr=23.8 g=64..64 heap=59908 ok_heap=1
+CYC n=81 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=12 aa=19 blk=7810 miss=0 pwr=24.2 g=64..64 heap=59908 ok_heap=1
+I (87862) wifi:mode : sta (<mac-redacted>)
+I (87863) wifi:enable tsf
+I (87901) wifi:flush txq
+I (87902) wifi:stop sw txq
+I (87903) wifi:lmac stop hw txq
+CYC n=82 kind=1 ctl=0 ch=6 aps=0 probe=0 give=8430 scan=31501 stop=2533 take=4775 deaf=47258 err=0/0/0 lo=2480.00 ok=11 aa=22 blk=7810 miss=0 pwr=22.6 g=64..64 heap=59908 ok_heap=1
+CYC n=82 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=14 aa=18 blk=7810 miss=0 pwr=22.4 g=64..64 heap=59908 ok_heap=1
+I (88917) wifi:mode : sta (<mac-redacted>)
+I (88917) wifi:enable tsf
+I (88950) wifi:flush txq
+I (88951) wifi:stop sw txq
+I (88951) wifi:lmac stop hw txq
+CYC n=83 kind=1 ctl=0 ch=11 aps=1 probe=0 give=2293 scan=31596 stop=2551 take=4726 deaf=41197 err=0/0/0 lo=2480.00 ok=14 aa=21 blk=7810 miss=0 pwr=22.7 g=64..64 heap=59908 ok_heap=1
+CYC n=83 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=24 blk=7810 miss=0 pwr=24.8 g=64..64 heap=59908 ok_heap=1
+I (89965) wifi:mode : sta (<mac-redacted>)
+I (89966) wifi:enable tsf
+I (90004) wifi:flush txq
+I (90005) wifi:stop sw txq
+I (90006) wifi:lmac stop hw txq
+CYC n=84 kind=1 ctl=0 ch=1 aps=2 probe=0 give=8477 scan=31000 stop=2624 take=4264 deaf=46389 err=0/0/0 lo=2480.00 ok=12 aa=23 blk=7810 miss=0 pwr=22.1 g=64..64 heap=59908 ok_heap=1
+CYC n=84 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=9 aa=20 blk=7810 miss=0 pwr=22.4 g=64..64 heap=59908 ok_heap=1
+I (91021) wifi:mode : sta (<mac-redacted>)
+I (91026) wifi:enable tsf
+I (91058) wifi:flush txq
+I (91059) wifi:stop sw txq
+I (91059) wifi:lmac stop hw txq
+CYC n=85 kind=1 ctl=0 ch=6 aps=0 probe=0 give=6310 scan=31489 stop=2989 take=4219 deaf=45028 err=0/0/0 lo=2480.00 ok=16 aa=23 blk=7810 miss=0 pwr=22.8 g=64..64 heap=59908 ok_heap=1
+CYC n=85 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=10 aa=19 blk=7810 miss=0 pwr=22.1 g=64..64 heap=59908 ok_heap=1
+I (92073) wifi:mode : sta (<mac-redacted>)
+I (92078) wifi:enable tsf
+I (92111) wifi:flush txq
+I (92112) wifi:stop sw txq
+I (92112) wifi:lmac stop hw txq
+CYC n=86 kind=1 ctl=0 ch=11 aps=0 probe=0 give=6375 scan=31492 stop=2525 take=4772 deaf=45191 err=0/0/0 lo=2480.00 ok=10 aa=17 blk=7810 miss=0 pwr=23.3 g=64..64 heap=59908 ok_heap=1
+CYC n=86 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=15 aa=23 blk=7810 miss=0 pwr=24.2 g=64..64 heap=59908 ok_heap=1
+I (93126) wifi:mode : sta (<mac-redacted>)
+I (93127) wifi:enable tsf
+I (93165) wifi:flush txq
+I (93166) wifi:stop sw txq
+I (93166) wifi:lmac stop hw txq
+CYC n=87 kind=1 ctl=0 ch=1 aps=0 probe=0 give=8581 scan=30935 stop=2706 take=4211 deaf=46452 err=0/0/0 lo=2480.00 ok=14 aa=25 blk=7810 miss=0 pwr=23.0 g=64..64 heap=59908 ok_heap=1
+CYC n=87 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=11 aa=19 blk=7810 miss=0 pwr=22.5 g=64..64 heap=59908 ok_heap=1
+I (94180) wifi:mode : sta (<mac-redacted>)
+I (94181) wifi:enable tsf
+I (94219) wifi:flush txq
+I (94220) wifi:stop sw txq
+I (94220) wifi:lmac stop hw txq
+CYC n=88 kind=1 ctl=0 ch=6 aps=0 probe=0 give=8339 scan=31492 stop=2539 take=4771 deaf=47162 err=0/0/0 lo=2480.00 ok=12 aa=19 blk=7810 miss=0 pwr=21.9 g=64..64 heap=59908 ok_heap=1
+CYC n=88 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=15 aa=21 blk=7810 miss=0 pwr=23.7 g=64..64 heap=59908 ok_heap=1
+I (95234) wifi:mode : sta (<mac-redacted>)
+I (95235) wifi:enable tsf
+I (95268) wifi:flush txq
+I (95269) wifi:stop sw txq
+I (95269) wifi:lmac stop hw txq
+CYC n=89 kind=1 ctl=0 ch=11 aps=1 probe=0 give=2297 scan=31595 stop=2656 take=4207 deaf=40784 err=0/0/0 lo=2480.00 ok=13 aa=23 blk=7810 miss=0 pwr=22.4 g=64..64 heap=59908 ok_heap=1
+CYC n=89 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=21 blk=7810 miss=0 pwr=22.9 g=64..64 heap=59908 ok_heap=1
+I (96283) wifi:mode : sta (<mac-redacted>)
+I (96283) wifi:enable tsf
+I (96316) wifi:flush txq
+I (96316) wifi:stop sw txq
+I (96317) wifi:lmac stop hw txq
+CYC n=90 kind=1 ctl=0 ch=1 aps=1 probe=0 give=2302 scan=31002 stop=2640 take=4244 deaf=40219 err=0/0/0 lo=2480.00 ok=12 aa=19 blk=7810 miss=0 pwr=22.9 g=64..64 heap=59908 ok_heap=1
+CYC n=90 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=10 aa=18 blk=7810 miss=0 pwr=22.3 g=64..64 heap=59908 ok_heap=1
+I (97332) wifi:mode : sta (<mac-redacted>)
+I (97333) wifi:enable tsf
+I (97372) wifi:flush txq
+I (97372) wifi:stop sw txq
+I (97373) wifi:lmac stop hw txq
+CYC n=91 kind=1 ctl=0 ch=6 aps=0 probe=0 give=8504 scan=31494 stop=2536 take=4771 deaf=47327 err=0/0/0 lo=2480.00 ok=10 aa=17 blk=7810 miss=0 pwr=23.5 g=64..64 heap=59908 ok_heap=1
+CYC n=91 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=10 aa=21 blk=7810 miss=0 pwr=23.7 g=64..64 heap=59908 ok_heap=1
+I (98387) wifi:mode : sta (<mac-redacted>)
+I (98392) wifi:enable tsf
+I (98424) wifi:flush txq
+I (98425) wifi:stop sw txq
+I (98426) wifi:lmac stop hw txq
+CYC n=92 kind=1 ctl=0 ch=11 aps=1 probe=0 give=6392 scan=31591 stop=2560 take=4777 deaf=45342 err=0/0/0 lo=2480.00 ok=13 aa=20 blk=7810 miss=0 pwr=21.6 g=64..64 heap=59908 ok_heap=1
+CYC n=92 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=23 blk=7810 miss=0 pwr=20.6 g=64..64 heap=59908 ok_heap=1
+I (99440) wifi:mode : sta (<mac-redacted>)
+I (99440) wifi:enable tsf
+I (99473) wifi:flush txq
+I (99473) wifi:stop sw txq
+I (99474) wifi:lmac stop hw txq
+CYC n=93 kind=1 ctl=0 ch=1 aps=3 probe=0 give=2299 scan=31021 stop=2695 take=4256 deaf=40308 err=0/0/0 lo=2480.00 ok=11 aa=19 blk=7810 miss=0 pwr=21.6 g=64..64 heap=59908 ok_heap=1
+CYC n=93 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=10 aa=22 blk=7810 miss=0 pwr=23.7 g=64..64 heap=59908 ok_heap=1
+I (100487) wifi:mode : sta (<mac-redacted>)
+I (100488) wifi:enable tsf
+I (100521) wifi:flush txq
+I (100522) wifi:stop sw txq
+I (100522) wifi:lmac stop hw txq
+CYC n=94 kind=1 ctl=0 ch=6 aps=0 probe=0 give=2332 scan=31493 stop=2576 take=4236 deaf=40668 err=0/0/0 lo=2480.00 ok=14 aa=24 blk=7810 miss=0 pwr=21.9 g=64..64 heap=59908 ok_heap=1
+CYC n=94 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=11 aa=25 blk=7810 miss=0 pwr=21.9 g=64..64 heap=59908 ok_heap=1
+I (101535) wifi:mode : sta (<mac-redacted>)
+I (101536) wifi:enable tsf
+I (101569) wifi:flush txq
+I (101570) wifi:stop sw txq
+I (101570) wifi:lmac stop hw txq
+CYC n=95 kind=1 ctl=0 ch=11 aps=1 probe=0 give=2306 scan=31598 stop=2755 take=4258 deaf=40948 err=0/0/0 lo=2480.00 ok=15 aa=22 blk=7810 miss=0 pwr=21.4 g=64..64 heap=59908 ok_heap=1
+CYC n=95 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=12 aa=24 blk=7810 miss=0 pwr=21.3 g=64..64 heap=59908 ok_heap=1
+I (102584) wifi:mode : sta (<mac-redacted>)
+I (102585) wifi:enable tsf
+I (102623) wifi:flush txq
+I (102624) wifi:stop sw txq
+I (102624) wifi:lmac stop hw txq
+CYC n=96 kind=1 ctl=0 ch=1 aps=2 probe=0 give=8429 scan=30993 stop=2655 take=4226 deaf=46325 err=0/0/0 lo=2480.00 ok=15 aa=21 blk=7810 miss=0 pwr=22.6 g=64..64 heap=59908 ok_heap=1
+CYC n=96 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=10 aa=14 blk=7810 miss=0 pwr=22.1 g=64..64 heap=59908 ok_heap=1
+I (103638) wifi:mode : sta (<mac-redacted>)
+I (103638) wifi:enable tsf
+I (103671) wifi:flush txq
+I (103672) wifi:stop sw txq
+I (103672) wifi:lmac stop hw txq
+CYC n=97 kind=1 ctl=0 ch=6 aps=0 probe=0 give=2331 scan=31495 stop=3026 take=4259 deaf=41140 err=0/0/0 lo=2480.00 ok=11 aa=15 blk=7810 miss=0 pwr=20.4 g=64..64 heap=59908 ok_heap=1
+CYC n=97 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=12 aa=19 blk=7810 miss=0 pwr=21.1 g=64..64 heap=59908 ok_heap=1
+I (104686) wifi:mode : sta (<mac-redacted>)
+I (104687) wifi:enable tsf
+I (104726) wifi:flush txq
+I (104727) wifi:stop sw txq
+I (104727) wifi:lmac stop hw txq
+CYC n=98 kind=1 ctl=0 ch=11 aps=2 probe=0 give=8205 scan=31601 stop=2572 take=4795 deaf=47193 err=0/0/0 lo=2480.00 ok=15 aa=25 blk=7810 miss=0 pwr=21.5 g=64..64 heap=59908 ok_heap=1
+CYC n=98 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=12 aa=17 blk=7810 miss=0 pwr=22.7 g=64..64 heap=59908 ok_heap=1
+I (105741) wifi:mode : sta (<mac-redacted>)
+I (105742) wifi:enable tsf
+I (105774) wifi:flush txq
+I (105775) wifi:stop sw txq
+I (105775) wifi:lmac stop hw txq
+CYC n=99 kind=1 ctl=0 ch=1 aps=2 probe=0 give=2317 scan=31009 stop=2721 take=4259 deaf=40337 err=0/0/0 lo=2480.00 ok=11 aa=20 blk=7810 miss=0 pwr=21.3 g=64..64 heap=59908 ok_heap=1
+CYC n=99 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=10 aa=17 blk=7810 miss=0 pwr=21.3 g=64..64 heap=59908 ok_heap=1
+I (106789) wifi:mode : sta (<mac-redacted>)
+I (106790) wifi:enable tsf
+I (106828) wifi:flush txq
+I (106829) wifi:stop sw txq
+I (106829) wifi:lmac stop hw txq
+CYC n=100 kind=1 ctl=0 ch=6 aps=0 probe=0 give=8290 scan=31493 stop=2573 take=4795 deaf=47169 err=0/0/0 lo=2480.00 ok=18 aa=23 blk=7810 miss=0 pwr=20.7 g=64..64 heap=59908 ok_heap=1
+CYC n=100 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=10 aa=17 blk=7810 miss=0 pwr=20.1 g=64..64 heap=59908 ok_heap=1
+I (107843) wifi:mode : sta (<mac-redacted>)
+I (107844) wifi:enable tsf
+I (107877) wifi:flush txq
+I (107878) wifi:stop sw txq
+I (107878) wifi:lmac stop hw txq
+CYC n=101 kind=1 ctl=0 ch=11 aps=1 probe=0 give=2315 scan=31593 stop=2707 take=4228 deaf=40876 err=0/0/0 lo=2480.00 ok=10 aa=20 blk=7810 miss=0 pwr=20.5 g=64..64 heap=59908 ok_heap=1
+CYC n=101 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=11 aa=20 blk=7810 miss=0 pwr=19.9 g=64..64 heap=59908 ok_heap=1
+I (108892) wifi:mode : sta (<mac-redacted>)
+I (108897) wifi:enable tsf
+I (108929) wifi:flush txq
+I (108929) wifi:stop sw txq
+I (108930) wifi:lmac stop hw txq
+CYC n=102 kind=1 ctl=0 ch=1 aps=0 probe=0 give=6379 scan=30959 stop=2677 take=4218 deaf=44264 err=0/0/0 lo=2480.00 ok=16 aa=23 blk=7810 miss=0 pwr=20.9 g=64..64 heap=59908 ok_heap=1
+CYC n=102 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=12 aa=18 blk=7810 miss=0 pwr=20.8 g=64..64 heap=59908 ok_heap=1
+I (109944) wifi:mode : sta (<mac-redacted>)
+I (109944) wifi:enable tsf
+I (109983) wifi:flush txq
+I (109984) wifi:stop sw txq
+I (109984) wifi:lmac stop hw txq
+CYC n=103 kind=1 ctl=0 ch=6 aps=0 probe=0 give=8515 scan=31492 stop=2566 take=4757 deaf=47349 err=0/0/0 lo=2480.00 ok=9 aa=17 blk=7810 miss=0 pwr=21.4 g=64..64 heap=59908 ok_heap=1
+CYC n=103 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=16 aa=22 blk=7810 miss=0 pwr=21.8 g=64..64 heap=59908 ok_heap=1
+I (110998) wifi:mode : sta (<mac-redacted>)
+I (110999) wifi:enable tsf
+I (111038) wifi:flush txq
+I (111039) wifi:stop sw txq
+I (111039) wifi:lmac stop hw txq
+CYC n=104 kind=1 ctl=0 ch=11 aps=1 probe=0 give=8423 scan=31593 stop=2703 take=4211 deaf=46948 err=0/0/0 lo=2480.00 ok=10 aa=21 blk=7810 miss=0 pwr=22.2 g=64..64 heap=59908 ok_heap=1
+CYC n=104 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=12 aa=21 blk=7810 miss=0 pwr=21.7 g=64..64 heap=59908 ok_heap=1
+I (112053) wifi:mode : sta (<mac-redacted>)
+I (112058) wifi:enable tsf
+I (112090) wifi:flush txq
+I (112091) wifi:stop sw txq
+I (112091) wifi:lmac stop hw txq
+CYC n=105 kind=1 ctl=0 ch=1 aps=2 probe=0 give=6375 scan=31041 stop=2730 take=5591 deaf=45764 err=0/0/0 lo=2480.00 ok=9 aa=19 blk=7810 miss=0 pwr=22.0 g=64..64 heap=59908 ok_heap=1
+CYC n=105 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=15 aa=22 blk=7810 miss=0 pwr=21.8 g=64..64 heap=59908 ok_heap=1
+I (113108) wifi:mode : sta (<mac-redacted>)
+I (113109) wifi:enable tsf
+I (113141) wifi:flush txq
+I (113142) wifi:stop sw txq
+I (113142) wifi:lmac stop hw txq
+CYC n=106 kind=1 ctl=0 ch=6 aps=0 probe=0 give=2334 scan=31531 stop=2558 take=4247 deaf=40697 err=0/0/0 lo=2480.00 ok=14 aa=20 blk=7810 miss=0 pwr=21.4 g=64..64 heap=59908 ok_heap=1
+CYC n=106 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=14 aa=22 blk=7810 miss=0 pwr=21.6 g=64..64 heap=59908 ok_heap=1
+I (114156) wifi:mode : sta (<mac-redacted>)
+I (114157) wifi:enable tsf
+I (114190) wifi:flush txq
+I (114190) wifi:stop sw txq
+I (114191) wifi:lmac stop hw txq
+CYC n=107 kind=1 ctl=0 ch=11 aps=2 probe=0 give=2316 scan=31595 stop=2592 take=4792 deaf=41323 err=0/0/0 lo=2480.00 ok=15 aa=21 blk=7810 miss=0 pwr=20.5 g=64..64 heap=59908 ok_heap=1
+CYC n=107 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=21 blk=7810 miss=0 pwr=20.3 g=64..64 heap=59908 ok_heap=1
+I (115205) wifi:mode : sta (<mac-redacted>)
+I (115207) wifi:enable tsf
+I (115240) wifi:flush txq
+I (115240) wifi:stop sw txq
+I (115241) wifi:lmac stop hw txq
+CYC n=108 kind=1 ctl=0 ch=1 aps=4 probe=0 give=4125 scan=31039 stop=2713 take=4216 deaf=42123 err=0/0/0 lo=2480.00 ok=11 aa=21 blk=7810 miss=0 pwr=21.7 g=64..64 heap=59908 ok_heap=1
+CYC n=108 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=11 aa=18 blk=7810 miss=0 pwr=22.3 g=64..64 heap=59908 ok_heap=1
+I (116254) wifi:mode : sta (<mac-redacted>)
+I (116255) wifi:enable tsf
+I (116294) wifi:flush txq
+I (116295) wifi:stop sw txq
+I (116295) wifi:lmac stop hw txq
+CYC n=109 kind=1 ctl=0 ch=6 aps=0 probe=0 give=8433 scan=31493 stop=2570 take=4759 deaf=47276 err=0/0/0 lo=2480.00 ok=10 aa=19 blk=7810 miss=0 pwr=20.9 g=64..64 heap=59908 ok_heap=1
+CYC n=109 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=15 aa=28 blk=7810 miss=0 pwr=20.6 g=64..64 heap=59908 ok_heap=1
+I (117309) wifi:mode : sta (<mac-redacted>)
+I (117310) wifi:enable tsf
+I (117349) wifi:flush txq
+I (117350) wifi:stop sw txq
+I (117350) wifi:lmac stop hw txq
+CYC n=110 kind=1 ctl=0 ch=11 aps=2 probe=0 give=8434 scan=31601 stop=2763 take=4254 deaf=47074 err=0/0/0 lo=2480.00 ok=14 aa=24 blk=7810 miss=0 pwr=20.4 g=64..64 heap=59908 ok_heap=1
+CYC n=110 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=13 aa=24 blk=7810 miss=0 pwr=21.1 g=64..64 heap=59908 ok_heap=1
+I (118364) wifi:mode : sta (<mac-redacted>)
+I (118364) wifi:enable tsf
+I (118397) wifi:flush txq
+I (118397) wifi:stop sw txq
+I (118398) wifi:lmac stop hw txq
+CYC n=111 kind=1 ctl=0 ch=1 aps=0 probe=0 give=2324 scan=30944 stop=2724 take=4209 deaf=40229 err=0/0/0 lo=2480.00 ok=15 aa=22 blk=7810 miss=0 pwr=20.8 g=64..64 heap=59908 ok_heap=1
+CYC n=111 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=12 aa=22 blk=7810 miss=0 pwr=21.4 g=64..64 heap=59908 ok_heap=1
+I (119413) wifi:mode : sta (<mac-redacted>)
+I (119414) wifi:enable tsf
+I (119453) wifi:flush txq
+I (119454) wifi:stop sw txq
+I (119454) wifi:lmac stop hw txq
+CYC n=112 kind=1 ctl=0 ch=6 aps=0 probe=0 give=8592 scan=31493 stop=2563 take=4803 deaf=47469 err=0/0/0 lo=2480.00 ok=11 aa=19 blk=7810 miss=0 pwr=21.5 g=64..64 heap=59908 ok_heap=1
+CYC n=112 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=15 aa=25 blk=7810 miss=0 pwr=21.3 g=64..64 heap=59908 ok_heap=1
+I (120468) wifi:mode : sta (<mac-redacted>)
+I (120469) wifi:enable tsf
+I (120508) wifi:flush txq
+I (120509) wifi:stop sw txq
+I (120509) wifi:lmac stop hw txq
+CYC n=113 kind=1 ctl=0 ch=11 aps=1 probe=0 give=8511 scan=31597 stop=2695 take=4240 deaf=47064 err=0/0/0 lo=2480.00 ok=18 aa=24 blk=7810 miss=0 pwr=22.0 g=64..64 heap=59908 ok_heap=1
+CYC n=113 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=11 aa=24 blk=7810 miss=0 pwr=21.6 g=64..64 heap=59908 ok_heap=1
+I (121523) wifi:mode : sta (<mac-redacted>)
+I (121523) wifi:enable tsf
+I (121562) wifi:flush txq
+I (121562) wifi:stop sw txq
+I (121563) wifi:lmac stop hw txq
+CYC n=114 kind=1 ctl=0 ch=1 aps=3 probe=0 give=8433 scan=31003 stop=2656 take=4213 deaf=46327 err=0/0/0 lo=2480.00 ok=10 aa=20 blk=7810 miss=0 pwr=21.0 g=64..64 heap=59908 ok_heap=1
+CYC n=114 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=12 aa=19 blk=7810 miss=0 pwr=21.5 g=64..64 heap=59908 ok_heap=1
+I (122576) wifi:mode : sta (<mac-redacted>)
+I (122577) wifi:enable tsf
+I (122610) wifi:flush txq
+I (122611) wifi:stop sw txq
+I (122611) wifi:lmac stop hw txq
+CYC n=115 kind=1 ctl=0 ch=6 aps=0 probe=0 give=2323 scan=31528 stop=2563 take=4238 deaf=40681 err=0/0/0 lo=2480.00 ok=12 aa=19 blk=7810 miss=0 pwr=21.0 g=64..64 heap=59908 ok_heap=1
+CYC n=115 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=15 aa=26 blk=7810 miss=0 pwr=20.7 g=64..64 heap=59908 ok_heap=1
+I (123625) wifi:mode : sta (<mac-redacted>)
+I (123625) wifi:enable tsf
+I (123658) wifi:flush txq
+I (123659) wifi:stop sw txq
+I (123659) wifi:lmac stop hw txq
+CYC n=116 kind=1 ctl=0 ch=11 aps=1 probe=0 give=2309 scan=31591 stop=2682 take=4280 deaf=40890 err=0/0/0 lo=2480.00 ok=15 aa=21 blk=7810 miss=0 pwr=21.0 g=64..64 heap=59908 ok_heap=1
+CYC n=116 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=14 aa=21 blk=7810 miss=0 pwr=21.8 g=64..64 heap=59908 ok_heap=1
+I (124673) wifi:mode : sta (<mac-redacted>)
+I (124674) wifi:enable tsf
+I (124706) wifi:flush txq
+I (124707) wifi:stop sw txq
+I (124707) wifi:lmac stop hw txq
+CYC n=117 kind=1 ctl=0 ch=1 aps=2 probe=0 give=2329 scan=31013 stop=2715 take=4214 deaf=40303 err=0/0/0 lo=2480.00 ok=21 aa=23 blk=7810 miss=0 pwr=21.6 g=64..64 heap=59908 ok_heap=1
+CYC n=117 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=12 aa=23 blk=7810 miss=0 pwr=21.5 g=64..64 heap=59908 ok_heap=1
+I (125721) wifi:mode : sta (<mac-redacted>)
+I (125726) wifi:enable tsf
+I (125758) wifi:flush txq
+I (125759) wifi:stop sw txq
+I (125759) wifi:lmac stop hw txq
+CYC n=118 kind=1 ctl=0 ch=6 aps=0 probe=0 give=6384 scan=31521 stop=2568 take=4792 deaf=45290 err=0/0/0 lo=2480.00 ok=11 aa=22 blk=7810 miss=0 pwr=21.6 g=64..64 heap=59908 ok_heap=1
+CYC n=118 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=11 aa=20 blk=7810 miss=0 pwr=21.4 g=64..64 heap=59908 ok_heap=1
+I (126773) wifi:mode : sta (<mac-redacted>)
+I (126774) wifi:enable tsf
+I (126807) wifi:flush txq
+I (126808) wifi:stop sw txq
+I (126808) wifi:lmac stop hw txq
+CYC n=119 kind=1 ctl=0 ch=11 aps=1 probe=0 give=2317 scan=31597 stop=2748 take=4204 deaf=40896 err=0/0/0 lo=2480.00 ok=13 aa=24 blk=7810 miss=0 pwr=21.4 g=64..64 heap=59908 ok_heap=1
+CYC n=119 kind=1 ctl=1 ch=0 aps=-1 probe=0 give=0 scan=0 stop=0 take=0 deaf=0 err=0/0/0 lo=2480.00 ok=9 aa=20 blk=7810 miss=0 pwr=21.7 g=64..64 heap=59908 ok_heap=1
+I (127822) wifi:mode : sta (<mac-redacted>)
+I (127827) wifi:enable tsf
+ok slice
+heap[now] free=58136 min=56188 largest=31744 integrity=1
+ok mem
+? see main.cpp
+ok zz

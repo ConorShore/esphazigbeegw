@@ -1,0 +1,588 @@
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0x39 (SPI_FAST_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x1540
+load:0x403c8700,len:0xf24
+load:0x403cb700,len:0x318c
+entry 0x403c8920
+I (24) boot: ESP-IDF v6.1.1 2nd stage bootloader
+I (25) boot: compile time Dec 25 2026 21:23:46
+I (25) boot: chip revision: v0.2
+I (25) qio_mode: Enabling QIO for flash chip WinBond
+I (29) boot.esp32s3: Boot SPI Speed : 80MHz
+I (33) boot.esp32s3: SPI Mode       : QIO
+I (37) boot.esp32s3: SPI Flash Size : 16MB
+I (41) boot: Partition Table:
+I (44) boot: ## Label            Usage          Type ST Offset   Length
+I (50) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (56) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (63) boot:  2 factory          factory app      00 00 00010000 00177000
+I (70) esp_image: segment 0: paddr=00010020 vaddr=3c080020 size=17574h ( 95604) map
+I (92) esp_image: segment 1: paddr=0002759c vaddr=3fc98a00 size=061ech ( 25068) load
+I (97) esp_image: segment 2: paddr=0002d790 vaddr=40374000 size=02888h ( 10376) load
+I (99) esp_image: segment 3: paddr=00030020 vaddr=42000020 size=78c1ch (494620) map
+I (179) esp_image: segment 4: paddr=000a8c44 vaddr=40376888 size=120c0h ( 73920) load
+I (194) esp_image: segment 5: paddr=000bad0c vaddr=50000000 size=00024h (    36) load
+I (204) boot: Loaded app from partition at offset 0x10000
+I (209) cpu_start: Multicore app
+I (218) cpu_start: GPIO 44 and 43 are used as console UART I/O pins
+I (218) cpu_start: Pro cpu start user code
+I (218) cpu_start: cpu freq: 240000000 Hz
+I (220) app_init: Application information:
+I (224) app_init: Project name:     bringup_coex
+I (228) app_init: App version:      2f5ea04
+I (232) app_init: Compile time:     Dec 25 2026 21:23:41
+I (237) app_init: ELF file SHA256:  3c3e3fd30...
+I (241) app_init: ESP-IDF:          v6.1.1
+I (245) efuse_init: Min chip rev:     v0.0
+I (249) efuse_init: Max chip rev:     v0.99 
+I (253) efuse_init: Chip rev:         v0.2
+I (257) heap_init: Initializing. RAM available for dynamic allocation:
+I (263) heap_init: At 3FCA5930 len 0000A6D0 (41 KiB): RAM
+I (268) heap_init: At 3FCE0000 len 00009710 (37 KiB): RAM
+I (273) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (279) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (284) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (290) spi_flash: detected chip: winbond
+I (293) spi_flash: flash io: qio
+I (296) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (302) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (309) main_task: Started on CPU0
+I (312) main_task: Calling app_main()
+
+M2 coexistence, idf v6.1.1, app elf 3c3e3fd30, reset reason 1
+heap[boot] free=116892 min=116892 largest=40960 integrity=1
+ready
+I (1517) pp: pp rom version: e7ae62f
+I (1518) net80211: net80211 rom version: e7ae62f
+I (1520) wifi:wifi driver task: 3fce8088, prio:23, stack:6656, core=0
+I (1522) wifi:wifi firmware version: 5bb751d
+I (1523) wifi:wifi certification version: v7.0
+I (1523) wifi:config NVS flash: disabled
+I (1532) wifi:config nano formatting: disabled
+I (1533) wifi:Init data frame dynamic rx buffer num: 32
+I (1534) wifi:Init static rx mgmt buffer num: 5
+I (1544) wifi:Init management short buffer num: 32
+I (1544) wifi:Init dynamic tx buffer num: 32
+I (1555) wifi:Init static tx FG buffer num: 2
+I (1555) wifi:Init static rx buffer size: 1600
+I (1556) wifi:Init static rx buffer num: 10
+I (1566) wifi:Init dynamic rx buffer num: 32
+I (1567) wifi_init: rx ba win: 6
+I (1567) wifi_init: accept mbox: 6
+I (1577) wifi_init: tcpip mbox: 32
+I (1577) wifi_init: udp mbox: 6
+I (1578) wifi_init: tcp mbox: 6
+I (1578) wifi_init: tcp tx win: 5760
+I (1588) wifi_init: tcp rx win: 5760
+I (1588) wifi_init: tcp mss: 1440
+I (1589) wifi_init: WiFi IRAM OP enabled
+I (1599) wifi_init: WiFi RX IRAM OP enabled
+I (1600) phy_init: phy_version 712,87e8c20e,Apr 13 2026,18:51:10
+I (1634) wifi:mode : sta (<mac-redacted>)
+I (1635) wifi:enable tsf
+I (1635) wifi:Set ps type: 0, coexist: 0
+
+wifi up: ESP_OK init=82285us total=119E7 (16430) esp_ti1mer: Task uis alreadsy initiali zed
+heap 97420 -> 58112
+ok wifi
+I (1638) wifi:ic_enable_sniffer
+promiscuous=1 err=ESP_OK
+ok sniff
+I (1643) esp_sdr: receiver ready, bank 0x3fcd0000
+esp_sdr_init err=0 4224us
+gain err=0; PLL word 2405=302aaa 2480=32aaaa; LO readback check: 2410=2410.00 2423=2423.00 2436=2436.00 2449=2449.00 2462=2462.00 2475=2475.00
+ok sdr
+SHRW t=15.00 air=0.00 win=0 blk=0 miss=0 stall=0 cost=0/0 lag=0 aa=0 ok=0 inv=0 badcrc=0 badlen=0 pwr=-30.0 gain=0.0[255..0] loud=0 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2417.00
+SHRW wifi t=15.00 beacons=89 (5.9/s) mgmt=105 data=93 fcsbad=0 probe_resp_to_us=0 rssi=-74.5
+SHRW t=15.00 air=0.00 win=0 blk=0 miss=0 stall=0 cost=0/0 lag=0 aa=0 ok=0 inv=0 badcrc=0 badlen=0 pwr=-30.0 gain=0.0[255..0] loud=0 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2417.00
+SHRW wifi t=15.00 beacons=75 (5.0/s) mgmt=102 data=93 fcsbad=0 probe_resp_to_us=0 rssi=-75.5
+ok share
+F t=129623306 len=51 q=651 gain=64 crc=BAD fc=8841 seq=82
+(mode N)
+ZGBN t=100.07 air=99.87 win=999 blk=1560438 miss=0 stall=0 cost=12069/13462 lag=5 aa=0 ok=0 inv=0 badcrc=0 badlen=0 pwr=31.6 gain=64.0[64..64] loud=5571 zb_sfd=1 zb_ok=0 zb_bad=1 lo=2415.00
+ZGBN wifi t=100.07 beacons=825 (8.2/s) mgmt=955 data=313 fcsbad=0 probe_resp_to_us=0 rssi=-73.6
+F t=168542406 len=50 q=385 gain=64 crc=ok fc=8841 seq=87
+F t=184491604 len=50 q=359 gain=64 crc=ok fc=8841 seq=88
+F t=189324242 len=51 q=376 gain=64 crc=BAD fc=8841 seq=89
+F t=189631352 len=51 q=364 gain=64 crc=ok fc=8841 seq=90
+F t=190244167 len=51 q=446 gain=64 crc=BAD fc=2841 seq=94
+F t=200456716 len=50 q=675 gain=64 crc=BAD fc=8841 seq=93
+F t=217089786 len=50 q=472 gain=64 crc=BAD fc=8841 seq=94
+(mode Q)
+ZGBQ t=100.07 air=99.87 win=999 blk=1560438 miss=0 stall=0 cost=11290/12994 lag=5 aa=0 ok=0 inv=0 badcrc=0 badlen=0 pwr=32.1 gain=64.0[64..64] loud=28001 zb_sfd=7 zb_ok=3 zb_bad=4 lo=2417.00
+ZGBQ wifi t=100.07 beacons=1153 (11.5/s) mgmt=1418 data=795 fcsbad=0 probe_resp_to_us=0 rssi=-72.3
+F t=234645909 len=50 q=478 gain=76 crc=BAD fc=8841 seq=95
+F t=249950701 len=51 q=519 gain=73 crc=BAD fc=8841 seq=98
+F t=251636192 len=50 q=416 gain=82 crc=ok fc=8841 seq=100
+F t=301008556 len=50 q=525 gain=76 crc=BAD fc=8841 seq=103
+F t=309428613 len=51 q=370 gain=76 crc=BAD fc=8841 seq=104
+F t=309744431 len=51 q=414 gain=76 crc=ok fc=8841 seq=105
+F t=310020740 len=51 q=542 gain=73 crc=BAD fc=8841 seq=106
+F t=310290845 len=51 q=513 gain=82 crc=BAD fc=8841 seq=107
+(mode P)
+ZGBP t=100.07 air=99.87 win=999 blk=1560438 miss=0 stall=0 cost=11289/13305 lag=5 aa=0 ok=0 inv=0 badcrc=0 badlen=0 pwr=36.5 gain=75.9[51..82] loud=101280 zb_sfd=8 zb_ok=2 zb_bad=6 lo=2417.00
+ZGBP wifi t=100.07 beacons=672 (6.7/s) mgmt=803 data=768 fcsbad=0 probe_resp_to_us=0 rssi=-73.2
+F t=352439439 len=50 q=602 gain=64 crc=BAD fc=8841 seq=110
+F t=429532400 len=51 q=693 gain=64 crc=BAD fc=88f1 seq=119
+F t=429821228 len=51 q=741 gain=64 crc=BAD fc=8841 seq=125
+(mode N)
+ZGBN t=100.07 air=99.87 win=999 blk=1560438 miss=0 stall=0 cost=12067/13516 lag=5 aa=0 ok=0 inv=0 badcrc=0 badlen=0 pwr=32.0 gain=64.0[64..64] loud=26282 zb_sfd=3 zb_ok=0 zb_bad=3 lo=2415.00
+ZGBN wifi t=100.07 beacons=870 (8.7/s) mgmt=993 data=423 fcsbad=0 probe_resp_to_us=0 rssi=-72.6
+F t=446287253 len=50 q=615 gain=64 crc=BAD fc=8841 seq=124
+F t=446773004 len=5 q=45 gain=64 crc=ok fc=0002 seq=160
+F t=463420596 len=50 q=258 gain=64 crc=ok fc=8841 seq=127
+F t=477714851 len=50 q=333 gain=64 crc=ok fc=8841 seq=128
+F t=489584279 len=51 q=266 gain=64 crc=ok fc=8841 seq=129
+F t=489876079 len=51 q=508 gain=64 crc=BAD fc=8841 seq=130
+F t=490249137 len=51 q=249 gain=64 crc=ok fc=8841 seq=131
+F t=490580669 len=51 q=303 gain=64 crc=ok fc=8841 seq=132
+F t=492520866 len=50 q=198 gain=64 crc=ok fc=8841 seq=133
+F t=509573069 len=50 q=314 gain=64 crc=ok fc=8841 seq=134
+F t=526399461 len=50 q=426 gain=64 crc=BAD fc=8841 seq=135
+(mode Q)
+ZGBQ t=100.07 air=99.87 win=999 blk=1560438 miss=0 stall=0 cost=11290/13087 lag=5 aa=0 ok=0 inv=0 badcrc=0 badlen=0 pwr=31.9 gain=64.0[64..64] loud=24687 zb_sfd=11 zb_ok=8 zb_bad=3 lo=2417.00
+ZGBQ wifi t=100.07 beacons=1070 (10.7/s) mgmt=1267 data=959 fcsbad=0 probe_resp_to_us=0 rssi=-72.3
+F t=541316153 len=50 q=406 gain=82 crc=BAD fc=8841 seq=136
+F t=549637795 len=51 q=222 gain=73 crc=ok fc=8841 seq=137
+F t=549976482 len=51 q=474 gain=82 crc=BAD fc=8841 seq=138
+F t=550333863 len=51 q=204 gain=82 crc=ok fc=8841 seq=139
+F t=557451082 len=50 q=213 gain=82 crc=ok fc=8841 seq=141
+F t=573832478 len=50 q=359 gain=73 crc=BAD fc=8841 seq=142
+F t=589186276 len=50 q=343 gain=73 crc=BAD fc=8801 seq=143
+F t=604501347 len=50 q=534 gain=82 crc=BAD fc=8841 seq=144
+F t=609690105 len=51 q=320 gain=73 crc=ok fc=8841 seq=145
+F t=610351688 len=51 q=303 gain=76 crc=ok fc=8841 seq=147
+F t=619460261 len=50 q=422 gain=82 crc=BAD fc=8841 seq=149
+(mode P)
+ZGBP t=100.07 air=99.87 win=999 blk=1560438 miss=0 stall=0 cost=11289/13165 lag=5 aa=0 ok=0 inv=0 badcrc=0 badlen=0 pwr=36.2 gain=76.3[51..82] loud=94814 zb_sfd=11 zb_ok=5 zb_bad=6 lo=2417.00
+ZGBP wifi t=100.07 beacons=621 (6.2/s) mgmt=720 data=1014 fcsbad=0 probe_resp_to_us=0 rssi=-73.3
+F t=633700409 len=50 q=262 gain=64 crc=ok fc=8841 seq=150
+F t=669742345 len=51 q=308 gain=64 crc=ok fc=8841 seq=153
+F t=670081046 len=51 q=716 gain=64 crc=BAD fc=8841 seq=154
+F t=670762251 len=51 q=320 gain=64 crc=ok fc=8841 seq=156
+F t=676433827 len=50 q=280 gain=64 crc=ok fc=8841 seq=157
+F t=723721770 len=50 q=463 gain=64 crc=ok fc=8841 seq=160
+F t=729795638 len=51 q=364 gain=64 crc=ok fc=8841 seq=161
+F t=730810245 len=51 q=587 gain=64 crc=BAD fc=8841 seq=164
+(mode N)
+ZGBN t=100.07 air=99.87 win=999 blk=1560438 miss=0 stall=0 cost=12065/13613 lag=5 aa=0 ok=0 inv=0 badcrc=0 badlen=0 pwr=32.1 gain=64.0[64..64] loud=34913 zb_sfd=8 zb_ok=6 zb_bad=2 lo=2415.00
+ZGBN wifi t=100.07 beacons=886 (8.9/s) mgmt=1009 data=485 fcsbad=0 probe_resp_to_us=0 rssi=-72.2
+F t=739805296 len=50 q=324 gain=64 crc=ok fc=8841 seq=165
+F t=756442475 len=50 q=498 gain=64 crc=BAD fc=8841 seq=166
+F t=789695714 len=50 q=545 gain=64 crc=BAD fc=8841 seq=168
+F t=789850298 len=51 q=304 gain=64 crc=ok fc=8841 seq=169
+F t=790213367 len=51 q=691 gain=64 crc=BAD fc=8841 seq=170
+F t=790489995 len=51 q=426 gain=64 crc=BAD fc=8841 seq=171
+F t=821644627 len=50 q=341 gain=64 crc=ok fc=8841 seq=174
+(mode Q)
+ZGBQ t=100.07 air=99.87 win=999 blk=1560438 miss=0 stall=0 cost=11290/13088 lag=5 aa=0 ok=0 inv=0 badcrc=0 badlen=0 pwr=31.9 gain=64.0[64..64] loud=32406 zb_sfd=7 zb_ok=3 zb_bad=4 lo=2417.00
+ZGBQ wifi t=100.07 beacons=1034 (10.3/s) mgmt=1210 data=877 fcsbad=0 probe_resp_to_us=0 rssi=-72.0
+F t=836983787 len=50 q=487 gain=76 crc=BAD fc=8842 seq=175
+F t=868841405 len=50 q=849 gain=82 crc=BAD fc=8841 seq=181
+F t=883910363 len=50 q=343 gain=76 crc=ok fc=8841 seq=182
+F t=910266470 len=51 q=390 gain=76 crc=ok fc=8841 seq=185
+F t=910531104 len=51 q=465 gain=76 crc=ok fc=8841 seq=186
+F t=929964268 len=50 q=446 gain=76 crc=BAD fc=8841 seq=189
+(mode P)
+ZGBP t=100.07 air=99.87 win=999 blk=1560438 miss=0 stall=0 cost=11291/12991 lag=5 aa=0 ok=0 inv=0 badcrc=0 badlen=0 pwr=36.3 gain=76.2[51..82] loud=97392 zb_sfd=6 zb_ok=3 zb_bad=3 lo=2417.00
+ZGBP wifi t=100.07 beacons=612 (6.1/s) mgmt=685 data=779 fcsbad=0 probe_resp_to_us=0 rssi=-73.1
+F t=970687268 len=51 q=651 gain=64 crc=BAD fc=8841 seq=194
+F t=970991582 len=51 q=488 gain=64 crc=BAD fc=8841 seq=195
+F t=1025063122 len=50 q=552 gain=64 crc=BAD fc=8841 seq=199
+(mode N)
+ZGBN t=100.07 air=99.87 win=999 blk=1560438 miss=0 stall=0 cost=12072/13404 lag=5 aa=0 ok=0 inv=0 badcrc=0 badlen=0 pwr=31.7 gain=64.0[64..64] loud=27378 zb_sfd=3 zb_ok=0 zb_bad=3 lo=2415.00
+ZGBN wifi t=100.07 beacons=868 (8.7/s) mgmt=1015 data=251 fcsbad=0 probe_resp_to_us=0 rssi=-72.4
+F t=1052871984 len=68 q=640 gain=64 crc=BAD fc=8861 seq=206
+F t=1052921515 len=5 q=44 gain=64 crc=ok fc=0002 seq=216
+F t=1057450892 len=50 q=312 gain=64 crc=ok fc=8841 seq=207
+F t=1074942233 len=50 q=598 gain=64 crc=BAD fc=8841 seq=208
+(mode Q)
+ZGBQ t=100.07 air=99.87 win=999 blk=1560438 miss=0 stall=0 cost=11294/13072 lag=6 aa=0 ok=0 inv=0 badcrc=0 badlen=0 pwr=31.5 gain=64.0[64..64] loud=20185 zb_sfd=4 zb_ok=2 zb_bad=2 lo=2417.00
+ZGBQ wifi t=100.07 beacons=1075 (10.7/s) mgmt=1207 data=682 fcsbad=0 probe_resp_to_us=0 rssi=-72.5
+F t=1150158313 len=51 q=532 gain=76 crc=BAD fc=8841 seq=217
+F t=1150853488 len=51 q=459 gain=73 crc=ok fc=8841 seq=219
+F t=1151186431 len=51 q=270 gain=76 crc=ok fc=8841 seq=220
+F t=1169167563 len=50 q=317 gain=73 crc=BAD fc=8841 seq=222
+F t=1185270948 len=50 q=367 gain=76 crc=BAD fc=8841 seq=223
+F t=1202448164 len=50 q=601 gain=82 crc=BAD fc=8841 seq=224
+F t=1231483590 len=50 q=593 gain=76 crc=BAD fc=8841 seq=230
+(mode P)
+ZGBP t=100.07 air=99.87 win=999 blk=1560438 miss=0 stall=0 cost=11289/13406 lag=5 aa=0 ok=0 inv=0 badcrc=0 badlen=0 pwr=36.3 gain=76.2[49..82] loud=99806 zb_sfd=7 zb_ok=2 zb_bad=5 lo=2417.00
+ZGBP wifi t=100.07 beacons=714 (7.1/s) mgmt=845 data=612 fcsbad=0 probe_resp_to_us=0 rssi=-73.9
+F t=1270257809 len=51 q=430 gain=64 crc=BAD fc=8841 seq=233
+F t=1270632156 len=51 q=496 gain=64 crc=BAD fc=8841 seq=234
+F t=1271220957 len=50 q=482 gain=64 crc=BAD fc=8841 seq=236
+F t=1312017157 len=50 q=307 gain=64 crc=BAD fc=8841 seq=239
+F t=1327250325 len=50 q=588 gain=64 crc=BAD fc=8841 seq=240
+F t=1330307863 len=51 q=360 gain=64 crc=BAD fc=8841 seq=241
+F t=1330678376 len=51 q=381 gain=64 crc=ok fc=8841 seq=242
+F t=1330980310 len=51 q=130 gain=64 crc=ok fc=8841 seq=243
+F t=1331281781 len=51 q=620 gain=64 crc=BAD fc=8841 seq=244
+(mode N)
+ZGBN t=100.07 air=99.87 win=999 blk=1560438 miss=0 stall=0 cost=12069/13621 lag=5 aa=0 ok=0 inv=0 badcrc=0 badlen=0 pwr=29.9 gain=64.0[64..64] loud=201 zb_sfd=9 zb_ok=2 zb_bad=7 lo=2415.00
+ZGBN wifi t=100.07 beacons=613 (6.1/s) mgmt=710 data=269 fcsbad=0 probe_resp_to_us=0 rssi=-75.5
+F t=1341396495 len=50 q=132 gain=64 crc=ok fc=8841 seq=245
+F t=1357201562 len=50 q=118 gain=64 crc=ok fc=8841 seq=246
+F t=1368070325 len=50 q=464 gain=64 crc=BAD fc=8841 seq=243
+F t=1372074691 len=50 q=571 gain=64 crc=BAD fc=8841 seq=247
+(mode Q)
+ZGBQ t=100.07 air=99.87 win=999 blk=1560438 miss=0 stall=0 cost=11293/13191 lag=5 aa=0 ok=0 inv=0 badcrc=0 badlen=0 pwr=40.4 gain=64.0[64..64] loud=78636 zb_sfd=4 zb_ok=2 zb_bad=2 lo=2417.00
+ZGBQ wifi t=100.07 beacons=1260 (12.6/s) mgmt=1429 data=416 fcsbad=0 probe_resp_to_us=0 rssi=-67.5
+F t=1455762956 len=10 q=0 gain=82 crc=ok fc=0803 seq=187
+F t=1458624910 len=10 q=95 gain=80 crc=ok fc=0803 seq=202
+F t=1458762903 len=10 q=0 gain=73 crc=ok fc=0803 seq=203
+F t=1464623841 len=10 q=97 gain=79 crc=ok fc=0803 seq=234
+F t=1464899864 len=10 q=142 gain=82 crc=BAD fc=0803 seq=236
+F t=1467624820 len=10 q=109 gain=82 crc=ok fc=0803 seq=250
+F t=1467762837 len=10 q=88 gain=82 crc=ok fc=0803 seq=251
+F t=1470624782 len=10 q=7 gain=63 crc=ok fc=0803 seq=10
+F t=1470762770 len=10 q=0 gain=67 crc=ok fc=0803 seq=11
+F t=1470900786 len=10 q=30 gain=74 crc=ok fc=0803 seq=12
+F t=1471038774 len=10 q=1 gain=73 crc=ok fc=0803 seq=13
+F t=1471176741 len=10 q=11 gain=76 crc=ok fc=0803 seq=14
+F t=1473485905 len=10 q=51 gain=76 crc=ok fc=0803 seq=25
+F t=1473624768 len=10 q=21 gain=63 crc=ok fc=0803 seq=26
+F t=1473762754 len=10 q=0 gain=62 crc=ok fc=0803 seq=27
+F t=1473839617 len=28 q=336 gain=76 crc=BAD fc=800a seq=139
+F t=1473900732 len=10 q=8 gain=63 crc=ok fc=0803 seq=28
+F t=1474038748 len=10 q=0 gain=66 crc=ok fc=0803 seq=29
+F t=1474176738 len=10 q=1 gain=73 crc=ok fc=0803 seq=30
+F t=1476485895 len=10 q=20 gain=73 crc=ok fc=0803 seq=41
+F t=1476624699 len=10 q=26 gain=68 crc=ok fc=0803 seq=42
+F t=1476762727 len=10 q=0 gain=66 crc=ok fc=0803 seq=43
+F t=1476900730 len=10 q=15 gain=66 crc=ok fc=0803 seq=44
+F t=1477038723 len=10 q=54 gain=71 crc=ok fc=0803 seq=45
+F t=1477176719 len=10 q=27 gain=76 crc=ok fc=0803 seq=46
+F t=1479624691 len=10 q=71 gain=71 crc=ok fc=0803 seq=58
+F t=1479762663 len=10 q=0 gain=65 crc=ok fc=0803 seq=59
+F t=1480038995 len=10 q=2 gain=71 crc=ok fc=0803 seq=61
+F t=1480176692 len=10 q=21 gain=76 crc=ok fc=0803 seq=62
+F t=1482485821 len=10 q=17 gain=73 crc=ok fc=0803 seq=73
+F t=1482624642 len=10 q=12 gain=67 crc=ok fc=0803 seq=74
+F t=1482769758 len=10 q=0 gain=67 crc=ok fc=0803 seq=75
+F t=1482900628 len=10 q=7 gain=67 crc=ok fc=0803 seq=76
+F t=1483038623 len=10 q=86 gain=71 crc=ok fc=0803 seq=77
+F t=1483176658 len=10 q=32 gain=82 crc=ok fc=0803 seq=78
+F t=1485485804 len=10 q=62 gain=78 crc=ok fc=0803 seq=89
+F t=1485642609 len=10 q=41 gain=67 crc=ok fc=0803 seq=90
+F t=1485762612 len=10 q=0 gain=67 crc=ok fc=0803 seq=91
+F t=1485900606 len=10 q=51 gain=67 crc=ok fc=0803 seq=92
+F t=1486176616 len=10 q=26 gain=76 crc=ok fc=0803 seq=94
+F t=1488485788 len=10 q=17 gain=78 crc=ok fc=0803 seq=105
+F t=1488624563 len=10 q=104 gain=67 crc=ok fc=0803 seq=106
+F t=1488762562 len=10 q=0 gain=67 crc=ok fc=0803 seq=107
+F t=1489038586 len=10 q=41 gain=71 crc=ok fc=0803 seq=109
+F t=1489176562 len=10 q=15 gain=76 crc=ok fc=0803 seq=110
+F t=1491624577 len=10 q=7 gain=67 crc=ok fc=0803 seq=122
+F t=1491762550 len=10 q=0 gain=67 crc=ok fc=0803 seq=123
+F t=1491900555 len=10 q=26 gain=67 crc=ok fc=0803 seq=124
+F t=1492038524 len=10 q=38 gain=71 crc=ok fc=0803 seq=125
+F t=1492176529 len=10 q=96 gain=52 crc=BAD fc=0803 seq=126
+F t=1494485667 len=10 q=15 gain=78 crc=ok fc=0803 seq=137
+F t=1494624506 len=10 q=12 gain=68 crc=ok fc=0803 seq=138
+F t=1494762516 len=10 q=0 gain=67 crc=ok fc=0803 seq=139
+F t=1494900501 len=10 q=77 gain=67 crc=ok fc=0803 seq=140
+F t=1495038529 len=10 q=99 gain=70 crc=ok fc=0803 seq=141
+F t=1495176517 len=10 q=13 gain=82 crc=ok fc=0803 seq=142
+F t=1497485663 len=10 q=25 gain=76 crc=ok fc=0803 seq=153
+F t=1497624502 len=10 q=14 gain=67 crc=ok fc=0803 seq=154
+F t=1497762495 len=10 q=0 gain=73 crc=ok fc=0803 seq=155
+F t=1497900505 len=10 q=6 gain=67 crc=ok fc=0803 seq=156
+F t=1498038502 len=10 q=2 gain=71 crc=ok fc=0803 seq=157
+F t=1498176492 len=10 q=22 gain=76 crc=ok fc=0803 seq=158
+F t=1500624424 len=10 q=17 gain=67 crc=ok fc=0803 seq=170
+F t=1500762472 len=10 q=0 gain=67 crc=ok fc=0803 seq=171
+F t=1500900458 len=10 q=18 gain=67 crc=ok fc=0803 seq=172
+F t=1501038451 len=10 q=10 gain=69 crc=ok fc=0803 seq=173
+F t=1501176466 len=10 q=63 gain=82 crc=BAD fc=0803 seq=174
+F t=1503485607 len=10 q=27 gain=73 crc=ok fc=0803 seq=185
+F t=1503624421 len=10 q=23 gain=68 crc=ok fc=0803 seq=186
+F t=1503762410 len=10 q=0 gain=67 crc=ok fc=0803 seq=187
+F t=1503900421 len=10 q=62 gain=67 crc=ok fc=0803 seq=188
+F t=1504038420 len=10 q=49 gain=70 crc=ok fc=0803 seq=189
+F t=1504176419 len=10 q=83 gain=76 crc=ok fc=0803 seq=190
+F t=1506485609 len=10 q=24 gain=78 crc=ok fc=0803 seq=201
+F t=1506624390 len=10 q=16 gain=68 crc=ok fc=0803 seq=202
+F t=1506762371 len=10 q=0 gain=67 crc=ok fc=0803 seq=203
+F t=1506900376 len=10 q=40 gain=67 crc=ok fc=0803 seq=204
+F t=1507038373 len=10 q=86 gain=69 crc=ok fc=0803 seq=205
+F t=1507176374 len=10 q=182 gain=73 crc=BAD fc=5a03 seq=3
+F t=1509626376 len=10 q=27 gain=67 crc=ok fc=0803 seq=218
+F t=1509764375 len=10 q=0 gain=67 crc=ok fc=0803 seq=219
+F t=1509902378 len=10 q=20 gain=68 crc=ok fc=0803 seq=220
+F t=1510040328 len=10 q=1 gain=70 crc=ok fc=0803 seq=221
+F t=1510178342 len=10 q=25 gain=76 crc=ok fc=0803 seq=222
+F t=1512487382 len=10 q=10 gain=78 crc=ok fc=0803 seq=233
+F t=1512625330 len=10 q=11 gain=68 crc=ok fc=0803 seq=234
+F t=1512773328 len=10 q=0 gain=67 crc=ok fc=0803 seq=235
+F t=1512901333 len=10 q=21 gain=67 crc=ok fc=0803 seq=236
+F t=1513039311 len=10 q=1 gain=70 crc=ok fc=0803 seq=237
+F t=1513177311 len=10 q=180 gain=73 crc=BAD fc=b803 seq=13
+F t=1515487341 len=10 q=91 gain=78 crc=ok fc=0803 seq=249
+F t=1515625295 len=10 q=71 gain=68 crc=ok fc=0803 seq=250
+F t=1515763286 len=10 q=0 gain=67 crc=ok fc=0803 seq=251
+F t=1515901323 len=10 q=14 gain=67 crc=ok fc=0803 seq=252
+F t=1516177319 len=10 q=9 gain=76 crc=ok fc=0803 seq=254
+F t=1518487437 len=10 q=26 gain=78 crc=ok fc=0803 seq=9
+F t=1518626253 len=10 q=26 gain=67 crc=ok fc=0803 seq=10
+F t=1518764295 len=10 q=0 gain=67 crc=ok fc=0803 seq=11
+F t=1518902264 len=10 q=80 gain=67 crc=ok fc=0803 seq=12
+F t=1519040260 len=10 q=88 gain=71 crc=ok fc=0803 seq=13
+F t=1519178274 len=10 q=12 gain=76 crc=ok fc=0803 seq=14
+F t=1521626217 len=10 q=80 gain=67 crc=ok fc=0803 seq=26
+F t=1521764238 len=10 q=0 gain=67 crc=ok fc=0803 seq=27
+F t=1521902221 len=10 q=14 gain=67 crc=ok fc=0803 seq=28
+F t=1522040220 len=10 q=2 gain=70 crc=ok fc=0803 seq=29
+F t=1522178211 len=10 q=52 gain=76 crc=ok fc=0803 seq=30
+F t=1524626480 len=10 q=47 gain=67 crc=ok fc=0803 seq=42
+F t=1524764219 len=10 q=0 gain=67 crc=ok fc=0803 seq=43
+F t=1524902208 len=10 q=67 gain=67 crc=ok fc=0803 seq=44
+F t=1525041509 len=10 q=2 gain=70 crc=ok fc=0803 seq=45
+F t=1525179202 len=10 q=44 gain=76 crc=ok fc=0803 seq=46
+F t=1527487361 len=10 q=20 gain=78 crc=ok fc=0803 seq=57
+F t=1527626172 len=10 q=33 gain=68 crc=ok fc=0803 seq=58
+F t=1527764141 len=10 q=0 gain=67 crc=ok fc=0803 seq=59
+F t=1527902166 len=10 q=17 gain=67 crc=ok fc=0803 seq=60
+F t=1528040186 len=10 q=1 gain=70 crc=ok fc=0803 seq=61
+F t=1528178180 len=10 q=11 gain=76 crc=ok fc=0803 seq=62
+F t=1530487318 len=10 q=64 gain=78 crc=ok fc=0803 seq=73
+F t=1530626127 len=10 q=38 gain=67 crc=ok fc=0803 seq=74
+F t=1530764128 len=10 q=0 gain=67 crc=ok fc=0803 seq=75
+F t=1530902161 len=10 q=27 gain=67 crc=ok fc=0803 seq=76
+F t=1531040159 len=10 q=0 gain=70 crc=ok fc=0803 seq=77
+F t=1531178149 len=10 q=28 gain=76 crc=ok fc=0803 seq=78
+(mode P)
+ZGBP t=100.07 air=99.87 win=999 blk=1560438 miss=0 stall=0 cost=11291/13397 lag=5 aa=0 ok=0 inv=0 badcrc=0 badlen=0 pwr=35.8 gain=74.6[39..82] loud=96925 zb_sfd=123 zb_ok=117 zb_bad=6 lo=2417.00
+ZGBP wifi t=100.07 beacons=554 (5.5/s) mgmt=640 data=171 fcsbad=0 probe_resp_to_us=0 rssi=-57.8
+F t=1533487308 len=10 q=39 gain=64 crc=ok fc=0803 seq=89
+F t=1533626100 len=10 q=34 gain=64 crc=ok fc=0803 seq=90
+F t=1533764107 len=10 q=0 gain=64 crc=ok fc=0803 seq=91
+F t=1533902109 len=10 q=17 gain=64 crc=ok fc=0803 seq=92
+F t=1534040114 len=10 q=135 gain=64 crc=ok fc=0803 seq=93
+F t=1536641230 len=10 q=69 gain=64 crc=ok fc=0803 seq=106
+F t=1536764085 len=10 q=0 gain=64 crc=ok fc=0803 seq=107
+F t=1536902079 len=10 q=33 gain=64 crc=ok fc=0803 seq=108
+F t=1539626068 len=10 q=7 gain=64 crc=ok fc=0803 seq=122
+F t=1539764080 len=10 q=0 gain=64 crc=ok fc=0803 seq=123
+F t=1539902081 len=10 q=66 gain=64 crc=ok fc=0803 seq=124
+F t=1540040069 len=10 q=48 gain=64 crc=ok fc=0803 seq=125
+F t=1542487238 len=10 q=60 gain=64 crc=ok fc=0803 seq=137
+F t=1542626046 len=10 q=34 gain=64 crc=ok fc=0803 seq=138
+F t=1542783009 len=10 q=0 gain=64 crc=ok fc=0803 seq=139
+F t=1542902030 len=10 q=56 gain=64 crc=ok fc=0803 seq=140
+F t=1543040014 len=10 q=154 gain=64 crc=BAD fc=0803 seq=141
+F t=1545487212 len=10 q=6 gain=64 crc=ok fc=0803 seq=153
+F t=1545625987 len=10 q=18 gain=64 crc=ok fc=0803 seq=154
+F t=1545764020 len=10 q=0 gain=64 crc=ok fc=0803 seq=155
+F t=1545901996 len=10 q=74 gain=64 crc=ok fc=0803 seq=156
+F t=1548487144 len=10 q=54 gain=64 crc=ok fc=0803 seq=169
+F t=1548625943 len=10 q=9 gain=64 crc=ok fc=0803 seq=170
+F t=1548763993 len=10 q=0 gain=64 crc=ok fc=0803 seq=171
+F t=1548901949 len=10 q=47 gain=64 crc=ok fc=0803 seq=172
+F t=1549039965 len=10 q=50 gain=64 crc=ok fc=0803 seq=173
+F t=1551490230 len=10 q=6 gain=64 crc=ok fc=0803 seq=185
+F t=1551628944 len=10 q=7 gain=64 crc=ok fc=0803 seq=186
+F t=1551766926 len=10 q=0 gain=64 crc=ok fc=0803 seq=187
+F t=1551905208 len=10 q=36 gain=64 crc=ok fc=0803 seq=188
+F t=1554486963 len=10 q=28 gain=64 crc=ok fc=0803 seq=201
+F t=1554624902 len=10 q=8 gain=64 crc=ok fc=0803 seq=202
+F t=1554762894 len=10 q=0 gain=64 crc=ok fc=0803 seq=203
+F t=1554900908 len=10 q=74 gain=64 crc=ok fc=0803 seq=204
+F t=1555038928 len=10 q=89 gain=64 crc=ok fc=0803 seq=205
+F t=1557487081 len=10 q=61 gain=64 crc=ok fc=0803 seq=217
+F t=1557644873 len=10 q=3 gain=64 crc=ok fc=0803 seq=218
+F t=1557763872 len=10 q=0 gain=64 crc=ok fc=0803 seq=219
+F t=1557901880 len=10 q=39 gain=64 crc=ok fc=0803 seq=220
+F t=1558039862 len=10 q=43 gain=64 crc=ok fc=0803 seq=221
+F t=1560625856 len=10 q=71 gain=64 crc=ok fc=0803 seq=234
+F t=1560763862 len=10 q=0 gain=64 crc=ok fc=0803 seq=235
+F t=1560901876 len=10 q=16 gain=64 crc=ok fc=0803 seq=236
+F t=1561039826 len=10 q=66 gain=64 crc=ok fc=0803 seq=237
+F t=1563487002 len=10 q=22 gain=64 crc=ok fc=0803 seq=249
+F t=1563627087 len=10 q=18 gain=64 crc=ok fc=0803 seq=250
+F t=1563764832 len=10 q=0 gain=64 crc=ok fc=0803 seq=251
+F t=1563902830 len=10 q=97 gain=64 crc=ok fc=0803 seq=252
+F t=1564042098 len=10 q=111 gain=64 crc=ok fc=0803 seq=253
+F t=1566486951 len=10 q=5 gain=64 crc=ok fc=0803 seq=9
+F t=1566652816 len=10 q=33 gain=64 crc=ok fc=0803 seq=10
+F t=1566763804 len=10 q=0 gain=64 crc=ok fc=0803 seq=11
+F t=1566901799 len=10 q=21 gain=64 crc=ok fc=0803 seq=12
+F t=1567039819 len=10 q=60 gain=64 crc=ok fc=0803 seq=13
+F t=1569486942 len=10 q=69 gain=64 crc=ok fc=0803 seq=25
+F t=1569625789 len=10 q=68 gain=64 crc=ok fc=0803 seq=26
+F t=1569763773 len=10 q=0 gain=64 crc=ok fc=0803 seq=27
+F t=1569901766 len=10 q=47 gain=64 crc=ok fc=0803 seq=28
+F t=1570039743 len=10 q=42 gain=64 crc=ok fc=0803 seq=29
+F t=1572486932 len=10 q=29 gain=64 crc=ok fc=0803 seq=41
+F t=1572625764 len=10 q=72 gain=64 crc=ok fc=0803 seq=42
+F t=1572763725 len=10 q=0 gain=64 crc=ok fc=0803 seq=43
+F t=1572901770 len=10 q=49 gain=64 crc=ok fc=0803 seq=44
+F t=1573039729 len=10 q=88 gain=64 crc=ok fc=0803 seq=45
+F t=1575486917 len=10 q=11 gain=64 crc=ok fc=0803 seq=57
+F t=1575625705 len=10 q=68 gain=64 crc=ok fc=0803 seq=58
+F t=1575764029 len=10 q=0 gain=64 crc=ok fc=0803 seq=59
+F t=1575901747 len=10 q=48 gain=64 crc=ok fc=0803 seq=60
+F t=1576039714 len=10 q=65 gain=64 crc=ok fc=0803 seq=61
+F t=1578486857 len=10 q=6 gain=64 crc=ok fc=0803 seq=73
+F t=1578625694 len=10 q=10 gain=64 crc=ok fc=0803 seq=74
+F t=1578763709 len=10 q=0 gain=64 crc=ok fc=0803 seq=75
+F t=1578901683 len=10 q=68 gain=64 crc=ok fc=0803 seq=76
+F t=1579039667 len=10 q=64 gain=64 crc=ok fc=0803 seq=77
+F t=1581625695 len=10 q=6 gain=64 crc=ok fc=0803 seq=90
+F t=1581763686 len=10 q=0 gain=64 crc=ok fc=0803 seq=91
+F t=1581901648 len=10 q=66 gain=64 crc=ok fc=0803 seq=92
+F t=1582039643 len=10 q=20 gain=64 crc=ok fc=0803 seq=93
+F t=1584486805 len=10 q=25 gain=64 crc=ok fc=0803 seq=105
+F t=1584625671 len=10 q=73 gain=64 crc=ok fc=0803 seq=106
+F t=1584763630 len=10 q=0 gain=64 crc=ok fc=0803 seq=107
+F t=1585039647 len=10 q=51 gain=64 crc=ok fc=0803 seq=109
+F t=1587489076 len=10 q=119 gain=64 crc=ok fc=0803 seq=121
+F t=1587627624 len=10 q=7 gain=64 crc=ok fc=0803 seq=122
+F t=1587765621 len=10 q=0 gain=64 crc=ok fc=0803 seq=123
+F t=1587903603 len=10 q=75 gain=64 crc=ok fc=0803 seq=124
+F t=1588041635 len=10 q=135 gain=64 crc=ok fc=0803 seq=125
+F t=1590627592 len=10 q=19 gain=64 crc=ok fc=0803 seq=138
+F t=1590765605 len=10 q=0 gain=64 crc=ok fc=0803 seq=139
+F t=1590903589 len=10 q=59 gain=64 crc=ok fc=0803 seq=140
+F t=1591041564 len=10 q=41 gain=64 crc=ok fc=0803 seq=141
+F t=1593488746 len=10 q=10 gain=64 crc=ok fc=0803 seq=153
+F t=1593627581 len=10 q=81 gain=64 crc=ok fc=0803 seq=154
+F t=1593765576 len=10 q=0 gain=64 crc=ok fc=0803 seq=155
+F t=1593903586 len=10 q=80 gain=64 crc=ok fc=0803 seq=156
+F t=1594041533 len=10 q=105 gain=64 crc=ok fc=0803 seq=157
+F t=1596488690 len=10 q=17 gain=64 crc=ok fc=0803 seq=169
+F t=1596627553 len=10 q=65 gain=64 crc=ok fc=0803 seq=170
+F t=1596765517 len=10 q=0 gain=64 crc=ok fc=0803 seq=171
+F t=1596903531 len=10 q=52 gain=64 crc=ok fc=0803 seq=172
+F t=1597041566 len=10 q=33 gain=64 crc=ok fc=0803 seq=173
+F t=1599488712 len=10 q=16 gain=64 crc=ok fc=0803 seq=185
+F t=1599627505 len=10 q=7 gain=64 crc=ok fc=0803 seq=186
+F t=1599765510 len=10 q=0 gain=64 crc=ok fc=0803 seq=187
+F t=1600051819 len=10 q=76 gain=64 crc=ok fc=0803 seq=189
+F t=1602488650 len=10 q=43 gain=64 crc=ok fc=0803 seq=201
+F t=1602627468 len=10 q=56 gain=64 crc=ok fc=0803 seq=202
+F t=1602765500 len=10 q=0 gain=64 crc=ok fc=0803 seq=203
+F t=1602903481 len=10 q=72 gain=64 crc=ok fc=0803 seq=204
+F t=1603041496 len=10 q=64 gain=64 crc=ok fc=0803 seq=205
+F t=1605488665 len=10 q=12 gain=64 crc=ok fc=0803 seq=217
+F t=1605627474 len=10 q=69 gain=64 crc=ok fc=0803 seq=218
+F t=1605765431 len=10 q=0 gain=64 crc=ok fc=0803 seq=219
+F t=1605903443 len=10 q=20 gain=64 crc=ok fc=0803 seq=220
+F t=1606041433 len=10 q=71 gain=64 crc=ok fc=0803 seq=221
+F t=1608488607 len=10 q=24 gain=64 crc=ok fc=0803 seq=233
+F t=1608627418 len=10 q=13 gain=64 crc=ok fc=0803 seq=234
+F t=1608765428 len=10 q=0 gain=64 crc=ok fc=0803 seq=235
+F t=1608903431 len=10 q=39 gain=64 crc=ok fc=0803 seq=236
+F t=1609041433 len=10 q=26 gain=64 crc=ok fc=0803 seq=237
+F t=1611488604 len=10 q=24 gain=64 crc=ok fc=0803 seq=249
+F t=1611627417 len=10 q=23 gain=64 crc=ok fc=0803 seq=250
+F t=1611766689 len=10 q=0 gain=64 crc=ok fc=0803 seq=251
+F t=1611904400 len=10 q=74 gain=64 crc=ok fc=0803 seq=252
+F t=1612042432 len=10 q=37 gain=64 crc=ok fc=0803 seq=253
+F t=1614488571 len=10 q=99 gain=64 crc=ok fc=0803 seq=9
+F t=1614627400 len=10 q=31 gain=64 crc=ok fc=0803 seq=10
+F t=1614903372 len=10 q=19 gain=64 crc=ok fc=0803 seq=12
+F t=1615041380 len=10 q=34 gain=64 crc=ok fc=0803 seq=13
+F t=1617488509 len=10 q=38 gain=64 crc=ok fc=0803 seq=25
+F t=1617666845 len=10 q=67 gain=64 crc=ok fc=0803 seq=26
+F t=1617765345 len=10 q=0 gain=64 crc=ok fc=0803 seq=27
+F t=1617903369 len=10 q=25 gain=64 crc=ok fc=0803 seq=28
+F t=1618041349 len=10 q=28 gain=64 crc=ok fc=0803 seq=29
+F t=1620627347 len=10 q=71 gain=64 crc=ok fc=0803 seq=42
+F t=1620765328 len=10 q=0 gain=64 crc=ok fc=0803 seq=43
+F t=1621041339 len=10 q=41 gain=64 crc=ok fc=0803 seq=45
+F t=1623488355 len=10 q=57 gain=64 crc=ok fc=0803 seq=57
+F t=1623626300 len=10 q=13 gain=64 crc=ok fc=0803 seq=58
+F t=1623790618 len=10 q=0 gain=64 crc=ok fc=0803 seq=59
+F t=1623902274 len=10 q=18 gain=64 crc=ok fc=0803 seq=60
+F t=1624040308 len=10 q=75 gain=64 crc=ok fc=0803 seq=61
+F t=1626636974 len=10 q=69 gain=64 crc=ok fc=0803 seq=74
+F t=1626765280 len=10 q=0 gain=64 crc=ok fc=0803 seq=75
+F t=1629488674 len=10 q=26 gain=64 crc=ok fc=0803 seq=89
+F t=1629765240 len=10 q=0 gain=64 crc=ok fc=0803 seq=91
+F t=1632488416 len=10 q=49 gain=64 crc=ok fc=0803 seq=105
+F t=1632627198 len=10 q=60 gain=64 crc=ok fc=0803 seq=106
+F t=1632765209 len=10 q=0 gain=64 crc=ok fc=0803 seq=107
+(mode N)
+ZGBN t=100.07 air=99.87 win=999 blk=1560438 miss=0 stall=0 cost=12066/13971 lag=5 aa=0 ok=0 inv=0 badcrc=0 badlen=0 pwr=43.1 gain=64.0[64..64] loud=132262 zb_sfd=151 zb_ok=148 zb_bad=1 lo=2415.00
+ZGBN wifi t=100.07 beacons=1979 (19.8/s) mgmt=2247 data=454 fcsbad=0 probe_resp_to_us=0 rssi=-60.3
+F t=1632903222 len=10 q=19 gain=64 crc=ok fc=0803 seq=108
+F t=1708809623 len=5 q=36 gain=64 crc=ok fc=0002 seq=17
+F t=1708819847 len=5 q=35 gain=64 crc=ok fc=0002 seq=18
+F t=1708827897 len=54 q=223 gain=64 crc=ok fc=8861 seq=36
+F t=1708923280 len=68 q=160 gain=64 crc=ok fc=8861 seq=37
+F t=1708931712 len=5 q=23 gain=64 crc=ok fc=0002 seq=19
+F t=1708941626 len=5 q=18 gain=64 crc=ok fc=0002 seq=20
+F t=1711750293 len=50 q=512 gain=64 crc=BAD fc=8841 seq=38
+(mode Q)
+ZGBQ t=100.07 air=99.87 win=999 blk=1560438 miss=0 stall=0 cost=11292/13133 lag=6 aa=0 ok=0 inv=0 badcrc=0 badlen=0 pwr=41.9 gain=64.0[64..64] loud=122127 zb_sfd=8 zb_ok=7 zb_bad=1 lo=2417.00
+ZGBQ wifi t=100.07 beacons=1112 (11.1/s) mgmt=1294 data=237 fcsbad=0 probe_resp_to_us=0 rssi=-60.9
+F t=1743886785 len=50 q=501 gain=73 crc=BAD fc=8841 seq=40
+F t=1751282922 len=51 q=469 gain=76 crc=BAD fc=8841 seq=43
+F t=1751614291 len=51 q=460 gain=73 crc=BAD fc=8841 seq=44
+F t=1776011917 len=50 q=358 gain=82 crc=ok fc=8841 seq=46
+F t=1792315857 len=50 q=184 gain=82 crc=ok fc=8841 seq=47
+F t=1807269310 len=50 q=702 gain=56 crc=BAD fc=8841 seq=48
+F t=1810720912 len=51 q=214 gain=82 crc=ok fc=8841 seq=49
+F t=1811007784 len=51 q=397 gain=82 crc=ok fc=8841 seq=50
+F t=1811326462 len=51 q=224 gain=82 crc=ok fc=8841 seq=51
+(mode P)
+ZGBP t=100.07 air=99.87 win=999 blk=1560438 miss=0 stall=0 cost=11291/13163 lag=5 aa=0 ok=0 inv=0 badcrc=0 badlen=0 pwr=35.7 gain=74.5[46..82] loud=97331 zb_sfd=9 zb_ok=5 zb_bad=4 lo=2417.00
+ZGBP wifi t=100.07 beacons=660 (6.6/s) mgmt=783 data=407 fcsbad=0 probe_resp_to_us=0 rssi=-60.7
+F t=1838924380 len=50 q=450 gain=64 crc=BAD fc=8841 seq=54
+F t=1854434878 len=50 q=333 gain=64 crc=ok fc=8841 seq=55
+F t=1870772138 len=51 q=465 gain=64 crc=BAD fc=8841 seq=56
+F t=1870970097 len=50 q=388 gain=64 crc=ok fc=8841 seq=57
+F t=1871080528 len=51 q=356 gain=64 crc=ok fc=8841 seq=58
+F t=1871757851 len=51 q=391 gain=64 crc=BAD fc=8841 seq=60
+F t=1886323484 len=50 q=452 gain=64 crc=BAD fc=8831 seq=61
+F t=1901253159 len=50 q=328 gain=64 crc=ok fc=8841 seq=62
+F t=1917206537 len=50 q=369 gain=64 crc=BAD fc=8841 seq=63
+F t=1930825591 len=51 q=298 gain=64 crc=ok fc=8841 seq=64
+F t=1931424234 len=51 q=317 gain=64 crc=ok fc=8841 seq=66
+F t=1931689108 len=51 q=392 gain=64 crc=ok fc=8841 seq=67
+(mode N)
+ZGBN t=100.07 air=99.87 win=999 blk=1560438 miss=0 stall=0 cost=12068/13514 lag=5 aa=0 ok=0 inv=0 badcrc=0 badlen=0 pwr=41.3 gain=64.0[64..64] loud=114897 zb_sfd=12 zb_ok=7 zb_bad=5 lo=2415.00
+ZGBN wifi t=100.07 beacons=1042 (10.4/s) mgmt=1114 data=223 fcsbad=0 probe_resp_to_us=0 rssi=-60.9
+F t=1933558558 len=50 q=307 gain=64 crc=ok fc=8841 seq=68
+F t=1951118860 len=50 q=243 gain=64 crc=ok fc=8841 seq=69
+F t=1967773695 len=50 q=221 gain=64 crc=ok fc=8841 seq=70
+F t=1981577050 len=50 q=269 gain=64 crc=ok fc=8841 seq=71
+F t=1990877724 len=51 q=266 gain=64 crc=ok fc=8841 seq=72
+F t=1991611489 len=51 q=296 gain=64 crc=ok fc=8841 seq=74
+F t=1991930120 len=51 q=228 gain=64 crc=ok fc=8841 seq=75
+F t=1996650545 len=50 q=378 gain=64 crc=BAD fc=8841 seq=76
+F t=2013439555 len=50 q=470 gain=64 crc=BAD fc=8841 seq=77
+F t=2028298548 len=50 q=306 gain=64 crc=ok fc=8841 seq=78
+(mode Q)
+ZGBQ t=100.07 air=99.87 win=999 blk=1560438 miss=0 stall=0 cost=11293/13039 lag=6 aa=0 ok=0 inv=0 badcrc=0 badlen=0 pwr=41.4 gain=64.0[64..64] loud=124172 zb_sfd=10 zb_ok=8 zb_bad=2 lo=2417.00
+ZGBQ wifi t=100.07 beacons=1038 (10.4/s) mgmt=1174 data=282 fcsbad=0 probe_resp_to_us=0 rssi=-60.9
+F t=2043553270 len=50 q=315 gain=76 crc=ok fc=8841 seq=79
+F t=2050931560 len=51 q=258 gain=73 crc=ok fc=8841 seq=80
+F t=2051218132 len=51 q=237 gain=73 crc=ok fc=8841 seq=81
+F t=2051506727 len=51 q=254 gain=73 crc=ok fc=8841 seq=82
+F t=2051760836 len=51 q=263 gain=73 crc=ok fc=8841 seq=83
+F t=2057818509 len=50 q=275 gain=73 crc=ok fc=8841 seq=84
+F t=2074099393 len=50 q=387 gain=82 crc=ok fc=8841 seq=85
+F t=2088815826 len=50 q=318 gain=82 crc=ok fc=8841 seq=86
+F t=2110983173 len=51 q=243 gain=73 crc=ok fc=8841 seq=88
+F t=2111260952 len=51 q=264 gain=73 crc=ok fc=8841 seq=89
+F t=2111604967 len=51 q=244 gain=73 crc=ok fc=8841 seq=90
+F t=2111953332 len=51 q=295 gain=82 crc=ok fc=8841 seq=91
+F t=2117750634 len=50 q=200 gain=73 crc=ok fc=8841 seq=92
+(mode P)
+ZGBP t=100.07 air=99.87 win=999 blk=1560438 miss=0 stall=0 cost=11292/13173 lag=5 aa=0 ok=0 inv=0 badcrc=0 badlen=0 pwr=35.7 gain=74.5[44..82] loud=94769 zb_sfd=14 zb_ok=13 zb_bad=0 lo=2417.00
+ZGBP wifi t=100.07 beacons=640 (6.4/s) mgmt=743 data=418 fcsbad=0 probe_resp_to_us=0 rssi=-60.5
+ok zb
+SHRW t=15.00 air=0.00 win=0 blk=0 miss=0 stall=0 cost=0/0 lag=0 aa=0 ok=0 inv=0 badcrc=0 badlen=0 pwr=-30.0 gain=0.0[255..0] loud=0 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2417.00
+SHRW wifi t=15.00 beacons=107 (7.1/s) mgmt=120 data=67 fcsbad=0 probe_resp_to_us=0 rssi=-60.3
+SHRW t=15.00 air=0.00 win=0 blk=0 miss=0 stall=0 cost=0/0 lag=0 aa=0 ok=0 inv=0 badcrc=0 badlen=0 pwr=-30.0 gain=0.0[255..0] loud=0 zb_sfd=0 zb_ok=0 zb_bad=0 lo=2417.00
+SHRW wifi t=15.00 beacons=97 (6.5/s) mgmt=107 data=68 fcsbad=0 probe_resp_to_us=0 rssi=-60.7
+ok share
+heap[now] free=57984 min=56348 largest=31744 integrity=1
+ok mem
+? see main.cpp
+ok zz
