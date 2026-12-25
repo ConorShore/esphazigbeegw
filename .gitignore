@@ -1,0 +1,28 @@
+# Build output
+build/
+.pio/
+sdkconfig
+sdkconfig.old
+managed_components/
+dependencies.lock
+
+# Fetched third-party sources (pinned by scripts/fetch-deps.sh, never vendored)
+.cache/
+third_party/_fetched/
+
+# Host tooling
+.venv/
+__pycache__/
+*.pyc
+node_modules/
+
+# Local secrets and network identity (keys, PAN IDs, Wi-Fi credentials)
+*.local.h
+*.local.yaml
+host/z2m-data/
+backups/
+
+# Editors / OS
+.DS_Store
+.vscode/
+.idea/
