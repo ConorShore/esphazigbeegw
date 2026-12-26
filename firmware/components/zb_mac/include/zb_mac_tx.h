@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /*
  * zb_mac_tx.h - transmit queue and the unslotted CSMA-CA / ACK-wait / retry state machine.
  *

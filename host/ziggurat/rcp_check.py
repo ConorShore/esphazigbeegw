@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """The Spinel requests Ziggurat relies on, made against an RCP with host/tools/spinel_probe.py.
 
     rcp_check.py PORT [-c CHANNEL]                      the checks; nothing is transmitted

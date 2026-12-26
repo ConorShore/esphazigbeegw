@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /* Source-match tables, single-threaded and with a concurrent reader. */
 #include "zb_srcmatch.h"
 #include "zbtest.h"

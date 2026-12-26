@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /*
  * Waveform-level PHY (-DRCP_SIM_WAVEFORM=ON, option --wave): every frame is rendered by zb_mod at
  * 40 MS/s, mixed and resampled to 16 MS/s 10-bit words with noise, and received by zb_demod, for

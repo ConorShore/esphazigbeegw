@@ -1,6 +1,6 @@
 /*
  * sdr_rt.c - the radio loop on core 1.
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-License-Identifier: AGPL-3.0-or-later AND MIT
  *
  * Register sequences, bank rotation, sentinels, DAC fire and bank refill are taken from
  * firmware/bringup/main/zrx.h, which adapts daniloc/esp32s3-zigbee-sdr @ c87432a (live.h, uplink.h),
@@ -81,7 +81,8 @@ _Static_assert(SDR_DAC_SEAM == ESP_SDR_SEAM_CYCLES / 6u, "DAC seam");
 const zb_energy_cal_t sdr_cal = {.offset_q8 = CONFIG_SDR_RADIO_RSSI_OFFSET_DB * 256 + 64 * CAL_SLOPE_Q8,
                                  .slope_q8 = CAL_SLOPE_Q8, .table = NULL, .table_len = 0};
 
-/* Vendor ladder of esp_sdr_tx.c, target power in quarter dBm, weakest first. */
+/* Target power in quarter dBm, weakest first. Values from jonathanmuller/NoModem
+ * components/esp_sdr/src/esp_sdr_tx.c @ 894ad5ba (GPL-3.0-or-later), originally Espressif phy_tx_gain.o. */
 /* UNVERIFIED-HW: that these numbers are quarter dBm, and what leaves the antenna. */
 static const int16_t ladder_q2[18] = {-148, -124, -110, -99, -78, -63, -53, -30, -16,
                                       -7,   0,    6,    12,  16,  24,  32,  40,  48};

@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Build and run the host test of sdr_radio:  firmware/components/sdr_radio/host_test/run.sh [builddir [mode]]
 # mode 0, 1 or 3: with the link experiment (CONFIG_SDR_RADIO_LINK_EXP) in that mode. Without it: the product.
 set -eu

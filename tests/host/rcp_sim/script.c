@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /* Script files: peers, timed events and expectations. Syntax: README.md. */
 #include <errno.h>
 #include <stdio.h>

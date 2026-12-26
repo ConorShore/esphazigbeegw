@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /* Acceptance tests of the demodulator, docs/INTERFACES.md section 7.1. */
 #include <math.h>
 

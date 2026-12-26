@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Fetch pinned third-party sources that are NOT vendored in this repository.
 #   scripts/fetch-deps.sh [local-NoModem-clone]
 # The optional argument (or $NOMODEM_SRC) is a local clone to copy from instead of GitHub.

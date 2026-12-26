@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /*
  * zb_demod.h - streaming O-QPSK demodulator: 16 MS/s receive words -> events.
  *

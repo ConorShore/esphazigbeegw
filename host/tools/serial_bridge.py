@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """TCP <-> serial bridge that paces host-to-device writes.
 
 On this Mac, host-to-device data through the board's CH343P is corrupted when more than about

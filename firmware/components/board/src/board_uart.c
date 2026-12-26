@@ -1,6 +1,6 @@
 /*
  * board_uart.c - UART0 between two byte rings and an IRAM interrupt handler.
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-License-Identifier: AGPL-3.0-or-later
  *
  * Own handler instead of uart_driver_install(): writes must be all or nothing with an exact free
  * count, and nothing may block. The driver is used for clock, pins and format only. The FIFO holds

@@ -1,6 +1,7 @@
 // Receiver and beacon-request transmitter for the M1 bring-up.
 // Adapted from daniloc/esp32s3-zigbee-sdr @ c87432a (live.h, uplink.h, radio.h).
-// SPDX-License-Identifier: MIT   (see third_party/esp32s3-zigbee-sdr/LICENSE)
+// SPDX-License-Identifier: AGPL-3.0-or-later AND MIT
+// See third_party/esp32s3-zigbee-sdr/LICENSE.
 //
 // Changes: no Arduino; runtime channel; decoder hot path in IRAM (HOT); frames go to a ring that
 // core 0 prints; optional "continuous" window that keeps decoding after a frame; RSSI and carrier

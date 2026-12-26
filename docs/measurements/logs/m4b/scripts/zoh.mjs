@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import {connect} from "node:net"; import {mkdtempSync,rmSync} from "node:fs"; import {tmpdir} from "node:os"; import {join} from "node:path"; import {pathToFileURL} from "node:url";
 const Z=join(import.meta.dirname,"../../../../../host/z2m/node_modules/zigbee-on-host/dist/");
 const {OTRCPDriver}=await import(pathToFileURL(Z+"drivers/ot-rcp-driver.js")); const {setLogger}=await import(pathToFileURL(Z+"utils/logger.js"));

@@ -1,6 +1,6 @@
 /*
  * sdr_ops.c - rcp_radio_ops_t, host task side (core 0, in flash).
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-License-Identifier: AGPL-3.0-or-later
  *
  * Configuration goes through the one-command mailbox and waits; transmit requests, results, received
  * frames, source match, power, CCA threshold and RSSI never wait for core 1.

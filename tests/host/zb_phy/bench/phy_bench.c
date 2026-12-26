@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /*
  * phy_bench.c - packet error rate of the demodulator variants over a floating-point channel model,
  * and their relative speed on the host. Output is Markdown (docs/measurements/phy-bench.md).

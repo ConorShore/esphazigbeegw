@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /* HDLC-lite framing. Contract: spinel_hdlc.h. */
 #include "spinel_hdlc.h"
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /* The reference receiver under other names, so that both variants fit into one program. */
 #define zb_demod_init ref_demod_init
 #define zb_demod_reset ref_demod_reset

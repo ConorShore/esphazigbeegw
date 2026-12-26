@@ -1,5 +1,5 @@
 /* Fake ESP-IDF, FreeRTOS, esp_sdr and dump engine for host_test. Force-included everywhere.
- * SPDX-License-Identifier: GPL-3.0-or-later */
+ * SPDX-License-Identifier: AGPL-3.0-or-later */
 #pragma once
 #include <errno.h>
 #include <stdbool.h>

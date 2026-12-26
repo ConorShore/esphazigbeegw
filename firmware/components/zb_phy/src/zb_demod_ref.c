@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later AND MIT
 /*
  * zb_demod_ref.c - the reference receiver behind the zb_demod.h interface. Compiled only with
  * -DZB_DEMOD_VARIANT=0 (and into tests/host/zb_phy/bench); the product uses zb_demod.c.

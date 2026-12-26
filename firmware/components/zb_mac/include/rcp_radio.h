@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /*
  * rcp_radio.h - the boundary between the host protocol (spinel) and a radio.
  *

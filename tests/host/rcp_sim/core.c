@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /* Simulated clock, event list, random numbers, log. */
 #include <math.h>
 #include <stdarg.h>

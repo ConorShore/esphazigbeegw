@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Host-to-device UART integrity against the bring-up firmware's "rxtest" command.
   uart_rxtest.py [--bauds 115200,460800,921600] [--sizes 128,256,512,2048] [--chunk N] [--repeat 3]
 --chunk N paces: write N bytes, wait until they have left the wire. 0 = one write() call.

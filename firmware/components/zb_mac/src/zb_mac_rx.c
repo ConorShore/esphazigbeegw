@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /* Incremental MAC header parser, address filter, ACK decision. Contract: zb_mac_rx.h. */
 #include "zb_mac_rx.h"
 

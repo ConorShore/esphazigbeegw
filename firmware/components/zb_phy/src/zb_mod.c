@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later AND MIT
 /*
  * zb_mod.c - see zb_mod.h.
  *

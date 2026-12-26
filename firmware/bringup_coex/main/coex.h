@@ -1,4 +1,6 @@
-// Receive loop for the M2 coexistence experiment. SPDX-License-Identifier: GPL-3.0-or-later
+// Receive loop for the M2 coexistence experiment. SPDX-License-Identifier: AGPL-3.0-or-later AND MIT
+// run() and init() are adapted from daniloc/esp32s3-zigbee-sdr src/live.h (MIT, Copyright (c) 2026
+// Danilo Campos); see third_party/esp32s3-zigbee-sdr/LICENSE.
 // - BLE advertising decoder (LE 1M, CRC-24): passive, frequent, real traffic, so the receiver's health
 //   can be counted in seconds instead of hours. Addresses and payloads are never stored or printed.
 // - "Shared LO" modes: the Wi-Fi driver keeps the LO on its own channel and the wanted signal is

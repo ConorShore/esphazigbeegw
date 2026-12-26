@@ -1,6 +1,6 @@
 /*
  * board_log.c - log text into a RAM ring; the application sends it as Spinel STREAM_DEBUG.
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 #include <stdarg.h>
 #include <stdio.h>

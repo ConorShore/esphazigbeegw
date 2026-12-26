@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /* TCP server (one client, a new one replaces it, 127.0.0.1 only) and PTY. */
 #include <arpa/inet.h>
 #include <errno.h>

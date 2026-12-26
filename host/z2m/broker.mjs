@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Minimal local MQTT broker (aedes) for testing without mosquitto. Loopback only, no auth,
 // nothing persisted. usage: node broker.mjs [port]
 import {createServer} from "node:net";

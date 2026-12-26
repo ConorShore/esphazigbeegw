@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 import os,pathlib,sys,time,struct,collections
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[5]/'host/tools'))
 import spinel_probe as s

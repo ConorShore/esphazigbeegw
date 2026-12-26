@@ -1,6 +1,6 @@
 /*
  * RCP firmware: Spinel over UART0 on core 0, the radio on core 1. See docs/RCP-FIRMWARE.md.
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 #include <inttypes.h>
 #include <stdio.h>

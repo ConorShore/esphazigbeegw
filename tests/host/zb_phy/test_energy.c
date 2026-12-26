@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /* Energy measurement and decibel conversion. */
 #include <math.h>
 

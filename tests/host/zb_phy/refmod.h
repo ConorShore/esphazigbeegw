@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /*
  * refmod.h - test helper: an independent floating-point O-QPSK modulator and channel model at
  * 16 MS/s. Shares no code with zb_mod.c; the chip table is typed in from the standard.

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Sniff 802.15.4 frames through a Spinel RCP with zigbee-on-host's OTRCPDriver, using the same
 // transport class (serial settings, XON/XOFF, tcp://) as Zigbee2MQTT. Run with Node 24.
 //

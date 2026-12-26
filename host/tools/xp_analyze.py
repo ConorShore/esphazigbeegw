@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Analyse a link experiment (firmware option SDR_RADIO_LINK_EXP) from serial_bridge.py --tap files.
 
     xp_analyze.py captures/run1.tap

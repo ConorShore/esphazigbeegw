@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Hardware-free smoke test. Runs (1) Zigbee2MQTT + zoh through start-up and shutdown and
 // (2) zoh-sniff.mjs, against fake-rcp.mjs, with a private MQTT broker on a random port.
 // usage: node smoke.mjs [--rcp tcp://host:port] [--keep]

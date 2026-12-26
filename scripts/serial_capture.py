@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Bounded, non-interactive serial capture (idf.py monitor needs a TTY).
 
   serial_capture.py [-p PORT] [-b BAUD] [-t SECONDS] [--reset] [-o FILE]

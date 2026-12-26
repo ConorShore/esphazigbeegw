@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /* Linked with zb_phy for the ESP32-S3 and run in lx7sim.py, not on hardware. */
 #include "zb_demod.h"
 #include "zb_energy.h"

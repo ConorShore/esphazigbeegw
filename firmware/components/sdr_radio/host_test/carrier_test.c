@@ -1,4 +1,4 @@
-/* carrier_test.c - zb_demod_carrier(): sign and scale. SPDX-License-Identifier: GPL-3.0-or-later */
+/* carrier_test.c - zb_demod_carrier(): sign and scale. SPDX-License-Identifier: AGPL-3.0-or-later */
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>

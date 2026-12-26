@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Build and run the Ziggurat server on this machine. See README.md in this folder.
 #
 #   run-ziggurat.sh                                  # RCP behind host/tools/serial_bridge.py

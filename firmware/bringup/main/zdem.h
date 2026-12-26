@@ -1,5 +1,5 @@
 // C wrapper around zb_demod (its headers are C11 only) with cycle accounting per kind of block.
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 #include <stdbool.h>
 #include <stdint.h>

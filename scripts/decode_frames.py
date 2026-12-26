@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Decode the 802.15.4 MAC header of 'F ...' lines in a bring-up log:  decode_frames.py LOG..."""
 import collections, re, sys
 

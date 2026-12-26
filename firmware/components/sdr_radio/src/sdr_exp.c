@@ -1,6 +1,6 @@
 /*
  * sdr_exp.c - link experiment: records to text. Core 0, in flash. Compiled only with the option on.
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 #include <inttypes.h>
 #include <stdio.h>

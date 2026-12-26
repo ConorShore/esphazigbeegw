@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /* Source-match tables. Contract and algorithm: zb_srcmatch.h. */
 #include "zb_srcmatch.h"
 

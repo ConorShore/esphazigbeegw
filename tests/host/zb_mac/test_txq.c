@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /* Transmit queue: limits, validation, order, TIDs. */
 #include "zb_mac_tx.h"
 #include "zbtest.h"

@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Flash an already built ESP-IDF project with paced writes:  scripts/flash.sh firmware/bringup [baud]
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)

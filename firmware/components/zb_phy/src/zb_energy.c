@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /* zb_energy.c - see zb_energy.h. */
 #include "zb_energy.h"
 

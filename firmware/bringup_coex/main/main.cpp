@@ -1,7 +1,8 @@
 // M2: does the Wi-Fi driver coexist with the SDR receive path? Line commands on UART0, 115200 8N1.
 // Transmits only what the Wi-Fi driver itself sends (probe requests in active scans, SoftAP beacons).
 // No 802.15.4 transmission: the TX path of zrx.h is not linked. No network is ever joined.
-// SPDX-License-Identifier: GPL-3.0-or-later  (links esp_sdr GPL-3.0-or-later and sdr_os AGPL-3.0-or-later)
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Links esp_sdr GPL-3.0-or-later and sdr_os AGPL-3.0-or-later.
 #include <stdio.h>
 #include <stdlib.h>
 #include <functional>

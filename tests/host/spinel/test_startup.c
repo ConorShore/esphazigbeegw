@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /* The exact messages the two host stacks send, transcribed from their sources, in order, with
  * the replies they need. Payloads are given without HDLC framing.
  *   zoh:      zigbee-on-host src/drivers/ot-rcp-driver.ts start(), formNetwork(), startSniffer(),

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /* Tests written by the reviewer, trying to break the component. The wire format is produced by a
  * separate bit-by-bit encoder in this file, never by hdlc_encode. */
 #include <string.h>

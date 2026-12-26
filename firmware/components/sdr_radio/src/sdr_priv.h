@@ -1,4 +1,4 @@
-/* sdr_priv.h - state shared by the three parts of sdr_radio. SPDX-License-Identifier: GPL-3.0-or-later */
+/* sdr_priv.h - state shared by the three parts of sdr_radio. SPDX-License-Identifier: AGPL-3.0-or-later */
 #ifndef SDR_PRIV_H
 #define SDR_PRIV_H
 

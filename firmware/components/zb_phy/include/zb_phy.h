@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later AND MIT
 /*
  * zb_phy.h - IEEE 802.15.4 2.4 GHz O-QPSK constants, chip sequences and FCS-16.
  *

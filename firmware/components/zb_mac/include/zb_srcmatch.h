@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /*
  * zb_srcmatch.h - which children have data waiting: the frame-pending decision for ACKs to MAC
  * Data Requests.

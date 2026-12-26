@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Sourced by the scripts in this folder: locate Node 24 without changing the default node.
 NODE_DIR="${NODE_DIR:-/opt/homebrew/opt/node@24/bin}"
 if [ ! -x "$NODE_DIR/node" ]; then

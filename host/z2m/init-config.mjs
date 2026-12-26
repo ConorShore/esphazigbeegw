@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Create <dataDir>/configuration.yaml and zoh_config.json from the template, with random network
 // identity. Existing files are kept. usage: node init-config.mjs <dataDir>
 // env: RCP_PORT (serial path or tcp://host:port), MQTT_SERVER

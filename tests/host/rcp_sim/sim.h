@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /*
  * sim.h - internal interfaces of rcp_sim: the RCP firmware with a simulated radio.
  *

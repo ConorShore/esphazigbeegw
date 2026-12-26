@@ -1,5 +1,8 @@
 // M1 radio bring-up for the Waveshare ESP32-S3-LCD-1.28. Line commands on UART0, 115200 8N1.
-// SPDX-License-Identifier: GPL-3.0-or-later  (links esp_sdr GPL-3.0-or-later and sdr_os AGPL-3.0-or-later)
+// SPDX-License-Identifier: AGPL-3.0-or-later AND MIT
+// Links esp_sdr GPL-3.0-or-later and sdr_os AGPL-3.0-or-later.
+// The self-test waveform generator is adapted from daniloc/esp32s3-zigbee-sdr src/radio.h
+// (MIT, Copyright (c) 2026 Danilo Campos); see third_party/esp32s3-zigbee-sdr/LICENSE.
 #include <stdio.h>
 #include <stdlib.h>
 #include "driver/uart.h"

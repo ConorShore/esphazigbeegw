@@ -1,5 +1,5 @@
 /*
- * xp_cases.h - link experiment, included by sdr_test.c. SPDX-License-Identifier: GPL-3.0-or-later
+ * xp_cases.h - link experiment, included by sdr_test.c. SPDX-License-Identifier: AGPL-3.0-or-later
  *
  * Everything is checked from outside: what the DAC played against what the text records say.
  */

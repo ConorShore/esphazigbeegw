@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /* rcp_sim: the RCP with a simulated air. Options, main loop, host side. See README.md. */
 #include <getopt.h>
 #include <math.h>

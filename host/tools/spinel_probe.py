@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Talk to an 802.15.4 RCP (Spinel over HDLC-lite) without a Zigbee stack.
 
 PORT is a serial device or tcp://host:port. Examples:

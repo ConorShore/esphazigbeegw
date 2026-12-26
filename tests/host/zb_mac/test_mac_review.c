@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /*
  * Tests added in review: shortest and longest frames, overlapping use of one receiver object, and
  * the transmit state machine against a second implementation written as plain nested loops.

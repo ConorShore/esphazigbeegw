@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Cycle ESTIMATE for zb_phy on the ESP32-S3 without a board.
 
 Compiles the component with the ESP-IDF compiler (-O2), disassembles it with objdump and interprets

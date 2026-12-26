@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /*
  * Simulated Zigbee devices, MAC layer only: send with retries, acknowledge, poll the parent,
  * associate. Each has one radio and does one thing at a time; further orders wait in a queue.

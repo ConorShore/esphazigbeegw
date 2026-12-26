@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """esptool with host-to-device writes paced to the line rate.
 
 On this setup (CH343P, macOS, hub chain) data is corrupted when more than about 320 bytes are

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /* Ring and constants of zb_mac. Scaffold test: keep, and add test_srcmatch.c etc. */
 #include "rcp_radio.h"
 #include "zb_mac_rx.h"

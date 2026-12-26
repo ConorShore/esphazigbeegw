@@ -1,6 +1,6 @@
 /*
  * board.h - Waveshare ESP32-S3-LCD-1.28: pins, UART0 byte transport, log ring.
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 #ifndef BOARD_H
 #define BOARD_H

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /*
  * zb_spsc.h - index logic of a lock-free single-producer/single-consumer ring. Complete.
  *

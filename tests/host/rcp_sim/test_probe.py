@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """host/tools/spinel_probe.py, and raw conversations, against rcp_sim in real time.
 
 Run by ctest (rcp_sim_probe), or: RCP_SIM=build/host/rcp_sim/rcp_sim .venv/bin/pytest tests/host/rcp_sim

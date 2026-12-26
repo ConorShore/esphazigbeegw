@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /*
  * spinel_proto.h - Spinel numbers used by this RCP. Values follow OpenThread's spinel.h at
  * fa9767c; report docs/research/04-ha-integration.md section 7 lists which host uses what.

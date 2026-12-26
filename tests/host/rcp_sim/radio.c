@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /*
  * rcp_radio_ops_t with a simulated radio: what sdr_radio does on the target, on one thread.
  * Follows docs/INTERFACES.md sections 3 and 4. All protocol decisions come from zb_mac.

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Validate the raw I/Q path with BLE advertising (ch 39 = 2480 MHz = Zigbee ch 26; ch 38 = 2426 MHz).
 
 Reads "DUMP" blocks from a bring-up log, demodulates LE 1M and reports CRC-24 results only.

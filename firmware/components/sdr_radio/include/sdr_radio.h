@@ -1,6 +1,7 @@
 /*
  * sdr_radio.h - the 802.15.4 radio of the ESP32-S3: rcp_radio_ops_t on top of esp_sdr.
- * SPDX-License-Identifier: GPL-3.0-or-later  (links the GPL radio driver esp_sdr)
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ * Links the GPL radio driver esp_sdr.
  *
  * Core 1 runs one task with interrupts masked (src/sdr_rt.c); core 0 runs the host task (the only
  * caller of the ops) and a high-priority task that renders transmit waveforms (src/sdr_render.c).

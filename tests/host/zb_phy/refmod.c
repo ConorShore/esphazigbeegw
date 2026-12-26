@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /* refmod.c - see refmod.h. */
 #include "refmod.h"
 

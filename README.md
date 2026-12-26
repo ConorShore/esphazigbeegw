@@ -182,14 +182,27 @@ Research notes, mostly written before the firmware, so some statements are super
 
 ## Licence
 
-AGPL-3.0-or-later; see [LICENSE](LICENSE). This covers the source in this repository and any firmware
-built from it.
+Copyright (C) 2026 ConorShore.
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU
+Affero General Public License as published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version. It is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See [LICENSE](LICENSE).
+
+This covers the source in this repository and any firmware built from it, except the four unmodified
+files in `third_party/esp32s3-zigbee-sdr`, which stay under the MIT licence.
 
 - The firmware links the `esp_sdr` radio driver (GPL-3.0-or-later) and the `sdr_os` shim
   (AGPL-3.0-or-later) from `jonathanmuller/NoModem`. Neither is stored here; `scripts/fetch-deps.sh`
   fetches them at build time.
-- The PHY includes code adapted from `daniloc/esp32s3-zigbee-sdr` (MIT, Copyright (c) 2026 Danilo
-  Campos). Its notice is kept in [firmware/components/README.md](firmware/components/README.md) and
+- The PHY, the radio loop (`sdr_radio`) and the bring-up firmware include code adapted from
+  `daniloc/esp32s3-zigbee-sdr` (MIT, Copyright (c) 2026 Danilo Campos). Its notice is kept in [firmware/components/README.md](firmware/components/README.md) and
   [third_party/esp32s3-zigbee-sdr/LICENSE](third_party/esp32s3-zigbee-sdr/LICENSE).
 - If you run a modified version as a network service, the AGPL requires you to offer its source to
   the users of that service.
+- No firmware binaries are published. If you distribute one, you must provide the complete
+  corresponding source: this repository at the exact commit, NoModem at the commit that
+  `scripts/fetch-deps.sh` pins, the ESP-IDF version and the sdkconfig, together with the third-party
+  notices. The image also links Espressif's closed PHY libraries; whether that is compatible with
+  distributing a GPL-covered binary has not been settled, which is one reason none is offered here.

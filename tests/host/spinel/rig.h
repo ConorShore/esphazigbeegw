@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /* A spinel_rcp_t between a scripted host and a fake radio that records its calls. */
 #ifndef RIG_H
 #define RIG_H

@@ -1,7 +1,7 @@
 /*
  * sdr_exp.h - link experiment (CONFIG_SDR_RADIO_LINK_EXP): one random variation ("arm") per ACK and one
  * text record per event. Everything here is empty when the option is off.
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-License-Identifier: AGPL-3.0-or-later
  *
  * Core 1 (sdr_rt.c) draws the arms and pushes records into the ring below; core 0 (sdr_exp.c) turns them
  * into text. The host does all matching and statistics (host/tools/xp_analyze.py).

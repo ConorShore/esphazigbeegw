@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Fake Spinel RCP on a TCP port: just enough to take zoh through start-up and sniffing. No radio,
 // no MAC behaviour. While promiscuous it emits a synthetic Beacon Request every 200 ms.
 // usage: node fake-rcp.mjs [port]     (default 9999, loopback only)

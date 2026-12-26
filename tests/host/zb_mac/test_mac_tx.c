@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /* CSMA-CA / ACK-wait / retry state machine: complete traces with exact times. */
 #include "zb_mac_tx.h"
 #include "zbtest.h"

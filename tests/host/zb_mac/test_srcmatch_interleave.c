@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /*
  * Source match: EVERY interleaving of one reader with a writer, at the granularity of atomic
  * operations. The sources are compiled in here with atomic_load/atomic_store replaced by versions

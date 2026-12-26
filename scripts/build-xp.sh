@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Build a link-experiment image of firmware/rcp:  scripts/build-xp.sh <mode>     (mode 0..3, see
 # firmware/components/sdr_radio/Kconfig, SDR_RADIO_LINK_EXP_MODE)
 #

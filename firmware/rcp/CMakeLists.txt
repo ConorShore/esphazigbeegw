@@ -4,8 +4,8 @@ set(NOMODEM ${ROOT}/third_party/_fetched/NoModem)
 if(NOT EXISTS ${NOMODEM}/components/esp_sdr/CMakeLists.txt)
     message(FATAL_ERROR "Radio driver missing: run scripts/fetch-deps.sh")
 endif()
-# sdr_os is AGPL-3.0-or-later and linked as is, so this binary is AGPL too. docs/PLAN.md section 3
-# wants our own shim before a release.
+# sdr_os (AGPL-3.0-or-later) is linked unchanged; the project and this binary are AGPL-3.0-or-later.
+# See docs/PLAN.md section 3.
 set(EXTRA_COMPONENT_DIRS ${ROOT}/firmware/components ${NOMODEM}/components/esp_sdr
                          ${NOMODEM}/components/sdr_os)
 if(NOT DEFINED PROJECT_VER) # scripts/build-xp.sh names its images

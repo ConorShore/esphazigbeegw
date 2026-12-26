@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /* HDLC-lite codec: vectors, escaping, flow-control octets, error handling, split delivery. */
 #include "spinel_hdlc.h"
 #include "vectors.h"

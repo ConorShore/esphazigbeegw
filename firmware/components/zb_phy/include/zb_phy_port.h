@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /*
  * zb_phy_port.h - sample word packing. The only place that knows the driver's word format.
  *

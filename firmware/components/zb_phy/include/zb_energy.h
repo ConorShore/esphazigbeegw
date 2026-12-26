@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /*
  * zb_energy.h - received power from raw samples: RSSI, CCA and energy scan.
  *

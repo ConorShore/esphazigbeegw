@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /* References every part of the three components so that they are compiled and linked. */
 #include <stdio.h>
 

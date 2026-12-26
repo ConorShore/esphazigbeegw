@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /* The RCP personality. Contract: spinel_rcp.h, property table: docs/INTERFACES.md section 5. */
 #include "spinel_rcp.h"
 

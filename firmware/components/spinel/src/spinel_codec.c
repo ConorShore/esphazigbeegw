@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /* Bounds-checked cursors for Spinel values. Contract: spinel_codec.h. */
 #include "spinel_codec.h"
 

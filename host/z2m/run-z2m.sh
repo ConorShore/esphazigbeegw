@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Run Zigbee2MQTT (adapter: zoh) from this folder's node_modules with Node 24.
 #
 #   ./run-z2m.sh                                   real board, data in host/z2m-data

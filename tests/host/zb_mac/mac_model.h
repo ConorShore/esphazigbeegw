@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /*
  * mac_model.h - whole-frame reference model of the rules in zb_mac_rx.h, for the tests only.
  * Written from the header text with a cursor over the complete frame, deliberately unlike the

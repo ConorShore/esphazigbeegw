@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /* Modulator against the definition in zb_mod.h, computed independently in floating point. */
 #include <math.h>
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /*
  * spinel_hdlc.h - HDLC-lite framing (RFC 1662 style) as used by Spinel over UART or TCP.
  *

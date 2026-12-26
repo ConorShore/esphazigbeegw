@@ -1,6 +1,6 @@
 /*
  * sdr_render.c - keeps DAC bank 0 filled with what core 1 asked for (ACK, or first bank of a frame).
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-License-Identifier: AGPL-3.0-or-later
  *
  * Core 0, priority above everything of ours, code in IRAM. Works in steps of one symbol (about 9 us)
  * and looks for a newer job after each one. A symbol already in the bank with the same value is kept,

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /* Property table, commands, STREAM_RAW, scans and resets, all byte-exact. docs/INTERFACES.md 5. */
 #include "rig.h"
 #include "spinel_hdlc.h"

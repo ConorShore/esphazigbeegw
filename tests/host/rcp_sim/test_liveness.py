@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Random but valid host traffic against rcp_sim while simulated devices poll and send.
 
 The property under test needs no knowledge of the implementation: every command with a TID gets

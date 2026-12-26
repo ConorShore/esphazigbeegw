@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // The real zigbee-on-host driver against rcp_sim: start, form a network, let a simulated device
 // associate, send overlapping frames, stop, sniff.
 // usage: node zoh_driver.mjs RCP_SIM ZOH_PACKAGE_DIR   (e.g. host/z2m/node_modules/zigbee-on-host)

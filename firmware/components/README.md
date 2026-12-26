@@ -22,8 +22,9 @@ ESP32-S3 compile check, without a board:
 
     . scripts/env.sh && idf.py -C tests/host/target_check build
 
-`zb_phy` includes code adapted from `daniloc/esp32s3-zigbee-sdr` (MIT, Copyright (c) 2026 Danilo
-Campos); see the notice below and in the file headers.
+`zb_phy`, `sdr_radio` (`src/sdr_rt.c`), `firmware/bringup` and `firmware/bringup_coex` include code
+adapted from `daniloc/esp32s3-zigbee-sdr` (MIT, Copyright (c) 2026 Danilo Campos); see the notice below
+and in the file headers.
 
 > Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
 > associated documentation files (the "Software"), to deal in the Software without restriction,

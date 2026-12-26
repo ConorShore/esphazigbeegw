@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """serial_bridge.py against a PTY pair: no hardware. A PTY has no line rate, so these tests check
 the byte stream and the timing of the writes, not what a CH343 does with them."""
 import os

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # one host write of N bytes made of whole SET LADDR commands; every reply checked
 import os,pathlib,sys,time,random
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[5]/'host/tools'))

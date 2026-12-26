@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /* Adversarial tests of the demodulator, beyond the acceptance list: overflow, near and far
  * transmitters, turnaround, clock error, awkward payloads, interrupted calls. */
 #include <math.h>

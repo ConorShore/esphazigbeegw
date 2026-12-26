@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /* Constants of spinel. Scaffold test: keep, and add test_hdlc.c, test_codec.c, test_rcp.c. */
 #include "spinel_codec.h"
 #include "spinel_hdlc.h"

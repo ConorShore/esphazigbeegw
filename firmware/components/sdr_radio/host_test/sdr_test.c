@@ -1,6 +1,6 @@
 /*
  * sdr_test.c - the real sdr_radio sources against a fake dump engine, DAC, air and scheduler.
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-License-Identifier: AGPL-3.0-or-later
  *
  * Checks logic and arithmetic: bank rotation and splits, ACK instant and frame-pending bit, multi-bank
  * frames, CSMA/ACK/retry wiring, scan, commands. The fake hardware does what we BELIEVE the real one

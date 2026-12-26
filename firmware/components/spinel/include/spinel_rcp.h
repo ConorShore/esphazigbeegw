@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /*
  * spinel_rcp.h - the RCP personality: Spinel commands and properties on top of rcp_radio_t.
  *

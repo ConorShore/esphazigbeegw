@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """xp_analyze.py against synthetic tap files whose events are known."""
 import math
 import os

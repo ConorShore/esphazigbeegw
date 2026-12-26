@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /*
  * The shared medium, and the default PHY model that works on whole frames:
  *   - a frame is received if the receiver listens on its channel from the first chip on, is not

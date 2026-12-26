@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /* Constants and inline helpers of zb_phy. Scaffold test: keep, and add test_mod.c etc. */
 #include "zb_demod.h"
 #include "zb_energy.h"

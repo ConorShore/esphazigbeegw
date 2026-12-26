@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /* zb_demod_variant.h - compile-time choice of the demodulator (private to zb_phy). */
 #ifndef ZB_DEMOD_VARIANT_H
 #define ZB_DEMOD_VARIANT_H
