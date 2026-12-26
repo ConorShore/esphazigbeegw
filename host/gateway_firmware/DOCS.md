@@ -77,6 +77,51 @@ the GitHub account that publishes the releases.
 
 **Skip** on the card hides the offered version until a newer one is released. Nothing changes on the board.
 
+## Updating automatically
+
+The app never installs anything by itself. If you want updates without pressing Install, let a Home Assistant automation do it. This one
+looks for new firmware every night at 04:00 and installs it if there is any:
+
+```yaml
+alias: Zigbee gateway, nightly firmware update
+description: Looks for new gateway firmware at 04:00 and installs it.
+mode: single
+triggers:
+  - trigger: time
+    at: "04:00:00"
+actions:
+  - action: button.press
+    target:
+      entity_id: button.zigbee_gateway_check_for_new_firmware
+  # The answer from GitHub arrives a few seconds later. Without an update this ends here after two minutes.
+  - wait_template: "{{ is_state('update.zigbee_gateway_firmware', 'on') }}"
+    timeout: "00:02:00"
+    continue_on_timeout: false
+  # Not while anything else is being updated: a Zigbee device in the middle of its own update would be interrupted.
+  - condition: template
+    value_template: >-
+      {{ states.update | selectattr('attributes.in_progress', 'defined')
+         | rejectattr('attributes.in_progress', 'eq', false) | list | count == 0 }}
+  - action: update.install
+    target:
+      entity_id: update.zigbee_gateway_firmware
+```
+
+To add it, open Settings, Automations & scenes, create a new automation, choose **Edit in YAML** from the menu and paste the text. The entity
+names are those of a first installation; if you renamed the entities, use your names.
+
+Before you rely on it:
+
+- **Zigbee pauses** for about a minute on a night with an update, and nobody is watching. If the new firmware fails its check, the app
+  puts the old one back, which takes longer. Automations that need Zigbee at that time will not work then.
+- **You do not read the release page first.** Whatever the release list offers is installed on your board. With **Offer test versions**
+  switched on, that includes pre-releases.
+- **A version you skipped is not installed.** Press Skip on the card to keep a version off the board.
+- **A failed update is tried again every night,** with its pause, until you press Skip or a newer version appears. Look at
+  **Update status** from time to time, or add a notification to the automation.
+- The automation has been checked for its syntax and its conditions on a Home Assistant with the app. A night on which it really installed
+  a new version has not happened yet.
+
 ## The buttons
 
 | Button | What it does | Zigbee | When to use it |

@@ -205,6 +205,8 @@ sequenceDiagram
 - **How long:** on a Raspberry Pi 5 the Ziggurat app was stopped for about 29 seconds, and the card was done after 54 seconds. That is
   one measurement. A faulty new firmware takes longer, because the app checks twice before it goes back.
 - **Pre-releases** are offered only with the option **Offer test versions** switched on.
+- **Without pressing Install:** an automation can look for new firmware every night and install it.
+  [Updating automatically](../host/gateway_firmware/DOCS.md#updating-automatically).
 - **Do not start an update while a Zigbee device is itself being updated.**
 - **The buttons** on the same page look for new firmware, read the version from the board, test the connection, rehearse an update
   and return to the previous firmware. [What each does](../host/gateway_firmware/DOCS.md#the-buttons).
