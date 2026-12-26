@@ -142,7 +142,9 @@ Add `https://github.com/ConorShore/esphazigbeegw` as a repository in the app sto
 [app's documentation](host/gateway_firmware/DOCS.md). Before you install it, read what its
 ["manager" permission](host/gateway_firmware/DOCS.md#the-manager-permission) allows.
 
-State on 2026-12-26: tested against simulations only. It has not updated a real board, and no release has been published.
+State on 2026-12-26: the command line tool and the app's service have updated a spare board from macOS, the service also from a test
+Home Assistant with a simulated Supervisor ([M10](docs/measurements/M10-firmware-update.md)). It has not run as an installed app on a
+Home Assistant host, no cable-pull or power-loss test was made, and no release has been published.
 
 In any other arrangement, and for the first installation, flash the board by cable
 ([developer guide, section 5](docs/DEVELOPMENT.md#5-flash)).

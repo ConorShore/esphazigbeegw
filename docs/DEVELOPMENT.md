@@ -236,7 +236,7 @@ It proves the logic, not the timing on the chip. `DEMOD=n` and `WAKE=n` change t
 .venv/bin/python -m pytest host/tools
 ```
 
-**Update app** (`host/gateway_firmware`), against a simulated flash, serial loader and firmware (about a minute):
+**Update app** (`host/gateway_firmware`), against a simulated flash, serial loader and firmware (about three minutes):
 
 ```sh
 .venv/bin/pip install --require-hashes -r host/gateway_firmware/requirements.txt
@@ -452,6 +452,7 @@ It refuses to release if
 - the version or the project name inside the image, the hash of the ELF file, the chip or the ESP-IDF version differ from the manifest;
 - the partition table differs from the one boards in the field have, unless the tag message has the line `Requires-cable-flash: yes`;
 - `CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE` or a `CONFIG_BOOTLOADER_SKIP_VALIDATE_*` option is set;
+- a deliberate test fault is set: `CONFIG_RCP_TEST_FAULT_NONE=y` is required and no other `CONFIG_RCP_TEST_FAULT_*`;
 - the radio driver is not the unmodified commit that `scripts/fetch-deps.sh` pins, or the checkout is not clean.
 
 `Min-updater-version: X.Y.Z` in the tag message overrides the default of 0.1.0. The workflow also runs
@@ -468,8 +469,9 @@ with the result in the job summary (locally in `build/release`), and nothing pub
 its [DOCS.md](../host/gateway_firmware/DOCS.md). `board.py` is the only module that writes flash. It accepts only the two application slots and the two
 `otadata` sectors. The one exception puts back the boot loader and partition table read in the same session, should they have changed.
 
-**State (2026-12-26):** the command line tool has been run on a spare board from macOS. The app has not been run in Home Assistant with a board,
-and no release has been published.
+**State (2026-12-26):** the command line tool and the app's service have updated a spare board from macOS, the service also from a test
+Home Assistant with a simulated Supervisor ([M10](measurements/M10-firmware-update.md)). The app has not run as an installed app on a
+Home Assistant host, no cable-pull or power-loss test was made, and no release has been published.
 
 ### Command line
 

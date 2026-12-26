@@ -89,6 +89,14 @@ def board(tmp_path, monkeypatch):
     clock.close()
 
 
+def test_a_missing_port_is_reported_at_once(board, capsys):
+    """Such as a mistyped path."""
+    fake, run = board
+    fake.plugged, begin = False, fake.clock.now
+    assert run("info") == 1 and job.NO_ANSWER in capsys.readouterr().out
+    assert fake.clock.now - begin < 1
+
+
 def test_commands(board, capsys):
     fake, run = board
     assert run("info") == 0
@@ -159,6 +167,31 @@ def test_stop_at(board, monkeypatch, capsys, stage):
     assert exited == (stage not in ("select", "switch_ready", "switching_back") or bool(ended)), stage
     assert run("info") == 0 and fake.version == "0.1.0"
     assert ("Earlier job: " in capsys.readouterr().out) == exited
+
+
+def test_only_one_process_works_with_a_directory(board, tmp_path, capsys):
+    """A second one would take the job of the first for one that was interrupted."""
+    fake, run = board
+    code = "import sys, pathlib; from gateway_firmware import __main__ as m\n" \
+           "with m._only_one(pathlib.Path(sys.argv[1])): print('locked', flush=True); sys.stdin.read()"
+    folder = tmp_path / "state"
+    other = subprocess.Popen([sys.executable, "-c", code, str(folder)], env=ENVIRONMENT, stdin=subprocess.PIPE,
+                             stdout=subprocess.PIPE, text=True)
+    try:
+        assert other.stdout.readline() == "locked\n"
+        assert run("info") == run("probe") == run("return") == 1
+        assert run("update", version="0.2.0") == run("rehearse", version="0.2.0") == 1
+        assert cli.main(["service", "--fake-supervisor", "http://127.0.0.1:1", "--port", "/dev/x", "--data",
+                         str(folder)]) == 1
+        assert capsys.readouterr().err.count("refused: another command, or the app, is running with the same data "
+                                             "directory. Wait until it has finished.") == 6
+        assert not fake.bauds and not fake.requests and not list(folder.iterdir())
+        other.kill()  # the lock ends with the process
+        other.wait(10)
+        assert run("info") == 0 and run("info") == 0
+    finally:
+        other.kill()
+        other.communicate()
 
 
 def test_arguments(capsys):

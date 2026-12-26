@@ -8,7 +8,7 @@ import sys
 
 import pytest
 from conftest import ROOT
-from gateway_firmware import spinel
+from gateway_firmware import job, port, spinel
 
 sys.path.insert(0, str(ROOT / "host/tools"))
 import spinel_probe  # noqa: E402
@@ -111,8 +111,8 @@ class Firmware:
                 self.asked += 1
                 if self.fault == "loses one" and self.asked == 50:
                     continue
-                if self.fault == "restarts" and self.asked == 50:
-                    self.emit(0, spinel.LAST_STATUS, bytes((116,)))
+                if self.fault in ("restarts", "is reset") and self.asked == 50:
+                    self.emit(0, spinel.LAST_STATUS, bytes((116 if self.fault == "restarts" else 113,)))
                 value = self.version.encode() + b"\0"
             elif prop == spinel.HWADDR:
                 value = self.hwaddr
@@ -151,14 +151,129 @@ def test_verify_accepts():
     (Firmware(version=VERSION + "x"), "wrong_version", VERSION + "x"),
     (Firmware(hwaddr=bytes(8)), "wrong_board", VERSION),
     (Firmware("loses one"), "lost_requests", VERSION),
-    (Firmware("restarts"), "restarted", VERSION),
+    (Firmware("restarts"), "crashed", VERSION),
+    (Firmware("is reset"), "restarted", VERSION),
     (Firmware("no scan"), "scan", VERSION),
-    (Firmware("crash at reset"), "restarted", VERSION),
-    (Firmware("late crash"), "restarted", VERSION)])
+    (Firmware("crash at reset"), "crashed", VERSION),
+    (Firmware("late crash"), "crashed", VERSION)])
 def test_verify_refuses(firmware, kind, version):
     with pytest.raises(spinel.VerifyError) as e:
         spinel.verify(spinel.Rcp(firmware, 0.1), VERSION, bytes(7) + b"\x01", **QUICK)
     assert (e.value.kind, e.value.version) == (kind, version)
+
+
+class Slow(Firmware):
+    """Every reply arrives `delay` seconds after its request."""
+
+    def __init__(self, delay, clock):
+        super().__init__()
+        self.delay, self.clock = delay, clock
+        self.wire, self.out = [(clock.now, self.out)], b""
+
+    def write(self, data):
+        super().write(data)
+        self.wire.append((self.clock.now + self.delay, self.out))
+        self.out = b""
+
+    def read(self, timeout):
+        self.clock.now += max(0.001, min(timeout, self.wire[0][0] - self.clock.now if self.wire else timeout))
+        return self.wire.pop(0)[1] if self.wire and self.clock.now >= self.wire[0][0] else b""
+
+
+class Time:
+    now = 100.0
+
+    def monotonic(self):
+        return self.now
+
+    def sleep(self, seconds):
+        self.now += seconds
+
+
+@pytest.mark.parametrize("delay, passes", [(0.002, True), (0.03, True), (0.1, True), (0.4, False), (0.7, False)])
+def test_the_whole_check_has_a_limit(monkeypatch, delay, passes):
+    clock = Time()
+    monkeypatch.setattr(spinel, "time", clock)
+    rcp = spinel.Rcp(Slow(delay, clock))
+    begin = clock.now
+    if passes:
+        assert spinel.verify(rcp, VERSION, bytes(7) + b"\x01").ncp_version == VERSION
+    else:
+        with pytest.raises(spinel.VerifyError) as e:
+            spinel.verify(rcp, VERSION, bytes(7) + b"\x01")
+        assert e.value.kind == "slow" and e.value.version == VERSION  # no verdict: it may be this computer
+    assert clock.now - begin <= 32 and rcp.deadline is None
+
+
+def test_a_late_answer_is_not_silence(monkeypatch):
+    clock = Time()
+    monkeypatch.setattr(spinel, "time", clock)
+    assert spinel.read_identity(spinel.Rcp(Slow(0.7, clock)), 5) == spinel.Identity(VERSION, bytes(7) + b"\x01")
+
+
+@pytest.mark.parametrize("delay", [1.9, 2.1, 3, 5.2, 8, 14])
+def test_replies_that_are_very_late_are_no_verdict(monkeypatch, delay):
+    """Also if replies to earlier requests arrive when their TID is in use again."""
+    clock = Time()
+    monkeypatch.setattr(spinel, "time", clock)
+    assert spinel.read_identity(spinel.Rcp(Slow(delay, clock)), 15).hwaddr == bytes(7) + b"\x01"
+    begin = clock.now
+    with pytest.raises(spinel.VerifyError) as e:
+        spinel.verify(spinel.Rcp(Slow(delay, clock)), VERSION, bytes(7) + b"\x01")
+    assert e.value.kind == "slow" and e.value.version == VERSION and clock.now - begin <= 46
+
+
+@pytest.mark.parametrize("late", range(1, 112, 5))
+def test_one_late_reply_does_no_harm(monkeypatch, late):
+    """HWADDR, the version, the settings and the result of the scan."""
+    clock = Time()
+    monkeypatch.setattr(spinel, "time", clock)
+
+    class Once(Slow):
+        writes = 0
+
+        def write(self, data):
+            self.writes += 1
+            self.delay = 4 if self.writes == late else 0.002
+            super().write(data)
+    assert spinel.verify(spinel.Rcp(Once(0.002, clock)), VERSION, bytes(7) + b"\x01").ncp_version == VERSION
+
+
+def test_a_firmware_that_hangs_is_not_slow(monkeypatch):
+    clock = Time()
+    monkeypatch.setattr(spinel, "time", clock)
+
+    class Hangs(Slow):
+        def write(self, data):
+            if self.asked < 50:
+                super().write(data)
+    with pytest.raises(spinel.VerifyError) as e:
+        spinel.verify(spinel.Rcp(Hangs(0.007, clock)), VERSION, bytes(7) + b"\x01")
+    assert e.value.kind == "lost_requests"
+
+
+def test_a_version_without_hwaddr_is_not_silence():
+    class Half(Firmware):
+        def emit(self, tid, prop, value):
+            if prop != spinel.HWADDR:
+                super().emit(tid, prop, value)
+    with pytest.raises(spinel.Incomplete):
+        spinel.read_identity(spinel.Rcp(Half(), 0.1), 0.3)
+    with pytest.raises(port.PortError):  # to the guard it is no silence, and no reason to write
+        job.Link(spinel.Rcp(Half(), 0.1)).identity(0.3)
+    assert job.Link(spinel.Rcp(Firmware("mute"), 0.1)).identity(0.3) is None
+
+
+def test_a_port_that_failed_is_not_silence(monkeypatch):
+    """Also if later attempts only get no answer."""
+    class Hiccup(Firmware):
+        def write(self, data):
+            self.asked += 1
+            if self.asked == 2:
+                raise OSError(6, "Device not configured")
+    rcp = spinel.Rcp(Hiccup(), 0.1)
+    with pytest.raises(spinel.PortFailed):
+        spinel.read_version(rcp, 0.3)
 
 
 @pytest.mark.parametrize("after", [0, 50])

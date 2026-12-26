@@ -299,21 +299,22 @@ def test_running_firmware_dies_during_its_test(world):
 
 @pytest.mark.parametrize("op", ["install", "return"])
 @pytest.mark.parametrize("errors, tests, text", [
-    ([None] + [port.PortError(2, "missing")] * 100, [], job.NO_ANSWER),
+    ([None] + [port.PortError(2, "missing")] * 1000, [], job.NO_ANSWER),
     ([None] + [port.PortBusy(16, "busy")] * 100, [], "{}another program is using the board. Nothing was changed."),
-    ([], ["port", "port"], job.NO_ANSWER), ([], ["wrong_board"], job.DIFFERENT_BOARD)])
+    ([], ["port", "port"], "{}the connection to the board broke. Nothing was changed.{}"),
+    ([], ["wrong_board"], job.DIFFERENT_BOARD)])
 def test_port_errors_are_no_verdict_about_the_running_firmware(world, op, errors, tests, text):
     w = world(stored=PREVIOUS)
     before = bytes(w.board.flash_data)
     w.board.link_errors, w.board.test_errors = list(errors), list(tests)
-    assert w.run(op) == text.format(job._NOT[op])
+    assert w.run(op) == text.format(job._NOT[op], job.AGAIN if op == "install" else " Try again.")
     w.check()
     assert not w.board.requests and bytes(w.board.flash_data) == before
     assert w.store.get("previous") == PREVIOUS["previous"]
 
 
 def test_other_jobs_do_not_test_the_running_firmware_first(world):
-    for op in ("read", "probe", "rehearse"):
+    for op in ("read", "probe"):  # they write nothing
         w = world()
         w.run(op)
         names = w.points.names
@@ -751,11 +752,16 @@ def test_sigterm_at_every_point(world, name):
             w.guard.terminate()
         w = world(points=Points(at, act), **fresh(options))
         w.run(op)
-        w.check(was, "0.1.0" if "heal" in name else None)
         assert when and w.clock.now - when[0] < 170, point  # timeout-kill
+        assert not w.guard.claim()
+        if "heal" in name and w.store.get("unverified"):  # one failure and no time for a second test
+            assert w.board.version == "0.0.9", point
+            assert w.supervisor.state in supervisor.RUNNING and not w.store.get("start_zigbee")
+            assert w.slots() == ["0.1.0", "0.0.9"], point
+            w.come_back()
+        w.check(was, "0.1.0" if "heal" in name else None)
         if "identity" in names and at <= names.index("identity"):
             assert not w.board.requests, point  # nothing new is begun
-        assert not w.guard.claim()
         if "switching" not in w.store.stages and "heal" not in name:
             assert w.board.version == "0.1.0"
         w.clock.close()

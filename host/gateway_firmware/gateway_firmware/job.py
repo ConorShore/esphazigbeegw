@@ -13,15 +13,23 @@ the Zigbee app is in the state it had before. Both follow from what is on disk b
 Journal stages, each written before the step it names:
   preparing       download, checks; Zigbee still runs
   stopping        the Zigbee app is being stopped
-  stopped         the board is ours and is asked for its version; before "install" and "return" the
-                  firmware that runs is tested like a new one
+  stopped         the board is ours and is asked for its version; before "install", "rehearse" and
+                  "return" the firmware that runs is tested like a new one
   loader          a flash session; the slot that runs is not written
   writing         the other slot is being written
   switching       the choice of the slot may change from here on; "switch" holds what to undo
   verifying       the firmware that was selected is being tested
   switching_back  the switch is being undone
   starting        the result is known; the Zigbee app is being started
+
+A slot is written only if the firmware in the other one passed the test in this job, or if its own firmware
+cannot start or failed. "Failed" takes two failures, the second after a reset; for silence two, both after a
+reset, as the chip may have been left in its loader. The same holds for a new firmware and for one returned to,
+with one exception: a new firmware that reports a crash of its own is given up at once if the old one passed.
+A port that fails, answers that come too slowly and a test that SIGTERM cut short say nothing about a firmware:
+no slot is written because of them, and no text calls the firmware faulty.
 """
+import errno
 import json
 import logging
 import os
@@ -41,6 +49,7 @@ STAGES = ("preparing", "stopping", "stopped", "loader", "writing", "switching", 
 OPS = ("install", "read", "probe", "rehearse", "return")
 STOP_LIMIT, OPEN_LIMIT, OPEN_LIMIT_RECOVERY = 40, 15, 30
 READ_LIMIT, ANSWER_LIMIT, START_READ_LIMIT = 5, 15, 6
+TEST_LIMIT, TEST_LEAST = 30, 8  # a test after the first answer; a healthy board needs 5.3, a slow host more
 FLASH_LIMIT = 200
 # After SIGTERM, in seconds from the signal. s6 kills the process at 170 (timeout-kill).
 STOP_BOARD, STOP_END = 120, 150  # no more work on the board; no more waiting for the Zigbee app
@@ -150,15 +159,18 @@ class Link:
         self._rcp.close()
 
     def identity(self, within):
-        """spinel.Identity, or None if there is no answer within so many seconds."""
+        """spinel.Identity, or None if there is no answer within so many seconds. PortError, also for an answer
+        that is not complete: that is no silence."""
         try:
             return spinel.read_identity(self._rcp, within)
+        except (spinel.PortFailed, spinel.Incomplete) as e:
+            raise serial_port.PortError(5, str(e)) from None
         except spinel.SpinelError:
             return None
 
-    def verify(self, ncp_version, hwaddr, within=ANSWER_LIMIT):
-        """spinel.Identity or spinel.VerifyError. within: for the first answer."""
-        return spinel.verify(self._rcp, ncp_version, hwaddr, answer_within=within)
+    def verify(self, ncp_version, hwaddr, within=ANSWER_LIMIT, limit=TEST_LIMIT):
+        """spinel.Identity or spinel.VerifyError. within: for the first answer; limit: for the rest."""
+        return spinel.verify(self._rcp, ncp_version, hwaddr, answer_within=within, limit=limit)
 
 
 class Hardware:
@@ -247,6 +259,9 @@ _FAILURES = {
                   "changed." + AGAIN,
     "not_stopped": "{not_}the Zigbee app could not be stopped. Nothing was changed." + AGAIN,
     "not_verified": "{not_}the old firmware answers, but did not pass the check afterwards.",
+    "not_healthy": "{not_}the firmware that runs did not pass the check, and the other one on the board, which "
+                   "would be overwritten, may be the only good one. Nothing was changed.",
+    "not_newer": "{not_}the gateway runs {running}, and {version} is not newer. Nothing was changed.",
     "wrong_chip": "{not_}this is not a board that this app can update. Nothing was changed.",
     "unrecognised": "{not_}the board runs firmware that this app does not recognise. Nothing was changed. It must be "
                     "flashed once by cable.",
@@ -254,6 +269,13 @@ _FAILURES = {
                  "after a power loss it will not start until it is flashed by cable.",
     "not_restored": "{version} did not start correctly, and the earlier firmware could not be restored. Press "
                     "Install to try again, or flash the board by cable.",
+    "connection": "{not_}the connection to the board broke. Nothing was changed." + AGAIN,
+    "slow": "{not_}the firmware could not be checked, because its answers came too slowly. Try again when this "
+            "computer is less busy.",
+    "slow_open": "The firmware could not be checked, because its answers came too slowly. Press \"Read version from "
+                 "board\" when this computer is less busy.",
+    "untested": "The firmware could not be checked, because the connection to the board broke. Press \"Read "
+                "version from board\".",
     "unchecked": "The firmware could not be checked, because another program is using the board. Press \"Read "
                  "version from board\".",
 }
@@ -264,6 +286,11 @@ _JOB = {"install": "The update", "read": "Reading the version", "probe": "The co
 _ACTIVITY = {"install": "Updating to {version}", "read": "Reading the version from the board",
              "probe": "Testing the connection to the board", "rehearse": "Rehearsing an update",
              "return": "Returning to the previous firmware"}
+
+
+# Not true any more once the tool has changed to the other firmware on the board
+_UNCHANGED = ("Nothing was changed.", "The old firmware is running.")
+_HEALED = "The firmware that ran before was faulty, so the gateway now runs {}."
 
 
 def day(when):
@@ -281,7 +308,8 @@ def cut(text, limit=TEXT_MAX):
 
 
 def render(result):
-    """The text for a result: "op", "kind", "version" (of the job), "running", "at", "zigbee"."""
+    """The text for a result: "op", "kind", "version" (of the job), "running", "at", "zigbee",
+    "healed" (the job went on with the other firmware on the board, because the running one was faulty)."""
     op, kind, zigbee = result["op"], result["kind"], result.get("zigbee")
     version, running = result.get("version"), result.get("running")
     if kind == "ok":
@@ -306,7 +334,13 @@ def render(result):
     elif kind == "switched_back":
         text = f"{version} did not start correctly, so {running} was restored. Please report this."
     else:
-        text = _FAILURES[kind].format(not_=_NOT[op], version=version)
+        text = _FAILURES[kind].format(not_=_NOT[op], version=version, running=running)
+        if result.get("healed"):
+            healed = _HEALED.format(running or "the other one on the board")
+            for sentence in _UNCHANGED:
+                text = text.replace(sentence, healed)
+            if kind == "slow":
+                text = text.replace(" Try again", f" {healed} Try again")
         if op != "install" and kind != "no_answer":
             text = text.replace(AGAIN, " Try again.")
     if zigbee == "down":
@@ -331,7 +365,8 @@ class Cancelled(Exception):
 _BOARD_KINDS = {"port_busy": "port_busy", "port": "no_answer", "no_loader": "loader", "link": "loader",
                 "wrong_chip": "wrong_chip", "different_board": "different_board", "layout": "layout",
                 "write_failed": "write_failed", "boot_area_restored": "write_failed",
-                "boot_area_damaged": "boot_area", "unrecognised": "unrecognised", "no_previous": "no_previous", "not_answering": "no_answer"}
+                "boot_area_damaged": "boot_area", "unrecognised": "unrecognised", "no_previous": "no_previous",
+                "not_answering": "no_answer", "not_healthy": "not_healthy"}
 
 
 class Guard:
@@ -355,7 +390,9 @@ class Guard:
         self.percent = None   # of a job; None while there is none or it is only a late start of Zigbee
         self.activity = ""
         self.probed = None    # what the last flash session of "probe" or "rehearse" found
-        self._verified = None
+        self._verified = None  # Identity of the firmware that passed the last test, or was gone back to
+        self._doubt = None    # why None from the last _answer() does not mean silence: a kind of result
+        self._newer_only = None  # the image, if it may only replace an older version
         self._damaged = False  # a session of this process left the boot area damaged
 
     # -- outside view --
@@ -390,9 +427,9 @@ class Guard:
         self._interruptible = False
         self.busy = False
 
-    def run(self, op, source=None):
+    def run(self, op, source=None, newer_only=False):
         """One claimed job from beginning to end. source(progress) -> (path, image.Image) for "install" and
-        "rehearse". Failures end up in the result, not in an exception."""
+        "rehearse". newer_only: do not install over the same or a newer version. Failures end up in the result, not in an exception."""
         try:
             self.percent = 0
             try:
@@ -402,7 +439,7 @@ class Guard:
                     self._recover()
                 else:
                     self._interruptible = True
-                    self._work(op, source)
+                    self._work(op, source, newer_only)
             except Stop as e:
                 self._conclude(e.kind, **e.known)
             except Cancelled:
@@ -491,27 +528,64 @@ class Guard:
                 self._sleep(0.5)
             self._stop_zigbee()
 
-    def _answer(self, within=ANSWER_LIMIT, wait=OPEN_LIMIT):
-        """Identity of the firmware that runs, or None."""
-        try:
-            with self._link(wait) as link:
-                return link.identity(max(1, self._limit(within)))
-        except (serial_port.PortError, Stop):
-            return None
+    def _answer(self, again=True):
+        """Identity of the firmware that runs, or None. again: ask once more, after a reset, if the board is
+        silent or the port fails. After None, self._doubt tells whether it was really silent (or is missing)."""
+        self._doubt, silent = None, 0
+        for last in (False, True) if again else (True,):
+            within = self._limit(ANSWER_LIMIT)
+            hurry = within < READ_LIMIT  # told to stop, and hardly any time left
+            try:
+                with self._link() as link:
+                    identity = link.identity(max(1, within))
+                if identity:
+                    self._doubt = None
+                    return identity
+                silent += 1
+                if hurry:
+                    self._doubt = "interrupted"
+                elif silent == 2:
+                    self._doubt = None  # else as it is: silent once and a port that failed prove nothing
+                if last or hurry:
+                    return None
+                self._reset(strict=True)
+            except (serial_port.PortBusy, Stop):
+                self._doubt = "unchecked"
+                return None
+            except serial_port.PortError as e:
+                log.warning("asking the board: %s", redact(e))
+                self._doubt = None if e.errno == errno.ENOENT else "untested"
+                if last or hurry:
+                    return None
+        return None
 
-    def _reset(self):
+    def _lost(self):
+        """The Stop for a connection that broke before any flash session. Only a board that is silent or missing
+        now, too, is said not to answer."""
+        identity = self._answer()
+        if identity:
+            return Stop("connection", running=identity.firmware_version)
+        return Stop({"unchecked": "port_busy", "untested": "connection"}.get(self._doubt, self._doubt or "no_answer"))
+
+    def _reset(self, strict=False):
+        """strict: PortBusy or PortError if it was not possible."""
         for attempt in range(3):
             try:
                 return self.hw.reset()
             except serial_port.PortError as e:
                 log.warning("reset: %s", redact(e))
+                error = e
             self.clock.sleep(1)
+        if strict:
+            raise error
 
     # -- the Zigbee app --
 
     def _check_zigbee(self):
         """Its settings: (baud, runs)."""
         if not self.supervisor:
+            if self.hw.connection() is None:  # a mistyped path, for instance: do not wait for it
+                raise Stop("no_answer")
             return spinel.BAUD, False
         try:
             info = self.supervisor.info()
@@ -705,7 +779,8 @@ class Guard:
         hwaddr = self.journal.get("hwaddr")
         with self._link() as link:
             return link.verify(ncp_version, bytes.fromhex(hwaddr) if hwaddr else None,
-                               max(1, self._limit(ANSWER_LIMIT, RESERVE_BACK)))
+                               max(1, self._limit(ANSWER_LIMIT, RESERVE_BACK)),
+                               max(TEST_LEAST, self._limit(TEST_LIMIT, RESERVE_BACK)))
 
     def _conclude(self, kind, top=None, **known):
         """The job is decided. Everything about its outcome is stored in one write. No job but the one that
@@ -713,14 +788,15 @@ class Guard:
         journal = self.journal
         reading = (top or {}).get("reading") or self.store.get("reading") or {}
         result = {"op": journal.get("op", "read"), "kind": kind, "version": journal.get("version"),
-                  "running": reading.get("version"), "at": self.clock.time(), "zigbee": None, **known}
+                  "running": reading.get("version"), "at": self.clock.time(), "zigbee": None,
+                  "healed": bool(journal.get("healed")), **known}
         self._stage("starting", strict=False, top={"unverified": None, **(top or {}), "result": result})
 
     def _conclude_with(self, identity, kind):
-        """Conclude a job that did not succeed with the firmware that answers now, or with its silence."""
+        """Conclude a job with what _answer() found: the firmware that answers now, silence, or neither."""
         if identity is None:
             # No longer known: the card then offers Install, as the text says
-            return self._conclude("no_answer", {"reading": None}, running=None)
+            return self._conclude(self._doubt or "no_answer", {"reading": None}, running=None)
         try:
             return self._conclude(kind, self._recognise(identity, self._accept_board))
         except Stop as e:
@@ -728,9 +804,10 @@ class Guard:
 
     # -- jobs --
 
-    def _work(self, op, source):
+    def _work(self, op, source, newer_only):
         """Ends with a conclusion or an exception."""
-        self._damaged = False
+        self._damaged, self._doubt = False, None
+        self._newer_only = None
         self.activity = _ACTIVITY[op].format(version="the new firmware")
         self._stage("preparing", top={"result": None}, fresh=True, op=op)
         previous = self.store.get("previous")
@@ -740,6 +817,7 @@ class Guard:
         if op in ("install", "rehearse"):
             path, image = self._fetch(source)
             request = {"image": str(path), "image_sha256": image.sha256}
+            self._newer_only = image if newer_only else None
             self._stage("preparing", version=image.version)
             self.activity = _ACTIVITY[op].format(version=image.version)
         elif op == "return":
@@ -755,15 +833,7 @@ class Guard:
         self._stop_zigbee()
         self._stage("stopped")
         self._show(16)
-        try:
-            with self._link() as link:
-                self._show(18)
-                identity = link.identity(READ_LIMIT)
-        except serial_port.PortBusy:
-            raise Stop("port_busy") from None
-        except serial_port.PortError:
-            raise Stop("no_answer") from None
-        self._check_terminate()
+        identity = self._first_answer()
 
         known = {}
         if identity:
@@ -773,43 +843,100 @@ class Guard:
             return self._conclude("ok") if identity else self._conclude_with(None, "ok")
         if not identity and op in ("probe", "rehearse"):
             return self._conclude_with(None, "ok")
+        if identity:
+            self._require_older(identity)
         board = self.store.get("board") or {}
         if not identity and self._accept_board:
             board = {}  # it may be any board
         self._stage("stopped", hwaddr=board.get("hwaddr"), mac=board.get("mac"))
 
         request.update(op=op, answered=identity.ncp_version if identity else None)
-        if op in ("probe", "rehearse"):
+        if op == "probe":
             return self._try_out(request)
         request["failed"] = False
         if identity:
             request.update(self._examine(identity.ncp_version))
             self._check_terminate()
+        if op == "rehearse":
+            return self._try_out({**request, "answered": identity.ncp_version})
         self._change(request)
+
+    def _first_answer(self):
+        """Identity of the firmware that runs. None after three times silence, twice right after a reset: once
+        proves nothing, a session that was killed may have left the chip in its loader."""
+        try:
+            for within in (READ_LIMIT, ANSWER_LIMIT, ANSWER_LIMIT):
+                if within != READ_LIMIT:
+                    log.info("no answer: asking again after a reset")
+                    self._reset(strict=True)
+                with self._link() as link:
+                    self._show(18)
+                    identity = link.identity(within)
+                self._check_terminate()
+                if identity:
+                    return identity
+        except serial_port.PortBusy:
+            raise Stop("port_busy") from None
+        except serial_port.PortError:
+            raise self._lost() from None
+        return None
+
+    def _require_older(self, identity):
+        """Stop("not_newer"): the card offers only what is newer, but it may not have known the version."""
+        if self._newer_only and not feeds.newer(self._newer_only, identity.firmware_version):
+            raise Stop("not_newer")
+
+    def _test(self, ncp_version, what, enough=lambda error: False):
+        """Test the firmware that runs until there is a verdict: once if it passes, else again after a reset.
+        Returns the verdict and the last VerifyError, or None:
+        "ok"         self._verified is what answered
+        "failed"     twice; silence counts only after a reset of ours. Or once, if enough(error) says so
+        "slow"       twice not finished in time, which may be the fault of this computer
+        "away"       the port failed twice
+        "unchecked"  another program has the port
+        "late"       it failed, but there is no time to ask again: we were told to stop"""
+        counts, again = {"failed": 0, "slow": 0, "away": 0}, False
+        while True:
+            error = None
+            try:
+                if again:
+                    self._reset(strict=True)
+                self._verified = self._verify(ncp_version)
+                return "ok", None
+            except spinel.VerifyError as e:
+                error, verdict = e, {"port": "away", "slow": "slow"}.get(e.kind, "failed")
+                log.warning("test of the %s firmware: %s", what, redact(e))
+                if enough(e):
+                    return "failed", e
+            except (serial_port.PortBusy, Stop) as e:
+                log.warning("test of the %s firmware: %s", what, redact(e))
+                return "unchecked", None
+            except serial_port.PortError as e:
+                verdict = "away"
+                log.warning("test of the %s firmware: %s", what, redact(e))
+            if again or verdict != "failed" or error.kind != "no_answer":
+                counts[verdict] += 1
+            if counts[verdict] == 2:
+                return verdict, error
+            self._check_terminate()
+            if self._terminate.is_set():
+                return "late" if verdict == "failed" else verdict, error
+            again = True
 
     def _examine(self, answered):
         """Test the firmware that runs like a new one, before the other slot is given up for it: one that
-        answers may still have no working radio. If it fails, once more after a reset, as a new firmware is
-        tested right after its start. Returns "answered" and "failed" for the flash session. A port that fails
-        is no verdict about the firmware and ends the job."""
-        for last in (False, True):
-            try:
-                self._verify(answered)
-                return {"answered": answered, "failed": False}
-            except serial_port.PortBusy:
-                raise Stop("port_busy") from None
-            except serial_port.PortError:
-                raise Stop("no_answer") from None
-            except spinel.VerifyError as e:
-                log.warning("test of the running firmware: %s", redact(e))
-                if e.kind == "wrong_board":
-                    raise Stop("different_board") from None
-                if last and e.kind == "port":
-                    raise Stop("no_answer") from None
-                if last:
-                    return {"answered": e.version, "failed": True}
-            self._check_terminate()
-            self._reset()
+        answers may still have no working radio. Returns "answered" and "failed" for the flash session. Without
+        a verdict the job ends."""
+        verdict, error = self._test(answered, "running", lambda e: e.kind == "wrong_board")
+        if verdict == "ok":
+            return {"answered": answered, "failed": False}
+        if verdict == "failed":
+            if error.kind == "wrong_board":
+                raise Stop("different_board")
+            return {"answered": error.version, "failed": True}
+        if verdict == "slow" and self.journal["op"] == "return":
+            return {"answered": answered, "failed": True}  # writes no slot, and may be the way out of slowness
+        raise self._lost() if verdict == "away" else Stop("port_busy" if verdict == "unchecked" else "slow")
 
     def _fetch(self, source):
         def progress(share):
@@ -836,6 +963,10 @@ class Guard:
         identity = self._answer()
         if kind == "boot_area":
             return self._conclude(kind)
+        if writing and kind in ("port_busy", "wrong_chip", "no_answer"):
+            kind = "write_failed"  # it began: "nothing was changed" is not true
+        elif kind == "no_answer" and identity:
+            kind = "loader"
         self._conclude_with(identity, kind)
 
     def _try_out(self, request):
@@ -849,6 +980,9 @@ class Guard:
         self.probed = {k: done.fields.get(k) for k in ("slots", "running_slot", "speed", "chip_revision")}
         if request["op"] == "probe":
             return self._conclude_with(self._answer(), "ok")
+        runs = [s for s in self.probed["slots"] or () if s["slot"] == self.probed["running_slot"]]
+        if runs and runs[0].get("ncp_version") != request["answered"]:  # it reports a false version
+            return self._conclude_with(self._answer(), "not_verified")
         self._stage("verifying", switch=None)
         self._show(80)
         for attempt in range(2):
@@ -865,7 +999,9 @@ class Guard:
             self._stage("loader", old=request["answered"], failed=request["failed"], switch=None, left=None,
                         heal=False)
             done = self._flash({**request, "heal": heal}, reserve=RESERVE_TEST)
+            certain = done.ok and not done.needs_reset
             if done.cancelled and not done.go_sent:
+                self._stage("loader", strict=False, switch=None)  # nothing to test or to undo
                 raise Cancelled
             if not done.ok and not done.go_sent:
                 return self._failed(done)
@@ -875,13 +1011,24 @@ class Guard:
                 return self._report(outcome)
             # The running firmware was mute or failed, and the other slot was tried instead of overwritten
             log.info("the other slot: %s", outcome)
-            if outcome not in ("ok", "answers", "mute", "switched_back"):
-                return self._report(outcome)
-            if outcome != "switched_back":
-                request["answered"] = None if outcome == "mute" else self.journal["switch"]["ncp_version"]
+            if outcome not in ("ok", "answers", "mute", "switched_back") or not certain and outcome != "ok":
+                return self._report(outcome)  # if in doubt, the one that failed was not the other one
             request["failed"] = outcome != "ok"
+            if outcome in ("ok", "answers"):
+                request["answered"] = self.journal["switch"]["ncp_version"]
+                self._healed(self._verified if outcome == "ok" else self._answer())
+                if outcome == "ok":
+                    self._require_older(self._verified)
+            else:
+                request["answered"] = self._verified.ncp_version if outcome == "switched_back" else None
             self._interruptible = True
             self._check_terminate()
+
+    def _healed(self, identity):
+        """The other firmware runs now, for good: a recovery has nothing to test or to undo."""
+        known = self._recognise(identity, True) if identity else {"reading": None}
+        self.store.update(strict=False, journal={**self.journal, "healed": True, "switch": None},
+                          **{**known, "previous": None})
 
     def _settle(self, certain):
         """After a switch, or one that may have happened. Returns
@@ -894,35 +1041,48 @@ class Guard:
         "mute"          switched back to a firmware that did not answer before either
         "not_restored"  something else answers
         "different_board", "no_answer"
-        one of _OPEN    not known; the test has to be made up for"""
-        self._stage("verifying", strict=False)
+        one of _OPEN    not known; the test has to be made up for
+        Without a verdict the board goes back only to a firmware that passed the test itself."""
+        self._stage("verifying", strict=False, doubt=None)
         self._show(80)
         target, old = self.journal["switch"]["ncp_version"], self.journal.get("old")
-        try:
-            self._verified = self._verify(target)
+        heal = bool(self.journal.get("heal"))
+
+        def old_answers(e):
+            return not certain and bool(e.version) and e.version == old != target
+
+        def enough(e):  # no cable and no computer makes a firmware report a crash
+            return old_answers(e) or e.kind == "crashed" and self.journal.get("op") == "install" and self._old_passed()
+        verdict, error = self._test(target, "other" if heal else "new", enough)
+        if verdict == "ok":
             return "ok" if certain or target != old else "old"
-        except spinel.VerifyError as e:
-            log.warning("test of the new firmware: %s", redact(e))
-            if self.journal.get("heal") and not old and e.version == target and e.kind != "wrong_board":
+        if error and old_answers(error):
+            return "old"
+        if verdict == "failed":
+            if heal and not old and error.version == target and error.kind != "wrong_board":
                 return "answers"
-            if not certain and e.version and e.version == old != target:
-                return "old"
-            if e.kind != "port":  # "previous" can only be this firmware, which is none to return to
-                self.store.update(strict=False, previous=None)
-        except (serial_port.PortError, Stop) as e:
-            log.warning("test of the new firmware: %s", redact(e))
-            busy = isinstance(e, serial_port.PortBusy) or isinstance(e, Stop)
-            return "unchecked" if busy else "away"
-        return self._switch_back()
+            # "previous" can only be this firmware, which is none to return to
+            self.store.update(strict=False, previous=None)
+            return self._switch_back()
+        if verdict in ("late", "slow") and self._old_passed():
+            return self._switch_back(doubt="interrupted" if verdict == "late" else "slow")
+        return verdict
+
+    def _old_passed(self):
+        """Whether the firmware that ran before the switch passed the test, with the version of its image."""
+        left, old = self.journal.get("left"), self.journal.get("old")
+        return bool(old and not self.journal.get("failed") and left and left.get("ncp_version") == old)
 
     # Outcomes that leave the firmware untested, and what they are called in the result
-    _OPEN = {"away": "no_answer", "unchecked": "unchecked", "late": "interrupted"}
+    _OPEN = {"away": "no_answer", "unchecked": "unchecked", "late": "interrupted", "slow": "slow_open"}
 
-    def _switch_back(self):
-        self._stage("switching_back", strict=False)
+    def _switch_back(self, doubt=None):
+        """doubt: the kind of result if the firmware that is left was not found faulty."""
+        self._stage("switching_back", strict=False, doubt=doubt or self.journal.get("doubt"))
         self._show(85)
         switch, old = self.journal["switch"], self.journal.get("old")
         identity, code = None, None
+        same = old == switch["ncp_version"]  # then an answer does not tell which of the two runs
         for attempt in range(BACK_ATTEMPTS):
             if self._left() == 0:
                 break
@@ -930,10 +1090,13 @@ class Guard:
             code = done.code
             if code == "different_board":
                 return code
-            if done.ok and old is None:
-                return "mute"
-            identity = self._answer()
-            if identity and identity.ncp_version == old:
+            final = attempt == BACK_ATTEMPTS - 1 or code in ("no_previous", "refused")
+            identity = self._answer(again=old is None or final)
+            if done.ok and old is None:  # it was silent before, but may answer now
+                self._verified = identity
+                return "switched_back" if identity else "mute"
+            if identity and identity.ncp_version == old and (done.ok or not same):
+                self._verified = identity
                 return "switched_back"
             if code in ("no_previous", "refused"):
                 break
@@ -961,8 +1124,14 @@ class Guard:
 
     def _report(self, outcome):
         """Conclude an "install" or "return" from what _settle() or _switch_back() returned."""
+        doubt = self.journal.get("doubt")
+        if doubt and outcome == "not_restored":
+            outcome = "late"
         if outcome in self._OPEN:
-            return self._conclude("boot_area" if self._damaged else self._OPEN[outcome],
+            kind = "boot_area" if self._damaged else self._OPEN[outcome]
+            if kind == "no_answer":  # so far only the port failed
+                kind = "untested" if self._answer() else self._doubt or kind
+            return self._conclude(kind,
                                   {"reading": None, "unverified": self._unverified()}, running=None)
         if outcome == "different_board":
             return self._conclude(outcome)
@@ -971,14 +1140,16 @@ class Guard:
             return self._conclude_with(identity, "boot_area") if identity else \
                 self._conclude("boot_area", {"reading": None}, running=None)
         if outcome == "ok" and not self.journal.get("heal"):
-            left, old = self.journal.get("left"), self.journal.get("old")
-            # Only a firmware that passed the test, with the version of its image, is one to return to
-            tested = old and not self.journal.get("failed") and left and left.get("ncp_version") == old
+            left = self.journal.get("left")
             previous = {k: left[k] for k in ("slot", "version", "sha256")} \
-                if tested and left.get("valid") and left.get("is_gateway") else None
+                if self._old_passed() and left.get("valid") and left.get("is_gateway") else None
             return self._conclude("ok", {**self._recognise(self._verified, True), "previous": previous})
+        if self.journal.get("heal") and outcome in ("ok", "answers"):
+            self.store.update(strict=False, previous=None)  # it can only be this one, which runs now
         kind = {"ok": "interrupted", "answers": "interrupted", "old": "interrupted",
                 "mute": "no_answer"}.get(outcome, outcome)
+        if doubt and kind == "switched_back":
+            kind = doubt
         if self.journal.get("heal") and kind in ("switched_back", "not_restored"):
             kind = "interrupted"  # those texts are about the new firmware, which was not installed yet
         self._conclude_with(None if kind == "no_answer" else self._answer(), kind)

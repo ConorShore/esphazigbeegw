@@ -55,7 +55,9 @@ Leave the board plugged in and Home Assistant running until the status shows a r
 starts when it returns, and the app finishes its checks.
 
 The new firmware is written next to the old one, not over it. That is why the app can go back. Before it writes, the app checks the firmware that runs in the
-same way as a new one. If that firmware is faulty and the other one on the board works, the faulty one is overwritten and the working one is kept. It never changes the board's boot
+same way as a new one. If that firmware is faulty and the other one on the board works, the faulty one is overwritten and the working one is kept. Before the app takes any
+firmware for faulty, it restarts the board and checks once more. Only a new firmware that reports a crash is given up at once, if the old one had passed. If the check of the running firmware gives no result, because the connection breaks again or the
+answers come too slowly, the app ends the job and writes nothing. It never changes the board's boot
 loader or its flash layout; if it finds either changed after an update, it writes back what was there before.
 
 ### Who can start an update
@@ -82,7 +84,7 @@ the GitHub account that publishes the releases.
 | Check for new firmware | Asks GitHub now | keeps running | You do not want to wait for the next check |
 | Read version from board | Asks the board which firmware it runs. Also accepts a replaced board | short pause | The version is "not read yet" or in doubt, or you have changed the board |
 | Test connection to the board (disabled at first) | Puts the board into update mode and reads from it. Changes nothing | short pause | Before the first update, or after "could not be switched to update mode" |
-| Rehearse update (disabled at first) | Does everything an update does except change to the new firmware | pause as for an update | To see whether updates will work on your machine |
+| Rehearse update (disabled at first) | Does everything an update does except change to the new firmware. Refused if the running firmware fails the check and there is another one on the board | pause as for an update | To see whether updates will work on your machine |
 | Return to previous firmware (disabled at first) | Goes back to the firmware that ran before the last update | short pause | The new firmware works but behaves worse |
 
 To use a disabled button, an administrator opens it on the page of the device **Zigbee Gateway**, then its settings, and switches on **Enabled**.
@@ -110,6 +112,8 @@ A failure does not raise a red alert in Home Assistant. The reason is in the car
 | `The firmware is fine, but the Zigbee app did not start. Open Settings, Apps, Ziggurat Zigbee Server and press Start.` | Start the Ziggurat app. If it stops again, read its log. This app also tries again every 5 minutes |
 | `The Zigbee app did not start. Open Settings, Apps, Ziggurat Zigbee Server and press Start.` | The same, alone or together with another message |
 | `The firmware could not be checked, because another program is using the board. Press "Read version from board".` | Stop the other program, then press the button. The new firmware is then checked, and replaced by the old one if it is faulty. The app also tries this by itself a few times |
+| `The firmware could not be checked, because the connection to the board broke. Press "Read version from board".` | Check the cable, then press the button. Everything else as for the message above |
+| `The firmware could not be checked, because its answers came too slowly. Press "Read version from board" when this computer is less busy.` | The same, once the Home Assistant machine has less to do |
 | `0.2.0 did not start correctly, and the earlier firmware could not be restored. Press Install to try again, or flash the board by cable.` | Press Install once more. If that does not help, install the firmware by cable |
 
 ### Nothing was installed
@@ -123,9 +127,13 @@ A failure does not raise a red alert in Home Assistant. The reason is in the car
 | `Not installed: another program is using the board. Nothing was changed.` | Stop any other app that uses the board, for example Zigbee2MQTT or a serial console, and try again |
 | `Not installed: the board could not be switched to update mode. The old firmware is running.` | Try again. If it fails again, unplug the board, plug it in and use **Test connection to the board** |
 | `Not installed: writing the new firmware failed. The old firmware is running. Press Install to try again.` | Press Install again. If it keeps failing, try another USB cable or port |
-
+| `Not installed: the connection to the board broke. Nothing was changed. Press Install to try again.` | Check the cable, then press Install. If it keeps happening, try another USB cable or port |
+| `Not installed: the firmware could not be checked, because its answers came too slowly. Try again when this computer is less busy.` | The board runs its old firmware. Try again when the Home Assistant machine has less to do. If it keeps happening, use **Return to previous firmware** if you can, or report it |
 | `Not installed: the Home Assistant Supervisor gave no usable answer about the Zigbee app. Nothing was changed. Press Install to try again.` | Check the option **Zigbee app** and that this app is installed. If both are right, wait a few minutes and press Install again |
 | `Not installed: the Zigbee app could not be stopped. Nothing was changed. Press Install to try again.` | Press Install again. If it keeps happening, stop the Ziggurat app by hand, look at its log, and start it again |
+| `Not installed: the gateway runs 0.3.0, and 0.2.0 is not newer. Nothing was changed.` | Nothing. The card offered 0.2.0 because it had not read the version yet. The app installs only newer versions |
+| `Rehearsal failed: the firmware that runs did not pass the check, and the other one on the board, which would be overwritten, may be the only good one. Nothing was changed.` | Install the offered update instead: it keeps whichever firmware works |
+| A message with `The firmware that ran before was faulty, so the gateway now runs 0.1.0.` | The update was not completed, but the app found the running firmware faulty and changed to the other one on the board. Press Install again |
 | `Not installed: the old firmware answers, but did not pass the check afterwards.` | Appears after a rehearsal, then with `Rehearsal failed:` in front. The board runs its old firmware. If Zigbee does not work, unplug the board and plug it in again. Report it |
 
 The other buttons use the same messages with another beginning: `Version not read:`, `Connection test failed:`, `Rehearsal failed:` and `Not changed:`
@@ -145,6 +153,7 @@ The other buttons use the same messages with another beginning: `Version not rea
 | Message | What to do |
 |---|---|
 | `The board does not answer. Unplug it, plug it in again and press Install.` | Do that. If it still does not answer, install the firmware by cable |
+| `The board is not connected. Plug it in, or check the option "Gateway board" of this app.` | Do that. The message goes away by itself within about 10 seconds |
 | `A different board is plugged in. Press "Read version from board" to accept it.` | Press the button if you changed the board on purpose. Otherwise check the option **Gateway board** |
 | `This board has a different flash layout. It must be flashed once by cable.` | Install the complete firmware by cable once |
 | `The boot area of the board is damaged and could not be repaired. Leave the board plugged in: after a power loss it will not start until it is flashed by cable.` | **Do not unplug the board and do not restart or switch off the machine.** Zigbee may go on working until then. Prepare a computer and the cable, then install the complete firmware by cable |

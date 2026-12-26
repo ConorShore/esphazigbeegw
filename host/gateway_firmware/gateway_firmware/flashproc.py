@@ -15,7 +15,7 @@ Everything before "go" can be interrupted at any point, by SIGKILL too: the old 
 Request: "op" ("probe", "install", "rehearse", "return", "switch_back") and "port" are required.
   "bound_mac"       12 hexadecimal digits or null
   "answered"        NCP_VERSION of the running firmware just before, or null: it did not answer
-  "failed"          default false; true: it answered, but did not pass the test (install)
+  "failed"          default false; true: it answered, but did not pass the test (install, rehearse)
   "image", "image_sha256"   path and hash of the file (install, rehearse)
   "heal"            default true; see board.Board.install
   "previous_sha256" for return

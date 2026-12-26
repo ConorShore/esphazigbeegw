@@ -368,8 +368,9 @@ class FakeLink:
         self.board.clock.sleep(within if text is None else 0.5)
         return text and spinel.Identity(text, bytes.fromhex(self.board.hwaddr))
 
-    def verify(self, ncp_version, hwaddr, within):
+    def verify(self, ncp_version, hwaddr, within, limit):
         self.board.points("verify")
+        assert limit >= 8  # a healthy board needs 5.3
         text = self._answer()
         self.board.clock.sleep(within if text is None else 7)
         error = self.board.test_errors.pop(0) if self.board.test_errors else None

@@ -3,7 +3,7 @@
 import re
 
 from conftest import ROOT
-from gateway_firmware import __version__, job
+from gateway_firmware import __version__, job, service
 
 APP = ROOT / "host/gateway_firmware"
 
@@ -24,8 +24,10 @@ def test_the_time_limits_fit_into_each_other():
 def test_every_message_is_documented():
     documented = (APP / "DOCS.md").read_text()
     for kind in job._FAILURES:
-        text = job.render({"op": "install", "kind": kind, "version": "0.3.0", "running": "0.1.0", "at": 0})
-        assert text in documented or text.replace("0.3.0", "0.2.0") in documented, kind
-    assert job.ZIGBEE_DOWN in documented
+        texts = [job.render({"op": op, "kind": kind, "version": version, "running": running, "at": 0})
+                 for op in ("install", "rehearse") for version, running in (("0.3.0", "0.1.0"), ("0.2.0", "0.3.0"))]
+        assert any(text in documented for text in texts), kind
+    assert job.ZIGBEE_DOWN in documented and service.MISSING_TEXT in documented
+    assert job._HEALED.format("0.1.0") in documented
     for start in job._NOT.values():
         assert f"`{start.strip()}`" in documented or start in documented

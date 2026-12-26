@@ -20,6 +20,9 @@ SCAN_STATE, SCAN_MASK, SCAN_PERIOD, SCAN_RESULT, STREAM_DEBUG = 0x30, 0x31, 0x32
 RESET_FIRST, RESET_LAST = 112, 120
 CRASHES = (115, 116, 117, 120)  # RESET_FAULT, _CRASH, _ASSERT, _WATCHDOG
 BAUD = 921600
+# Seconds that a request may wait for its reply, about 2000 times what it takes. As long as the first answer may
+# take (job.ANSWER_LIMIT): a firmware that answers within that time must not fail later because of the same delay.
+PATIENCE = 15.0
 
 
 class SpinelError(Exception):
@@ -37,8 +40,10 @@ class PortFailed(SpinelError):
 
 
 class VerifyError(SpinelError):
-    """kind: "no_answer", "wrong_version", "wrong_board", "lost_requests", "scan", "restarted", or "port" if the
-    connection broke. version: what answered, or None."""
+    """kind: "no_answer", "wrong_version", "wrong_board", "lost_requests", "scan", "restarted",
+    "crashed" (restarted, and the firmware itself says that the cause was a crash);
+    no verdict about the firmware are "port", if the connection broke, and "slow", if time ran out. version:
+    what answered, or None."""
 
     def __init__(self, kind, message, version=None):
         self.kind, self.version = kind, version
@@ -168,9 +173,10 @@ class SerialTransport:
 class Rcp:
     """SpinelError also stands for a port that failed (unplugged)."""
 
-    def __init__(self, transport, timeout=2.0):
+    def __init__(self, transport, timeout=PATIENCE):
         self.transport = transport
         self.timeout = timeout
+        self.deadline = None                 # of time.monotonic(): no request waits beyond it
         self.decoder = HdlcDecoder()
         self.tid = 0
         self.replies = {}                    # TID -> (property, value)
@@ -210,6 +216,10 @@ class Rcp:
             elif prop != STREAM_DEBUG:
                 self.events.append((prop, value))
 
+    def _until(self, seconds):
+        end = time.monotonic() + seconds
+        return end if self.deadline is None else min(end, self.deadline)
+
     def send(self, command, payload=b""):
         """Send a command and return its TID, 1 to 14 in turn."""
         self.tid = self.tid % 14 + 1
@@ -217,15 +227,19 @@ class Rcp:
         self._write(hdlc_encode(bytes((0x80 | self.tid, command)) + payload))
         return self.tid
 
-    def wait(self, tid, timeout=None):
-        """Value of the reply. LAST_STATUS other than OK raises StatusError."""
-        deadline = time.monotonic() + (timeout or self.timeout)
-        while tid not in self.replies:
-            left = deadline - time.monotonic()
-            if left <= 0:
-                raise SpinelError("no answer from the firmware")
-            self.poll(left)
-        prop, value = self.replies.pop(tid)
+    def wait(self, tid, timeout=None, about=None):
+        """Property and value of the reply. LAST_STATUS other than OK raises StatusError. about: the property
+        asked for; a reply about another one is a late one to an earlier request with the same TID."""
+        deadline = self._until(timeout or self.timeout)
+        while True:
+            while tid not in self.replies:
+                left = deadline - time.monotonic()
+                if left <= 0:
+                    raise SpinelError("no answer from the firmware")
+                self.poll(left)
+            prop, value = self.replies.pop(tid)
+            if about is None or prop in (about, LAST_STATUS):
+                break
         if prop == LAST_STATUS:
             status, _ = unpack_uint(value)
             if status:
@@ -233,37 +247,37 @@ class Rcp:
         return prop, value
 
     def get(self, prop, timeout=None):
-        got, value = self.wait(self.send(GET, pack_uint(prop)), timeout)
+        got, value = self.wait(self.send(GET, pack_uint(prop)), timeout, prop)
         if got != prop:
             raise SpinelError(f"asked for property 0x{prop:x}, got 0x{got:x}")
         return value
 
     def set(self, prop, value):
         """Set and return the value echoed."""
-        got, echo = self.wait(self.send(SET, pack_uint(prop) + value))
+        got, echo = self.wait(self.send(SET, pack_uint(prop) + value), None, prop)
         return echo if got == prop else b""
 
     def next_event(self, timeout, *props):
         """Next unsolicited update of one of these properties, or None. Others are dropped,
         but an unexpected reset is an error."""
-        deadline = time.monotonic() + timeout
+        deadline = self._until(timeout)
         while True:
             while self.events:
                 prop, value = self.events.popleft()
                 if prop in props:
                     return prop, value
                 if _is_reset(prop, value):
-                    raise VerifyError("restarted", "the firmware restarted by itself")
+                    raise _restarted(value)
             left = deadline - time.monotonic()
             if left <= 0:
                 return None
             self.poll(left)
 
-    def reset(self, kind=2, timeout=5.0):
+    def reset(self, kind=2, timeout=None):
         """RESET (2: the stack, 1: the chip) and wait for its announcement; returns the status code."""
         self.events.clear()
         tid = self.send(RESET, bytes((kind,)))
-        deadline = time.monotonic() + timeout
+        deadline = self._until(timeout or self.timeout)
         while time.monotonic() < deadline:
             if tid in self.replies:
                 self.wait(tid)
@@ -279,7 +293,14 @@ def _is_reset(prop, value):
     return prop == LAST_STATUS and RESET_FIRST <= unpack_uint(value)[0] <= RESET_LAST
 
 
-def open_rcp(target, baud=BAUD, timeout=2.0, wait=0.0):
+def _restarted(value):
+    """The VerifyError for the announcement of a restart that nobody asked for."""
+    crashed = unpack_uint(value)[0] in CRASHES
+    return VerifyError("crashed" if crashed else "restarted", "the firmware "
+                       + ("crashed" if crashed else "restarted by itself"))
+
+
+def open_rcp(target, baud=BAUD, timeout=PATIENCE, wait=0.0):
     """Rcp on a serial device, or on tcp://host:port. port.PortBusy, port.PortError; for TCP SpinelError."""
     if target.startswith("tcp://"):
         try:
@@ -309,32 +330,45 @@ class Identity:
 
 
 def read_version(rcp, timeout):
-    """NCP_VERSION, asked again and again until it is answered. SpinelError after `timeout` seconds."""
-    deadline = time.monotonic() + timeout
+    """NCP_VERSION, asked again and again until it is answered. SpinelError after `timeout` seconds; PortFailed
+    if the connection failed meanwhile, as the silence then says nothing about the firmware."""
+    deadline, broken = time.monotonic() + timeout, None
     while True:
         left = deadline - time.monotonic()
         try:
             return rcp.get(NCP_VERSION, max(0.05, min(0.5, left))).rstrip(b"\0").decode("utf-8", "replace")
         except SpinelError as e:
+            broken = e if isinstance(e, PortFailed) else broken
+            for prop, value in list(rcp.replies.values()):  # to an earlier request: slow is not silent
+                if prop == NCP_VERSION:
+                    return value.rstrip(b"\0").decode("utf-8", "replace")
             if time.monotonic() >= deadline:
-                if isinstance(e, PortFailed):
-                    raise
-                raise SpinelError("no answer from the firmware") from None
+                raise broken or SpinelError("no answer from the firmware") from None
             time.sleep(0.05)  # a port that fails returns at once
 
 
+class Incomplete(SpinelError):
+    """The firmware told its version, so it is not silent, but not its HWADDR."""
+
+
 def read_identity(rcp, timeout=5.0):
-    """Identity of the running firmware, SpinelError if there is none."""
+    """Identity of the running firmware. SpinelError if it is silent, Incomplete if it is not."""
     version = read_version(rcp, timeout)
-    hwaddr = rcp.get(HWADDR)
+    try:
+        hwaddr = rcp.get(HWADDR)
+    except PortFailed:
+        raise
+    except SpinelError as e:
+        raise Incomplete(f"no HWADDR: {e}") from None
     if len(hwaddr) != 8:
-        raise SpinelError("bad HWADDR")
+        raise Incomplete("bad HWADDR")
     return Identity(version, hwaddr)
 
 
 def _own_reset(rcp):
-    if rcp.reset() in CRASHES:
-        raise VerifyError("restarted", "the firmware restarted by itself")
+    status = rcp.reset()
+    if status in CRASHES:
+        raise _restarted(pack_uint(status))
 
 
 def energy_scan(rcp, channel=15, period_ms=50):
@@ -346,7 +380,7 @@ def energy_scan(rcp, channel=15, period_ms=50):
     rcp.set(SCAN_STATE, b"\x02")
     dbm = None
     while True:
-        event = rcp.next_event(period_ms / 1000 + 2, SCAN_RESULT, SCAN_STATE)
+        event = rcp.next_event(period_ms / 1000 + rcp.timeout, SCAN_RESULT, SCAN_STATE)
         if event is None:
             raise SpinelError("the scan did not finish")
         prop, value = event
@@ -360,16 +394,24 @@ def energy_scan(rcp, channel=15, period_ms=50):
     return dbm
 
 
-def verify(rcp, ncp_version, hwaddr=None, *, answer_within=15.0, requests=100, quiet=5.0, channel=15):
+def verify(rcp, ncp_version, hwaddr=None, *, answer_within=15.0, limit=30.0, requests=100, quiet=5.0,
+           channel=15):
     """The test of a firmware that was just started. ncp_version: exactly what it must answer
     (image.Image.ncp_version). hwaddr: 8 octets, None if not known. Returns the Identity, or raises
-    VerifyError. Takes about `quiet` + 2 seconds."""
+    VerifyError. Takes about `quiet` + 0.3 seconds. limit: seconds for everything after the first answer;
+    longer is "slow", as it may be this computer that is. A single request is given up earlier, after rcp.timeout."""
+    rcp.deadline = None
     try:
         version = read_version(rcp, answer_within)
     except SpinelError as e:
         raise VerifyError("port" if isinstance(e, PortFailed) else "no_answer", str(e)) from None
     rcp.events.clear()  # the announcement of the start we caused; every later one is a crash
     kind = "no_answer"
+    rcp.deadline = deadline = time.monotonic() + limit
+
+    def in_time():
+        if time.monotonic() >= deadline:
+            raise SpinelError("the firmware answers too slowly")
     try:
         if version != ncp_version:
             raise VerifyError("wrong_version", "another firmware version answered")
@@ -380,16 +422,22 @@ def verify(rcp, ncp_version, hwaddr=None, *, answer_within=15.0, requests=100, q
         for _ in range(requests):
             if rcp.get(NCP_VERSION).rstrip(b"\0").decode("utf-8", "replace") != ncp_version:
                 raise VerifyError(kind, "a request was answered wrongly")
-        if any(_is_reset(*e) for e in rcp.events):
-            raise VerifyError("restarted", "the firmware restarted by itself")
+            in_time()
+        for event in rcp.events:
+            if _is_reset(*event):
+                raise _restarted(event[1])
         kind = "scan"
         energy_scan(rcp, channel)
         _own_reset(rcp)
         kind = "restarted"
         rcp.next_event(quiet)
+        in_time()
         rcp.get(NCP_VERSION)
     except VerifyError as e:
         raise VerifyError(e.kind, str(e), version) from None
     except SpinelError as e:
-        raise VerifyError("port" if isinstance(e, PortFailed) else kind, str(e), version) from None
+        kind = "port" if isinstance(e, PortFailed) else "slow" if time.monotonic() >= deadline else kind
+        raise VerifyError(kind, "the firmware answers too slowly" if kind == "slow" else str(e), version) from None
+    finally:
+        rcp.deadline = None
     return found

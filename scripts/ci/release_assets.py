@@ -186,6 +186,9 @@ def check_sdkconfig(text):
          "CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE is set: releases are built without boot-loader rollback")
     skip = sorted(o for o in on if o.startswith("CONFIG_BOOTLOADER_SKIP_VALIDATE"))
     need(not skip, f"{', '.join(skip)} set: the boot loader must validate the image at every start")
+    fault = sorted(o for o in on if o.startswith("CONFIG_RCP_TEST_FAULT_") and o != "CONFIG_RCP_TEST_FAULT_NONE")
+    need(not fault, f"{', '.join(fault)} set: a build with a deliberate test fault is never released")
+    need("CONFIG_RCP_TEST_FAULT_NONE" in on, "CONFIG_RCP_TEST_FAULT_NONE is not set: a release has no test fault")
 
 
 def pinned_driver():

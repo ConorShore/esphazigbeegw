@@ -10,5 +10,10 @@ First version.
 - Updates the gateway's firmware from the firmware card in Home Assistant while the board stays plugged in.
 - Checks the new firmware after the update and goes back to the old one if it does not work.
 - Checks the running firmware before an update, too. If only the other firmware on the board works, that one is kept.
+- No firmware, new or old, counts as faulty before it has failed twice, the second time after a restart of the board. A
+  broken connection or a computer that is too slow does not count as a failure. The one exception is a new firmware that
+  reports a crash: the app goes back to the old one at once, if that one had passed.
+- Does not install an older version from the card, also if the version on the board had not been read before.
+- Says so if the board is not connected.
 - Buttons to look for firmware, read the version, test the connection, rehearse an update and return to the previous
   firmware.

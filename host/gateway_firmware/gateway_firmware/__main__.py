@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """python -m gateway_firmware: the Home Assistant app ("service") and the same jobs from a command line."""
 import argparse
+import contextlib
+import fcntl
 import json
 import logging
 import os
@@ -30,6 +32,28 @@ def _log_to_stderr(level):
     handler = logging.StreamHandler()
     handler.setFormatter(_Redacted("%(asctime)s %(levelname)s %(message)s", "%Y-%m-%d %H:%M:%S"))
     logging.basicConfig(level=level, handlers=[handler], force=True)
+
+
+class InUse(Exception):
+    """Another process works with the same directory."""
+
+
+@contextlib.contextmanager
+def _only_one(directory):
+    """Create the directory and hold a lock on it, which ends with the process at the latest. Two processes with
+    one journal would each take the job of the other for one that was interrupted. The flash process does not
+    inherit the lock."""
+    directory.mkdir(parents=True, exist_ok=True)
+    handle = os.open(directory, os.O_RDONLY)
+    try:
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise InUse("another command, or the app, is running with the same data directory. Wait until it has "
+                        "finished.") from None
+        yield
+    finally:
+        os.close(handle)
 
 
 # ---- command line ----------------------------------------------------------------------------------------
@@ -68,7 +92,11 @@ def board_command(args, hardware=None, clock=None):
         def source(_progress):
             return _read_file(args)
     directory = pathlib.Path(args.data) if args.data else _state_directory()
-    directory.mkdir(parents=True, exist_ok=True)
+    with _only_one(directory):
+        return _run_job(args, op, source, directory, hardware, clock)
+
+
+def _run_job(args, op, source, directory, hardware, clock):
     guard = job.Guard(job.Store(directory), hardware or job.Hardware(args.port, str(directory)), clock=clock,
                       accept_board=True)
     signal.signal(signal.SIGTERM, lambda *_: guard.terminate())
@@ -136,7 +164,12 @@ def service_command(args):
         print("--fake-supervisor needs --port and --data", file=sys.stderr)
         return 2
     directory = pathlib.Path(args.data or "/data")
-    directory.mkdir(parents=True, exist_ok=True)
+    with _only_one(directory):
+        return _run_service(args, directory)
+
+
+def _run_service(args, directory):
+    development = args.fake_supervisor is not None
     # Not removed when s6 restarts the process: a missing file makes the container unhealthy, and the
     # Watchdog could then end it in the middle of a recovery
     ready_file = directory / "updater-ready" if development else pathlib.Path("/run/updater-ready")
@@ -205,7 +238,11 @@ def parser():
 def main(arguments=None):
     args = parser().parse_args(arguments)
     _log_to_stderr(logging.INFO)
-    return args.run(args)
+    try:
+        return args.run(args)
+    except InUse as e:
+        print(f"refused: {e}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

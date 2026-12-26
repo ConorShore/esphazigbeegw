@@ -21,6 +21,7 @@ MQTT_RETRY, MQTT_RETRY_LATER, MQTT_PATIENCE = 5, 60, 300
 WATCHDOG_EVERY = 3600
 TICK = 0.25
 OFFER_NOTE = " Zigbee pauses for about a minute during the update."
+MISSING_TEXT = 'The board is not connected. Plug it in, or check the option "Gateway board" of this app.'
 WATCHDOG_TEXT = "Switch on Watchdog for this app, so that an interrupted update can recover."
 
 
@@ -37,7 +38,7 @@ class Service:
         self._login = None
         self._watchdog_next = 0
         self._watchdog_off = False
-        self._replug_next, self._replugged = 0, False
+        self._replug_next, self._replugged, self._missing = 0, False, False
         self._start_next = self._recheck_next = None
         self._progress_next = None
         self._repeat_at = None  # when to send the state of the update entity once more
@@ -170,7 +171,7 @@ class Service:
 
             def source(progress):
                 return self.feed.fetch(offer, progress)
-        self._launch(self.guard.run, op, source)
+        self._launch(self.guard.run, op, source, op == "install")  # only what is newer, as on the card
 
     def _check_now(self):
         self.store.update(strict=False, result=None)
@@ -246,6 +247,7 @@ class Service:
             return
         self._replug_next = now + 10
         reading, current = self.store.get("reading") or {}, self.guard.hw.connection()
+        self._missing = current is None
         self._replugged = bool(current and reading.get("connection") and current != reading["connection"])
 
     def _recheck(self, now):
@@ -317,6 +319,8 @@ class Service:
         parts = [first]
         if since:
             parts.append(f"GitHub could not be reached since {job.day(since)}.")
+        if self._missing and job.NO_ANSWER not in first:
+            parts.append(MISSING_TEXT)
         if self._replugged and installed:
             parts.append(f"Version {installed} was last read on {job.day(self.store.get('reading')['at'])}.")
         if self._watchdog_off:

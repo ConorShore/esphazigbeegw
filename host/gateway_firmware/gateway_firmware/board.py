@@ -47,6 +47,7 @@ class BoardError(Exception):
     "no_previous"        no valid earlier image to return to
     "switch_failed"      otadata could not be written or read back; either slot may be selected
     "not_answering"      a rehearsal would overwrite a valid image although the selected one does not answer
+    "not_healthy"        the same, although the selected one answers, but failed the test
     "cancelled"          stopped before the switch, which was not done
     "refused"            a rule of this module forbids the request (a bug in the caller)
     """
@@ -621,21 +622,22 @@ class Board:
         Outcome "switched" or "rehearsed". If the running firmware is not healthy (no answer, failed, or an
         answer that its image does not give), heal is set and the other slot holds a valid gateway image,
         nothing is installed: that slot is selected instead, outcome "healed". Verify it, and call install()
-        in a new session, with its answer, or after switch_back() with heal=False. A rehearsal looks at the
-        missing answer only, and refuses.
+        in a new session, with its answer, or after switch_back() with heal=False. A rehearsal refuses then:
+        "not_answering" or "not_healthy".
         """
         try:
             new = images.check_firmware(data)
         except images.ImageError as e:
             raise BoardError("refused", f"unusable image: {e}") from None
         running = self._begin(answered)
-        healthy = running is None or answered is not None and (
-            rehearse or not failed and self._images[running].image.ncp_version == answered)
+        healthy = running is None or answered is not None and not failed and \
+            self._images[running].image.ncp_version == answered
         if not healthy and (heal or rehearse):
             other = self._run(lambda device: self._slot(device, 1 - running), "link")
             if other.valid and other.image.is_gateway:
                 if rehearse:
-                    raise BoardError("not_answering", "the other slot may hold the last good firmware")
+                    raise BoardError("not_healthy" if answered else "not_answering",
+                                     "the other slot may hold the last good firmware")
                 switch = self._switch(running, 1 - running, confirm)
                 return Outcome("healed", self._known(), running, 1 - running, switch)
         target = 0 if running is None else 1 - running

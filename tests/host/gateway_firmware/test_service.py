@@ -172,6 +172,31 @@ def test_downgrade_is_not_offered(app):
     assert not a.guard.busy and a.supervisor.calls == []
 
 
+def test_install_before_the_first_reading_does_not_downgrade(app):
+    """Seen in Home Assistant: the version was not read yet, and an older one was installed."""
+    a = app(releases=("0.0.9",), slot1="0.0.8").begin()
+    assert a.state["installed_version"] == "not read yet" and a.state["latest_version"] == "0.0.9"
+    a.client.receive(INSTALL, "install:0.0.9")
+    a.until_idle()
+    assert a.status == ("Not installed: the gateway runs 0.1.0, and 0.0.9 is not newer. Nothing was changed.")
+    assert a.board.version == "0.1.0" and not a.board.requests and a.supervisor.state == "started"
+    assert a.state["installed_version"] == a.state["latest_version"] == "0.1.0"
+
+
+def test_missing_board_is_reported_without_a_button(app):
+    a = app(was="stopped")
+    a.board.plugged = False
+    a.begin()
+    a.steps(1)
+    assert a.status == "Version 0.2.0 is available. " + service.MISSING_TEXT
+    a.board.plugged = True
+    a.steps(11)
+    assert a.status == "Version 0.2.0 is available."
+    a.board.plugged = False
+    a.steps(11)
+    assert a.status.endswith(service.MISSING_TEXT)
+
+
 def test_new_release_changes_the_payload(app):
     a = app().begin()
     a.github.add("0.3.0")
