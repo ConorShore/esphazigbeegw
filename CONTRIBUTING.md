@@ -8,7 +8,7 @@ Start with [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): it covers setup, tests, s
    behaviour affect several components; see [docs/INTERFACES.md](docs/INTERFACES.md).
 2. Keep a pull request to one subject.
 3. Run the host tests ([DEVELOPMENT.md, section 9](docs/DEVELOPMENT.md#9-tests)) and add one for what you changed.
-   [Continuous integration](docs/DEVELOPMENT.md#15-continuous-integration) repeats them and builds the firmware, but it has no board, so
+   [Continuous integration](docs/DEVELOPMENT.md#15-continuous-integration) repeats them and builds the firmware and the update app's image, but it has no board, so
    say in the pull request what you ran on hardware and what you did not.
 4. Update the documents your change makes wrong.
 

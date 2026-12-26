@@ -25,6 +25,7 @@ on:
       - scripts/ci/release-build.sh
       - scripts/ci/release_assets.py
       - scripts/fetch-deps.sh
+      - host/gateway_firmware/gateway_firmware/** # release_assets.py runs its "check" with ESP-IDF's Python
       - firmware/rcp/CMakeLists.txt
       - firmware/rcp/partitions.csv
       - firmware/rcp/sdkconfig.defaults

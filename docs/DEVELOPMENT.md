@@ -255,7 +255,7 @@ Options and scripts: [tests/host/rcp_sim/README.md](../tests/host/rcp_sim/README
 **Compile check of the pure C components for the chip** (needs ESP-IDF, not a board):
 `. scripts/env.sh && idf.py -C tests/host/target_check build`.
 
-Continuous integration runs all of these on every pull request ([section 15](#15-continuous-integration)). Run the first three
+Continuous integration runs all of these on every pull request and builds the app's container image ([section 15](#15-continuous-integration)). Run the first three
 yourself before proposing a change, and the update app's tests if you touch it, `partitions.csv` or the version text.
 
 ## 10. Source layout
@@ -347,6 +347,7 @@ Results go in [`docs/measurements/`](measurements), one document per milestone o
 | [M7](measurements/M7-soak.md) | overnight run and open issues |
 | [M8](measurements/M8-missed-acks.md) | why a plug repeats frames we acknowledged |
 | [M9](measurements/M9-on-the-pi.md) | the board on the Home Assistant host, without the bridge |
+| [M10](measurements/M10-firmware-update.md) | the firmware update tool on a spare board, from a Mac |
 
 Before committing logs, remove network keys, hardware addresses, LAN addresses and other people's traffic.
 
@@ -392,19 +393,20 @@ python scripts/uart_rxtest.py                # is your host affected by the CH34
 
 ## 15. Continuous integration
 
-GitHub Actions runs three workflows ([`.github/workflows`](../.github/workflows)) on every pull request and every push to `main`.
-A fourth one makes firmware releases ([below](#firmware-releases)).
+GitHub Actions runs four workflows ([`.github/workflows`](../.github/workflows)) on every pull request and every push to `main`.
+A fifth one makes firmware releases ([below](#firmware-releases)).
 Each step is a script in [`scripts/ci`](../scripts/ci), so the same checks run on your machine:
 
 | Workflow | Checks | Locally |
 |---|---|---|
 | Lint | `sh -n` on shell scripts, Python compiled without running it, `node --check`, and the guard below | `scripts/ci/lint.sh` |
-| Host tests | Section 9 on Linux with GCC: `ctest` with the address and undefined-behaviour sanitizers and again with the thread sanitizer; the `sdr_radio` host test as product, with `RETRY_GAP_US=3000` and in link-experiment modes 0, 1 and 3; `pytest` | `scripts/ci/host-tests.sh` |
+| Host tests | Section 9 on Linux with GCC: `ctest` with the address and undefined-behaviour sanitizers and again with the thread sanitizer; the `sdr_radio` host test as product, with `RETRY_GAP_US=3000` and in link-experiment modes 0, 1 and 3; `pytest` on the host tools; `pytest` on the update app with Python 3.14, its hashed requirements and `rcp_sim` (tests that need an ESP-IDF build are skipped) | `scripts/ci/host-tests.sh`; the app alone: `scripts/ci/host-tests.sh app` |
 | Firmware | In the `espressif/idf:v6.1.1` image: `firmware/rcp`, the link-experiment images 0, 1 and 3 through `scripts/build-xp.sh` with its limit of 3,000 bytes, both bring-up projects and `tests/host/target_check`. Each job puts image size and the bytes free below `0x3FCB0000` in its summary | `. scripts/env.sh && scripts/ci/firmware-build.sh rcp` |
+| App image | The update app's container image, built from its `Dockerfile` with the build arguments of the Home Assistant Supervisor, natively for aarch64 and amd64; then the program is started in it without network or board | `scripts/ci/app-image.sh` (needs Docker; your machine's architecture only) |
 
 - **There is no board in it.** Nothing is flashed and nothing is measured. A green run means that the code builds and the logic
   tests pass on Linux; a radio change still needs the measurement that [CONTRIBUTING.md](../CONTRIBUTING.md) asks for.
-- **These three upload no firmware image.** They upload reports only: sizes, an excerpt of the link map, build and test logs.
+- **These four upload no firmware image.** They upload reports only: sizes, an excerpt of the link map, build and test logs.
   `UPLOAD_FIRMWARE_BINARIES` at the top of [`firmware.yml`](../.github/workflows/firmware.yml) is `'false'`: an image may be handed out
   only together with its source ([Licence](../README.md#licence)), and a release does that.
 - **Link-experiment mode 2 is not built**, here or anywhere else without `XP_ALLOW_HIGH_POWER=1` (`scripts/build-xp.sh`).
@@ -414,8 +416,9 @@ Each step is a script in [`scripts/ci`](../scripts/ci), so the same checks run o
   a placeholder instead: `/Users/<name>` or `~`, `<gateway-ip>` or `192.168.x.y`, `/dev/cu.usbmodemXXXX`. A true exception goes into
   [`local-details.allow`](../scripts/ci/local-details.allow). It does not replace reading a log before you commit it
   ([section 12](#12-measurements)): it knows nothing about network keys, hardware addresses or other people's traffic.
-- **Versions are pinned**: the actions by commit, the ESP-IDF image by digest, Node at 24. `host/tools/requirements.txt` is not
-  pinned, so a new pytest or pyserial release can change a result without a commit here.
+- **Versions are pinned**: the actions by commit, the ESP-IDF image by digest, Node at 24, the app's requirements with hashes. `host/tools/requirements.txt` and
+  the app's pytest are not pinned, and the app's base image is named by a tag, so a new release of one of them can change a result
+  without a commit here.
 - The compiler cache of the firmware jobs is saved by runs on `main`; a branch saves one only if it found none.
 - **The runners are Linux only.** macOS remains the system the project is developed on (sections 1 to 5), and the scripts in
   `scripts/ci` run there unchanged; GitHub just does not run them on macOS for you.
@@ -451,10 +454,11 @@ It refuses to release if
 - `CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE` or a `CONFIG_BOOTLOADER_SKIP_VALIDATE_*` option is set;
 - the radio driver is not the unmodified commit that `scripts/fetch-deps.sh` pins, or the checkout is not clean.
 
-`Min-updater-version: X.Y.Z` in the tag message overrides the default of 0.1.0. Once `host/gateway_firmware` is in the tree, the
-workflow also runs `python -m gateway_firmware check` on the manifest and the image, the check the app itself makes.
+`Min-updater-version: X.Y.Z` in the tag message overrides the default of 0.1.0. The workflow also runs
+`python -m gateway_firmware check` on the manifest and the image, the check the app itself makes. It runs with the Python that
+ESP-IDF installs, whose pyserial is the only package it needs: keep the app's other dependencies out of what `check` imports.
 
-**Try it first.** A manual run of the workflow, a pull request that touches the release pipeline, or
+**Try it first.** A manual run of the workflow, a pull request that touches the release pipeline or the app's Python package, or
 `. scripts/env.sh && scripts/ci/release-build.sh 0.2.0-dry.1` on your machine is a dry run: the same build, files and checks,
 with the result in the job summary (locally in `build/release`), and nothing published.
 

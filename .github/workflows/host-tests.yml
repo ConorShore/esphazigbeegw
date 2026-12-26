@@ -93,6 +93,35 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  app:
+    name: Update app (pytest)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14' # the Python of host/gateway_firmware/Dockerfile
+          cache: pip
+          cache-dependency-path: host/gateway_firmware/requirements.txt
+      - name: Install Ninja
+        run: command -v ninja || { sudo apt-get update -q && sudo apt-get install -y -q ninja-build; }
+      - name: Update app against a simulated board (pytest)
+        run: scripts/ci/host-tests.sh app
+      - name: Summary
+        if: always()
+        run: scripts/ci/host-tests.sh summary >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload test logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: host-test-logs-app
+          path: build/ci-report/host/
+          if-no-files-found: ignore
+          retention-days: 14
+
   sdr-radio:
     name: sdr_radio (${{ matrix.variant }})
     runs-on: ubuntu-24.04

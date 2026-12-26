@@ -183,6 +183,7 @@ Measurements, in order:
 - [M7](docs/measurements/M7-soak.md): overnight soak
 - [M8](docs/measurements/M8-missed-acks.md): why the plug repeats acknowledged frames
 - [M9](docs/measurements/M9-on-the-pi.md): the board on the Home Assistant machine
+- [M10](docs/measurements/M10-firmware-update.md): the firmware update tool on a spare board, from a Mac
 
 Research notes, mostly written before the firmware, so some statements are superseded by the measurements:
 
