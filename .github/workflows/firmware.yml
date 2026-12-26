@@ -18,13 +18,13 @@ concurrency:
 
 env:
   # ┌──────────────────────────────────────────────────────────────────────────────────────────────────┐
-  # │ OWNER'S DECISION: firmware binaries are NOT published.                                           │
-  # │ The image links GPL and AGPL code with Espressif's closed PHY libraries, and whether such a      │
-  # │ binary may be distributed is unsettled (README.md, "Licence"). While this is 'false', no job     │
-  # │ uploads a .bin or .elf: only size reports, map excerpts and logs leave the runner.               │
+  # │ OWNER'S DECISION: the runs of this workflow upload NO firmware binaries.                         │
+  # │ Firmware is published in one place only: a release made by release.yml from a fw-v tag, which    │
+  # │ comes with its source, its sdkconfig and the third-party notices. While this is 'false', no job  │
+  # │ here uploads a .bin or .elf: only size reports, map excerpts and logs leave the runner.          │
   # │ Setting it to 'true' makes builds of pushes and manual runs (never of pull requests) upload the  │
-  # │ images as workflow artifacts. Do that only once the licence question is answered; you then also  │
-  # │ owe the complete corresponding source to everyone who downloads them.                            │
+  # │ images as workflow artifacts, WITHOUT that source: the image links GPL and AGPL code, so you      │
+  # │ would owe the complete corresponding source to everyone who downloads one (README.md, "Licence").│
   # └──────────────────────────────────────────────────────────────────────────────────────────────────┘
   UPLOAD_FIRMWARE_BINARIES: 'false'
 

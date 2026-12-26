@@ -1,0 +1,157 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Firmware releases. docs/DEVELOPMENT.md, "Continuous integration".
+#
+#   A pushed tag fw-vX.Y.Z or fw-vX.Y.Z-rc.N   builds firmware/rcp with that version, checks it, creates a draft
+#                                               release, attaches the files and then publishes it.
+#   A manual run, or a pull request that        DRY RUN: the same build, files and checks, listed in the job
+#   touches the release pipeline                summary. Nothing is published and no binary is uploaded.
+#
+# What a release contains and which rules refuse one: scripts/ci/release_assets.py. The Home Assistant app
+# reads that layout. The tag must be annotated; its message is the summary and the release notes.
+# Run the same locally (it publishes nothing):  . scripts/env.sh && scripts/ci/release-build.sh 0.2.0-dry.1
+name: Firmware release
+
+on:
+  push:
+    tags: ['fw-v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version for the dry run. Nothing is published.
+        default: 0.2.0-dry.1
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - scripts/ci/release-build.sh
+      - scripts/ci/release_assets.py
+      - scripts/fetch-deps.sh
+      - firmware/rcp/CMakeLists.txt
+      - firmware/rcp/partitions.csv
+      - firmware/rcp/sdkconfig.defaults
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Build, check and assemble
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container:
+      # The same pinned ESP-IDF image as firmware.yml.
+      image: espressif/idf:v6.1.1@sha256:2b4f966c37eaedc19542b0637a5f850b2eff9478d8e858192aa0073d92c2dc91
+    defaults:
+      run:
+        shell: bash
+    env:
+      IDF_CCACHE_ENABLE: '0' # a release is compiled from nothing
+    outputs:
+      version: ${{ steps.what.outputs.version }}
+      tag: ${{ steps.what.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Release or dry run
+        id: what
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          if [ "$EVENT" = push ] && [ "$REF_TYPE" = tag ]; then
+            TAG=$REF_NAME
+            VERSION=${TAG#fw-v}
+            # The checkout leaves a plain reference to the commit; the tag's message is needed.
+            git fetch --force --no-tags --depth=1 origin "+refs/tags/$TAG:refs/tags/$TAG"
+            echo "Release $VERSION from tag $TAG"
+          else
+            TAG=
+            VERSION=${INPUT_VERSION:-0.2.0-dry.1}
+            echo "Dry run with version $VERSION: nothing will be published"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+      - name: Build, check and assemble the release files
+        env:
+          VERSION: ${{ steps.what.outputs.version }}
+          TAG: ${{ steps.what.outputs.tag }}
+        run: |
+          . "$IDF_PATH/export.sh" > /dev/null
+          scripts/ci/release-build.sh "$VERSION" $TAG
+      - name: Upload the dry-run report (text only, no firmware)
+        if: always() && steps.what.outputs.tag == ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-dry-run-report
+          path: |
+            build/release/report/
+            build/release/build.log
+            build/release/dist/esphazigbeegw-manifest.json
+            build/release/dist/SHA256SUMS
+            build/release/dist/sdkconfig
+            build/release/dist/THIRD-PARTY-NOTICES.txt
+          if-no-files-found: ignore
+          retention-days: 14
+      # Only for a pushed tag: hands the files to the job that may write to the repository.
+      - name: Hand the release files to the publishing job
+        if: steps.what.outputs.tag != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-files
+          path: |
+            build/release/dist/
+            build/release/report/release-notes.md
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    name: Publish the release
+    needs: build
+    if: github.event_name == 'push' && github.ref_type == 'tag' && needs.build.outputs.tag != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write # the only job that can write, and it runs no code from the repository
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ needs.build.outputs.tag }}
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-files
+          path: release
+      - name: Check the files once more
+        working-directory: release/dist
+        run: |
+          sha256sum --check --strict SHA256SUMS
+          test "$(find . -type f | wc -l)" -eq 9
+          test "$(jq -r .version esphazigbeegw-manifest.json)" = "$VERSION"
+          test "$(jq -r .source.commit esphazigbeegw-manifest.json)" = "$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)"
+      - name: Create the draft, attach everything, then publish
+        working-directory: release/dist
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "::error::A release or a draft for $TAG exists already. A release is never overwritten: delete the draft, or use a new version."
+            exit 1
+          fi
+          case $VERSION in *-*) kind=--prerelease ;; *) kind= ;; esac
+          gh release create "$TAG" --draft --verify-tag $kind --title "Firmware $VERSION" \
+            --notes-file ../report/release-notes.md ./*
+          for f in *; do echo "$(stat -c %s "$f") $f"; done | sort > ../expected.txt
+          gh release view "$TAG" --json assets --jq '.assets[] | "\(.size) \(.name)"' | sort > ../attached.txt
+          diff ../expected.txt ../attached.txt
+          gh release edit "$TAG" --draft=false
+          {
+            echo "### Published $TAG"
+            echo
+            gh release view "$TAG" --json url --jq .url
+          } >> "$GITHUB_STEP_SUMMARY"

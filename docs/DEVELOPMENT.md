@@ -379,6 +379,7 @@ python scripts/uart_rxtest.py                # is your host affected by the CH34
 ## 15. Continuous integration
 
 GitHub Actions runs three workflows ([`.github/workflows`](../.github/workflows)) on every pull request and every push to `main`.
+A fourth one makes firmware releases ([below](#firmware-releases)).
 Each step is a script in [`scripts/ci`](../scripts/ci), so the same checks run on your machine:
 
 | Workflow | Checks | Locally |
@@ -389,9 +390,9 @@ Each step is a script in [`scripts/ci`](../scripts/ci), so the same checks run o
 
 - **There is no board in it.** Nothing is flashed and nothing is measured. A green run means that the code builds and the logic
   tests pass on Linux; a radio change still needs the measurement that [CONTRIBUTING.md](../CONTRIBUTING.md) asks for.
-- **No firmware image leaves the runner.** The jobs upload reports only: sizes, an excerpt of the link map, build and test logs.
-  `UPLOAD_FIRMWARE_BINARIES` at the top of [`firmware.yml`](../.github/workflows/firmware.yml) is `'false'`, for the reason given under
-  [Licence](../README.md#licence). Changing it is the owner's decision.
+- **These three upload no firmware image.** They upload reports only: sizes, an excerpt of the link map, build and test logs.
+  `UPLOAD_FIRMWARE_BINARIES` at the top of [`firmware.yml`](../.github/workflows/firmware.yml) is `'false'`: an image may be handed out
+  only together with its source ([Licence](../README.md#licence)), and a release does that.
 - **Link-experiment mode 2 is not built**, here or anywhere else without `XP_ALLOW_HIGH_POWER=1` (`scripts/build-xp.sh`).
 - **The guard against local details** ([`check_local_details.py`](../scripts/ci/check_local_details.py)) reads every tracked file and
   the commit messages of the change. It rejects a home directory with a user name in it, a private or link-local network address,
@@ -404,3 +405,41 @@ Each step is a script in [`scripts/ci`](../scripts/ci), so the same checks run o
 - The compiler cache of the firmware jobs is saved by runs on `main`; a branch saves one only if it found none.
 - **The runners are Linux only.** macOS remains the system the project is developed on (sections 1 to 5), and the scripts in
   `scripts/ci` run there unchanged; GitHub just does not run them on macOS for you.
+
+### Firmware releases
+
+[`release.yml`](../.github/workflows/release.yml) publishes the product firmware as a GitHub release when a tag `fw-vX.Y.Z`, or
+`fw-vX.Y.Z-rc.N` for a pre-release, is pushed. The tag must be annotated: the first line of its message becomes the summary that the
+Home Assistant app shows (at most 160 characters), the rest becomes "what changed" in the release notes.
+
+```sh
+git tag -a fw-v0.2.0 -m "One line that says what this release is" -m "What changed, in as many lines as it needs."
+git push origin fw-v0.2.0
+```
+
+The workflow builds `firmware/rcp` with that version in the pinned ESP-IDF image, without a compiler cache, creates a draft
+release, attaches the files and then publishes it. Nothing else publishes firmware, and a release that exists is never
+overwritten. [`release_assets.py`](../scripts/ci/release_assets.py) is the one place that defines the files:
+
+| File | Content |
+|---|---|
+| `esphazigbeegw-manifest.json` | what the app reads: version, sizes and hashes, chip and board, source commits |
+| `esphazigbeegw-rcp-<v>.bin` | the application image, the only file the app writes to a board |
+| `esphazigbeegw-factory-<v>.zip` | boot loader, partition table, OTA data, application, `flash_args` and instructions, for a cable |
+| `esphazigbeegw-source-<v>.tar.gz` | this repository at the commit, the radio driver at its pinned commit, the `sdkconfig`, build instructions |
+| `esphazigbeegw-<v>.elf.gz`, `sdkconfig`, `LICENSE`, `THIRD-PARTY-NOTICES.txt`, `SHA256SUMS` | for crash decoding, licence compliance and verification |
+
+It refuses to release if
+
+- the version is not SemVer without build metadata, is longer than 16 characters, is not above 0.1.0, or does not match the tag;
+- the version or the project name inside the image, the hash of the ELF file, the chip or the ESP-IDF version differ from the manifest;
+- the partition table differs from the one boards in the field have, unless the tag message has the line `Requires-cable-flash: yes`;
+- `CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE` or a `CONFIG_BOOTLOADER_SKIP_VALIDATE_*` option is set;
+- the radio driver is not the unmodified commit that `scripts/fetch-deps.sh` pins, or the checkout is not clean.
+
+`Min-updater-version: X.Y.Z` in the tag message overrides the default of 0.1.0. Once `host/gateway_firmware` is in the tree, the
+workflow also runs `python -m gateway_firmware check` on the manifest and the image, the check the app itself makes.
+
+**Try it first.** A manual run of the workflow, a pull request that touches the release pipeline, or
+`. scripts/env.sh && scripts/ci/release-build.sh 0.2.0-dry.1` on your machine is a dry run: the same build, files and checks,
+with the result in the job summary (locally in `build/release`), and nothing published.
