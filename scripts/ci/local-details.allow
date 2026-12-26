@@ -1,0 +1,6 @@
+# Exceptions for scripts/ci/check_local_details.py, one per line:
+#   <path glob> <exact text that may appear in files matching it>
+# For instance a four-part version number that begins with 10 looks like a private address:
+#   docs/research/*.md <that version number>
+# Keep this list short, and never put a real address, name or serial number here: use a placeholder in
+# the file instead.

@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Syntax checks and the guard against local details. docs/DEVELOPMENT.md, "Continuous integration".
+# Run the same locally:  scripts/ci/lint.sh
+name: Lint
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lint:
+    name: Syntax and local details
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the commit messages of the change are checked too
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Shell scripts (sh -n)
+        run: scripts/ci/lint.sh shell
+      - name: Python (compile only)
+        if: always()
+        run: scripts/ci/lint.sh python
+      - name: JavaScript (node --check)
+        if: always()
+        run: scripts/ci/lint.sh node
+      - name: No local details in the tree
+        if: always()
+        run: scripts/ci/lint.sh details
+      - name: No local details in the commit messages
+        if: always() && (github.event_name == 'pull_request' || github.event_name == 'push')
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          case $BASE in
+          "" | 0000000000000000000000000000000000000000) echo "no base commit: nothing to compare"; exit 0 ;;
+          esac
+          git cat-file -e "$BASE^{commit}" 2>/dev/null || { echo "base commit is not in this clone (force push?): skipped"; exit 0; }
+          git log --format='commit %h%n%B' "$BASE..$HEAD" |
+            python3 scripts/ci/check_local_details.py --stdin "commit messages $BASE..$HEAD"

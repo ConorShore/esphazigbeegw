@@ -1,0 +1,138 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The host tests of docs/DEVELOPMENT.md section 9. No board and no ESP-IDF are involved.
+# Run the same locally:  scripts/ci/host-tests.sh
+name: Host tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  unit:
+    name: ctest and pytest (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04 # GCC, glibc
+            python: '3.12'
+          - os: macos-26 # Apple clang on Apple silicon, as on the machine the project was written on
+            python: '3.14'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: host/tools/requirements.txt
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24 # Zigbee2MQTT 2.14.4 accepts no other major version (host/README.md)
+          cache: npm
+          cache-dependency-path: host/z2m/package-lock.json
+      - name: Install Ninja
+        run: |
+          if command -v ninja; then exit 0; fi
+          if [ "$RUNNER_OS" = Linux ]; then
+            sudo apt-get update -q && sudo apt-get install -y -q ninja-build
+          else
+            HOMEBREW_NO_AUTO_UPDATE=1 brew install ninja
+          fi
+      - name: Python environment and zigbee-on-host
+        run: scripts/ci/host-tests.sh setup
+      - name: Unit tests and simulator (address and undefined-behaviour sanitizers)
+        run: scripts/ci/host-tests.sh ctest
+      - name: Host tools (pytest)
+        if: always()
+        run: scripts/ci/host-tests.sh pytest
+      - name: Summary
+        if: always()
+        run: scripts/ci/host-tests.sh summary >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload test logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: host-test-logs-unit-${{ matrix.os }}
+          path: build/ci-report/host/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  tsan:
+    name: ctest with the thread sanitizer (ubuntu-24.04)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: host/tools/requirements.txt
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: host/z2m/package-lock.json
+      - name: Install Ninja
+        run: command -v ninja || { sudo apt-get update -q && sudo apt-get install -y -q ninja-build; }
+      - name: Python environment and zigbee-on-host
+        run: scripts/ci/host-tests.sh setup
+      - name: Unit tests and simulator (thread sanitizer)
+        run: scripts/ci/host-tests.sh tsan
+      - name: Summary
+        if: always()
+        run: scripts/ci/host-tests.sh summary >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload test logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: host-test-logs-tsan
+          path: build/ci-report/host/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  sdr-radio:
+    name: sdr_radio (${{ matrix.variant }}, ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04]
+        # Link-experiment mode 2 is deliberately absent: run.sh and build-xp.sh refuse it.
+        variant: [product, retry-gap-3000, xp0, xp1, xp3]
+        include:
+          - os: macos-26
+            variant: product
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Real-time layer against simulated hardware
+        run: scripts/ci/host-tests.sh sdr_radio "${{ matrix.variant }}"
+      - name: Summary
+        if: always()
+        run: scripts/ci/host-tests.sh summary >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload test logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: host-test-logs-sdr_radio-${{ matrix.variant }}-${{ matrix.os }}
+          path: build/ci-report/host/
+          if-no-files-found: ignore
+          retention-days: 14

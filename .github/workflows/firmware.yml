@@ -1,0 +1,108 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Builds every firmware project with ESP-IDF v6.1.1 and reports sizes. Nothing is flashed: there is no board.
+# Run the same locally:  . scripts/env.sh && scripts/ci/firmware-build.sh <target>
+name: Firmware
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # ┌──────────────────────────────────────────────────────────────────────────────────────────────────┐
+  # │ OWNER'S DECISION: firmware binaries are NOT published.                                           │
+  # │ The image links GPL and AGPL code with Espressif's closed PHY libraries, and whether such a      │
+  # │ binary may be distributed is unsettled (README.md, "Licence"). While this is 'false', no job     │
+  # │ uploads a .bin or .elf: only size reports, map excerpts and logs leave the runner.               │
+  # │ Setting it to 'true' makes builds of pushes and manual runs (never of pull requests) upload the  │
+  # │ images as workflow artifacts. Do that only once the licence question is answered; you then also  │
+  # │ owe the complete corresponding source to everyone who downloads them.                            │
+  # └──────────────────────────────────────────────────────────────────────────────────────────────────┘
+  UPLOAD_FIRMWARE_BINARIES: 'false'
+
+jobs:
+  build:
+    name: Build ${{ matrix.target }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container:
+      # The official ESP-IDF image at the version the radio driver targets, pinned by digest.
+      image: espressif/idf:v6.1.1@sha256:2b4f966c37eaedc19542b0637a5f850b2eff9478d8e858192aa0073d92c2dc91
+    strategy:
+      fail-fast: false
+      matrix:
+        # rcp: the product. xp0, xp1, xp3: link-experiment images, which fail below 3,000 bytes free under
+        # the radio banks. Mode 2 (xp2) is deliberately absent: it transmits above the tested power and
+        # scripts/build-xp.sh refuses it. target_check: the pure C components compiled for the chip.
+        target: [rcp, xp0, xp1, xp3, bringup, bringup_coex, target_check]
+    defaults:
+      run:
+        shell: bash
+    env:
+      IDF_CCACHE_ENABLE: '1'
+      CCACHE_MAXSIZE: 300M
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prepare
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          echo "CCACHE_DIR=$GITHUB_WORKSPACE/.cache/ccache" >> "$GITHUB_ENV"
+      - name: Restore the compiler cache
+        id: ccache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/ccache
+          key: ccache-idf6.1.1-${{ matrix.target }}-${{ github.sha }}
+          restore-keys: ccache-idf6.1.1-${{ matrix.target }}-
+      - name: Build and size report
+        id: build
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          . "$IDF_PATH/export.sh" > /dev/null
+          ccache --zero-stats > /dev/null
+          scripts/ci/firmware-build.sh "$TARGET"
+      - name: Compiler cache statistics
+        if: always()
+        run: ccache --show-stats || true
+      # main keeps the cache fresh; a branch saves one only when it found none to start from.
+      - name: Save the compiler cache
+        if: >-
+          success() && steps.ccache.outputs.cache-hit != 'true' &&
+          (github.ref == 'refs/heads/main' || steps.ccache.outputs.cache-matched-key == '')
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/ccache
+          key: ${{ steps.ccache.outputs.cache-primary-key }}
+      - name: Upload the size report (text only)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: firmware-report-${{ matrix.target }}
+          path: build/ci-report/firmware/
+          if-no-files-found: ignore
+          retention-days: 30
+      # ── Disabled by default. See UPLOAD_FIRMWARE_BINARIES at the top of this file before changing it. ──
+      - name: Upload firmware binaries (off unless UPLOAD_FIRMWARE_BINARIES is 'true')
+        if: env.UPLOAD_FIRMWARE_BINARIES == 'true' && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: firmware-binaries-${{ matrix.target }}
+          path: |
+            ${{ steps.build.outputs.build_dir }}/*.bin
+            ${{ steps.build.outputs.build_dir }}/*.elf
+            ${{ steps.build.outputs.build_dir }}/bootloader/bootloader.bin
+            ${{ steps.build.outputs.build_dir }}/partition_table/partition-table.bin
+            ${{ steps.build.outputs.build_dir }}/flash_args
+          if-no-files-found: error
+          retention-days: 7
