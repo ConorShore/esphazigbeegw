@@ -1,5 +1,9 @@
 # esphazigbeegw
 
+[![Host tests](https://github.com/ConorShore/esphazigbeegw/actions/workflows/host-tests.yml/badge.svg?branch=main)](https://github.com/ConorShore/esphazigbeegw/actions/workflows/host-tests.yml)
+[![Firmware](https://github.com/ConorShore/esphazigbeegw/actions/workflows/firmware.yml/badge.svg?branch=main)](https://github.com/ConorShore/esphazigbeegw/actions/workflows/firmware.yml)
+[![Lint](https://github.com/ConorShore/esphazigbeegw/actions/workflows/lint.yml/badge.svg?branch=main)](https://github.com/ConorShore/esphazigbeegw/actions/workflows/lint.yml)
+
 A USB Zigbee gateway for Home Assistant on a plain ESP32-S3. The ESP32-S3 has no 802.15.4 radio, so
 it cannot normally speak Zigbee. This firmware drives its Wi-Fi radio as a software-defined radio (SDR)
 instead, and generates and decodes Zigbee's 2.4 GHz O-QPSK waveform in software. The board acts as an

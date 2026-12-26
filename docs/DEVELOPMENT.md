@@ -13,7 +13,8 @@ Contents: [1 Host](#1-what-you-need) · [2 Toolchain](#2-install-the-toolchain) 
 [6 Talk to the board](#6-talk-to-the-board) · [7 Serial bridge](#7-the-serial-bridge) ·
 [8 Home Assistant](#8-connect-home-assistant) · [9 Tests](#9-tests) · [10 Source layout](#10-source-layout) ·
 [11 Radio loop rules](#11-rules-for-the-radio-loop) · [12 Measurements](#12-measurements) ·
-[13 Bring-up firmware](#13-bring-up-firmware) · [14 Pitfalls](#14-known-pitfalls)
+[13 Bring-up firmware](#13-bring-up-firmware) · [14 Pitfalls](#14-known-pitfalls) ·
+[15 Continuous integration](#15-continuous-integration)
 
 ## 1. What you need
 
@@ -243,7 +244,8 @@ Options and scripts: [tests/host/rcp_sim/README.md](../tests/host/rcp_sim/README
 **Compile check of the pure C components for the chip** (needs ESP-IDF, not a board):
 `. scripts/env.sh && idf.py -C tests/host/target_check build`.
 
-There is no continuous integration. Run the first three before proposing a change.
+Continuous integration runs all of these on every pull request ([section 15](#15-continuous-integration)). Run the first three
+yourself before proposing a change.
 
 ## 10. Source layout
 
@@ -373,3 +375,30 @@ python scripts/uart_rxtest.py                # is your host affected by the CH34
   or lowering its power did not reduce them; that the overnight repeats had the same cause is not shown
   ([M8](measurements/M8-missed-acks.md)). The plug's rhythm survived its firmware update and shows in Ziggurat's `debug` log alone
   ([M9](measurements/M9-on-the-pi.md#rhythms-seen-from-the-host-log)). Also, at least one block took 30,377 cycles, about twice the budget, for an unknown reason ([M7](measurements/M7-soak.md#things-to-look-at)).
+
+## 15. Continuous integration
+
+GitHub Actions runs three workflows ([`.github/workflows`](../.github/workflows)) on every pull request and every push to `main`.
+Each step is a script in [`scripts/ci`](../scripts/ci), so the same checks run on your machine:
+
+| Workflow | Checks | Locally |
+|---|---|---|
+| Lint | `sh -n` on shell scripts, Python compiled without running it, `node --check`, and the guard below | `scripts/ci/lint.sh` |
+| Host tests | Section 9 on Linux (GCC) and macOS (Apple clang): `ctest` with the address and undefined-behaviour sanitizers, on Linux also with the thread sanitizer; the `sdr_radio` host test as product, with `RETRY_GAP_US=3000` and in link-experiment modes 0, 1 and 3; `pytest` | `scripts/ci/host-tests.sh` |
+| Firmware | In the `espressif/idf:v6.1.1` image: `firmware/rcp`, the link-experiment images 0, 1 and 3 through `scripts/build-xp.sh` with its limit of 3,000 bytes, both bring-up projects and `tests/host/target_check`. Each job puts image size and the bytes free below `0x3FCB0000` in its summary | `. scripts/env.sh && scripts/ci/firmware-build.sh rcp` |
+
+- **There is no board in it.** Nothing is flashed and nothing is measured. A green run means that the code builds and the logic
+  tests pass on two hosts; a radio change still needs the measurement that [CONTRIBUTING.md](../CONTRIBUTING.md) asks for.
+- **No firmware image leaves the runner.** The jobs upload reports only: sizes, an excerpt of the link map, build and test logs.
+  `UPLOAD_FIRMWARE_BINARIES` at the top of [`firmware.yml`](../.github/workflows/firmware.yml) is `'false'`, for the reason given under
+  [Licence](../README.md#licence). Changing it is the owner's decision.
+- **Link-experiment mode 2 is not built**, here or anywhere else without `XP_ALLOW_HIGH_POWER=1` (`scripts/build-xp.sh`).
+- **The guard against local details** ([`check_local_details.py`](../scripts/ci/check_local_details.py)) reads every tracked file and
+  the commit messages of the change. It rejects a home directory with a user name in it, a private or link-local network address,
+  a device path or hardware ID that carries a USB serial number, a scratch directory of one machine, and an e-mail address. Write
+  a placeholder instead: `/Users/<name>` or `~`, `<gateway-ip>` or `192.168.x.y`, `/dev/cu.usbmodemXXXX`. A true exception goes into
+  [`local-details.allow`](../scripts/ci/local-details.allow). It does not replace reading a log before you commit it
+  ([section 12](#12-measurements)): it knows nothing about network keys, hardware addresses or other people's traffic.
+- **Versions are pinned**: the actions by commit, the ESP-IDF image by digest, Node at 24. `host/tools/requirements.txt` is not
+  pinned, so a new pytest or pyserial release can change a result without a commit here.
+- The compiler cache of the firmware jobs is saved by runs on `main`; a branch saves one only if it found none.
