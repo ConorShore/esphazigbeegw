@@ -154,7 +154,7 @@ If ACKs get late: check first that nothing new runs per block in `rx_block`, the
 
 - LCD, use of the pause handshake (no flash writes exist), update over serial (the partition table has two slots).
 - UHCI DMA for the UART; the interrupt handler should do.
-- `sdr_os` is linked unchanged, so the binary is **AGPL-3.0-or-later**. `docs/PLAN.md` section 3 wants our own shim.
+- `sdr_os` is linked unchanged and the binary is **AGPL-3.0-or-later**, which is also the project's licence (`LICENSE`).
 - `esp_timer: Task is already initialized` appears as an error at every start: `esp_sdr` calls `esp_timer_init()` a second time and
   accepts that answer. Harmless.
 - PLL tracking is off as in bring-up; drift with temperature is untested.

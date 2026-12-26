@@ -58,11 +58,12 @@ result decides which host is set up first and how the later "gateway over Wi-Fi"
 | Source | Licence | Use |
 |---|---|---|
 | `jonathanmuller/NoModem` @ `894ad5ba`: `components/esp_sdr`, `third_party/esp-sdr` | GPL-3.0(-or-later) | Radio driver (raw RX dump, 40 MS/s DAC TX). Fetched by `scripts/fetch-deps.sh` into `third_party/_fetched/`, never committed |
-| same: `components/sdr_os` | AGPL-3.0-or-later | Thin OS shim. Replace with our own shim so the firmware is GPL-only |
+| same: `components/sdr_os` | AGPL-3.0-or-later | Thin OS shim, linked unchanged |
 | `daniloc/esp32s3-zigbee-sdr` @ `c87432a` | MIT | `phy.h`, `live.h`, `uplink.h` are the starting point for our PHY; adapted code keeps attribution |
 
-The linked firmware is therefore GPL-3.0-or-later at best. Repo licence is an open decision for the
-user (section 8).
+The project is licensed **AGPL-3.0-or-later** as a whole (decided by the user on 2026-12-26): our source,
+and the firmware binary that links the GPL driver and the AGPL shim. Code adapted from the MIT reference keeps
+its copyright and permission notice (`firmware/components/README.md`, `third_party/esp32s3-zigbee-sdr/LICENSE`).
 
 ## 4. Repository layout
 
@@ -139,7 +140,7 @@ figure, fix the PHY (fixed gain, continuous capture, soft decisions) before buil
 
 ## 8. Open decisions for the user
 
-1. Repository licence (GPL-3.0-or-later is the least restrictive option compatible with the driver).
+1. ~~Repository licence~~ Decided 2026-12-26: AGPL-3.0-or-later for the whole project.
 2. Which host to set up first (Zigbee2MQTT or ZHA/Ziggurat), after the M2 result.
 3. For the Wi-Fi goal, whether a second ESP as a network bridge is acceptable if M2 confirms the
    single radio cannot do both.
