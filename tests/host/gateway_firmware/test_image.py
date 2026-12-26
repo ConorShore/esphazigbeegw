@@ -168,7 +168,7 @@ def test_good_manifest():
     ({"project": "x"}, "wrong"), ({"chip": "esp32"}, "wrong"), ({"chip_id": 5}, "wrong"),
     ({"board": "x"}, "wrong"), ({"flash_size": 4194304}, "wrong"),
     ({"partition_table_sha256": "0" * 64}, "wrong"),
-    ({"min_updater_version": "0.1.1"}, "newer_app"), ({"min_updater_version": "9"}, "invalid"),
+    ({"min_updater_version": "9.0.0"}, "newer_app"), ({"min_updater_version": "9"}, "invalid"),
     ({"min_updater_version": None}, "invalid"),
     ({"requires_cable_flash": True}, "cable"), ({"requires_cable_flash": None}, "invalid"),
     ({"requires_cable_flash": True, "partition_table_sha256": "0" * 64}, "cable"),

@@ -3,6 +3,11 @@
 These are versions of the app. The firmware has its own versions and
 [releases](https://github.com/ConorShore/esphazigbeegw/releases).
 
+## 0.1.1
+
+- Gives up its exclusive use of the serial port when it closes it. On Linux the port could otherwise stay closed to
+  every program for as long as another program that had opened it earlier kept it open.
+
 ## 0.1.0
 
 First version.

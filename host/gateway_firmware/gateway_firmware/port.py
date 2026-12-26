@@ -55,7 +55,7 @@ def clear_hupcl(fd):
 
 class GatewayPort(serial.Serial):
     """serial.Serial that sets TIOCEXCL and clears HUPCL at every open(), as esptool may reopen the port,
-    and paces its writes to the line rate."""
+    clears TIOCEXCL again at every close(), and paces its writes to the line rate."""
 
     def open(self):
         super().open()
@@ -65,6 +65,17 @@ class GatewayPort(serial.Serial):
         except (OSError, termios.error):
             self.close()
             raise
+
+    def close(self):
+        """Give up the exclusive use, then close. Linux keeps TIOCEXCL for as long as anyone has the device
+        open, also after our close: a program that had it open before us would keep everyone else out, us
+        included. The tests showed it on Linux only, where they hold the pseudo-terminal open themselves."""
+        if self.is_open and self.fd is not None:
+            try:
+                fcntl.ioctl(self.fd, termios.TIOCNXCL)
+            except (OSError, termios.error):
+                pass  # unplugged: there is nothing left to give up
+        super().close()
 
     @property
     def timeout(self):

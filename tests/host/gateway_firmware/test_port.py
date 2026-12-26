@@ -79,6 +79,38 @@ def test_exclusive_without_help_of_the_system(pty, monkeypatch):
     assert path not in str(e.value)
 
 
+def test_close_gives_up_the_exclusive_use(pty, monkeypatch):
+    """The pty fixture keeps the terminal open, as a program that had the port before us would. Linux then keeps
+    TIOCEXCL after our close, and the next open fails, unless close() clears it."""
+    _, path = pty
+    calls, ioctl = [], port.fcntl.ioctl
+    monkeypatch.setattr(port.fcntl, "ioctl", lambda fd, request, *a: (calls.append(request), ioctl(fd, request, *a))[1])
+    def ours():  # pyserial uses the same fcntl for the modem lines
+        return [c for c in calls if c in (termios.TIOCEXCL, termios.TIOCNXCL)]
+    p = port.open_port(path)
+    p.close()
+    assert ours() == [termios.TIOCEXCL, termios.TIOCNXCL]
+    p.close()  # closed already: no second ioctl on a descriptor that may belong to someone else by now
+    assert ours() == [termios.TIOCEXCL, termios.TIOCNXCL]
+    assert not port.is_held(path)
+    os.close(os.open(path, os.O_RDWR | os.O_NOCTTY))
+    port.open_port(path).close()
+
+
+def test_close_of_an_unplugged_port(pty, monkeypatch):
+    _, path = pty
+    p = port.open_port(path)
+    ioctl = port.fcntl.ioctl
+
+    def gone(fd, request, *a):
+        if request == termios.TIOCNXCL:
+            raise OSError(errno.ENXIO, "Device not configured")
+        return ioctl(fd, request, *a)
+    monkeypatch.setattr(port.fcntl, "ioctl", gone)
+    p.close()
+    assert not p.is_open
+
+
 def test_flock_of_a_program_without_tiocexcl(pty):
     import fcntl
     _, path = pty
@@ -119,7 +151,6 @@ def test_hupcl_is_cleared_again_after_a_reopen(pty):
         assert not attr[2] & termios.HUPCL
         attr[2] |= termios.HUPCL
         termios.tcsetattr(p.fd, termios.TCSANOW, attr)
-        port.fcntl.ioctl(p.fd, termios.TIOCNXCL)
         p.close()
         p.open()
     p.baudrate = 57600  # pyserial configures the port again
