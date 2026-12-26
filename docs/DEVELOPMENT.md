@@ -14,7 +14,8 @@ Contents: [1 Host](#1-what-you-need) · [2 Toolchain](#2-install-the-toolchain) 
 [8 Home Assistant](#8-connect-home-assistant) · [9 Tests](#9-tests) · [10 Source layout](#10-source-layout) ·
 [11 Radio loop rules](#11-rules-for-the-radio-loop) · [12 Measurements](#12-measurements) ·
 [13 Bring-up firmware](#13-bring-up-firmware) · [14 Pitfalls](#14-known-pitfalls) ·
-[15 Continuous integration](#15-continuous-integration)
+[15 Continuous integration](#15-continuous-integration) ·
+[16 Firmware updates](#16-firmware-updates)
 
 ## 1. What you need
 
@@ -97,7 +98,7 @@ A firmware binary therefore contains GPL and AGPL code. Do not commit the fetche
 ```
 
 `firmware/rcp/sdkconfig.defaults` selects the target and options. `sdkconfig` is generated and gitignored: if the defaults
-change, delete it and build again. Main options of this project (`idf.py menuconfig`):
+change, delete it and build again. The version of a build is `0.2.0-dev` unless you pass `-DPROJECT_VER=...` (section 15). Main options of this project (`idf.py menuconfig`):
 
 | Option | Default | Meaning |
 |---|---|---|
@@ -125,6 +126,9 @@ they arrive with the right count and the wrong content. Stock esptool sends larg
 CH343P's UART output; whether the chip or Apple's driver causes it is not known. Flashing from Linux is untested; the running gateway showed
 no symptom there ([M9](measurements/M9-on-the-pi.md#serial-link)). Details:
 [research/08-ch343-macos-corruption.md](research/08-ch343-macos-corruption.md).
+
+`flash.sh` writes the whole layout and starts the board from slot 0. To install only a new application, with a check and a way back,
+use the update tool of section 15.
 
 If the board does not enter download mode by itself, hold BOOT, press and release RESET, then release BOOT.
 
@@ -232,6 +236,13 @@ It proves the logic, not the timing on the chip. `DEMOD=n` and `WAKE=n` change t
 .venv/bin/python -m pytest host/tools
 ```
 
+**Update app** (`host/gateway_firmware`), against a simulated flash, serial loader and firmware (about a minute):
+
+```sh
+.venv/bin/pip install --require-hashes -r host/gateway_firmware/requirements.txt
+.venv/bin/python -m pytest tests/host/gateway_firmware
+```
+
 **Simulator by hand**: the firmware's protocol code with a simulated radio, for trying a Zigbee host without hardware.
 
 ```sh
@@ -245,7 +256,7 @@ Options and scripts: [tests/host/rcp_sim/README.md](../tests/host/rcp_sim/README
 `. scripts/env.sh && idf.py -C tests/host/target_check build`.
 
 Continuous integration runs all of these on every pull request ([section 15](#15-continuous-integration)). Run the first three
-yourself before proposing a change.
+yourself before proposing a change, and the update app's tests if you touch it, `partitions.csv` or the version text.
 
 ## 10. Source layout
 
@@ -260,6 +271,7 @@ yourself before proposing a change.
 | `firmware/bringup`, `firmware/bringup_coex` | experiments, section 13 |
 | `tests/host` | unit tests, `rcp_sim`, demodulator bench |
 | `host/tools`, `host/z2m`, `host/ziggurat` | probe and bridge; Zigbee2MQTT; ZHA |
+| `host/gateway_firmware`, `repository.yaml` | the Home Assistant app that updates the board, section 15 |
 | `scripts` | environment, fetch, flash, capture and analysis helpers |
 | `third_party/esp32s3-zigbee-sdr` | unmodified MIT reference sources |
 | `docs/research`, `docs/measurements` | studies made before building; results |
@@ -367,6 +379,8 @@ python scripts/uart_rxtest.py                # is your host affected by the CH34
 - **One program per port.** Stop the bridge before flashing, and the Zigbee host before using the probe through the bridge.
   While Ziggurat holds the port on the Home Assistant machine, the board's counters cannot be read ([M9](measurements/M9-on-the-pi.md#open)).
 - **zsh does not split variables**: `P="python ... $ESPPORT"; $P info` in some documents needs `${=P} info`.
+- **`-DPROJECT_VER` sticks.** CMake keeps it in the build directory, so later plain builds there carry the same version. Use a separate
+  directory for versioned builds (`idf.py -B`), or run `idf.py fullclean`.
 - **`RSSI`, energy and transmit power are estimates.** Compare them only with each other.
 - **`esp_timer: Task is already initialized`** appears as an error at every start and is harmless.
 - **zoh does not notice a board restart.** The firmware restores its settings after a crash, but after flashing or a power cut restart Zigbee2MQTT.
@@ -443,3 +457,63 @@ workflow also runs `python -m gateway_firmware check` on the manifest and the im
 **Try it first.** A manual run of the workflow, a pull request that touches the release pipeline, or
 `. scripts/env.sh && scripts/ci/release-build.sh 0.2.0-dry.1` on your machine is a dry run: the same build, files and checks,
 with the result in the job summary (locally in `build/release`), and nothing published.
+
+## 16. Firmware updates
+
+`host/gateway_firmware` is a Home Assistant app and, with the same Python package, a command line tool. What a user sees is described in
+its [DOCS.md](../host/gateway_firmware/DOCS.md). `board.py` is the only module that writes flash. It accepts only the two application slots and the two
+`otadata` sectors. The one exception puts back the boot loader and partition table read in the same session, should they have changed.
+
+**State (2026-12-26):** the command line tool has been run on a spare board from macOS. The app has not been run in Home Assistant with a board,
+and no release has been published.
+
+### Command line
+
+For trying a build on a spare board. Run it from `host/gateway_firmware`, with the board attached and nothing else using the port:
+
+```sh
+cd host/gateway_firmware
+P=/dev/cu.usbmodemXXXX
+RCP=../../firmware/rcp/build/rcp.bin
+../../.venv/bin/python -m gateway_firmware info --port $P
+```
+
+| Command | Does | Writes flash |
+|---|---|---|
+| `info --port P` | version of the running firmware | no |
+| `probe --port P` | enters the loader and checks chip, flash layout and slots | no |
+| `rehearse --port P --file $RCP` | everything except the change to the new firmware | unused slot |
+| `update --port P --file $RCP` | writes, switches, checks, and goes back if the check fails | unused slot, `otadata` |
+| `return --port P` | back to the previous firmware, if it is still in the other slot | `otadata` |
+| `check --manifest M --file F` | checks a release file. Needs no board | no |
+| `service --fake-supervisor URL --port P` | the app itself, for development only | on request |
+
+`rehearse` and `update` may also write `otadata` once to make the present choice of slot explicit. Without `--manifest` the version comes from the
+image; all checks of the image still apply. `--stop-at STAGE` ends the process at a stage, for interruption tests.
+
+Every command with `--port` opens the port for itself alone, so stop the Zigbee host first. All of them can restart the board except `info`, which only asks for the
+version and the hardware address, unless an earlier job has to be finished.
+
+The tool keeps a journal, as the app does. It is in `$XDG_STATE_HOME/esphazigbeegw` or `~/.local/state/esphazigbeegw`, unless you give `--data DIR`. The directory contains
+the full hardware address of the board and a copy of its boot area: do not publish it. If a job was ended early, by `--stop-at` or a crash, the next command
+with `--port` first finishes or undoes it and then does what you asked for.
+
+### Rules for the app
+
+- Never add another file named `config.yaml`, `config.yml` or `config.json` to this repository. Home Assistant takes each one for an app.
+- The version in `config.yaml` equals `__version__` in `gateway_firmware/__init__.py` (a test compares them). Raise both and add to `CHANGELOG.md`, or Home Assistant
+  offers no update of the app.
+- `requirements.txt` is made from `requirements.in` with hashes for all platforms. After a change, use Python 3.14 as in the `Dockerfile`:
+  `pip-compile --generate-hashes --strip-extras --output-file=requirements.txt requirements.in`.
+- Never log a whole hardware address, serial number or device path. `redact()` shortens them.
+
+### Before and after a release
+
+How a release is made, and what it contains: [Firmware releases](#firmware-releases) in section 15. App versions never use the `fw-v` prefix.
+
+1. Run the tests of section 9 and, after a change to the radio, the checks of section 11.
+2. Publish a pre-release first and install it on a spare board. The app offers it only with `include_prereleases` on. Publish the final
+   version once it has worked there.
+3. Afterwards, set the default `PROJECT_VER` in `firmware/rcp/CMakeLists.txt` to the next `-dev` version.
+
+Whoever controls the GitHub account can install firmware on every gateway that follows it. Use two-factor login and immutable releases.

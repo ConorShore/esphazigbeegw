@@ -26,6 +26,7 @@ machine, where the distance was not recorded.
 | Zigbee2MQTT with `zoh` | Starts and forms a network on the board. No device has been paired this way |
 | Soak test | 8 h 17 min with ZHA; no failed frames, details below |
 | Longer runs, more devices, range | Not tested |
+| Firmware update from Home Assistant | Written and tested without hardware. Not yet tried on a board; see [Updating](#updating) |
 | Board plugged directly into the Home Assistant machine | Works with ZHA and Ziggurat on a Raspberry Pi 5. [Observed for about 12 minutes](docs/measurements/M9-on-the-pi.md), including a firmware update of the plug. Not tested with Zigbee2MQTT. In all earlier runs the board was attached to a Mac, which passed the serial link on over TCP |
 
 Main numbers from the [overnight soak](docs/measurements/M7-soak.md):
@@ -63,7 +64,8 @@ between the board and the plug, not a direct link to a sleepy battery device. Th
   can arrive damaged, while writes up to 320 bytes were clean. Flashing and normal use there go through tools
   that pace the writes. On Linux (Home Assistant OS) the board ran without them and showed [no symptom](docs/measurements/M9-on-the-pi.md#serial-link),
   but no dedicated corruption test was run there. See the [notes](docs/research/08-ch343-macos-corruption.md).
-- **Not implemented:** the LCD, and firmware updates over the Spinel link.
+- **Not implemented:** the LCD, and firmware updates over the Spinel link. Updates go through a Home Assistant app that uses
+  the chip's own serial boot loader instead; see [Updating](#updating).
 
 ## How it works
 
@@ -129,6 +131,22 @@ describes this in detail.
    - Zigbee2MQTT: [host/README.md](host/README.md).
 4. **Pair a device** close to the board. Use a separate test network, not one your home depends on.
 
+## Updating
+
+A board that is plugged into the Home Assistant machine and used through the Ziggurat app can be updated in place. The app **Zigbee Gateway
+Firmware** in this repository offers new [releases](https://github.com/ConorShore/esphazigbeegw/releases) on Home Assistant's
+normal update card. It stops Ziggurat, writes the new firmware next to the old one, checks it, and goes back if it does not
+work. Zigbee is expected to pause for about a minute.
+
+Add `https://github.com/ConorShore/esphazigbeegw` as a repository in the app store and follow the
+[app's documentation](host/gateway_firmware/DOCS.md). Before you install it, read what its
+["manager" permission](host/gateway_firmware/DOCS.md#the-manager-permission) allows.
+
+State on 2026-12-26: tested against simulations only. It has not updated a real board, and no release has been published.
+
+In any other arrangement, and for the first installation, flash the board by cable
+([developer guide, section 5](docs/DEVELOPMENT.md#5-flash)).
+
 ## Repository layout
 
 | Path | Content |
@@ -138,7 +156,9 @@ describes this in detail.
 | `firmware/bringup/`, `firmware/bringup_coex/` | Hardware experiments: radio bring-up, Wi-Fi coexistence |
 | `host/tools/` | `spinel_probe.py` (test the board without a Zigbee stack), `serial_bridge.py` |
 | `host/z2m/`, `host/ziggurat/` | Scripts and notes for each Zigbee stack |
-| `tests/host/` | Unit tests, and a simulated RCP that runs without hardware |
+| `host/gateway_firmware/` | The Home Assistant app that updates the board's firmware; also a command line tool |
+| `repository.yaml` | Makes this repository an app repository for Home Assistant |
+| `tests/host/` | Unit tests, and a simulated RCP that runs without hardware; `gateway_firmware/` has the tests of the update app |
 | `scripts/` | Environment, dependency fetching, flashing, signal analysis |
 | `third_party/` | Vendored MIT reference code |
 | `docs/` | Plan, design, research notes and measurements |
@@ -150,6 +170,7 @@ describes this in detail.
 - [RCP firmware](docs/RCP-FIRMWARE.md): the firmware as built, and what is unverified
 - [Interfaces](docs/INTERFACES.md): contract between the PHY, MAC and Spinel components
 - Host setup: [Zigbee2MQTT](host/README.md), [ZHA with Ziggurat](host/ziggurat/README.md)
+- [Firmware update app](host/gateway_firmware/DOCS.md): installing, updating, messages
 
 Measurements, in order:
 
@@ -181,6 +202,7 @@ Research notes, mostly written before the firmware, so some statements are super
 | [jonathanmuller/NoModem](https://github.com/jonathanmuller/NoModem) | The `esp_sdr` version used here, which adds transmit, and the `sdr_os` shim | `esp_sdr`: GPL-3.0-or-later; `sdr_os`: AGPL-3.0-or-later |
 | [daniloc/esp32s3-zigbee-sdr](https://github.com/daniloc/esp32s3-zigbee-sdr) | Zigbee end device on the same principle; starting point for the PHY | MIT |
 | [ESP-IDF](https://github.com/espressif/esp-idf) | Framework and toolchain | Apache-2.0 |
+| [esptool](https://github.com/espressif/esptool) | Writes the flash; used by the update app and `scripts/flash.sh` | GPL-2.0-or-later |
 | [Ziggurat](https://github.com/zigpy/ziggurat) | Zigbee stack for ZHA, run separately | Apache-2.0 |
 | [Zigbee2MQTT](https://github.com/Koenkk/zigbee2mqtt) | Zigbee host, run separately | GPL-3.0 |
 | [zigbee-on-host](https://github.com/Nerivec/zigbee-on-host) | Zigbee stack behind the `zoh` adapter, run separately | GPL-3.0-or-later |
@@ -218,8 +240,20 @@ files in `third_party/esp32s3-zigbee-sdr`, which stay under the MIT licence.
   [third_party/esp32s3-zigbee-sdr/LICENSE](third_party/esp32s3-zigbee-sdr/LICENSE).
 - If you run a modified version as a network service, the AGPL requires you to offer its source to
   the users of that service.
-- No firmware binaries are published. If you distribute one, you must provide the complete
-  corresponding source: this repository at the exact commit, NoModem at the commit that
-  `scripts/fetch-deps.sh` pins, the ESP-IDF version and the sdkconfig, together with the third-party
-  notices. The image also links Espressif's closed PHY libraries; whether that is compatible with
-  distributing a GPL-covered binary has not been settled, which is one reason none is offered here.
+- Firmware builds are to be published as [GitHub releases](https://github.com/ConorShore/esphazigbeegw/releases) with tags that start
+  with `fw-v`. There is none yet (2026-12-26). Each will contain:
+
+  | File | Content |
+  |---|---|
+  | `esphazigbeegw-rcp-<version>.bin` | the application image, which the update app installs |
+  | `esphazigbeegw-manifest.json` | version, checksums and source commits, read by the update app |
+  | `esphazigbeegw-factory-<version>.zip` | everything for flashing a board by cable, with instructions |
+  | `esphazigbeegw-source-<version>.tar.gz` | the complete corresponding source: this repository at the exact commit, NoModem at its pinned commit, the `sdkconfig` and build instructions |
+  | `sdkconfig`, `LICENSE`, `THIRD-PARTY-NOTICES.txt`, `SHA256SUMS`, `esphazigbeegw-<version>.elf.gz` | build configuration, licence texts, checksums, debug symbols |
+
+- To rebuild a release, unpack its source archive, install the ESP-IDF version named in the build instructions and follow them. The
+  image contains its build date, so a rebuild is not identical byte for byte. If you distribute a build yourself, you must provide the
+  same things for it: complete source, ESP-IDF version, sdkconfig and third-party notices.
+- **Open question.** The image also links Espressif's closed PHY libraries. Whether that is compatible with distributing a
+  binary covered by the GPL and AGPL has not been settled. The owner of this repository intends to publish builds knowing that. Providing the
+  source above does not answer the question, and anyone who passes a build on faces it too.

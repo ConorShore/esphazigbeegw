@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Source of requirements.txt. After a change, with pip-tools under the Python version of the Dockerfile:
+#   pip-compile --generate-hashes --strip-extras --output-file=requirements.txt requirements.in
+esptool==5.7.0
+pyserial==3.5
+paho-mqtt==2.1.0
+click<9
+rich_click<2
+reedsolo<1.8

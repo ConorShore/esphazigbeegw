@@ -82,11 +82,13 @@ firmware/
   bringup/       hardware experiments (ESP-IDF project): M1 radio bring-up, M4a demodulator on the chip
   bringup_coex/  hardware experiment (ESP-IDF project): M2 Wi-Fi coexistence
 tests/host/      ctest: unit tests for zb_phy, zb_mac, spinel; rcp_sim (the RCP minus the radio,
-                 on a PTY/TCP socket, with a simulated air) so real zoh/Ziggurat can be run against it
+                 on a PTY/TCP socket, with a simulated air) so real zoh/Ziggurat can be run against it;
+                 gateway_firmware (pytest): the update app against a simulated board
 host/
   tools/         spinel_probe.py (talk to the RCP without a Zigbee stack), pcap capture for Wireshark
   z2m/           Zigbee2MQTT + zoh configuration and run scripts
   ziggurat/      ZHA route notes and run scripts
+  gateway_firmware/  Home Assistant app and command line tool that update the board's firmware
 scripts/         fetch-deps.sh, env.sh, flash/monitor helpers
 third_party/     vendored MIT sources with attribution; `_fetched/` is gitignored
 docs/            this plan, research/, measurements/
@@ -130,7 +132,7 @@ Status as of 2026-12-26.
 | M7 | Hardening | soak test, loss statistics, sleepy device, LCD status, user docs | yes | **In progress.** 8 h 17 min run without a failed frame, with one device linked directly to the board (`M7-soak.md`). Open: the plug repeats about 2.6 % of its unicast frames although we acknowledged them (`M8-missed-acks.md`), a sleepy device linked directly over a long run, range, LCD |
 | M9 | Gateway on the Home Assistant host | the host opens the board's port directly and the ZHA network runs without the serial bridge | yes | Done for ZHA (`M9-on-the-pi.md`): the network came back without pairing again, a load test matched the desk results, and a firmware update of the plug went through. Not shown: placement and range, a long run, Zigbee2MQTT there. The board's counters cannot be read there |
 | later | Gateway over Wi-Fi | per M2 result: time-sliced only, so a second ESP as serial-to-TCP bridge | yes | Not started. The host-side bridge `host/tools/serial_bridge.py` served as the TCP link in M6 and M7, with the Mac on Wi-Fi |
-| last | Firmware update while plugged into Home Assistant | postponed until the proof of concept works; until then the board is carried back to the development machine and flashed there. Options to weigh: (a) update over the existing Spinel serial link into a second OTA app slot (vendor property, radio paused during flash writes); (b) esptool from a small Home Assistant app using the CH343 DTR/RTS auto-download circuit; (c) unplug and flash from a laptop. | yes | Not started. Prepared: `firmware/rcp` has a two-slot partition table and the radio layer a pause handshake for flash writes, not used by anything yet |
+| last | Firmware update while plugged into Home Assistant | a release is installed from the update card on the live gateway, and a faulty image is switched back without help | yes | **In progress.** Chosen: esptool from a small Home Assistant app, `host/gateway_firmware`, through the CH343 DTR/RTS circuit into the unused one of the two application slots. Firmware comes from GitHub releases. Tested without hardware only: not yet run on a board or on the Home Assistant machine, and no release exists. Not chosen: an update over the Spinel link (the firmware would have to write its own flash, and could not repair itself if it does not start) and carrying the board to a laptop, which remains the fallback. Known gap: if new firmware is faulty *and* the app never runs again, the board stays on it; only boot loader rollback would close that |
 
 Gate after M1/M2: if reception on this board is as poor as the reference's 28 to 77 % poll-ACK
 figure, fix the PHY (fixed gain, continuous capture, soft decisions) before building upward.
@@ -151,5 +153,7 @@ the new demodulator decoded 27 valid frames and the old one none (M4a).
 
 1. ~~Repository licence~~ Decided 2026-12-26: AGPL-3.0-or-later for the whole project.
 2. ~~Which host to set up first~~ ZHA with Ziggurat was set up first (M6). Joining a device through Zigbee2MQTT is still to do.
-3. **Open:** for the Wi-Fi goal, whether a second ESP as a network bridge is acceptable. M2 confirmed that the
+3. Firmware distribution, decided 2026-12-26: builds are published as GitHub releases with tags `fw-v<version>`. Whether Espressif's closed
+   PHY libraries may be distributed linked with GPL and AGPL code remains unsettled (README, "Licence").
+4. **Open:** for the Wi-Fi goal, whether a second ESP as a network bridge is acceptable. M2 confirmed that the
    single radio cannot do both on independent channels.

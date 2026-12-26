@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+name: Zigbee Gateway Firmware
+version: "0.1.0" # the same as __version__ in gateway_firmware/__init__.py
+slug: gateway_firmware
+description: Updates the ESP32-S3 Zigbee gateway while it stays plugged in
+url: https://github.com/ConorShore/esphazigbeegw
+arch:
+  - aarch64
+  - amd64
+homeassistant: "2026.12.0"
+stage: experimental
+startup: system # before Ziggurat (services) and Home Assistant: an interrupted update is recovered first
+boot: auto
+init: false # the base image brings s6-overlay
+timeout: 180 # a job that has already switched the firmware may finish checking it
+hassio_api: true
+hassio_role: manager # needed to stop and start the Ziggurat app
+services:
+  - "mqtt:need"
+options:
+  zigbee_app: 3ccd9485_ziggurat
+  feed_url: https://api.github.com/repos/ConorShore/esphazigbeegw/releases
+  include_prereleases: false
+  check_hours: 6
+schema:
+  device: device(subsystem=tty) # required, no default: grants this one device
+  zigbee_app: 'match(^[a-z0-9_]+$)'
+  feed_url: 'match(^https://api\.github\.com/repos/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/releases$)'
+  include_prereleases: bool
+  check_hours: int(1,168)

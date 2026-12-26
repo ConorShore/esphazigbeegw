@@ -52,7 +52,8 @@ The app's `config.yaml` asks for Home Assistant **2026.11.0b0 or newer** on `aar
 | `flow_control` | `none` (the board has no CTS wire) | `hardware` |
 | `log_level` | `info`; M6 and M7 ran with `debug`, which logs far more | `info` |
 
-5. Start it. It waits for the RCP to answer, runs an energy scan and then logs `Listening for WebSocket clients`.
+5. Start it. It logs `Listening for WebSocket clients` at once. That does not show that the board is reachable: according to its source
+   (`81ec8c0`, `ziggurat-server/src/main.rs`) it opens the link to the RCP on first use, that is when ZHA connects in step 6.
 6. Add the ZHA integration, choose manual entry, device path `ws://3ccd9485-ziggurat:9999`, radio type **Ziggurat**, and let
    it create a new network. If the name does not resolve, take the hostname from the app's info page.
 7. Permit joining in ZHA and put a device next to the board in pairing mode.
@@ -112,7 +113,9 @@ anything again. Forming a new network or joining a device was not tried in this 
 - **Serial link:** M9 showed no symptom of the corruption seen on macOS, but the board's error counter could not be read, so this is not
   a measured zero ([research/08](../../docs/research/08-ch343-macos-corruption.md#is-linux-the-home-assistant-host-affected)).
 - **Counters:** `spinel_probe.py` cannot be used while Ziggurat holds the port.
-- **Updating the board's firmware** means carrying it back to the development machine.
+- **Updating the board's firmware** is the job of the app [Zigbee Gateway Firmware](../gateway_firmware/DOCS.md): it stops this app for about
+  a minute and starts it again. Choose the same `device` in both, and leave `network_address` empty. It has not been tried on a real board yet
+  (2026-12-26); until then, or if it fails, carry the board back to the development machine and flash it there.
 - Range and placement have not been measured.
 
 ## What Ziggurat requires of the RCP (beyond zigbee-on-host)

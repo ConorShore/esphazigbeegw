@@ -74,6 +74,21 @@ as garbage; the RCP then sends `11 7E`, which ends it, and every HDLC decoder dr
 `sdr_radio_pause()` / `sdr_radio_resume()` from the main task. Nothing uses them yet. Never write flash without them:
 core 1 would not answer and still runs a little code from flash (retuning).
 
+### Updates
+
+The firmware takes no part in its own update. `host/gateway_firmware` resets the chip into the ROM's serial loader and writes the
+application slot that is not in use, then one `otadata` sector to select it. It relies on these properties of the firmware:
+
+| Property | Where | If it changes |
+|---|---|---|
+| Partition table: two slots at `0x10000` and `0x310000`, `otadata` at `0xd000` | `partitions.csv` | the app refuses the board; it needs one flash by cable |
+| `NCP_VERSION` is `ESPHAZIGBEEGW/<version>; ESP32S3; <build date>`, taken from the application descriptor | `main.c` | the app takes good firmware for faulty and switches back |
+| Project name `rcp`, and the text `ESPHAZIGBEEGW/` in the image | `CMakeLists.txt`, `main.c` | the app refuses the file |
+| `NCP_VERSION`, `HWADDR` and the energy scan answer after a reset | `spinel` | as for the version text |
+
+The version is `PROJECT_VER`, at most 16 characters. Without `-DPROJECT_VER=...` a build calls itself `0.2.0-dev`, which sorts below the
+release 0.2.0. Images built before this default existed say `0.1.0`. Boot loader rollback is off.
+
 ## Size
 
 `idf.py size`, 2026-12-26:
@@ -152,7 +167,7 @@ If ACKs get late: check first that nothing new runs per block in `rx_block`, the
 
 ## Not done
 
-- LCD, use of the pause handshake (no flash writes exist), update over serial (the partition table has two slots).
+- LCD, use of the pause handshake (the firmware itself never writes flash), update over the Spinel link (see "Updates" for how it is done instead).
 - UHCI DMA for the UART; the interrupt handler should do.
 - `sdr_os` is linked unchanged and the binary is **AGPL-3.0-or-later**, which is also the project's licence (`LICENSE`).
 - `esp_timer: Task is already initialized` appears as an error at every start: `esp_sdr` calls `esp_timer_init()` a second time and

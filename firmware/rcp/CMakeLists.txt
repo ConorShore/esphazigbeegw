@@ -9,7 +9,7 @@ endif()
 set(EXTRA_COMPONENT_DIRS ${ROOT}/firmware/components ${NOMODEM}/components/esp_sdr
                          ${NOMODEM}/components/sdr_os)
 if(NOT DEFINED PROJECT_VER) # scripts/build-xp.sh names its images
-    set(PROJECT_VER "0.1.0")
+    set(PROJECT_VER "0.2.0-dev")
 endif()
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 idf_build_set_property(MINIMAL_BUILD ON)

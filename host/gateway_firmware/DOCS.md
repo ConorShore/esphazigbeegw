@@ -1,0 +1,191 @@
+# Zigbee Gateway Firmware
+
+This app updates the firmware of the ESP32-S3 Zigbee gateway while the board stays plugged into your Home Assistant
+machine. New firmware appears on the normal update card. You press **Install**, and Zigbee pauses for about a minute.
+
+It is experimental, like the gateway itself. The one-minute figure is an estimate.
+
+## Before you start
+
+- The board is a Waveshare ESP32-S3-LCD-1.28 that already runs firmware from
+  [this project](https://github.com/ConorShore/esphazigbeegw). The first installation needs a cable and a computer.
+- The board is plugged into the Home Assistant machine and is used by the **Ziggurat Zigbee Server** app through its `device`
+  option. A board reached over the network (`network_address`) cannot be updated this way.
+- The **Mosquitto broker** app is installed and running, and the MQTT integration uses it. The update card comes to Home Assistant through
+  MQTT, and this app gets its login from Home Assistant, which knows only a broker that runs as an app and offers itself as its MQTT service. A broker on
+  another machine or in a container of your own does not work with this version.
+- You have a recent Home Assistant backup.
+
+## Installing the app
+
+1. Open Settings, Apps, the app store, then the menu, Repositories. Add `https://github.com/ConorShore/esphazigbeegw`.
+2. Install **Zigbee Gateway Firmware**. Home Assistant builds the app on your machine, which can take several minutes.
+3. On the Configuration tab choose the board under **Gateway board**. It must be the same device as in the Ziggurat app. Save.
+4. On the Info tab switch on **Start on boot** and **Watchdog**. The app needs both to recover from an interrupted update.
+5. Start the app.
+6. Open Settings, Devices & services, MQTT. The device **Zigbee Gateway** is listed there.
+
+The version first reads "not read yet", because reading it would interrupt Zigbee. Press **Read version from board** when a short
+pause suits you, or leave it: installing an update works without it, and the app also reads the version at a start at which Zigbee is not
+running yet.
+
+The gateway's firmware is on its own device page, not on the page of the coordinator in Zigbee Home Automation (ZHA).
+
+### Options
+
+| Option | Meaning | Default |
+|---|---|---|
+| Gateway board (`device`) | The serial device of the board. The app gets access to this device only | none, you must choose |
+| Zigbee app (`zigbee_app`) | The app that is stopped during an update | Ziggurat Zigbee Server |
+| Release list (`feed_url`) | Where new firmware comes from. Firmware from this address is installed on your board: enter only a repository you trust | this project |
+| Offer test versions (`include_prereleases`) | Also offer pre-releases | off |
+| Hours between checks (`check_hours`) | 1 to 168 | 6 |
+
+## Updating
+
+1. The card **Firmware** shows a new version, a short summary and a link to the release page. Read the page.
+2. Press **Install**. The app first downloads and checks the file. If something is wrong with it, nothing is stopped or changed.
+3. Zigbee pauses for about a minute. During this time your Zigbee devices are unavailable and do not react.
+4. The app checks the new firmware. If it does not work, the app puts the old one back.
+5. The result appears in the card's summary and in **Update status**.
+
+**Do not start an update while a Zigbee device is itself being updated.** That update would be interrupted, and you would have to start it again.
+
+Leave the board plugged in and Home Assistant running until the status shows a result. If the power fails all the same, the old or the new firmware
+starts when it returns, and the app finishes its checks.
+
+The new firmware is written next to the old one, not over it. That is why the app can go back. It never changes the board's boot
+loader or its flash layout; if it finds either changed after an update, it writes back what was there before.
+
+### Who can start an update
+
+- Administrators, with the card's Install button.
+- Anyone who can log in to your MQTT broker.
+- Users who are not administrators can press the buttons listed below, as far as they are enabled. Three buttons are therefore disabled at first.
+
+None of them can choose what is installed: only the release the card offers, after it has passed the checks.
+
+### What the checks do and do not protect against
+
+The checks find files that are damaged, incomplete or meant for other hardware. They do not protect against someone who has taken over
+the GitHub account that publishes the releases.
+
+### Skip
+
+**Skip** on the card hides the offered version until a newer one is released. Nothing changes on the board.
+
+## The buttons
+
+| Button | What it does | Zigbee | When to use it |
+|---|---|---|---|
+| Check for new firmware | Asks GitHub now | keeps running | You do not want to wait for the next check |
+| Read version from board | Asks the board which firmware it runs. Also accepts a replaced board | short pause | The version is "not read yet" or in doubt, or you have changed the board |
+| Test connection to the board (disabled at first) | Puts the board into update mode and reads from it. Changes nothing | short pause | Before the first update, or after "could not be switched to update mode" |
+| Rehearse update (disabled at first) | Does everything an update does except change to the new firmware | pause as for an update | To see whether updates will work on your machine |
+| Return to previous firmware (disabled at first) | Goes back to the firmware that ran before the last update | short pause | The new firmware works but behaves worse |
+
+To use a disabled button, an administrator opens it on the page of the device **Zigbee Gateway**, then its settings, and switches on **Enabled**.
+
+### Going back to the previous firmware
+
+1. Press **Return to previous firmware**.
+2. The card then offers the newer version again. Press **Skip** so that you do not install it by mistake.
+
+The previous firmware is kept on the board, so this needs no download. It is not available if there has been no update yet, or after a
+rehearsal, because the rehearsal uses the same space. The status then says `There is no earlier firmware on the board to return to.`
+
+## What the messages mean
+
+A failure does not raise a red alert in Home Assistant. The reason is in the card's summary and in **Update status**. Version numbers and dates are examples.
+
+### After an update
+
+| Message | What to do |
+|---|---|
+| `Updated to 0.2.0 on 26 Dec, 14:05. Zigbee is running again.` | Nothing |
+| `Firmware 0.2.0 is installed and the Zigbee app is running, but Home Assistant has not reconnected yet. If devices stay unavailable, open Settings, Devices & services, Zigbee Home Automation and choose Reload.` | Wait a minute or two. If devices are still unavailable, reload the integration as described |
+| `0.2.0 did not start correctly, so 0.1.0 was restored. Please report this.` | Zigbee runs on the old firmware. Press Skip, and [report the problem](https://github.com/ConorShore/esphazigbeegw/issues) with the app's log |
+| `The update was interrupted. The gateway is running 0.1.0. Press Install to try again.` | Press Install when a pause suits you |
+| `The firmware is fine, but the Zigbee app did not start. Open Settings, Apps, Ziggurat Zigbee Server and press Start.` | Start the Ziggurat app. If it stops again, read its log. This app also tries again every 5 minutes |
+| `The Zigbee app did not start. Open Settings, Apps, Ziggurat Zigbee Server and press Start.` | The same, alone or together with another message |
+| `The firmware could not be checked, because another program is using the board. Press "Read version from board".` | Stop the other program, then press the button. The new firmware is then checked, and replaced by the old one if it is faulty. The app also tries this by itself a few times |
+| `0.2.0 did not start correctly, and the earlier firmware could not be restored. Press Install to try again, or flash the board by cable.` | Press Install once more. If that does not help, install the firmware by cable |
+
+### Nothing was installed
+
+| Message | What to do |
+|---|---|
+| `Not installed: the downloaded file is damaged or incomplete. Nothing was changed. Press Install to try again.` | Press Install again. If it keeps happening, report it |
+| `Not installed: GitHub could not be reached. Nothing was changed. Check the internet connection and try again.` | Check the internet connection of the Home Assistant machine |
+| `Not installed: this file is not firmware for this gateway. Nothing was changed.` | Check the option **Release list**. If it has the default value, report the release |
+| `Not installed: the Ziggurat app uses a different serial device than this app. Choose the same device in both apps.` | Compare `device` in both apps. In the Ziggurat app `network_address` must be empty |
+| `Not installed: another program is using the board. Nothing was changed.` | Stop any other app that uses the board, for example Zigbee2MQTT or a serial console, and try again |
+| `Not installed: the board could not be switched to update mode. The old firmware is running.` | Try again. If it fails again, unplug the board, plug it in and use **Test connection to the board** |
+| `Not installed: writing the new firmware failed. The old firmware is running. Press Install to try again.` | Press Install again. If it keeps failing, try another USB cable or port |
+
+| `Not installed: the Home Assistant Supervisor gave no usable answer about the Zigbee app. Nothing was changed. Press Install to try again.` | Check the option **Zigbee app** and that this app is installed. If both are right, wait a few minutes and press Install again |
+| `Not installed: the Zigbee app could not be stopped. Nothing was changed. Press Install to try again.` | Press Install again. If it keeps happening, stop the Ziggurat app by hand, look at its log, and start it again |
+| `Not installed: the old firmware answers, but did not pass the check afterwards.` | Appears after a rehearsal, then with `Rehearsal failed:` in front. The board runs its old firmware. If Zigbee does not work, unplug the board and plug it in again. Report it |
+
+The other buttons use the same messages with another beginning: `Version not read:`, `Connection test failed:`, `Rehearsal failed:` and `Not changed:`
+(for the return to the previous firmware).
+
+### The offer
+
+| Message | What to do |
+|---|---|
+| `<summary> Zigbee pauses for about a minute during the update.` | This is the normal offer, with the summary of the release in front |
+| `Version 0.3.0 needs a newer "Zigbee Gateway Firmware" app. Update that app first.` | Update this app under Settings, Apps. There is no Install button until then |
+| `Version 0.3.0 must be installed once by cable from a computer. See the release page.` | Follow the release page, or stay on your version and press Skip |
+| `GitHub could not be reached since 23 Dec.` | The gateway is not affected. Check the internet connection |
+
+### The board
+
+| Message | What to do |
+|---|---|
+| `The board does not answer. Unplug it, plug it in again and press Install.` | Do that. If it still does not answer, install the firmware by cable |
+| `A different board is plugged in. Press "Read version from board" to accept it.` | Press the button if you changed the board on purpose. Otherwise check the option **Gateway board** |
+| `This board has a different flash layout. It must be flashed once by cable.` | Install the complete firmware by cable once |
+| `The boot area of the board is damaged and could not be repaired. Leave the board plugged in: after a power loss it will not start until it is flashed by cable.` | **Do not unplug the board and do not restart or switch off the machine.** Zigbee may go on working until then. Prepare a computer and the cable, then install the complete firmware by cable |
+| `Not installed: the board runs firmware that this app does not recognise. Nothing was changed. It must be flashed once by cable.` | The board works as before. To use this app, install a release by cable once |
+| `Not installed: this is not a board that this app can update. Nothing was changed.` | Check the option **Gateway board**. The app updates only an ESP32-S3 with 16 MB of flash and without secure boot or flash encryption |
+| `last read on 26 Dec`, next to the version | The board was unplugged since the version was read. Press **Read version from board** if you want to be sure |
+| `Switch on Watchdog for this app, so that an interrupted update can recover.` | Switch on **Watchdog** on this app's Info tab |
+
+### Installing by cable
+
+A cable is needed for the first installation, for a changed flash layout, and if the board no longer answers. Every
+[release](https://github.com/ConorShore/esphazigbeegw/releases) has a file `esphazigbeegw-factory-<version>.zip` with instructions for this. You can also build the
+firmware yourself with the [developer guide](https://github.com/ConorShore/esphazigbeegw/blob/main/docs/DEVELOPMENT.md).
+
+## The "manager" permission
+
+Home Assistant shows that this app has the role "manager". Two programs cannot use the board at the same time, so the app must stop the
+Ziggurat app before an update and start it afterwards. Home Assistant has no smaller permission for that.
+
+The role allows much more: an app that has it can control other apps, and also backups, Home Assistant itself and the host. This app uses
+it only to read the settings and state of the Zigbee app you chose, and to stop and start it. It also reads its own state and the login of
+the MQTT broker, and does not change any settings.
+You can check this in the [source](https://github.com/ConorShore/esphazigbeegw/tree/main/host/gateway_firmware). If you do not want to give an app this permission, do
+not install it, and update the board by cable.
+
+The app opens no network port. It contacts GitHub to look for firmware and to download it, without a login.
+
+## If something goes wrong
+
+- **Zigbee is down and this app is not running:** start this app first. It finishes or undoes the update and starts Ziggurat again. If that does not
+  help, start the Ziggurat app by hand.
+- **The device Zigbee Gateway does not appear under MQTT:** look into this app's log. `no MQTT broker yet` means that Home Assistant knows no broker.
+  Install and start the Mosquitto broker app; see [Before you start](#before-you-start).
+- **The board does not answer:** if **Update status** says that the boot area is damaged, leave the board plugged in and prepare to flash it by cable. In every other
+  case unplug it, wait a few seconds and plug it in again.
+- **New firmware is on the board, but it was not checked,** because the app or the machine stopped or the board could not be reached: the check follows when this app
+  starts again, when the board is back, or when you press **Install** or any button for the board. That press then only does the check. Zigbee pauses for it.
+  Until then the board stays on the new firmware, even if that is faulty.
+
+The app's own data is part of Home Assistant backups. It includes a copy of the board's boot area and the hardware address of the board, so do not
+publish it. The log shows only the last 4 digits of an address.
+
+## Removing the app
+
+Uninstall it like any other app. The board keeps its firmware and Zigbee goes on. The device **Zigbee Gateway** can then be deleted under MQTT.

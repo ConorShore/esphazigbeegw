@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+configuration:
+  device:
+    name: Gateway board
+    description: >-
+      The serial device of the ESP32-S3 board. Choose the same device as in the Ziggurat app, best by its
+      /dev/serial/by-id/ name.
+  zigbee_app:
+    name: Zigbee app
+    description: >-
+      The app that uses the board and is stopped during an update. The default is the Ziggurat Zigbee Server from
+      github.com/zigpy/addons.
+  feed_url:
+    name: Release list
+    description: >-
+      Where new firmware is looked for. Leave the default unless you publish your own builds. Firmware from this
+      address is installed on your board, so enter only a repository you trust.
+  include_prereleases:
+    name: Offer test versions
+    description: Also offer pre-releases. They have been tried less than normal releases.
+  check_hours:
+    name: Hours between checks
+    description: How often to look for new firmware, from 1 to 168 hours.

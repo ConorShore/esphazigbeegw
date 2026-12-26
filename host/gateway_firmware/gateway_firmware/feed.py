@@ -1,0 +1,339 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Firmware releases on GitHub: which one to offer, when to look again, and the download.
+
+Everything comes over HTTPS from the one configured repository. Redirects are followed by hand, to GitHub's
+file servers only, and no answer is read beyond its size limit.
+"""
+import dataclasses
+import http.client
+import json
+import os
+import pathlib
+import random
+import re
+import tempfile
+import urllib.error
+import urllib.parse
+import urllib.request
+
+from . import __version__, image as images
+
+MANIFEST = "esphazigbeegw-manifest.json"
+TAG = "fw-v"
+LIST_LIMIT, MANIFEST_LIMIT = 8 * 1024 * 1024, 64 * 1024
+SOCKET_TIMEOUT, DOWNLOAD_TIMEOUT, CHECK_TIMEOUT = 15, 120, 120
+REDIRECTS = 5
+HOUR = 3600
+BACKOFF_MIN, BACKOFF_MAX = 300, 6 * HOUR
+LONGEST_WAIT = 24 * HOUR  # whatever x-ratelimit-reset says
+STALE = 3 * 24 * HOUR
+_FEED = re.compile(r"https://api\.github\.com/repos/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/releases")
+
+
+class FeedError(Exception):
+    """GitHub, or the file on it, could not be reached. retry_at: when a rate limit ends (time.time())."""
+
+    def __init__(self, message, retry_at=None):
+        self.retry_at = retry_at
+        super().__init__(message)
+
+
+# ---- HTTP ----------------------------------------------------------------------------------------------
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *_):
+        return None  # urllib then raises HTTPError with the 3xx answer
+
+
+class Http:
+    """get(url) -> an answer with .status, .headers and .read(n); also a context manager. Raises OSError or
+    HTTPException. Tests and the development mode put something else in its place."""
+
+    def __init__(self):
+        self._opener = urllib.request.build_opener(_NoRedirect)
+
+    def get(self, url, headers, timeout):
+        try:
+            return self._opener.open(urllib.request.Request(url, headers=headers), timeout=timeout)
+        except urllib.error.HTTPError as e:
+            return e
+
+
+def _https(url):
+    """Parts of an https URL without a login or an unusual port, or None."""
+    try:
+        parts = urllib.parse.urlsplit(url)
+        good = parts.scheme == "https" and parts.port in (None, 443) and "@" not in parts.netloc
+    except ValueError:
+        return None
+    return parts if good and parts.hostname else None
+
+
+def _file_server(url):
+    parts = _https(url)
+    return parts is not None and parts.hostname.endswith(".githubusercontent.com")
+
+
+# ---- offers -----------------------------------------------------------------------------------------------
+
+@dataclasses.dataclass(frozen=True)
+class Offer:
+    """The newest release. kind "ok": can be installed. "newer_app", "cable": cannot, and why."""
+    version: str
+    kind: str
+    summary: str
+    url: str            # page of the release
+    digest: str = ""    # GitHub's "sha256:<hex>" of the image, "" if unknown
+
+    @classmethod
+    def load(cls, stored):
+        try:
+            offer = cls(**stored)
+            images.Version.parse(offer.version)
+            return offer
+        except (TypeError, ValueError):
+            return None
+
+
+def newer(offer, installed):
+    """Whether the offer is above the installed version (a str, or None if it is unknown)."""
+    if offer is None:
+        return False
+    try:
+        return images.Version.parse(offer.version) > images.Version.parse(installed)
+    except ValueError:
+        return True
+
+
+class Feed:
+    """store: job.Store; the keys "offer" and "feed" are ours. clock: job.Clock."""
+
+    def __init__(self, url, store, cache, clock, *, prereleases=False, check_hours=6, http=None,
+                 updater_version=__version__, jitter=random.uniform):
+        found = _FEED.fullmatch(url)
+        if not found or {".", ".."} & set(found.groups()):
+            raise ValueError("feed_url is not the release list of a GitHub repository")
+        self._url, self._repository = url, "https://github.com/{}/{}".format(*found.groups())
+        self._store, self._cache, self._clock = store, pathlib.Path(cache), clock
+        self._prereleases, self._hours = prereleases, check_hours
+        self._http, self._updater, self._jitter = http or Http(), updater_version, jitter
+        self._source = [url, prereleases, updater_version]  # an offer found under other rules is void
+
+    # -- state --
+
+    @property
+    def _state(self):
+        state = self._store.get("feed") or {}
+        return state if state.get("source") == self._source else {}
+
+    @property
+    def page(self):
+        """The list of releases, for people."""
+        return self._repository + "/releases"
+
+    @property
+    def offer(self):
+        return Offer.load(self._store.get("offer")) if self._state and self._store.get("offer") else None
+
+    def due(self):
+        """Whether to look now. At the start of the app this is so if the last check is over an hour old."""
+        left = self._state.get("next", 0) - self._clock.time()
+        return left <= 0 or left > 200 * HOUR  # more than any interval: the clock was wrong before
+
+    def started(self):
+        """The app has just started."""
+        state = self._state
+        if state and not state.get("failures") and self._clock.time() - state.get("checked", 0) > HOUR:
+            self._store.update(strict=False, feed={**state, "next": 0})
+
+    @property
+    def wait_until(self):
+        """The end of a rate limit, or None."""
+        limit = self._state.get("limited_until", 0)
+        return limit if limit > self._clock.time() else None
+
+    @property
+    def unreachable_since(self):
+        """Time of the first failed check, once checks have failed for three days."""
+        since = self._state.get("failing_since")
+        return since if since and self._clock.time() - since > STALE else None
+
+    def check(self):
+        """Look for the newest release, store it as the offer and plan the next check. FeedError if that
+        failed; the last offer then stays."""
+        now = self._clock.time()
+        try:
+            offer = self._newest()
+        except FeedError as e:
+            state = self._state
+            failures = state.get("failures", 0) + 1
+            wait = min(BACKOFF_MAX, BACKOFF_MIN * 2 ** min(failures - 1, 20))
+            limited = 0
+            if e.retry_at is not None:
+                limited = wait = min(LONGEST_WAIT, max(60, e.retry_at - now))
+            self._store.update(strict=False, feed={
+                **state, "source": self._source, "failures": failures, "next": now + wait,
+                "limited_until": now + limited if limited else 0,
+                "failing_since": state.get("failing_since") or now},
+                offer=self._store.get("offer") if state else None)
+            raise
+        wait = self._hours * HOUR * self._jitter(0.9, 1.1)
+        self._store.update(strict=False, offer=dataclasses.asdict(offer) if offer else None,
+                           feed={"source": self._source, "checked": now, "next": now + wait})
+        return offer
+
+    # -- requests --
+
+    def _get(self, url, limit, *, redirects=0, too_large=FeedError, progress=None, deadline=None):
+        """Octets of the answer. Follows redirects to GitHub's file servers only."""
+        headers = {"User-Agent": "gateway-firmware-updater", "Accept": "application/vnd.github+json"
+                   if url.startswith("https://api.github.com/") else "application/octet-stream"}
+        while True:
+            try:
+                with self._http.get(url, headers, SOCKET_TIMEOUT) as answer:
+                    if answer.status in (301, 302, 303, 307, 308):
+                        url = urllib.parse.urljoin(url, answer.headers.get("Location") or "")
+                        if redirects <= 0 or not _file_server(url):
+                            raise FeedError("redirected to a place that is not allowed")
+                        redirects -= 1
+                        continue
+                    if answer.status in (403, 429):
+                        raise FeedError(f"GitHub answered {answer.status}", self._limit_end(answer.headers))
+                    if answer.status != 200:
+                        raise FeedError(f"GitHub answered {answer.status}")
+                    data = bytearray()
+                    # read1() returns what has arrived; read() would wait for all of it, past the deadline
+                    read = getattr(answer, "read1", answer.read)
+                    while part := read(min(65536, limit + 1 - len(data))):
+                        data += part
+                        if len(data) > limit:
+                            raise too_large("the answer is larger than allowed")
+                        if deadline is not None and self._clock.monotonic() > deadline:
+                            raise FeedError("the download took too long")
+                        if progress:
+                            progress(len(data))
+                    return bytes(data)
+            except (OSError, http.client.HTTPException, ValueError) as e:
+                if isinstance(e, images.ImageError):
+                    raise
+                raise FeedError(f"no connection to GitHub ({type(e).__name__})") from None
+
+    def _limit_end(self, headers):
+        """End of the rate limit, None if the answer names none."""
+        try:
+            if headers.get("Retry-After"):
+                return self._clock.time() + int(headers.get("Retry-After"))
+            return int(headers.get("x-ratelimit-reset") or "")
+        except ValueError:
+            return None
+
+    def _file(self, version, name):
+        return f"{self._repository}/releases/download/{TAG}{version}/{name}"
+
+    # -- which release --
+
+    def _candidates(self, deadline):
+        """(version, assets by name), the highest version first."""
+        try:
+            releases = json.loads(self._get(self._url + "?per_page=30", LIST_LIMIT, deadline=deadline))
+        except (ValueError, RecursionError):
+            raise FeedError("GitHub's answer is not JSON") from None
+        if not isinstance(releases, list):
+            raise FeedError("GitHub's answer is not a list")
+        found = []
+        for release in releases:
+            if not isinstance(release, dict) or release.get("draft") is not False:
+                continue
+            tag = release.get("tag_name")
+            if not isinstance(tag, str) or not tag.startswith(TAG):
+                continue
+            try:
+                version = images.Version.parse(tag[len(TAG):])
+            except ValueError:
+                continue
+            if (release.get("prerelease") is not False or version.is_prerelease) and not self._prereleases:
+                continue
+            listed = release.get("assets")
+            assets = {a["name"]: a for a in listed if isinstance(a, dict) and isinstance(a.get("name"), str)} \
+                if isinstance(listed, list) else {}
+            if MANIFEST in assets:
+                found.append((version, assets))
+        return sorted(found, key=lambda f: f[0], reverse=True)
+
+    def _newest(self):
+        """Offer or None. A release whose manifest is broken or meant for something else is passed over."""
+        deadline = self._clock.monotonic() + CHECK_TIMEOUT
+        for parsed, assets in self._candidates(deadline):
+            version = str(parsed)
+            page = f"{self._repository}/releases/tag/{TAG}{version}"
+            text = self._get(self._file(version, MANIFEST), MANIFEST_LIMIT, redirects=REDIRECTS, deadline=deadline)
+            try:
+                manifest = images.parse_manifest(text, TAG + version, self._updater)
+            except images.ManifestError as e:
+                if e.kind in ("newer_app", "cable"):
+                    return Offer(version, e.kind, "", page)
+                continue
+            if manifest.file in assets:
+                digest = assets[manifest.file].get("digest")
+                return Offer(version, "ok", manifest.summary, manifest.notes_url or page,
+                             digest if isinstance(digest, str) else "")
+        return None
+
+    # -- the file --
+
+    def fetch(self, offer, progress=None):
+        """(path, image.Image) of the offered firmware after every check: from the cache if it is there,
+        which is checked all the same. FeedError, image.ManifestError, image.ImageError.
+        progress(share) gets 0 to 1."""
+        deadline = self._clock.monotonic() + DOWNLOAD_TIMEOUT
+        text = self._get(self._file(offer.version, MANIFEST), MANIFEST_LIMIT, redirects=REDIRECTS,
+                         deadline=deadline)
+        manifest = images.parse_manifest(text, TAG + offer.version, self._updater)
+        path = self._cache / manifest.file
+        try:
+            return path, images.check_firmware(path.read_bytes(), manifest, offer.digest or None)
+        except (OSError, images.ImageError):
+            pass
+
+        def too_large(message):
+            return images.ImageError("damaged", message)
+        data = self._get(self._file(offer.version, manifest.file), manifest.size, redirects=REDIRECTS,
+                         too_large=too_large, deadline=deadline,
+                         progress=progress and (lambda done: progress(done / manifest.size)))
+        checked = images.check_firmware(data, manifest, offer.digest or None)
+        self._keep(path, data)
+        return path, checked
+
+    def _keep(self, path, data):
+        """Store the file and remove every other one."""
+        self._cache.mkdir(parents=True, exist_ok=True)
+        for old in self._cache.iterdir():
+            if old.is_file():
+                old.unlink()
+        handle, temporary = tempfile.mkstemp(dir=self._cache)
+        with os.fdopen(handle, "wb") as f:
+            f.write(data)
+        os.replace(temporary, path)
+
+
+class LocalRelease:
+    """Development only: stands in for Http and serves one release from a directory with the manifest and
+    the image."""
+
+    def __init__(self, directory):
+        self._directory = pathlib.Path(directory)
+
+    def get(self, url, _headers, _timeout):
+        import io
+        path = urllib.parse.urlsplit(url).path
+        manifest = json.loads((self._directory / MANIFEST).read_bytes())
+        if path.endswith("/releases"):
+            assets = [{"name": p.name} for p in self._directory.iterdir()]
+            body = json.dumps([{"tag_name": TAG + manifest["version"], "draft": False, "assets": assets,
+                                "prerelease": manifest["prerelease"]}]).encode()
+        else:
+            body = (self._directory / pathlib.PurePosixPath(path).name).read_bytes()
+
+        class Answer(io.BytesIO):
+            status, headers = 200, {}
+        return Answer(body)
