@@ -30,6 +30,7 @@ mkdir -p "$D"
 cat > "$D/defaults" <<EOF
 CONFIG_SDR_RADIO_LINK_EXP=y
 CONFIG_SDR_RADIO_LINK_EXP_MODE=$MODE
+CONFIG_SDR_RADIO_RETRY_GAP_US=0
 EOF
 rm -f "$D/sdkconfig" # defaults do not change an existing one
 VER=$(git -C "$ROOT" describe --always --dirty 2>/dev/null || echo unknown)

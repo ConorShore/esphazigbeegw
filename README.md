@@ -51,7 +51,8 @@ between the board and the plug, not a direct link to a sleepy battery device. Th
   [later tests](docs/measurements/M8-missed-acks.md) with generated traffic, most misses fell in a short slot
   that recurs every 104 ms, and changing the acknowledgement's timing or lowering its power did not help.
   The plug is the source: when it was power-cycled during a run the rhythm changed while the board ran on.
-  What the plug does then is not known.
+  What the plug does then is not known. One change did help: waiting 1.5 ms before a retry cut failed second
+  attempts from 15 % to 3 %, and is now the default.
 - **macOS serial corruption.** On the development Mac, host-to-board writes of 512 bytes or more
   can arrive damaged, while writes up to 320 bytes were clean. Flashing and normal use there go through tools
   that pace the writes. Linux is untested. See the [notes](docs/research/08-ch343-macos-corruption.md).

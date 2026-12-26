@@ -237,8 +237,9 @@ typedef struct {
 
     /** Measure the maximum RSSI on a channel for duration_ms (1..65535). Starts as soon as the
      *  frame being transmitted (if any) is finished; frames queued before or during the scan are
-     *  held until it ends. (Draining the queue first could take 14 x 0.43 s and break the host's
-     *  limit of period + 2 s.) Reception and ACKs stop meanwhile. One scan at a time
+     *  held until it ends. (Draining the queue first could take 14 x 0.43 s, or 14 x 0.50 s with
+     *  the longest retry gap, and break the host's limit of period + 2 s.) Reception and ACKs stop
+     *  meanwhile. One scan at a time
      *  (INVALID_STATE). Not enabled: INVALID_STATE. */
     rcp_err_t (*energy_scan)(void *radio, uint8_t channel, uint16_t duration_ms);
 

@@ -41,16 +41,17 @@ menu "SDR radio (802.15.4 on the Wi-Fi front end)"
     config SDR_RADIO_RETRY_GAP_US
         int "Extra wait before a retry after a missing ACK (us)"
         range 0 10000
-        default 0
+        default 1500
         help
             0 is the standard behaviour: a frame that got no ACK is sent again after the random CSMA backoff
             alone (0 to 2240 us). Another value is waited in addition, before that backoff, each time an
             attempt ends without an ACK. It does not apply to the first attempt or after a busy channel.
 
             It is meant for peers that stop answering for a few ms at a time: a retry that follows at once
-            can meet the same pause (docs/measurements/M8-missed-acks.md). Whether a gap helps has not been
-            shown yet. It delays every retry and the frames queued behind it; with 10000 the longest
-            transmission takes 0.50 s instead of 0.43 s.
+            can meet the same pause. Measured with one such peer (docs/measurements/M8-missed-acks.md):
+            second attempts failed in 15 % of cases without a gap and in 3 % with 1500 or 3000 us. It
+            delays every retry and the frames queued behind it by that much; with 10000 the longest
+            transmission takes 0.50 s instead of 0.43 s. The link-experiment builds set it to 0.
 
     config SDR_RADIO_ACK_SELFTEST
         bool "Bench test: feed synthetic frames that ask for an ACK"

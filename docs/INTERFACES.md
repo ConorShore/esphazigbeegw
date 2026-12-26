@@ -172,7 +172,7 @@ none, of the block that contains END. Timestamp: end of the SFD.
 - Strict FIFO, one frame at a time, one reply per request in order. Never reorder.
 - The loop keeps receiving and acknowledging during WAIT, CCA and LISTEN_ACK.
 - After an attempt without an ACK the next backoff starts `retry_gap_us` later (`zb_mac_tx_t`, set from
-  `SDR_RADIO_RETRY_GAP_US`, default 0 = the standard, at most 10 ms). It is part of the same WAIT as the backoff. The
+  `SDR_RADIO_RETRY_GAP_US`, default 1500 us, 0 = the standard, at most 10 ms). It is part of the same WAIT as the backoff. The
   first attempt and retries after a CCA failure or a radio fault are not delayed. One frame takes at most 0.43 s
   without the gap and 0.50 s with the longest one (sum in `zb_mac_tx.h`).
 - A frame longer than one ACK needs several DAC banks: play `zb_mod_bank(mod, 24, 14, k)` in order.

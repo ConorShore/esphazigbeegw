@@ -105,7 +105,7 @@ change, delete it and build again. Main options of this project (`idf.py menucon
 | `SDR_RADIO_RX_GAIN` | 64 | fixed receive gain |
 | `SDR_RADIO_TX_STEP_MAX` | 7 | transmit power limit, the highest step tried on this board. Leave it |
 | `SDR_RADIO_ACK_TRIM_CYCLES` | 0 | start transmissions earlier or later |
-| `SDR_RADIO_RETRY_GAP_US` | 0 | extra wait before a retry after a missing ACK, up to 10000 us; 0 is the standard behaviour. Its benefit is not shown yet |
+| `SDR_RADIO_RETRY_GAP_US` | 1500 | extra wait before a retry after a missing ACK, up to 10000 us; 0 is the standard behaviour. Measured in [M8](measurements/M8-missed-acks.md); the link-experiment builds use 0 |
 | `SDR_RADIO_ACK_SELFTEST` | off | bench test, **transmits ACKs** |
 | `SDR_RADIO_LINK_EXP` | off | experiment on missed ACKs: varies, and on purpose degrades, the ACKs it **transmits**. Not for normal use. Results: [M8](measurements/M8-missed-acks.md). Built separately by `scripts/build-xp.sh` |
 

@@ -26,9 +26,10 @@
   0.25 % at the product setting (step 7).
 - Every one of the 413 repeats was acknowledged at the plug's second attempt. One of our 37,982 frames in the
   screen failed all six attempts.
-- Consequence for the firmware: no change to ACK timing or transmit power is justified by this. The data point to
-  one candidate, a longer delay before our first retry, which has not been tested. One unrelated defect found by
-  reading was fixed (below).
+- Consequence for the firmware: no change to ACK timing or transmit power is justified by this. One change is: a
+  wait of 1.5 ms before a retry that follows a missing ACK. Drawn at random per frame, it cut the failures of second
+  attempts from 15.4 % to 2.8 % (p = 8e-6), and it is now the product default. One unrelated defect found by reading
+  was fixed (below).
 
 Not shown: that the overnight repeats under natural traffic had the same cause. The host log's timestamps are
 too coarse and the run too long to fold at this period (best Rayleigh z 12.3 against 11.2 for a control sample).
@@ -210,6 +211,39 @@ A stall of about 2 ms in the plug's handling of received frames fits the late AC
 short deaf part at its start is not excluded. The losses outside the window are not a clean radio floor either: at
 steps 5 and 7, 19 of 84 second attempts after such a failure failed too.
 
+## Retry gap (mode 3)
+
+The observation under "Retries" was then tested. `SDR_RADIO_RETRY_GAP_US` makes the transmit state machine wait that
+long, in addition to the random backoff, before an attempt that follows a missing ACK. In mode 3 every frame of ours
+that asks for an ACK draws 0, 1500 or 3000 us at random before its first attempt and keeps it; all ACK arms are the
+baseline. Image `0.1.0-xp3-8218103` (rcp.bin sha1 9e608425...), same peer, same load, 43,427 frames in 2,533 s. The
+load stopped for 16 minutes in the middle (see "Method notes" below) and went on in the same session. Run accepted: 0
+records lost, gaps drawn evenly (p = 0.12), and first attempts do not depend on the gap (p = 0.55), which is what
+makes the comparison of second attempts fair.
+
+| Gap | Frames | First attempt without ACK | Second attempt without ACK | 95 % interval | p against no gap | Third attempts |
+|---|---|---|---|---|---|---|
+| 0 | 14,279 | 228 = 1.60 % | 35 of 228 = 15.4 % | 11.3 to 20.6 | | 35 |
+| 1500 us | 14,535 | 254 = 1.75 % | 7 of 254 = 2.8 % | 1.3 to 5.6 | 8e-6 | 7 |
+| 3000 us | 14,613 | 237 = 1.62 % | 7 of 237 = 3.0 % | 1.4 to 6.0 | 2e-5 | 7 |
+
+p: exact permutation test within minutes; corrected for two comparisons 1.5e-5 and 1.7e-5.
+
+- No frame was left unacknowledged in any group.
+- With the gap the second attempt starts at least 4.1 ms (1500) or 5.6 ms (3000) after the first; without it, 2.8 ms.
+- Cost: a retried frame is acknowledged a median 6.1, 7.0 or 8.5 ms after its first attempt began. Over all frames the
+  mean rises by 0.02 and 0.04 ms, the 99th percentile from 5.8 to 6.9 and 8.2 ms. Frames queued behind a retried frame
+  wait the same extra time; that was not measured separately.
+- 3000 us is no better than 1500 us, so the product default is 1500 us. The link-experiment builds keep 0 so that
+  later runs stay comparable with this document.
+
+This was measured with one peer that stalls for about 2 ms at a time. For a peer without such pauses the gap only adds
+its delay to the retries.
+
+**Method notes.** The Home Assistant web page drops its WebSocket some minutes after its tab is hidden, which stopped
+the load here and in the screen. The load generator (`host/tools/ha_read_load.js`) now opens its own WebSocket,
+which is not affected.
+
 ## Power-cycling the plug
 
 A third run (mode 0 image, 706 s, same load) in which the plug was pulled from the wall once. The capture shows a
@@ -247,18 +281,24 @@ These figures come from a one-off script on the tap (`xp_period.py` has no optio
 
 ## Firmware change
 
-`sdr_rt.c`: the lost-gain repair now waits while a transmit job is open; before, it could stop the capture
-during the wait for a peer's ACK. It did not fire in these runs (`gain` stayed 0). Host test of `sdr_radio`
-passes. With that change the product image (rcp.bin sha1 67687cb3...) was flashed back and checked through Home
-Assistant: 300 of 300 reads answered; 314 ACKs sent, none late, least slack 95 us; 629 frames sent, none
-unacknowledged; 0 serial errors.
+1. `sdr_rt.c`: the lost-gain repair now waits while a transmit job is open; before, it could stop the capture
+   during the wait for a peer's ACK. It did not fire in these runs (`gain` stayed 0). Host test of `sdr_radio`
+   passes. With that change the product image (rcp.bin sha1 67687cb3...) was flashed back and checked through Home
+   Assistant: 300 of 300 reads answered; 314 ACKs sent, none late, least slack 95 us; 629 frames sent, none
+   unacknowledged; 0 serial errors.
+2. `zb_mac_tx`: the retry gap described above, `SDR_RADIO_RETRY_GAP_US`, default 1500 us. With 0 the state machine is
+   unchanged in instants and random-number calls (existing tests untouched; old and new compared over 7 million
+   actions). The product image with the default (rcp.bin sha1 279e817a...) was checked through Home Assistant under
+   the same load: 2,500 of 2,500 reads answered; 5,062 frames sent in 5,121 attempts, none unacknowledged; 2,574 ACKs
+   sent, none late, least slack 94 us; 0 serial errors; the plug switched off and on with correct read-back. The
+   product counters do not show how often a second attempt failed, so this check confirms that the image works, not
+   the size of the benefit.
 
 ## Open
 
 - What the plug does every 104 ms. There was only one peer; a second one of another make would show whether other
   devices do the same.
 - A record for ACKs that arrive outside the wait, with their time, would prove or refute the late-ACK reading.
-- A longer delay before our first retry, tested as a randomised arm.
 - Whether natural traffic shows the same slot (needs a long run with the tap), and why the overnight rate was higher.
 - RSSI scale and CCA threshold; the 16 us above, which needs a peer whose turnaround is known.
 - `tx_ok` also counts frames sent without an ACK request, and the number of attempts is not reported to the
@@ -270,7 +310,7 @@ unacknowledged; 0 serial errors.
 . scripts/env.sh
 scripts/build-xp.sh 1 && scripts/flash.sh build/xp1
 python host/tools/serial_bridge.py $ESPPORT --baud 921600 --bind <mac-ip> --tap captures/run.rx.tap --tap-tx captures/run.tx.tap
-# start the host stack, generate unicast traffic to one router, then:
+# start the host stack, generate unicast traffic to one router (host/tools/ha_read_load.js), then:
 python host/tools/xp_analyze.py captures/run.rx.tap
 python host/tools/xp_period.py captures/run.rx.tap     # period, slot tables, drift
 scripts/flash.sh firmware/rcp        # put the product image back
