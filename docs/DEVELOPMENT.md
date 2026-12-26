@@ -1,0 +1,365 @@
+# Development guide
+
+From a fresh clone to a working gateway and a passing test run. What the project is and its overall
+state: [README](../README.md). Design and milestones: [PLAN.md](PLAN.md).
+
+> **Radio warning.** The firmware transmits through undocumented hardware features. Transmit power, RSSI and
+> spectrum are uncalibrated, and there has been no RF compliance testing. You are responsible for what your board
+> transmits. Transmit only on a channel you may use, keep the power limit in the source, and prefer
+> receive-only commands while you explore.
+
+Contents: [1 Host](#1-what-you-need) · [2 Toolchain](#2-install-the-toolchain) ·
+[3 Radio driver](#3-fetch-the-radio-driver) · [4 Build](#4-build) · [5 Flash](#5-flash) ·
+[6 Talk to the board](#6-talk-to-the-board) · [7 Serial bridge](#7-the-serial-bridge) ·
+[8 Home Assistant](#8-connect-home-assistant) · [9 Tests](#9-tests) · [10 Source layout](#10-source-layout) ·
+[11 Radio loop rules](#11-rules-for-the-radio-loop) · [12 Measurements](#12-measurements) ·
+[13 Bring-up firmware](#13-bring-up-firmware) · [14 Pitfalls](#14-known-pitfalls)
+
+## 1. What you need
+
+- A Waveshare ESP32-S3-LCD-1.28 (ESP32-S3R2, 16 MB flash, CH343P USB-UART bridge). It is the only board this has run
+  on. Other ESP32-S3 boards are untested.
+- A computer to build on:
+
+| Host | State |
+|---|---|
+| macOS 27 on Apple silicon, ESP-IDF v6.1.1, Python 3.14, Homebrew CMake and Ninja | Used for everything in this repository |
+| Intel Mac, older macOS | Untested |
+| Linux | Untested. The scripts are plain `sh` and Python; paths and package names below are for macOS |
+| Windows | Untested, and the scripts need a POSIX shell |
+
+- Only for the Zigbee2MQTT route: Node 24. Only for building Ziggurat yourself: Rust. See section 8.
+
+## 2. Install the toolchain
+
+Use ESP-IDF **v6.1.1**, the version the radio driver's own project targets. The driver relies on private PHY
+symbols and undocumented registers, so another version can fail to link or change how the radio behaves.
+([research/06-toolchain.md](research/06-toolchain.md) was written before the first build and recommends v5.3.2.
+That advice was not followed; its analysis of the PHY libraries is still useful.)
+
+```sh
+brew install cmake ninja python
+export SSL_CERT_FILE=/etc/ssl/cert.pem       # see below
+mkdir -p ~/esp
+git clone -b v6.1.1 --depth 1 --recursive --shallow-submodules \
+    https://github.com/espressif/esp-idf.git ~/esp/esp-idf-v6.1.1
+~/esp/esp-idf-v6.1.1/install.sh esp32s3
+```
+
+These are the standard ESP-IDF steps, not a script of this repository. ESP-IDF v6.1.1 needs Python 3.10 or newer and
+does not install CMake and Ninja by itself on macOS.
+
+**Certificates.** The python.org build of Python for macOS comes without a configured CA bundle, so ESP-IDF's
+downloads fail with certificate errors. `SSL_CERT_FILE` points Python at the bundle macOS provides. If
+`/etc/ssl/cert.pem` does not exist on your system, set the variable to your own CA bundle before sourcing `env.sh`.
+
+In every new shell, from the repository root:
+
+```sh
+export ESPPORT=/dev/cu.usbmodemXXXX          # your board: ls /dev/cu.usbmodem*
+. scripts/env.sh
+```
+
+[`scripts/env.sh`](../scripts/env.sh) sets `SSL_CERT_FILE`, `IDF_PATH` (default `~/esp/esp-idf-v6.1.1`) and
+`ESPPORT` where they are unset, and activates ESP-IDF. **Set `ESPPORT` first**: do not rely on a built-in default,
+it is not your board's port.
+
+The host tools have their own Python environment:
+
+```sh
+python3 -m venv .venv
+.venv/bin/pip install -r host/tools/requirements.txt     # pyserial, pytest
+```
+
+## 3. Fetch the radio driver
+
+```sh
+scripts/fetch-deps.sh
+```
+
+This fetches [`jonathanmuller/NoModem`](https://github.com/jonathanmuller/NoModem) at a pinned commit into
+`third_party/_fetched/` (gitignored) and refuses to continue if that copy is modified or at another revision. The firmware links
+two components from it:
+
+| Component | Licence | Use |
+|---|---|---|
+| `esp_sdr` | GPL-3.0-or-later | raw sample capture and DAC transmit |
+| `sdr_os` | AGPL-3.0-or-later | thin operating system layer |
+
+A firmware binary therefore contains GPL and AGPL code. Do not commit the fetched sources.
+
+## 4. Build
+
+```sh
+(cd firmware/rcp && idf.py build)
+(cd firmware/rcp && idf.py size)             # after a change to static data or IRAM code
+```
+
+`firmware/rcp/sdkconfig.defaults` selects the target and options. `sdkconfig` is generated and gitignored: if the defaults
+change, delete it and build again. Main options of this project (`idf.py menuconfig`):
+
+| Option | Default | Meaning |
+|---|---|---|
+| `BOARD_UART_BAUD_460800` | off (921600) | slower serial link; the host must use the same rate |
+| `RCP_DIAG_PERIOD_S` | 30 | period of the debug counters, 0 = never |
+| `SDR_RADIO_RX_GAIN` | 64 | fixed receive gain |
+| `SDR_RADIO_TX_STEP_MAX` | 7 | transmit power limit, the highest step tried on this board. Leave it |
+| `SDR_RADIO_ACK_TRIM_CYCLES` | 0 | start transmissions earlier or later |
+| `SDR_RADIO_ACK_SELFTEST` | off | bench test, **transmits ACKs** |
+| `SDR_RADIO_LINK_EXP` | off | experiment on missed ACKs: varies, and on purpose degrades, the ACKs it **transmits**. Not for normal use; no results yet. Built separately by `scripts/build-xp.sh` |
+
+## 5. Flash
+
+```sh
+scripts/flash.sh firmware/rcp                # optional second argument: baud rate, default 921600
+```
+
+This replaces the factory firmware. Close anything that uses the port first.
+
+**Do not use `idf.py flash` on macOS.** When more than about 320 bytes are queued towards this board's CH343P at once,
+they arrive with the right count and the wrong content. Stock esptool sends larger blocks and failed 7 of 7 times with
+"Checksum error". `flash.sh` runs [`esptool_paced.py`](../scripts/esptool_paced.py), which is esptool with writes cut into
+192-byte pieces, each given time to leave the wire. The fault lies between the host application and the
+CH343P's UART output; whether the chip or Apple's driver causes it is not known, and Linux is untested. Details:
+[research/08-ch343-macos-corruption.md](research/08-ch343-macos-corruption.md).
+
+If the board does not enter download mode by itself, hold BOOT, press and release RESET, then release BOOT.
+
+## 6. Talk to the board
+
+[`host/tools/spinel_probe.py`](../host/tools/spinel_probe.py) speaks Spinel to the board without a Zigbee stack. The first argument is a
+serial device or `tcp://host:port`.
+
+```sh
+.venv/bin/python host/tools/spinel_probe.py $ESPPORT info
+```
+
+`info` should print a version starting `ESPHAZIGBEEGW/`, the EUI-64 and the radio state.
+
+| Command | Does | Transmits |
+|---|---|---|
+| `info` | versions, capabilities, radio state | no |
+| `stats` | counters of this firmware, cumulative since the chip started | no |
+| `channel [N]` | show or set the channel | no |
+| `scan [-c 11-26] [-p MS]` | energy per channel (uncalibrated) | no |
+| `sniff -c N [-w FILE] [-n COUNT] [-t S]` | receive everything on a channel; `-w` writes a pcap, `-w -` pipes it | no |
+| `soak [-t S] [-w WINDOW]` | load test of the serial link, radio off | no |
+| `reset [--platform]` | reset the stack, or restart the chip | no |
+| `beacon -c N[,N...]` | send Beacon Requests, list the answers | **yes** |
+| `send -c N HEX` | send one MAC frame, given without FCS | **yes** |
+
+All commands except `info`, `stats` and `channel` reset the Spinel stack, so do not run them against a board that a Zigbee host is using. `channel N` does not reset, but it retunes the radio under that host.
+To watch in Wireshark:
+
+```sh
+.venv/bin/python host/tools/spinel_probe.py $ESPPORT sniff -c 20 -w - | wireshark -k -i -
+```
+
+A sniffer also hears networks that are not yours. Do not commit or publish such captures.
+
+## 7. The serial bridge
+
+[`host/tools/serial_bridge.py`](../host/tools/serial_bridge.py) puts the board on a TCP port and paces writes in the same way as the
+flash script. The CH343P fault affects Spinel too. With 14 commands under way, 20 s through the bridge lost none of
+7,741 commands; 15 s directly on the port lost 9 of 1,867 ([M4b](measurements/M4b-rcp-on-air.md#serial-link)). Use it on macOS for every Zigbee host.
+
+```sh
+.venv/bin/python host/tools/serial_bridge.py $ESPPORT --baud 921600 --port 6638
+.venv/bin/python host/tools/spinel_probe.py tcp://127.0.0.1:6638 info       # second terminal
+```
+
+It serves one client at a time and refuses others. Ctrl-C stops it and prints byte counts.
+
+It listens on 127.0.0.1 unless told otherwise. If Home Assistant runs on another machine, it needs an address on your network:
+
+```sh
+.venv/bin/python host/tools/serial_bridge.py $ESPPORT --baud 921600 --port 6638 --bind <mac-ip>
+```
+
+> **This exposes an unauthenticated, unencrypted port.** Anyone who can reach it can reconfigure the radio, transmit with it and
+> read what it receives. Do this only on a network you trust, never forward the port, and stop the bridge when you are done.
+
+## 8. Connect Home Assistant
+
+| Route | State | Instructions |
+|---|---|---|
+| ZHA through the Ziggurat server | **Works.** Two devices joined, then an 8 h 17 min run ([M6](measurements/M6-zha-first-pairing.md), [M7](measurements/M7-soak.md)). Board on a Mac behind the bridge, Ziggurat on Home Assistant OS | [host/ziggurat/README.md](../host/ziggurat/README.md) |
+| Zigbee2MQTT with the `zoh` adapter | Starts and forms a network on the board. **No device has been joined this way** | [host/README.md](../host/README.md) |
+| Board plugged into the Home Assistant machine | **Untested** with either | both |
+
+The host forms a network and the board then transmits on the channel the host chose: see the warning at the top. Use a test network, not one you
+depend on, and keep devices close; range has not been measured.
+
+## 9. Tests
+
+None of these needs a board or ESP-IDF. Use a shell in which `env.sh` has not been sourced.
+
+**Unit tests and simulator** (`zb_phy`, `zb_mac`, `spinel`, `rcp_sim`), built with address and undefined-behaviour
+sanitizers:
+
+```sh
+cmake -S tests/host -B build/host -G Ninja
+cmake --build build/host
+ctest --test-dir build/host --output-on-failure
+```
+
+A complete set was 32 tests on 2026-12-26. Two are left out if their tools are missing when CMake runs: `rcp_sim_probe` needs `.venv`
+(section 2), and `rcp_sim_zoh` needs Node 24 from Homebrew and `npm ci` in `host/z2m`
+([host/README.md](../host/README.md)). Run the first `cmake` line again after installing them. A third, `zb_phy_replay`, exists only
+if the recorded sample file it replays is present in `firmware/bringup/captures`.
+
+- `-DZB_SANITIZE=thread` checks the lock-free code. Use a separate build directory.
+- A new `tests/host/<component>/test_*.c` is picked up automatically.
+- `source_rules` enforces the rules for the pure C components (section 10).
+
+**Real-time layer** against simulated hardware:
+
+```sh
+firmware/components/sdr_radio/host_test/run.sh
+```
+
+It proves the logic, not the timing on the chip. `DEMOD=n` and `WAKE=n` change the simulated costs
+([RCP-FIRMWARE.md](RCP-FIRMWARE.md#host-test)).
+
+**Host tools**:
+
+```sh
+.venv/bin/python -m pytest host/tools
+```
+
+**Simulator by hand**: the firmware's protocol code with a simulated radio, for trying a Zigbee host without hardware.
+
+```sh
+build/host/rcp_sim/rcp_sim --tcp 9999
+.venv/bin/python host/tools/spinel_probe.py tcp://127.0.0.1:9999 info       # second terminal
+```
+
+Options and scripts: [tests/host/rcp_sim/README.md](../tests/host/rcp_sim/README.md).
+
+**Compile check of the pure C components for the chip** (needs ESP-IDF, not a board):
+`. scripts/env.sh && idf.py -C tests/host/target_check build`.
+
+There is no continuous integration. Run the first three before proposing a change.
+
+## 10. Source layout
+
+| Path | Content |
+|---|---|
+| `firmware/components/zb_phy` | chips, FCS, modulator, demodulator, energy. Pure C |
+| `firmware/components/zb_mac` | address filter, ACK decision, source match, transmit queue, CSMA and retries. Pure C |
+| `firmware/components/spinel` | HDLC, Spinel codec, property handling. Pure C |
+| `firmware/components/sdr_radio` | real-time radio loop and waveform renderer on top of `esp_sdr` |
+| `firmware/components/board` | UART0 transport, log ring |
+| `firmware/rcp` | the product firmware: main loop, saved configuration, watchdog, partition table |
+| `firmware/bringup`, `firmware/bringup_coex` | experiments, section 13 |
+| `tests/host` | unit tests, `rcp_sim`, demodulator bench |
+| `host/tools`, `host/z2m`, `host/ziggurat` | probe and bridge; Zigbee2MQTT; ZHA |
+| `scripts` | environment, fetch, flash, capture and analysis helpers |
+| `third_party/esp32s3-zigbee-sdr` | unmodified MIT reference sources |
+| `docs/research`, `docs/measurements` | studies made before building; results |
+
+"Pure C" means C11 without heap, floating point, stdio or ESP-IDF headers, with all state in structs owned by the caller. That is what lets the
+same code run on the chip, in the unit tests and in the simulator. Contracts between components, threads and Spinel properties:
+[INTERFACES.md](INTERFACES.md). How the firmware was actually built, and where it departs from that contract:
+[RCP-FIRMWARE.md](RCP-FIRMWARE.md).
+
+## 11. Rules for the radio loop
+
+An ACK must start 192 us after a frame ends, so core 1 does nothing but run the radio.
+
+**What may run where**
+
+- **Core 1**: only the loop in `sdr_rt.c`, with interrupts masked while the radio runs. No blocking, no
+  logging, no heap, no floating point. Notifying a task on core 0 is allowed.
+- Everything on the time-critical path is in IRAM and its constants in internal RAM; initialisation, retuning and idle waiting may use flash. `linker.lf` in `sdr_radio`, `zb_mac` and
+  `zb_phy` takes care of it. After a change, check in the link map or disassembly that nothing new is reached in
+  flash; compiler-generated helper calls count.
+- **Core 0**: UART, Spinel, main loop, and the renderer that prepares ACK and transmit waveforms.
+- Data crosses between cores only through the lock-free structures listed in [INTERFACES.md section 3](INTERFACES.md#3-threads).
+- `esp_sdr` may be called only from the radio task, which holds the driver's lock permanently.
+- **Never write flash while the radio runs.** Call `sdr_radio_pause()` first and `sdr_radio_resume()` afterwards, from the main task.
+
+**Cycle budget.** A block of 1,024 samples lasts 64 us, or 15,360 cycles at 240 MHz.
+
+| | Cycles per block |
+|---|---|
+| Whole loop, listening, average | 12,050 |
+| of which the demodulator | 11,470 |
+| Whole loop, 50 synthetic frames per second, average | 12,350 |
+
+About 3,000 cycles are left on average. Single blocks may run over: capture continues and later blocks catch up. A higher
+average is not acceptable, and work added while a frame is arriving comes straight out of the ACK margin. That is why
+energy is not measured inside frames.
+
+**Memory budget.** The capture hardware owns 192 KiB from `0x3FCB0000`. Static data and IRAM code must end below that address;
+the link fails otherwise. On 2026-12-26, 7,440 bytes were free. Check `_bss_end` when `zb_phy` or `sdr_radio` grows. PSRAM is off.
+
+**After changing `sdr_rt.c`, `sdr_render.c` or `zb_demod.c`**
+
+1. Run the tests in section 9.
+2. On the board, sniff on a quiet channel and read the `RCP:` lines on stderr: `all` in the `cyc/1024` line near 12,050, `stall` and `gain` 0.
+3. Run the ACK self-test, which **transmits**. Build commands are in [M4b, "Reproduce"](measurements/M4b-rcp-on-air.md#reproduce). In the `ack slack`
+   line the first three bins (late ACKs) must stay 0. The scripts in `docs/measurements/logs/m4b/scripts` contain
+   absolute paths and a port name: edit them first.
+
+**`UNVERIFIED-HW:`** marks an assumption in the source that no measurement on the board has confirmed.
+Add it when you rely on such an assumption. Remove it only with a measurement, and name the document. List them:
+
+```sh
+git grep -n UNVERIFIED-HW -- firmware
+```
+
+## 12. Measurements
+
+Results go in [`docs/measurements/`](measurements), one document per milestone or experiment. Each states:
+
+- date, board, ESP-IDF version, and the exact commit, or a hash if the source was not committed;
+- the setup and method, with the commands to reproduce it;
+- numbers with their sample size, and which are measured, synthetic, calculated or inferred;
+- what was **not** shown. Failed and contradictory runs stay in.
+
+| Document | Subject |
+|---|---|
+| [M1](measurements/M1-bringup.md) | radio bring-up, CH343P fault, gain, DC offset |
+| [M2](measurements/M2-wifi-coexistence.md) | Wi-Fi next to the radio: time-sliced only on independent channels |
+| [phy-bench](measurements/phy-bench.md) | demodulator error rates, simulated |
+| [M4a](measurements/M4a-demod-on-chip.md) | demodulator cost and reception on the chip |
+| [M4b](measurements/M4b-rcp-on-air.md) | RCP firmware: timing, transmit, serial link, resets |
+| [M6](measurements/M6-zha-first-pairing.md) | first devices joined through ZHA |
+| [M7](measurements/M7-soak.md) | overnight run and open issues |
+
+Before committing logs, remove network keys, hardware addresses, LAN addresses and other people's traffic.
+
+## 13. Bring-up firmware
+
+Two separate ESP-IDF projects with a text console at 115200 baud. They are not gateways. Build and flash them like `firmware/rcp`; flash that again afterwards.
+
+| Project | Use it to |
+|---|---|
+| `firmware/bringup` | test a new board: tuning, energy, raw I/Q dumps, receiver comparison, serial link test. Commands: [M1](measurements/M1-bringup.md#reproduce), [M4a](measurements/M4a-demod-on-chip.md#reproduce). `br` transmits |
+| `firmware/bringup_coex` | repeat the Wi-Fi coexistence experiment ([M2](measurements/M2-wifi-coexistence.md)). Wi-Fi scans and SoftAP transmit |
+
+```sh
+(cd firmware/bringup && idf.py build)
+scripts/flash.sh firmware/bringup
+python scripts/serial_capture.py --reset --delay 1.5 -t 15 -s "tunes@.1" --until "ok tunes"
+python scripts/uart_rxtest.py                # is your host affected by the CH343P fault?
+```
+
+[`serial_capture.py`](../scripts/serial_capture.py) is a time-limited monitor that works without a terminal. The analysis scripts
+`decode_frames.py`, `iq_analyze.py` (needs numpy) and `ble_check.py` read its logs.
+
+## 14. Known pitfalls
+
+- **No answer, or damaged frames, on macOS**: use the bridge. In your own pyserial code do not assign `timeout` between reads: on macOS
+  that disturbs the baud rate for a moment and destroys bytes. Use `select()`.
+- **DTR and RTS drive reset and boot.** Never enable RTS/CTS flow control. DTR off with RTS on holds the board in reset.
+- **Nothing may print on UART0** in `firmware/rcp`; it carries Spinel. Logs travel as Spinel debug messages. The boot ROM still
+  prints a few hundred characters at 115200 baud after a reset, which hosts must discard.
+- **One program per port.** Stop the bridge before flashing, and the Zigbee host before using the probe through the bridge.
+- **zsh does not split variables**: `P="python ... $ESPPORT"; $P info` in some documents needs `${=P} info`.
+- **`RSSI`, energy and transmit power are estimates.** Compare them only with each other.
+- **`esp_timer: Task is already initialized`** appears as an error at every start and is harmless.
+- **zoh does not notice a board restart.** The firmware restores its settings after a crash, but after flashing or a power cut restart Zigbee2MQTT.
+- **Open issues** from the overnight run: a mains plug apparently missed about 1.5 % of our ACKs and repeated the frames (nothing was
+  lost), and at least one block took 30,377 cycles, about twice the budget, for an unknown reason ([M7](measurements/M7-soak.md#things-to-look-at)).

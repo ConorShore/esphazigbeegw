@@ -1,15 +1,184 @@
 # esphazigbeegw
 
-A Zigbee gateway for Home Assistant on a plain ESP32-S3, which has no 802.15.4 radio: the Wi-Fi
-radio is driven as a software-defined radio and Zigbee's 2.4 GHz O-QPSK waveform is generated and
-decoded in software. The board acts as an OpenThread-style radio co-processor (Spinel over USB
-serial); the Zigbee stack runs on the host in Zigbee2MQTT (`zoh` adapter) or ZHA (Ziggurat).
+A USB Zigbee gateway for Home Assistant on a plain ESP32-S3. The ESP32-S3 has no 802.15.4 radio, so
+it cannot normally speak Zigbee. This firmware drives its Wi-Fi radio as a software-defined radio (SDR)
+instead, and generates and decodes Zigbee's 2.4 GHz O-QPSK waveform in software. The board acts as an
+OpenThread-style radio co-processor (RCP): it speaks Spinel over USB serial, and the Zigbee stack runs
+on the host, either in ZHA through the [Ziggurat](https://github.com/zigpy/ziggurat) server or in
+Zigbee2MQTT with its `zoh` (zigbee-on-host) adapter.
 
-Status: experimental, under construction. See [docs/PLAN.md](docs/PLAN.md) and the research notes
-in [docs/research](docs/research). The radio path uses undocumented hardware features and has had
-no RF compliance testing.
+**This is a proof of concept.** It relies on undocumented hardware features, and its transmitter is
+uncalibrated and has had no RF compliance testing. Read [Safety and legal](#safety-and-legal) before
+you power it up. If you need a dependable Zigbee network, use a chip with a real 802.15.4 radio.
 
-Target board: Waveshare ESP32-S3-LCD-1.28.
+## Status
+
+All results come from one board; the paired devices were about half a metre away.
+
+| Area | State |
+|---|---|
+| ZHA with Ziggurat | Works. Two devices paired: a SONOFF SNZB-02D temperature/humidity sensor (battery) and a SONOFF S60ZBTPG smart plug (mains, router) |
+| Zigbee2MQTT with `zoh` | Starts and forms a network on the board. No device has been paired this way |
+| Soak test | 8 h 17 min with ZHA; no failed frames, details below |
+| Longer runs, more devices, range | Not tested |
+| Board plugged directly into the Home Assistant machine | Not tested. So far it was attached to a Mac, which passed the serial link to Home Assistant over TCP |
+
+Main numbers from the [overnight soak](docs/measurements/M7-soak.md):
+
+- 0 warnings and 0 errors in the Ziggurat log, and none of the 7 entities checked became
+  unavailable in Home Assistant.
+- 0 late acknowledgements out of 3,859 sent since the board booted. The smallest margin before the
+  192 us deadline was 92 us, as measured by the firmware rather than on air.
+- 31 of the frames received since the first pairing session (0.31 %) had a bad checksum. No samples were lost.
+- 54 transmit retries in 3,933 frames (1.4 %) over the same period. Four frames failed for lack of an acknowledgement,
+  all while the plug was joining, before the soak window.
+
+The sensor had moved to the plug as its parent before the soak began. The soak therefore covers the link
+between the board and the plug, not a direct link to a sleepy battery device. The
+[first pairing](docs/measurements/M6-zha-first-pairing.md), which was direct, lasted minutes.
+
+### Known limits
+
+- **USB only, and a host is required.** The board is only a radio; it does nothing without a Zigbee
+  stack running elsewhere.
+- **No Wi-Fi alongside Zigbee.** There is one radio. In [tests](docs/measurements/M2-wifi-coexistence.md),
+  using Wi-Fi on an independent channel left Zigbee deaf for 8 to 21 ms per Wi-Fi beacon and 35 to 116 ms
+  per scan slot. The RCP firmware does not use Wi-Fi networking.
+- **Transmit power and RSSI are uncalibrated.** The dBm values shown to the host are estimates, and the
+  clear-channel threshold depends on them.
+- **Some acknowledgements seem to be missed.** The plug repeated about 1.5 % of its frames, probably
+  because it did not hear the board's acknowledgement. No data was lost. The cause is not known.
+- **macOS serial corruption.** On the development Mac, host-to-board writes of 512 bytes or more
+  can arrive damaged, while writes up to 320 bytes were clean. Flashing and normal use there go through tools
+  that pace the writes. Linux is untested. See the [notes](docs/research/08-ch343-macos-corruption.md).
+- **Not implemented:** the LCD, and firmware updates over the Spinel link.
+
+## How it works
+
+```
+ Home Assistant
+   |
+ Zigbee stack on the host:  ZHA + Ziggurat,  or  Zigbee2MQTT + zoh
+   |
+   |  Spinel over HDLC, USB serial at 921600 baud (or TCP, through a bridge)
+   |
+ +-|---------------------------- ESP32-S3 -----------------------------------+
+ | |                                                                         |
+ | core 0: UART, Spinel, waveform rendering                                  |
+ |    |  ^                                                                   |
+ |    v  |  lock-free queues                                                 |
+ | core 1: real-time radio loop, interrupts masked                           |
+ |    receive:   radio -> 16 MS/s I/Q capture -> demodulator -> MAC filter   |
+ |    transmit:  CSMA-CA -> rendered I/Q samples -> 40 MS/s DAC -> radio     |
+ +---------------------------------------------------------------------------+
+   |
+ 2.4 GHz, 802.15.4 channels 11 to 26
+```
+
+An 802.15.4 acknowledgement is due 192 us after a frame ends, far too soon for a round trip to the host.
+The board therefore handles the time-critical part of the MAC itself: checksums, address filtering,
+acknowledgements with the frame-pending bit, CSMA-CA and retries. Network keys, routing and devices stay
+on the host.
+
+Core 1 processes samples in blocks of nominally 64 us or less and runs nothing else. Core 0 handles the
+serial link and prepares waveforms ahead of time. [docs/RCP-FIRMWARE.md](docs/RCP-FIRMWARE.md)
+describes this in detail.
+
+## Hardware
+
+- **Waveshare ESP32-S3-LCD-1.28** (ESP32-S3R2, 16 MB flash, CH343P USB-UART bridge, ceramic antenna).
+  This is the only board tested. Another ESP32-S3 board would need at least its UART pins and flash size
+  checked, and the radio measurements repeated.
+- A USB data cable.
+- A computer to build and flash from. Only macOS on Apple silicon has been used so far.
+- Home Assistant. The ZHA test used Home Assistant OS on a Raspberry Pi 5.
+
+## Quick start
+
+1. **Build and flash** the firmware in `firmware/rcp`. The [developer guide](docs/DEVELOPMENT.md) covers
+   the toolchain (ESP-IDF 6.1.1), dependencies and flashing. Set `ESPPORT` to your own serial port, for
+   example `/dev/cu.usbmodemXXXX`.
+2. **On macOS, start the serial bridge** and give the host software its TCP address instead of the
+   serial port:
+
+   ```sh
+   python3 -m venv .venv && .venv/bin/pip install -r host/tools/requirements.txt
+   .venv/bin/python host/tools/serial_bridge.py /dev/cu.usbmodemXXXX --baud 921600 --port 6638
+   ```
+
+   It listens on this computer only. If Home Assistant runs elsewhere, add `--bind <mac-ip>`. The bridge has
+   no authentication, so do this only on a network you trust.
+3. **Connect a Zigbee stack.** Both transmit, so read [Safety and legal](#safety-and-legal) first.
+   - ZHA, the route that has been tested with real devices: [host/ziggurat/README.md](host/ziggurat/README.md).
+     With the bridge, set the Ziggurat app's `network_address` to `tcp://<mac-ip>:6638`.
+   - Zigbee2MQTT: [host/README.md](host/README.md).
+4. **Pair a device** close to the board. Use a separate test network, not one your home depends on.
+
+## Repository layout
+
+| Path | Content |
+|---|---|
+| `firmware/rcp/` | The gateway firmware (ESP-IDF project) |
+| `firmware/components/` | PHY, MAC and Spinel in portable C; radio loop and board support for the ESP32-S3 |
+| `firmware/bringup/`, `firmware/bringup_coex/` | Hardware experiments: radio bring-up, Wi-Fi coexistence |
+| `host/tools/` | `spinel_probe.py` (test the board without a Zigbee stack), `serial_bridge.py` |
+| `host/z2m/`, `host/ziggurat/` | Scripts and notes for each Zigbee stack |
+| `tests/host/` | Unit tests, and a simulated RCP that runs without hardware |
+| `scripts/` | Environment, dependency fetching, flashing, signal analysis |
+| `third_party/` | Vendored MIT reference code |
+| `docs/` | Plan, design, research notes and measurements |
+
+## Documentation
+
+- [Developer guide](docs/DEVELOPMENT.md): build, flash, test
+- [Plan](docs/PLAN.md): architecture decisions and milestones
+- [RCP firmware](docs/RCP-FIRMWARE.md): the firmware as built, and what is unverified
+- [Interfaces](docs/INTERFACES.md): contract between the PHY, MAC and Spinel components
+- Host setup: [Zigbee2MQTT](host/README.md), [ZHA with Ziggurat](host/ziggurat/README.md)
+
+Measurements, in order:
+
+- [M1](docs/measurements/M1-bringup.md): radio bring-up
+- [M2](docs/measurements/M2-wifi-coexistence.md): Wi-Fi coexistence
+- [Receiver bench](docs/measurements/phy-bench.md): error rates in simulation
+- [M4a](docs/measurements/M4a-demod-on-chip.md): demodulator on the chip
+- [M4b](docs/measurements/M4b-rcp-on-air.md): RCP firmware on air
+- [M6](docs/measurements/M6-zha-first-pairing.md): first devices paired through ZHA
+- [M7](docs/measurements/M7-soak.md): overnight soak
+
+Research notes, mostly written before the firmware, so some statements are superseded by the measurements:
+
+- [01](docs/research/01-esp-sdr.md) and [07](docs/research/07-nomodem-esp-sdr-driver.md): the SDR drivers
+- [02](docs/research/02-esp32s3-zigbee-sdr.md): the reference Zigbee end device
+- [03](docs/research/03-waveshare-board.md): the board
+- [04](docs/research/04-ha-integration.md): Home Assistant integration
+- [05](docs/research/05-mac-timing-feasibility.md): MAC timing
+- [06](docs/research/06-toolchain.md): toolchain
+- [08](docs/research/08-ch343-macos-corruption.md): serial corruption on macOS
+
+## Credits
+
+| Project | Role here | Licence |
+|---|---|---|
+| [ESPARGOS/esp-sdr](https://github.com/ESPARGOS/esp-sdr) | Origin of the `esp_sdr` driver | GPL-3.0-or-later |
+| [jonathanmuller/NoModem](https://github.com/jonathanmuller/NoModem) | The `esp_sdr` version used here, which adds transmit, and the `sdr_os` shim | `esp_sdr`: GPL-3.0-or-later; `sdr_os`: AGPL-3.0-or-later |
+| [daniloc/esp32s3-zigbee-sdr](https://github.com/daniloc/esp32s3-zigbee-sdr) | Zigbee end device on the same principle; starting point for the PHY | MIT |
+| [ESP-IDF](https://github.com/espressif/esp-idf) | Framework and toolchain | Apache-2.0 |
+| [Ziggurat](https://github.com/zigpy/ziggurat) | Zigbee stack for ZHA, run separately | Apache-2.0 |
+| [Zigbee2MQTT](https://github.com/Koenkk/zigbee2mqtt) | Zigbee host, run separately | GPL-3.0 |
+| [zigbee-on-host](https://github.com/Nerivec/zigbee-on-host) | Zigbee stack behind the `zoh` adapter, run separately | GPL-3.0-or-later |
+
+## Safety and legal
+
+- **This is an experimental transmitter.** Its power, spectrum and spurious emissions have not been
+  measured, and any approval the board has as a Wi-Fi product should not be assumed to cover this use.
+  You are responsible for complying with the radio rules where you live.
+- The firmware caps transmit power at a modest step, but the resulting output power is unknown. Do not
+  raise the cap or add an amplifier or external antenna.
+- Choosing a different channel does not remove these concerns. They apply to every channel, including when
+  you use the `send` and `beacon` commands of `spinel_probe.py`.
+- Do not use it for locks, alarms, heating or anything else where a missed message could cause harm.
+- The software comes without warranty; see [LICENSE](LICENSE).
 
 ## Licence
 

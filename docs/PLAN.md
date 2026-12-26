@@ -5,7 +5,7 @@ radio is driven as a software-defined radio and the 802.15.4 O-QPSK waveform is 
 decoded in software. Board: Waveshare ESP32-S3-LCD-1.28 (ESP32-S3R2, 16 MB flash, 2 MB quad PSRAM,
 CH343P USB-UART bridge on UART0 = GPIO43/44, round GC9A01 LCD).
 
-Background and evidence for every decision below: `docs/research/01..07-*.md`.
+Background and evidence for every decision below: `docs/research/01..08-*.md`.
 
 ## 1. Architecture decision
 
@@ -35,23 +35,25 @@ already near their deadlines); porting OpenThread's `ot-rcp` (its ESP-IDF radio 
 for the S3 and it brings neither auto-ACK nor filtering). `open-znp` on-chip is a possible later
 add-on because it consumes Spinel frames.
 
-### Open question the user asked to have verified: Wi-Fi in parallel
+### Wi-Fi in parallel: answered by M2
 
-Four independent source readings conclude that Wi-Fi networking cannot usefully share the single
-radio (one LO, one RF chain) with an always-listening coordinator. That is inference, not
-measurement. Milestone M2 measures it on the board. Either way the RCP firmware is the same; the
-result decides which host is set up first and how the later "gateway over Wi-Fi" goal is met
-(same chip time-sliced, or a second cheap ESP as a serial-to-TCP bridge).
+Four source readings predicted that Wi-Fi networking cannot usefully share the single radio (one LO, one RF
+chain) with an always-listening coordinator. M2 measured it: with independent channels the radio can only be
+**time-sliced**, and Zigbee is deaf for 8 to 21 ms per Wi-Fi beacon wake and 35 to 116 ms per scan slot.
+Simultaneous reception works only when both share one LO setting; a gateway built on that is unproven. No Wi-Fi
+association or TCP traffic was tested. See `docs/measurements/M2-wifi-coexistence.md`. The RCP firmware is the same
+either way; a gateway over Wi-Fi would use a second ESP as a serial-to-TCP bridge.
 
 ## 2. Toolchain (installed)
 
 - ESP-IDF v6.1.1 at `~/esp/esp-idf-v6.1.1`, tools in `~/.espressif`. This is the version the radio
   driver's own project builds and tests against.
 - Activate: `export SSL_CERT_FILE=/etc/ssl/cert.pem; . ~/esp/esp-idf-v6.1.1/export.sh`
-  (the python.org Python 3.14 on this Mac has no CA bundle configured; the variable fixes downloads).
+  (the python.org Python 3.14 on the development Mac has no CA bundle configured; the variable fixes downloads).
 - Port: `/dev/cu.usbmodemXXXX` (CH343P, bcdDevice 0x0445). DTR/RTS drive reset/boot, so
   opening the port may reset the board. Never enable RTS/CTS.
 - Host tests: clang + CMake + ctest with sanitizers. Host tools: Python venv in `.venv`.
+- Step by step: `docs/DEVELOPMENT.md`.
 
 ## 3. Third-party code
 
@@ -61,7 +63,7 @@ result decides which host is set up first and how the later "gateway over Wi-Fi"
 | same: `components/sdr_os` | AGPL-3.0-or-later | Thin OS shim, linked unchanged |
 | `daniloc/esp32s3-zigbee-sdr` @ `c87432a` | MIT | `phy.h`, `live.h`, `uplink.h` are the starting point for our PHY; adapted code keeps attribution |
 
-The project is licensed **AGPL-3.0-or-later** as a whole (decided by the user on 2026-12-26): our source,
+The project is licensed **AGPL-3.0-or-later** as a whole (decided on 2026-12-26): our source,
 and the firmware binary that links the GPL driver and the AGPL shim. Code adapted from the MIT reference keeps
 its copyright and permission notice (`firmware/components/README.md`, `third_party/esp32s3-zigbee-sdr/LICENSE`).
 
@@ -75,9 +77,10 @@ firmware/
                  CSMA/retry state machine, TX queue
     spinel/      pure C: HDLC-lite codec, Spinel pack/unpack, property dispatch -> rcp_radio_ops
     sdr_radio/   target only: core-1 real-time loop on top of esp_sdr; implements rcp_radio_ops
-    board/       target only: UART0 transport, LCD status, pins
+    board/       target only: UART0 transport, log ring (LCD status is planned, not built)
   rcp/           the product firmware (ESP-IDF project)
-  bringup/       hardware experiments (ESP-IDF project): M1 radio bring-up, M2 Wi-Fi coexistence
+  bringup/       hardware experiments (ESP-IDF project): M1 radio bring-up, M4a demodulator on the chip
+  bringup_coex/  hardware experiment (ESP-IDF project): M2 Wi-Fi coexistence
 tests/host/      ctest: unit tests for zb_phy, zb_mac, spinel; rcp_sim (the RCP minus the radio,
                  on a PTY/TCP socket, with a simulated air) so real zoh/Ziggurat can be run against it
 host/
@@ -90,6 +93,8 @@ docs/            this plan, research/, measurements/
 ```
 
 ## 5. Runtime design
+
+This is the design. The firmware as built, and where it differs, is in `docs/RCP-FIRMWARE.md`; the LCD is not implemented.
 
 - **Core 1** runs only the radio loop, in IRAM, interrupts masked: continuous 16 MS/s capture
   rotating SRAM banks in 64 us blocks, streaming demodulator, early header parse, ACK firing at
@@ -111,21 +116,25 @@ docs/            this plan, research/, measurements/
 
 ## 6. Milestones and gates
 
-| # | Milestone | Done when | Needs hardware |
-|---|---|---|---|
-| M0 | Toolchain, repo, plan | builds a hello-world for esp32s3 | no (done) |
-| M1 | Radio bring-up on this board | driver inits, tunes ch 11 to 26, per-channel energy readout, reference-style receiver decodes real frames; block cost, lag and misses measured | yes |
-| M2 | Wi-Fi coexistence experiment | measured answer: simultaneous, time-sliced (with switch cost), or not possible | yes |
-| M3 | Host-testable core | zb_phy, zb_mac, spinel pass unit tests; rcp_sim answers real zoh start-up | no |
-| M4 | Real-time radio | continuous RX, auto-ACK with measured slack, full-length TX, CCA/CSMA, energy scan | yes |
-| M5 | RCP on air | spinel_probe sniffs to Wireshark; a spare mains-powered device joins through Zigbee2MQTT | yes + user |
-| M6 | ZHA route | same device joins through Ziggurat + ZHA | yes + user |
-| M7 | Hardening | soak test, loss statistics, sleepy device, LCD status, user docs | yes |
-| later | Gateway over Wi-Fi | per M2 result: time-sliced only, so a second ESP as serial-to-TCP bridge | |
-| last | Firmware update while plugged into Home Assistant | user asked on 2026-12-25 to leave this until the PoC works; until then the board is updated from the laptop. Options to weigh then: (a) update over the existing Spinel serial link into a second OTA app slot (vendor property, radio paused during flash writes); (b) esptool from a small Home Assistant app using the CH343 DTR/RTS auto-download circuit; (c) unplug and flash from a laptop. Cheap preparation now: give `firmware/rcp` a two-slot OTA partition table (16 MB flash has room) | |
+Status as of 2026-12-26.
+
+| # | Milestone | Done when | Needs hardware | Status |
+|---|---|---|---|---|
+| M0 | Toolchain, repo, plan | builds a hello-world for esp32s3 | no | Done |
+| M1 | Radio bring-up on this board | driver inits, tunes ch 11 to 26, per-channel energy readout, reference-style receiver decodes real frames; block cost, lag and misses measured | yes | Done (`M1-bringup.md`). Weak-signal reception was poor; the demodulator was replaced, see the gate below |
+| M2 | Wi-Fi coexistence experiment | measured answer: simultaneous, time-sliced (with switch cost), or not possible | yes | Done (`M2-wifi-coexistence.md`): time-sliced only for independent channels |
+| M3 | Host-testable core | zb_phy, zb_mac, spinel pass unit tests; rcp_sim answers real zoh start-up | no | Done: 32 of 32 host tests (`M4b-rcp-on-air.md`) |
+| M4 | Real-time radio | continuous RX, auto-ACK with measured slack, full-length TX, CCA/CSMA, energy scan | yes | Done (`M4a-demod-on-chip.md`, `M4b-rcp-on-air.md`). ACK start on air, RSSI and power remain uncalibrated |
+| M5 | RCP on air | spinel_probe sniffs to Wireshark; a spare mains-powered device joins through Zigbee2MQTT | yes + user | **Partly.** Sniffing works; Zigbee2MQTT starts and forms a network on the board (`M4b-rcp-on-air.md`). No device has been joined through Zigbee2MQTT |
+| M6 | ZHA route | same device joins through Ziggurat + ZHA | yes + user | Done (`M6-zha-first-pairing.md`): a battery sensor and a mains plug joined and report. Board behind the serial bridge on a Mac, not on the Home Assistant machine |
+| M7 | Hardening | soak test, loss statistics, sleepy device, LCD status, user docs | yes | **In progress.** 8 h 17 min run without a failed frame, with one device linked directly to the board (`M7-soak.md`). Open: about 1.5 % of our ACKs apparently missed by the plug, a sleepy device linked directly over a long run, range, LCD |
+| later | Gateway over Wi-Fi | per M2 result: time-sliced only, so a second ESP as serial-to-TCP bridge | yes | Not started. The host-side bridge `host/tools/serial_bridge.py` served as the TCP link in M6 and M7, with the Mac on Wi-Fi |
+| last | Firmware update while plugged into Home Assistant | postponed until the proof of concept works; until then the board is updated from a laptop. Options to weigh: (a) update over the existing Spinel serial link into a second OTA app slot (vendor property, radio paused during flash writes); (b) esptool from a small Home Assistant app using the CH343 DTR/RTS auto-download circuit; (c) unplug and flash from a laptop. | yes | Not started. Prepared: `firmware/rcp` has a two-slot partition table and the radio layer a pause handshake for flash writes, not used by anything yet |
 
 Gate after M1/M2: if reception on this board is as poor as the reference's 28 to 77 % poll-ACK
 figure, fix the PHY (fixed gain, continuous capture, soft decisions) before building upward.
+Outcome: the gate applied (38 % of frames valid at about 4 dB SNR in M1). In a weak-signal comparison on the same samples,
+the new demodulator decoded 27 valid frames and the old one none (M4a).
 
 ## 7. Working rules for agents
 
@@ -138,9 +147,9 @@ figure, fix the PHY (fixed gain, continuous capture, soft decisions) before buil
 - RF: transmit only on the configured test channel, at the reference's modest gain or lower, and
   only frames that are part of the protocol under test. The radio path has had no compliance testing.
 
-## 8. Open decisions for the user
+## 8. Decisions
 
 1. ~~Repository licence~~ Decided 2026-12-26: AGPL-3.0-or-later for the whole project.
-2. Which host to set up first (Zigbee2MQTT or ZHA/Ziggurat), after the M2 result.
-3. For the Wi-Fi goal, whether a second ESP as a network bridge is acceptable if M2 confirms the
-   single radio cannot do both.
+2. ~~Which host to set up first~~ ZHA with Ziggurat was set up first (M6). Joining a device through Zigbee2MQTT is still to do.
+3. **Open:** for the Wi-Fi goal, whether a second ESP as a network bridge is acceptable. M2 confirmed that the
+   single radio cannot do both on independent channels.

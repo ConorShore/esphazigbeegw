@@ -7,44 +7,64 @@ ZHA --ws://--> Ziggurat server (Zigbee stack, Rust) --Spinel/HDLC--> board (RCP)
 ZHA cannot use the board directly: selecting the serial port in ZHA with radio type Ziggurat expects
 Ziggurat *inside* the firmware, which ours does not have. The server must run somewhere.
 
-**Status: nothing here has been run against Ziggurat.** Rust is not installed on this Mac, and no image
-was pulled. Everything about Ziggurat comes from reading
+**Status (2026-12-26): works** in the arrangement of section A below. A SONOFF SNZB-02D sensor and a SONOFF S60ZBTPG plug
+joined through ZHA ([M6](../../docs/measurements/M6-zha-first-pairing.md)), followed by a run of 8 h 17 min
+([M7](../../docs/measurements/M7-soak.md)).
+
+| Arrangement | State |
+|---|---|
+| A. Board on a Mac behind the serial bridge, Ziggurat app on Home Assistant OS | Used in M6 and M7: Home Assistant 2026.12.3, HA OS 18.5, Raspberry Pi 5, app 0.5.1 |
+| B. Ziggurat built and run on your own computer | Untested |
+| C. Board plugged into the Home Assistant machine | Untested |
+
+Ziggurat calls itself beta and its app "experimental". The requirements table at the end comes from reading
 [zigpy/ziggurat](https://github.com/zigpy/ziggurat) `b7a6a29`,
 [zigpy/zigpy-ziggurat](https://github.com/zigpy/zigpy-ziggurat) `df7c136` and
-[zigpy/addons](https://github.com/zigpy/addons) `ziggurat/` 0.5.1 (read 2026-12-25). The add-on builds
-Ziggurat `81ec8c0`, not the commit read here. The project calls itself beta, the add-on "experimental".
+[zigpy/addons](https://github.com/zigpy/addons) `ziggurat/` 0.5.1 on 2026-12-25. The app builds Ziggurat `81ec8c0`, not the
+commit read here.
 
-## A. Home Assistant OS, board plugged into the HA machine (the intended route)
+**Radio warning.** ZHA forms a network, and the board then transmits on the channel ZHA chose. The radio path is uncalibrated
+and has had no RF compliance testing. Make sure you may use that channel.
 
-Needs Home Assistant **2026.11.0b0 or newer** (the add-on's `config.yaml`; Ziggurat's README still says
-2026.7.0) on `aarch64` or `amd64`.
+## A. Board on a Mac, Ziggurat on Home Assistant OS (tested)
 
-1. Flash the RCP firmware. Note its baud rate (plan: 921600).
-2. Settings, Apps (add-ons), store, menu, Repositories: add `https://github.com/zigpy/addons`.
-3. Install **Ziggurat Zigbee Server**. Configuration:
+The app's `config.yaml` asks for Home Assistant **2026.11.0b0 or newer** on `aarch64` or `amd64`.
+
+1. Flash the RCP firmware ([DEVELOPMENT.md](../../docs/DEVELOPMENT.md)).
+2. On the Mac, from the repository root:
+
+```sh
+.venv/bin/python host/tools/serial_bridge.py /dev/cu.usbmodemXXXX --baud 921600 --port 6638 --bind <mac-ip>
+```
+
+   **This opens an unauthenticated, unencrypted port on your network**: anyone who can reach it can control the radio. Use a trusted
+   network only and stop the bridge when you are done. The Mac must stay awake; `caffeinate -i -s` in front of
+   the command does that while it is on mains power and the lid is open.
+3. Home Assistant: Settings, Apps (add-ons), store, menu, Repositories: add `https://github.com/zigpy/addons`.
+4. Install **Ziggurat Zigbee Server** and configure it:
 
 | Option | Value | Default |
 |---|---|---|
-| `device` | the board, `/dev/serial/by-id/usb-1a86_USB_Single_Serial_XXXX-if00` (path inferred) | none |
-| `network_address` | leave empty. `tcp://host:port` overrides `device` | none |
-| `baudrate` | `921600` (the firmware's rate) | `460800` |
+| `network_address` | `tcp://<mac-ip>:6638`; it overrides `device` | none |
+| `baudrate` | `921600` | `460800` |
 | `flow_control` | `none` (the board has no CTS wire) | `hardware` |
-| `log_level` | `info`; `debug` logs every frame | `info` |
+| `log_level` | `info`; M6 and M7 ran with `debug`, which logs far more | `info` |
 
-4. Start it. The log should pass `Listening for WebSocket clients`; it first waits for the RCP to answer.
-5. Add the ZHA integration (or "migrate radio" for an existing network), choose manual entry, device path
-   `ws://3ccd9485-ziggurat:9999`, radio type **Ziggurat**. The add-on's DOCS say `ws://local-ziggurat:9999`,
-   which is the name for a locally copied add-on; `3ccd9485` is the hostname prefix for this store
-   repository (inferred). If neither resolves, take the hostname from the add-on's info page.
+5. Start it. It waits for the RCP to answer, runs an energy scan and then logs `Listening for WebSocket clients`.
+6. Add the ZHA integration, choose manual entry, device path `ws://3ccd9485-ziggurat:9999`, radio type **Ziggurat**, and let
+   it create a new network. If the name does not resolve, take the hostname from the app's info page.
+7. Permit joining in ZHA and put a device next to the board in pairing mode.
 
-ZHA then holds all network state (keys, frame counters, devices); the server is stateless. **Back up
-Home Assistant.** Whether the CH343 corruption seen on macOS also happens on HA OS is untested
-(`docs/research/08-ch343-macos-corruption.md`). Test that first: if it does, a paced bridge is needed
-there too.
+ZHA holds all network state (keys, frame counters, devices); the server is stateless. **Back up Home Assistant.** While
+the bridge or the app is stopped, all devices are unreachable.
 
-## B. Ziggurat on this Mac (local testing, or HA elsewhere)
+Ziggurat supports TCP to the RCP only over wired links. The Mac was on Wi-Fi in M6 and M7, and that worked, but it is outside
+what Ziggurat supports.
 
-Needs Rust **1.98 or newer** (workspace `rust-version`, edition 2024). Not installed; not installed by us.
+## B. Ziggurat on your own computer (untested)
+
+Needs Rust **1.98 or newer** (workspace `rust-version`, edition 2024). `run-ziggurat.sh` has never been run to completion here,
+because Rust was not installed.
 
 ```sh
 git clone https://github.com/zigpy/ziggurat third_party/_fetched/ziggurat
@@ -66,11 +86,17 @@ cargo run --release --locked --bin ziggurat -- --device tcp://127.0.0.1:6638 \
 - `--device` takes a serial path or `tcp://host:port`; baud and flow control are ignored for TCP.
 - Server defaults differ from ours: `--baudrate 460800`, `--flow-control hardware`, `--log-level debug`,
   `--listen 0.0.0.0:9999`.
-- For HA on another machine: `LISTEN=0.0.0.0:9999`, then `ws://<mac-ip>:9999` in ZHA. No authentication
+- For Home Assistant on another machine: `LISTEN=0.0.0.0:9999`, then `ws://<mac-ip>:9999` in ZHA. No authentication
   was found in the server: anyone on the network could drive the Zigbee stack. Trusted LAN only.
 - On Linux the bridge is unnecessary if the corruption test is clean:
   `RCP_DEVICE=/dev/serial/by-id/... host/ziggurat/run-ziggurat.sh`.
-- Ziggurat supports TCP to the RCP only over wired links; loopback is fine, Wi-Fi is not supported.
+
+## C. Board plugged into the Home Assistant machine (untested)
+
+As A, without the bridge: leave `network_address` empty and set `device` to the board, a path like
+`/dev/serial/by-id/usb-1a86_USB_Single_Serial_XXXXXXXXXX-if00` (inferred). Whether the CH343P corruption seen on macOS also
+happens on Linux is unknown ([research/08](../../docs/research/08-ch343-macos-corruption.md)). Test that first: if it does, a paced
+bridge is needed there too.
 
 ## What Ziggurat requires of the RCP (beyond zigbee-on-host)
 
@@ -78,17 +104,21 @@ cargo run --release --locked --bin ziggurat -- --device tcp://127.0.0.1:6638 \
 
 ```sh
 .venv/bin/python host/ziggurat/rcp_check.py tcp://127.0.0.1:6638              # no transmission
-.venv/bin/python host/ziggurat/rcp_check.py tcp://127.0.0.1:6638 -c 15 --listen 30 --pending 1234
+.venv/bin/python host/ziggurat/rcp_check.py tcp://127.0.0.1:6638 -c 15 --listen 30 --pending 1234   # TRANSMITS ACKs
 ```
 
+Use `--listen` only on a channel you may use; see the radio warning above.
+
 It passed against `tests/host/rcp_sim` (also through the bridge over a PTY), including ACKED_FP set for
-the listed address and clear for another. **Not run against the board.**
+the listed address and clear for another. Against the board, through the bridge, 17 of 18 checks passed (`--listen` was not
+reported). The failing check is too strict: it expects the requested 8 dBm to be echoed, while the firmware answers the -8 dBm
+it really uses, which Ziggurat accepts ([M4b](../../docs/measurements/M4b-rcp-on-air.md#host-stack-1)).
 
 | # | Requirement | Source (ziggurat crates) | Test |
 |---|---|---|---|
 | 1 | GET `HWADDR` (0x08): 8 bytes. First query, asked every second until `--reconnect-timeout` (60 s) | `ziggurat-server/src/main.rs` | `spinel_probe.py PORT info`; rcp_check |
 | 2 | RESET (stack) announces `LAST_STATUS` RESET_* (112 to 120) within 2 s (5 attempts). A reset wipes the configuration; Ziggurat sends it all again | `ziggurat-driver/src/zigbee_stack.rs` | `spinel_probe.py PORT reset`; rcp_check |
-| 3 | SET, in order: `PHY_ENABLED`, `PHY_CHAN`, `PROMISCUOUS` (0 or **2**), `LADDR`, `SADDR`, `PANID`, `RX_ON_WHEN_IDLE`, `RAW_STREAM`, `SRC_MATCH_ENABLED`, both tables; then `PHY_TX_POWER` = 8 dBm. A rejected TX power fails the start | `ziggurat-phy-spinel/src/lib.rs` | rcp_check |
+| 3 | SET, in order: `PHY_ENABLED`, `PHY_CHAN`, `PROMISCUOUS` (0 or **2**), `LADDR`, `SADDR`, `PANID`, `RX_ON_WHEN_IDLE`, `RAW_STREAM`, `SRC_MATCH_ENABLED`, both tables; then `PHY_TX_POWER` = 8 dBm. A rejected TX power fails the start; a lower value in the answer does not | `ziggurat-phy-spinel/src/lib.rs` | rcp_check |
 | 4 | `SRC_MATCH_SHORT` (0x1304, u16 LE array) and `..._EXT` (0x1305, EUI-64 big-endian array): each SET **replaces** the table, empty allowed. Swap atomically: a poll during clear-then-refill gets FP=0 | same | rcp_check (replace, empty); atomicity: code review only |
 | 5 | Received frames carry `ACKED_FP` (flags 0x0010) when the ACK had frame-pending set. Ziggurat's child message holding depends on it | `ziggurat-spinel/src/client.rs` | rcp_check `--listen --pending`, with a polling device or second radio |
 | 6 | RX record: PSDU with FCS, i8 rssi, i8 noise, u16 flags, struct(channel, lqi, u64 µs timestamp), struct(packed receive error). Missing fields: frame silently dropped | same | rcp_check `--listen` (checks the layout up to the timestamp); `spinel_probe.py PORT sniff -c N` |

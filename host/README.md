@@ -4,8 +4,18 @@ The board is only an 802.15.4 radio (a Spinel RCP). The Zigbee network (keys, de
 lives here on the host, in Zigbee2MQTT's `zoh` adapter (zigbee-on-host). Both zoh and Zigbee2MQTT
 describe it as young software: use a test network first.
 
-Status: the scripts have been tested only against `z2m/fake-rcp.mjs` over TCP and a PTY, never
-against the board. The Home Assistant steps have not been tried.
+This page covers the Zigbee2MQTT route. For ZHA, the route on which real devices have been joined, see
+[`ziggurat/README.md`](ziggurat/README.md). Building and flashing: [`docs/DEVELOPMENT.md`](../docs/DEVELOPMENT.md).
+
+**Status (2026-12-26):**
+
+- On the board, Zigbee2MQTT 2.14.4 with zoh starts, forms a network and stops cleanly, and the sniffer runs: 6 of 6 checks of
+  `smoke.mjs --rcp`, directly on the serial port and through the serial bridge
+  ([M4b](../docs/measurements/M4b-rcp-on-air.md#host-stack)).
+- **Not done: joining a device through Zigbee2MQTT**, a long run with it, and the Home Assistant steps below.
+
+**Radio warning.** Starting a network makes the board transmit. The radio path is uncalibrated and has had no RF compliance
+testing. Choose a channel you may use (`advanced.channel`, default 25) and leave the power setting low.
 
 ## Install (macOS)
 
@@ -19,7 +29,7 @@ PATH=/opt/homebrew/opt/node@24/bin:$PATH npm ci
 npm may warn that install scripts were not run. None is needed here: serialport ships prebuilt
 binaries, and `unix-dgram` is optional (syslog only).
 
-`node@24` is a keg-only formula, but check anyway: on the Mac this was written on, Homebrew did link
+`node@24` is a keg-only formula, but check anyway: on the Mac used for development, Homebrew did link
 it into `/opt/homebrew/bin`. A shell that searches that folder before your usual Node (there, a
 `bash` login shell) then gets Node 24 by default; `zsh` still got the old one. `brew unlink node@24`
 undoes the link, and the scripts here do not need it.
@@ -44,7 +54,10 @@ timing and no devices, so passing says nothing about the firmware.
 ## Run with the board
 
 1. Flash the RCP firmware and close any serial monitor.
-2. `cd host/z2m && ./run-z2m.sh`
+2. On macOS start the [serial bridge](#macos-pace-writes-with-the-serial-bridge), then, from the repository root:
+   `Z2M_DATA=host/z2m-data RCP_PORT=tcp://127.0.0.1:6638 host/z2m/run-z2m.sh`.
+   Where direct serial access is reliable: `RCP_PORT=/dev/serial/by-id/... host/z2m/run-z2m.sh` (untested on Linux).
+   Set `RCP_PORT` on the first run: the port in the template is not yours. It is then saved in the configuration.
 3. Open <http://127.0.0.1:8080>, enable "Permit join", then pair a device close to the board.
 
 The first run creates `host/z2m-data/` (gitignored): `configuration.yaml` with a random network key
@@ -53,7 +66,7 @@ and `database.db` (devices). **Back this folder up.** Losing it means pairing ev
 there is no `coordinator_backup.json` with zoh.
 
 If nothing listens on `127.0.0.1:1883`, the script starts the bundled broker (`broker.mjs`:
-loopback only, no password, nothing retained across restarts). For a real broker on this Mac,
+loopback only, no password, nothing retained across restarts). For a real broker on the same computer,
 install it yourself (`brew install mosquitto && brew services start mosquitto`), or point at another
 one with `MQTT_SERVER=mqtt://host:1883 ./run-z2m.sh` (this is saved into the configuration; add
 `user`/`password` under `mqtt:` if needed).
@@ -70,17 +83,17 @@ node smoke.mjs --rcp tcp://127.0.0.1:PORT      # temporary data, deleted afterwa
 node zoh-sniff.mjs tcp://127.0.0.1:PORT 25
 ```
 
-This is how to use `tests/host/rcp_sim` once it exists (it did not when these scripts were written,
-so it is untried).
+Use this with the simulator [`tests/host/rcp_sim`](../tests/host/rcp_sim/README.md) or with the serial bridge. `smoke.mjs --rcp` also
+accepts a serial device.
 
 `RCP_PORT` is written into that data folder's `configuration.yaml`. With a `tcp://` value the data
 folder defaults to `z2m-data/tcp`, so test runs cannot touch the real network. To move the **real**
 network to a Wi-Fi/Ethernet serial bridge, keep its folder:
-`Z2M_DATA=../z2m-data RCP_PORT=tcp://192.168.x.x:6638 ./run-z2m.sh`.
+`Z2M_DATA=../z2m-data RCP_PORT=tcp://<bridge-ip>:6638 ./run-z2m.sh`.
 
 ## macOS: pace writes with the serial bridge
 
-On this Mac, host-to-device data through the board's USB-UART is corrupted when more than about 320
+On macOS, host-to-device data through the board's USB-UART is corrupted when more than about 320
 bytes are queued (`docs/research/08-ch343-macos-corruption.md`). Instead of the serial port, give
 Zigbee2MQTT, Ziggurat or `spinel_probe.py` the bridge's TCP address:
 
@@ -89,15 +102,21 @@ Zigbee2MQTT, Ziggurat or `spinel_probe.py` the bridge's TCP address:
 RCP_PORT=tcp://127.0.0.1:6638 host/z2m/run-z2m.sh      # second terminal
 ```
 
-`--baud` must match the firmware. It serves one client at a time on 127.0.0.1 only, leaves DTR/RTS
+`--baud` must match the firmware. It serves one client at a time, on 127.0.0.1 unless `--bind` names another address, leaves DTR/RTS
 alone, and prints byte counts on exit; if the serial port fails it exits with status 1. With a
 `tcp://` port the Z2M data folder defaults to `z2m-data/tcp`; for the real network set `Z2M_DATA`
-as described above. Tested with PTYs and `rcp_sim`, not yet with the board:
+as described above.
+
+**`--bind <mac-ip>` exposes the board, without authentication or encryption, to everyone who can reach that address.** Use it only on a
+trusted network, for a Zigbee host on another machine.
+
+The bridge carried the 8 h 17 min run in [M7](../docs/measurements/M7-soak.md) on one connection. Its tests need no board:
 `.venv/bin/python -m pytest host/tools/test_serial_bridge.py`.
 
 ## Sniffer: exercise the RCP without Zigbee2MQTT
 
 ```sh
+cd host/z2m
 N=/opt/homebrew/opt/node@24/bin/node
 $N zoh-sniff.mjs /dev/cu.usbmodemXXXX 25                  # print frames
 $N zoh-sniff.mjs /dev/cu.usbmodemXXXX 25 -w air.pcap      # also save for Wireshark
@@ -107,21 +126,23 @@ $N zoh-sniff.mjs /dev/cu.usbmodemXXXX 25 -w - | wireshark -k -i -
 It uses zigbee-on-host's `OTRCPDriver` sniffer calls and the same transport as Zigbee2MQTT. It
 prints whether each frame's FCS is correct. The pcap uses link type 802.15.4 TAP (channel and
 RSSI included). To decrypt Zigbee traffic, add your network key in Wireshark under Preferences,
-Protocols, ZigBee. `-h` is not implemented; run without arguments for usage.
+Protocols, ZigBee. A sniffer also hears networks that are not yours: do not publish such captures. `-h` is not implemented; run without arguments for usage.
 
 ## Connecting Home Assistant
 
 Home Assistant never talks to the board. It talks MQTT to the broker, and Zigbee2MQTT publishes
 MQTT discovery messages (`homeassistant.enabled: true`).
 
-### A. Zigbee2MQTT on this Mac, Home Assistant elsewhere
+### A. Zigbee2MQTT on a Mac, Home Assistant elsewhere
+
+Not tried yet.
 
 Use the broker Home Assistant already uses (on HA OS, the Mosquitto broker app/add-on; create a
 Home Assistant user for MQTT). Then:
 
 1. Home Assistant: add the **MQTT** integration (Settings, Devices & services).
-2. Here: stop Z2M, set `mqtt.server: mqtt://<home-assistant-ip>:1883`, `user` and `password` in
-   `host/z2m-data/configuration.yaml`, then `./run-z2m.sh`.
+2. Here: stop Z2M, set `mqtt.server: mqtt://<ha-host>:1883`, `user` and `password` in
+   `host/z2m-data/configuration.yaml`, then start it again as above.
 
 Devices appear in Home Assistant by themselves. The bundled broker is not reachable from other
 machines, by design.
@@ -144,7 +165,7 @@ These steps have not been tried on Home Assistant. They were checked against the
 ```yaml
 version: 5
 serial:
-  port: /dev/serial/by-id/usb-1a86_...     # or tcp://192.168.x.x:6638
+  port: /dev/serial/by-id/usb-1a86_...     # or tcp://<bridge-ip>:6638
   adapter: zoh
   baudrate: 921600
   rtscts: false
@@ -161,7 +182,7 @@ advanced:
    frontend itself. If the first start times out (trap 3 in `z2m/configuration.example.yaml`), start
    it again.
 
-To move a network created on this Mac instead, stop Zigbee2MQTT in both places and, before the
+To move a network created on your computer instead, stop Zigbee2MQTT in both places and, before the
 app's first start, copy **all** of `configuration.yaml`, `zoh.save`, `zoh_config.json` and
 `database.db` from `host/z2m-data/` into that folder. Then edit the copied `configuration.yaml`:
 
