@@ -93,6 +93,10 @@ an ACK inside the soak window.
    APS frame from the sensor. The board logged every ACK as on time, so the likely reading is that the plug
    missed about 1.5 % of our ACKs and retransmitted. Nothing was lost. Transmit level and ACK waveform are
    uncalibrated; this is the number to improve.
+   *Note, 2026-12-26: superseded by `M8-missed-acks.md`. Counted against unicast frames only, the rate is about
+   2.6 %, not 1.5 %. The likely reading is no longer a weakness of our ACK: under generated traffic most misses fall in
+   a slot that recurs every 104 ms and probably comes from the plug. That the overnight repeats had the same cause
+   is not shown.*
 2. **54 transmit retries in 3,933 frames** (1.4 %), all of which then succeeded apart from the 4 at 01:01.
 3. **`block_cycles_max` reached 30,377**, about twice the 15,360-cycle budget for one 64 us block, at least once.
    `rx_overruns` stayed 0, so no samples were lost, but the cause is unknown.

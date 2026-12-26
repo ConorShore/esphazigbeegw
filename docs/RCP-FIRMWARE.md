@@ -1,8 +1,8 @@
 # RCP firmware as built
 
 `firmware/rcp` with `firmware/components/{board,sdr_radio}`. **It runs on the board** (2026-12-26): reception, transmit
-status, energy scan, resets and the start of Zigbee2MQTT are verified, see `docs/measurements/M4b-rcp-on-air.md`. **Not
-yet shown: that another device accepts our ACKs and decodes our frames.** Contract: `docs/INTERFACES.md`. What the board
+status, energy scan, resets and the start of Zigbee2MQTT are verified, see `docs/measurements/M4b-rcp-on-air.md`. Real
+devices accept our ACKs and decode our frames (`docs/measurements/M6-zha-first-pairing.md`). Contract: `docs/INTERFACES.md`. What the board
 has not confirmed is marked `UNVERIFIED-HW:` in the source.
 
 ## Structure
@@ -113,8 +113,8 @@ The simulated hardware behaves as we believe the real one does. It proves the ar
 | Point | State |
 |---|---|
 | ACK slack (`send_ack`) | Verified with synthetic input: 65 us or more in 1,998 cases |
-| **ACK instant on air** | **Open.** Receive and DAC pipeline delays are assumed to be zero: `SDR_RADIO_ACK_TRIM_CYCLES`. Needs a peer or a sniffer |
-| **Our frames decoded by others** | **Open** for this modulator and bank order 0, 1, 2. The DAC reports no fault and no late bank |
+| **ACK instant on air** | Accepted by real devices; shifts of -30 to +100 us made no detectable difference to one plug (`M8-missed-acks.md`). **The absolute instant is open**: pipeline delays are assumed to be zero (`SDR_RADIO_ACK_TRIM_CYCLES`) |
+| **Our frames decoded by others** | Yes, by two real devices at about 0.5 m (`M6-zha-first-pairing.md`, `M7-soak.md`). Range and signal quality are open |
 | `esp_sdr_dac_begin()` with interrupts masked | Works, at most 62 us |
 | Task notification from core 1 with interrupts masked | Works |
 | Demodulator cost with energy and MAC work | 12,050 cycles per block listening, 12,350 with 50 frames per second |
@@ -124,7 +124,7 @@ The simulated hardware behaves as we believe the real one does. It proves the ar
 | UART handler at 921600 and 460800 | Clean |
 | Gain index equals the forced one | Yes, `gain` stayed 0 |
 | RTC memory and restart after panic, interrupt watchdog, core 1 watch | Work. Brownout open |
-| RSSI, CCA threshold, energy scan scale; transmit power scale | **Open**, uncalibrated. A device next to the board reads about -70 dBm, clear of the estimated clipping point (-59) |
+| RSSI, CCA threshold, energy scan scale; transmit power scale | **Open**, uncalibrated. A device next to the board reads about -70 dBm, clear of the estimated clipping point (-59); a plug at 0.5 m reads -77 dBm, below the CCA threshold (`M8-missed-acks.md`) |
 
 ## Bring-up checklist
 
@@ -145,7 +145,7 @@ On this Mac use `host/tools/serial_bridge.py` for anything that sends more than 
 4. `$P scan`, then the transmit tests in `docs/measurements/logs/m4b/scripts/tx.py` on a quiet channel, never 13.
 5. ACK timing: build with `SDR_RADIO_ACK_SELFTEST` (it transmits ACKs) and run `ack.py`. In `ack slack`, bins 0 to 2 must stay 0 and
    most counts are in bins 9 to 11. Repeat this after every change to `sdr_rt.c` or `zb_demod.c`.
-6. **Next: a real device joins** through Zigbee2MQTT. What to look for is in `M4b-rcp-on-air.md`, "Auto-ACK".
+6. A real device joins. Done through ZHA (`M6-zha-first-pairing.md`), not yet through Zigbee2MQTT. What to look for is in `M4b-rcp-on-air.md`, "Auto-ACK".
 7. Data Requests with source match off (pending = 1) and on (pending = 0 for an unknown source).
 
 If ACKs get late: check first that nothing new runs per block in `rx_block`, then `ZB_DEMOD_SEARCH_PHASES=1`.

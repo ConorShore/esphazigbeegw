@@ -1128,7 +1128,8 @@ static void rx_block(bool demodulate)
 
     /* A forced gain is sometimes lost (esp_sdr_rx.c). The samples carry the index in use. */
     g.gain_bad = gain == CONFIG_SDR_RADIO_RX_GAIN ? 0 : g.gain_bad + 1u;
-    if (g.gain_bad > 2u && !zb_demod_in_frame(&g.demod) && now_us() - g.regain_us > 100000u) {
+    /* Not while a transmit job is open: stopping the capture there would lose the peer's ACK. */
+    if (g.gain_bad > 2u && !g.tx_active && !zb_demod_in_frame(&g.demod) && now_us() - g.regain_us > 100000u) {
         g.regain_us = now_us();
         sdr.diag.gain_lost++;
         rx_stop();
