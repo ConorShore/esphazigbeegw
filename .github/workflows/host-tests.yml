@@ -18,8 +18,36 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Which jobs can this change affect? The rules are in scripts/ci/changed.py. Anything but a pull request runs everything.
+  changes:
+    name: What changed
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      host: ${{ steps.changed.outputs.host }}
+      app: ${{ steps.changed.outputs.app }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the base commit is needed for the comparison
+      - name: Compare with the base of the pull request
+        id: changed
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then
+            python3 scripts/ci/changed.py "$BASE" "$HEAD"
+          else
+            python3 scripts/ci/changed.py --all
+          fi
+
   unit:
     name: ctest and pytest
+    needs: changes
+    if: needs.changes.outputs.host == 'true'
     runs-on: ubuntu-24.04 # GCC and glibc; the project was written with Apple clang
     timeout-minutes: 20
     steps:
@@ -59,6 +87,8 @@ jobs:
 
   tsan:
     name: ctest with the thread sanitizer
+    needs: changes
+    if: needs.changes.outputs.host == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -95,6 +125,8 @@ jobs:
 
   app:
     name: Update app (pytest)
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 35 # about 16 minutes on the hosted runner
     steps:
@@ -124,6 +156,8 @@ jobs:
 
   sdr-radio:
     name: sdr_radio (${{ matrix.variant }})
+    needs: changes
+    if: needs.changes.outputs.host == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
@@ -151,3 +185,21 @@ jobs:
           path: build/ci-report/host/
           if-no-files-found: ignore
           retention-days: 14
+
+  # The one check that branch protection requires of this workflow. A job that was skipped because the change
+  # cannot affect it counts as passed; a failed or cancelled one does not.
+  result:
+    name: 'Host tests: result'
+    if: always()
+    needs: [changes, unit, tsan, app, sdr-radio]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Fail if a job failed or was cancelled
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "results of the jobs: $RESULTS"
+          case " $RESULTS " in
+          *" failure "* | *" cancelled "*) exit 1 ;;
+          esac

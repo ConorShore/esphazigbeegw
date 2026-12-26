@@ -404,6 +404,14 @@ Each step is a script in [`scripts/ci`](../scripts/ci), so the same checks run o
 | Firmware | In the `espressif/idf:v6.1.1` image: `firmware/rcp`, the link-experiment images 0, 1 and 3 through `scripts/build-xp.sh` with its limit of 3,000 bytes, both bring-up projects and `tests/host/target_check`. Each job puts image size and the bytes free below `0x3FCB0000` in its summary | `. scripts/env.sh && scripts/ci/firmware-build.sh rcp` |
 | App image | The update app's container image, built from its `Dockerfile` with the build arguments of the Home Assistant Supervisor, natively for aarch64 and amd64; then the program is started in it without network or board | `scripts/ci/app-image.sh` (needs Docker; your machine's architecture only) |
 
+- **A pull request runs only what it can affect.** The first job of a workflow compares the pull request with its base, and
+  [`changed.py`](../scripts/ci/changed.py) decides from the paths which jobs start: a change to documentation alone starts none of the
+  builds and tests, a change to the app starts the app's tests and image only. A path that no rule names starts everything, and so does
+  every push to `main` and every manual run, so a rule that is too narrow shows up there. When a job starts to depend on a new file, add
+  the file to `RULES` in that script; `scripts/ci/changed.py --self-test` runs with the lint.
+- **Branch protection requires one check per workflow:** `Firmware: result`, `Host tests: result`, `App image: result`, and the lint job
+  `Syntax and local details`. A result job fails if a job of its workflow failed or was cancelled; a skipped job counts as passed. Jobs
+  can therefore be renamed or added without touching the protection.
 - **There is no board in it.** Nothing is flashed and nothing is measured. A green run means that the code builds and the logic
   tests pass on Linux; a radio change still needs the measurement that [CONTRIBUTING.md](../CONTRIBUTING.md) asks for.
 - **These four upload no firmware image.** They upload reports only: sizes, an excerpt of the link map, build and test logs.
