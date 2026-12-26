@@ -127,6 +127,7 @@ routing and devices stay on the host. [The firmware in detail](docs/RCP-FIRMWARE
 - [Home Assistant guide](docs/HOME-ASSISTANT.md): from a new board to a working network, daily use, updates, troubleshooting
 - [Firmware update app](host/gateway_firmware/DOCS.md): options, buttons, messages
 - [Status and known limits](docs/STATUS.md): what has been tested, and what does not work
+- [Roadmap](docs/ROADMAP.md): goals for later, each with a first plan
 - Other arrangements: [board on another computer](host/ziggurat/README.md), [Zigbee2MQTT](host/README.md)
 
 **Building and changing it**
