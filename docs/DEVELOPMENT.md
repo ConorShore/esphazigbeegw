@@ -128,7 +128,7 @@ no symptom there ([M9](measurements/M9-on-the-pi.md#serial-link)). Details:
 [research/08-ch343-macos-corruption.md](research/08-ch343-macos-corruption.md).
 
 `flash.sh` writes the whole layout and starts the board from slot 0. To install only a new application, with a check and a way back,
-use the update tool of section 15.
+use the update tool of section 16.
 
 If the board does not enter download mode by itself, hold BOOT, press and release RESET, then release BOOT.
 
@@ -271,7 +271,7 @@ yourself before proposing a change, and the update app's tests if you touch it, 
 | `firmware/bringup`, `firmware/bringup_coex` | experiments, section 13 |
 | `tests/host` | unit tests, `rcp_sim`, demodulator bench |
 | `host/tools`, `host/z2m`, `host/ziggurat` | probe and bridge; Zigbee2MQTT; ZHA |
-| `host/gateway_firmware`, `repository.yaml` | the Home Assistant app that updates the board, section 15 |
+| `host/gateway_firmware`, `repository.yaml` | the Home Assistant app that updates the board, section 16 |
 | `scripts` | environment, fetch, flash, capture and analysis helpers |
 | `third_party/esp32s3-zigbee-sdr` | unmodified MIT reference sources |
 | `docs/research`, `docs/measurements` | studies made before building; results |

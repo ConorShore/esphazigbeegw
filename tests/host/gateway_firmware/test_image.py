@@ -222,6 +222,6 @@ def test_partition_table_constant():
 
 
 def test_redaction():
-    text = redact("MAC 02:00:00:00:12:34, /dev/cu.usbmodem5X123 or 0200000000005678 and ab:cd at 0x10000")
+    text = redact("MAC 02:00:00:00:12:34, /dev/cu.usbmodemXXXX or 0200000000005678 and ab:cd at 0x10000")
     assert text == "MAC ...1234, <port> or ...5678 and ab:cd at 0x10000"
     assert last4(bytes(6) + b"\xab\xcd") == last4("00:00:ab:cd") == "abcd"
