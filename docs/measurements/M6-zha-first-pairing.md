@@ -5,7 +5,7 @@ interview and reports values in Home Assistant.**
 
 ## Setup
 
-- Board: Waveshare ESP32-S3-LCD-1.28 running `firmware/rcp` at commit `7a69857` (RCP reports
+- Board: Waveshare ESP32-S3-LCD-1.28 running `firmware/rcp` at commit `41b5467` (RCP reports
   `ESPHAZIGBEEGW/0.1.0`), plugged directly into the development Mac.
 - Mac: `host/tools/serial_bridge.py $ESPPORT --baud 921600 --port 6638 --bind <mac-ip>`
   (paced writes; the Mac was on Wi-Fi, a link type Ziggurat does not officially support for the RCP).

@@ -2,7 +2,7 @@
 
 ## Setup at start
 
-- Board on the development Mac, `firmware/rcp` as flashed by the verifier (rcp.bin sha1 eadf82cc...), repo at `0eaacf3`.
+- Board on the development Mac, `firmware/rcp` as flashed by the verifier (rcp.bin sha1 eadf82cc...), repo at `b4755f5`.
 - Mac: `serial_bridge.py` on `<mac-ip>:6638`, kept awake by `caffeinate -i -s -w <pid>`
   and the app's keep-awake hold. Lid must stay open and the charger connected. Mac on Wi-Fi.
 - Home Assistant: Ziggurat app (debug log) started 01:00:41 UTC, ZHA on channel 20, PAN 0xC1FC.

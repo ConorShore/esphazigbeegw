@@ -3,7 +3,7 @@
 Date: 2026-12-25. All numbers measured on the board unless labelled **[synthetic]** (decoder fed with
 generated samples on the target), **[offline]** (host analysis of recorded I/Q) or **[inferred]**.
 
-Firmware: `firmware/bringup` (uncommitted working tree on top of `2f5ea04`), ESP-IDF 6.1.1,
+Firmware: `firmware/bringup` (uncommitted working tree on top of `1ceeba1`), ESP-IDF 6.1.1,
 NoModem `894ad5ba` (`esp_sdr`, and `sdr_os` **as is**, so this binary is AGPL-3.0-or-later),
 PHY 712,87e8c20e. Decoder adapted from esp32s3-zigbee-sdr `c87432a`.
 

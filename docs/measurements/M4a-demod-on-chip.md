@@ -2,7 +2,7 @@
 
 Date: 2026-12-25. Measured on the Waveshare ESP32-S3-LCD-1.28 with real received samples, except where
 marked **[synthetic]** (generated samples decoded on the chip, radio off) or **[calculated]**.
-Firmware: `firmware/bringup`, uncommitted working tree on `0a8124d`; `zb_demod.c` SHA-1 `e7fb0d6d`;
+Firmware: `firmware/bringup`, uncommitted working tree on `31d9aba`; `zb_demod.c` SHA-1 `e7fb0d6d`;
 ESP-IDF 6.1.1; fixed gain 64. Logs: `firmware/bringup/captures/m4a/`.
 Third-party frame contents were removed from these logs before publication (`<redacted>`), so the decoded frames
 can no longer be checked against them; the receiver's own columns and, in the `pair` logs, the MAC sequence number

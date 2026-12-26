@@ -1,6 +1,6 @@
 # M4b: the RCP firmware on the board
 
-Date: 2026-12-25 23:45 to 2026-12-26 00:25. Waveshare ESP32-S3-LCD-1.28, `firmware/rcp` (uncommitted, on `0a8124d`),
+Date: 2026-12-25 23:45 to 2026-12-26 00:25. Waveshare ESP32-S3-LCD-1.28, `firmware/rcp` (uncommitted, on `31d9aba`),
 ESP-IDF 6.1.1, fixed gain 64, UART 921600 plugged directly into the Mac. Everything was measured on the board through
 Spinel, except where marked **[self-test]** (synthetic received samples, everything after them real).
 Logs and scripts: `logs/m4b/`.
