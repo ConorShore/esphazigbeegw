@@ -402,4 +402,5 @@ Each step is a script in [`scripts/ci`](../scripts/ci), so the same checks run o
 - **Versions are pinned**: the actions by commit, the ESP-IDF image by digest, Node at 24. `host/tools/requirements.txt` is not
   pinned, so a new pytest or pyserial release can change a result without a commit here.
 - The compiler cache of the firmware jobs is saved by runs on `main`; a branch saves one only if it found none.
-- **Everything runs on Linux.** macOS, where the project is developed, is not covered: run `scripts/ci/host-tests.sh` there yourself.
+- **The runners are Linux only.** macOS remains the system the project is developed on (sections 1 to 5), and the scripts in
+  `scripts/ci` run there unchanged; GitHub just does not run them on macOS for you.
