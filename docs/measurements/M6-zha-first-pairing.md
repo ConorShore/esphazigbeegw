@@ -37,3 +37,20 @@ Not shown:
 - loss rate: the visible Ziggurat log window (about 100 lines) held one "next hop did not ACK" warning;
 - range, more devices, routers, a mains-powered device, behaviour after resets of either side;
 - operation with the board on the Pi's own USB port (the Linux side of the CH343 write corruption is untested).
+
+## Radio counters for the first session (read 00:58 with Ziggurat stopped)
+
+rx_good 677, rx_bad_fcs 1, ack_sent 614, ack_late 0, ack_slack_min 92 us, tx_attempts 383 (tx_ok 262,
+tx_no_ack 51, tx_cca_failure 10), cca_busy 206, rx_overruns 0, block_cycles_max 21916, Spinel frames 16874
+with 0 HDLC errors. Receive and ACK timing are solid; the transmit side (unacknowledged attempts, and a busy
+count that probably reflects the uncalibrated CCA threshold) is the first thing to examine in a soak test.
+
+## Second device: mains-powered router (01:01 UTC)
+
+After a Ziggurat stop/start (the network came back in 6 s), a SONOFF S60ZBTPG smart plug in pairing mode
+joined 8 s after `zha.permit`: Router, short address 0xA00D, LQI 249, RSSI -58 dBm, quirk applied, 9 entities,
+mains voltage read as 242.21 V. Four "next hop did not ACK" warnings occurred within 1.2 s during its join and
+none in the following 40 s. Switching the plug from Home Assistant was not tested at that point.
+
+Open at the time of writing: whether the battery sensor resumed reporting after the 3.5 minutes during which
+the coordinator was stopped (one Data Request from it had been seen since the restart).
