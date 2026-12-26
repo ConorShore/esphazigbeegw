@@ -161,6 +161,22 @@ def test_verify_refuses(firmware, kind, version):
     assert (e.value.kind, e.value.version) == (kind, version)
 
 
+@pytest.mark.parametrize("after", [0, 50])
+def test_a_lost_connection_is_no_verdict(after):
+    class Unplugged(Firmware):
+        def write(self, data):
+            if self.asked >= after:
+                raise OSError(6, "Device not configured")
+            super().write(data)
+    firmware = Unplugged()
+    firmware.asked = -1  # Rcp() writes at once
+    rcp = spinel.Rcp(firmware, 0.1)
+    firmware.asked = 0
+    with pytest.raises(spinel.VerifyError) as e:
+        spinel.verify(rcp, VERSION, bytes(7) + b"\x01", **QUICK)
+    assert e.value.kind == "port"
+
+
 def test_version_of_other_firmware():
     assert spinel.Identity("OPENTHREAD/1.3; NRF52840; Jan 1 2025", bytes(8)).firmware_version is None
 

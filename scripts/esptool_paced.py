@@ -5,6 +5,9 @@
 On this setup (CH343P, macOS, hub chain) data is corrupted when more than about 320 bytes are
 queued towards the bridge at once, so stock esptool dies with "Checksum error" while uploading
 its stub. Writing at most CHUNK bytes and waiting for them to leave the wire avoids it.
+In the other direction, long reads fail at 921600 baud ("Invalid head of packet"): esptool sets the
+port's timeout for every packet, pyserial then sets the line parameters again, and macOS changes the
+baud rate for a moment while data arrives. So a new timeout is only stored, which is all read() needs.
 Usage: same arguments as esptool. Details: docs/measurements/M1-bringup.md
 """
 import os, sys, time
@@ -23,6 +26,10 @@ def paced(self, data):
         time.sleep(max(0, end - time.perf_counter()))
     return len(data)
 
+def store_timeout(self, seconds):
+    self._timeout = seconds
+
 serial.Serial.write = paced
+serial.Serial.timeout = property(lambda self: self._timeout, store_timeout)
 import esptool
 esptool._main()

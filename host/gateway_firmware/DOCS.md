@@ -54,7 +54,8 @@ The gateway's firmware is on its own device page, not on the page of the coordin
 Leave the board plugged in and Home Assistant running until the status shows a result. If the power fails all the same, the old or the new firmware
 starts when it returns, and the app finishes its checks.
 
-The new firmware is written next to the old one, not over it. That is why the app can go back. It never changes the board's boot
+The new firmware is written next to the old one, not over it. That is why the app can go back. Before it writes, the app checks the firmware that runs in the
+same way as a new one. If that firmware is faulty and the other one on the board works, the faulty one is overwritten and the working one is kept. It never changes the board's boot
 loader or its flash layout; if it finds either changed after an update, it writes back what was there before.
 
 ### Who can start an update
@@ -91,8 +92,8 @@ To use a disabled button, an administrator opens it on the page of the device **
 1. Press **Return to previous firmware**.
 2. The card then offers the newer version again. Press **Skip** so that you do not install it by mistake.
 
-The previous firmware is kept on the board, so this needs no download. It is not available if there has been no update yet, or after a
-rehearsal, because the rehearsal uses the same space. The status then says `There is no earlier firmware on the board to return to.`
+The previous firmware is kept on the board, so this needs no download. It is not available if there has been no update yet, if that
+firmware did not pass the app's check, or after a rehearsal, because the rehearsal uses the same space. The status then says `There is no earlier firmware on the board to return to.`
 
 ## What the messages mean
 

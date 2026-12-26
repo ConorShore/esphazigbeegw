@@ -612,22 +612,26 @@ class Board:
         self._check_boot_area(device)
         return self._find_running(device, answered)
 
-    def install(self, data, answered, confirm, *, heal=True, rehearse=False):
+    def install(self, data, answered, confirm, *, heal=True, rehearse=False, failed=False):
         """Write the image into the slot that does not run, and switch to it unless this is a rehearsal.
 
         data: a file that passes image.check_firmware(). answered: the NCP_VERSION that the running firmware
-        gave just before, None if it did not answer. confirm(Switch) -> bool is asked right before the
-        switch; False cancels.
-        Outcome "switched" or "rehearsed". If nothing answered, heal is set and the other slot holds a valid
-        gateway image, nothing is installed: that slot is selected instead, outcome "healed". Verify it,
-        and call install() in a new session, with its answer, or after switch_back() with heal=False.
+        gave just before, None if it did not answer. failed: it answered, but did not pass the test.
+        confirm(Switch) -> bool is asked right before the switch; False cancels.
+        Outcome "switched" or "rehearsed". If the running firmware is not healthy (no answer, failed, or an
+        answer that its image does not give), heal is set and the other slot holds a valid gateway image,
+        nothing is installed: that slot is selected instead, outcome "healed". Verify it, and call install()
+        in a new session, with its answer, or after switch_back() with heal=False. A rehearsal looks at the
+        missing answer only, and refuses.
         """
         try:
             new = images.check_firmware(data)
         except images.ImageError as e:
             raise BoardError("refused", f"unusable image: {e}") from None
         running = self._begin(answered)
-        if running is not None and answered is None and (heal or rehearse):
+        healthy = running is None or answered is not None and (
+            rehearse or not failed and self._images[running].image.ncp_version == answered)
+        if not healthy and (heal or rehearse):
             other = self._run(lambda device: self._slot(device, 1 - running), "link")
             if other.valid and other.image.is_gateway:
                 if rehearse:

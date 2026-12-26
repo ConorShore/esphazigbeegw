@@ -32,9 +32,13 @@ class StatusError(SpinelError):
         super().__init__(f"the firmware answered with status {status}")
 
 
+class PortFailed(SpinelError):
+    """The connection broke, which says nothing about the firmware."""
+
+
 class VerifyError(SpinelError):
-    """kind: "no_answer", "wrong_version", "wrong_board", "lost_requests", "scan", "restarted".
-    version: what answered, or None."""
+    """kind: "no_answer", "wrong_version", "wrong_board", "lost_requests", "scan", "restarted", or "port" if the
+    connection broke. version: what answered, or None."""
 
     def __init__(self, kind, message, version=None):
         self.kind, self.version = kind, version
@@ -186,14 +190,14 @@ class Rcp:
         try:
             self.transport.write(data)
         except OSError as e:
-            raise SpinelError(f"the connection failed ({type(e).__name__})") from None
+            raise PortFailed(f"the connection failed ({type(e).__name__})") from None
 
     def poll(self, timeout):
         """Read once, sort what arrives. Debug text of the firmware is dropped."""
         try:
             data = self.transport.read(timeout)
         except OSError as e:
-            raise SpinelError(f"the connection failed ({type(e).__name__})") from None
+            raise PortFailed(f"the connection failed ({type(e).__name__})") from None
         for frame in self.decoder.feed(data):
             if len(frame) < 3 or frame[0] & 0xF0 != 0x80 or frame[1] != IS:
                 continue
@@ -311,8 +315,10 @@ def read_version(rcp, timeout):
         left = deadline - time.monotonic()
         try:
             return rcp.get(NCP_VERSION, max(0.05, min(0.5, left))).rstrip(b"\0").decode("utf-8", "replace")
-        except SpinelError:
+        except SpinelError as e:
             if time.monotonic() >= deadline:
+                if isinstance(e, PortFailed):
+                    raise
                 raise SpinelError("no answer from the firmware") from None
             time.sleep(0.05)  # a port that fails returns at once
 
@@ -361,7 +367,7 @@ def verify(rcp, ncp_version, hwaddr=None, *, answer_within=15.0, requests=100, q
     try:
         version = read_version(rcp, answer_within)
     except SpinelError as e:
-        raise VerifyError("no_answer", str(e)) from None
+        raise VerifyError("port" if isinstance(e, PortFailed) else "no_answer", str(e)) from None
     rcp.events.clear()  # the announcement of the start we caused; every later one is a crash
     kind = "no_answer"
     try:
@@ -385,5 +391,5 @@ def verify(rcp, ncp_version, hwaddr=None, *, answer_within=15.0, requests=100, q
     except VerifyError as e:
         raise VerifyError(e.kind, str(e), version) from None
     except SpinelError as e:
-        raise VerifyError(kind, str(e), version) from None
+        raise VerifyError("port" if isinstance(e, PortFailed) else kind, str(e), version) from None
     return found

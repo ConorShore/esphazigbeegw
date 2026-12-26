@@ -169,6 +169,21 @@ def test_heal_first():
     assert done.running_slot == 1 and flash[SLOTS[1]:][:len(OTHER)] == OTHER and bootmodel.boot(flash) == 0
 
 
+@pytest.mark.parametrize("answered, options", [(ncp(OLD), {"failed": True}), (ncp(OLD) + "x", {})])
+def test_heal_first_if_the_running_firmware_answers_but_is_faulty(answered, options):
+    flash = make_flash(OLD, OTHER, (1, None))
+    fake = FakeFlash(flash)
+    with session(fake) as b:
+        done = b.install(NEW, answered, yes, **options)
+    assert done.outcome == "healed" and done.running_slot == 0 and [w[0] for w in fake.writes] == [0xE000]
+    assert bootmodel.boot(flash) == 1
+    for other, more in ((None, {}), (BROKEN, {}), (FOREIGN, {}), (OTHER, {"heal": False}), (OTHER, {"rehearse": True})):
+        flash = make_flash(OLD, other, (1, None))
+        with session(FakeFlash(flash)) as b:
+            done = b.install(NEW, answered, yes, **options, **more)
+        assert done.outcome in ("switched", "rehearsed") and done.target_slot == 1
+
+
 def test_heal_not_possible_or_not_wanted():
     for other, options in ((None, {}), (BROKEN, {}), (FOREIGN, {}), (OTHER, {"heal": False})):
         flash = make_flash(OLD, other, (1, None))

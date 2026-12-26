@@ -15,6 +15,7 @@ Everything before "go" can be interrupted at any point, by SIGKILL too: the old 
 Request: "op" ("probe", "install", "rehearse", "return", "switch_back") and "port" are required.
   "bound_mac"       12 hexadecimal digits or null
   "answered"        NCP_VERSION of the running firmware just before, or null: it did not answer
+  "failed"          default false; true: it answered, but did not pass the test (install)
   "image", "image_sha256"   path and hash of the file (install, rehearse)
   "heal"            default true; see board.Board.install
   "previous_sha256" for return
@@ -119,7 +120,7 @@ def _operate(board, request, confirm):
         if hashlib.sha256(data).hexdigest() != request["image_sha256"]:
             raise boards.BoardError("refused", "the image file has changed")
         return board.install(data, answered, confirm, heal=request.get("heal", True),
-                             rehearse=op == "rehearse")
+                             rehearse=op == "rehearse", failed=request.get("failed", False))
     if op == "return":
         return board.return_to_previous(request["previous_sha256"], answered, confirm)
     return board.switch_back(boards.Switch.from_dict(request["switch"]))

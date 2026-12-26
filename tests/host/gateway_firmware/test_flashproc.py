@@ -202,6 +202,8 @@ def test_heal_reports_its_own_outcome(setup):
     final, lines, _ = serve(setup[0], fake, answered=None)
     assert final["outcome"] == "healed" and final["switch"]["ncp_version"] == image.load(NEW).ncp_version
     assert fake.writes == [(0xE000, 4096)]
+    final, lines, _ = serve(setup[0], FakeFlash(make_flash(OLD, NEW, (1, None))), failed=True)
+    assert final["outcome"] == "healed"
 
 
 @pytest.mark.parametrize("bad", ["", "[]", "{}", "nonsense", '{"op": "erase", "port": "x"}', '{"op": "probe"}',

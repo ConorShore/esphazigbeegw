@@ -13,7 +13,8 @@ the Zigbee app is in the state it had before. Both follow from what is on disk b
 Journal stages, each written before the step it names:
   preparing       download, checks; Zigbee still runs
   stopping        the Zigbee app is being stopped
-  stopped         the board is ours and is asked for its version
+  stopped         the board is ours and is asked for its version; before "install" and "return" the
+                  firmware that runs is tested like a new one
   loader          a flash session; the slot that runs is not written
   writing         the other slot is being written
   switching       the choice of the slot may change from here on; "switch" holds what to undo
@@ -780,7 +781,35 @@ class Guard:
         request.update(op=op, answered=identity.ncp_version if identity else None)
         if op in ("probe", "rehearse"):
             return self._try_out(request)
+        request["failed"] = False
+        if identity:
+            request.update(self._examine(identity.ncp_version))
+            self._check_terminate()
         self._change(request)
+
+    def _examine(self, answered):
+        """Test the firmware that runs like a new one, before the other slot is given up for it: one that
+        answers may still have no working radio. If it fails, once more after a reset, as a new firmware is
+        tested right after its start. Returns "answered" and "failed" for the flash session. A port that fails
+        is no verdict about the firmware and ends the job."""
+        for last in (False, True):
+            try:
+                self._verify(answered)
+                return {"answered": answered, "failed": False}
+            except serial_port.PortBusy:
+                raise Stop("port_busy") from None
+            except serial_port.PortError:
+                raise Stop("no_answer") from None
+            except spinel.VerifyError as e:
+                log.warning("test of the running firmware: %s", redact(e))
+                if e.kind == "wrong_board":
+                    raise Stop("different_board") from None
+                if last and e.kind == "port":
+                    raise Stop("no_answer") from None
+                if last:
+                    return {"answered": e.version, "failed": True}
+            self._check_terminate()
+            self._reset()
 
     def _fetch(self, source):
         def progress(share):
@@ -833,7 +862,8 @@ class Guard:
     def _change(self, request):
         """"install" and "return"."""
         for heal in (True, False):
-            self._stage("loader", old=request["answered"], switch=None, left=None, heal=False)
+            self._stage("loader", old=request["answered"], failed=request["failed"], switch=None, left=None,
+                        heal=False)
             done = self._flash({**request, "heal": heal}, reserve=RESERVE_TEST)
             if done.cancelled and not done.go_sent:
                 raise Cancelled
@@ -843,11 +873,13 @@ class Guard:
             outcome = self._settle(certain=done.ok)
             if not self.journal["heal"] or self._damaged:
                 return self._report(outcome)
-            # The running firmware was mute, and the other slot was tried instead of overwritten
+            # The running firmware was mute or failed, and the other slot was tried instead of overwritten
             log.info("the other slot: %s", outcome)
-            if outcome not in ("ok", "answers", "mute"):
+            if outcome not in ("ok", "answers", "mute", "switched_back"):
                 return self._report(outcome)
-            request["answered"] = None if outcome == "mute" else self.journal["switch"]["ncp_version"]
+            if outcome != "switched_back":
+                request["answered"] = None if outcome == "mute" else self.journal["switch"]["ncp_version"]
+            request["failed"] = outcome != "ok"
             self._interruptible = True
             self._check_terminate()
 
@@ -855,7 +887,8 @@ class Guard:
         """After a switch, or one that may have happened. Returns
         "ok"            the firmware that was switched to passed the test
         "answers"       only when healing: it failed the test, but it answers, unlike the other one. It stays
-                        selected, as the last firmware that answers must not be the next to be overwritten
+                        selected, as the last firmware that answers must not be the next to be overwritten.
+                        If both answer and fail, the one that ran before stays: "switched_back"
         "old"           the switch did not happen
         "switched_back" the old firmware runs again
         "mute"          switched back to a firmware that did not answer before either
@@ -870,10 +903,12 @@ class Guard:
             return "ok" if certain or target != old else "old"
         except spinel.VerifyError as e:
             log.warning("test of the new firmware: %s", redact(e))
-            if self.journal.get("heal") and e.version == target and e.kind != "wrong_board":
+            if self.journal.get("heal") and not old and e.version == target and e.kind != "wrong_board":
                 return "answers"
             if not certain and e.version and e.version == old != target:
                 return "old"
+            if e.kind != "port":  # "previous" can only be this firmware, which is none to return to
+                self.store.update(strict=False, previous=None)
         except (serial_port.PortError, Stop) as e:
             log.warning("test of the new firmware: %s", redact(e))
             busy = isinstance(e, serial_port.PortBusy) or isinstance(e, Stop)
@@ -936,13 +971,16 @@ class Guard:
             return self._conclude_with(identity, "boot_area") if identity else \
                 self._conclude("boot_area", {"reading": None}, running=None)
         if outcome == "ok" and not self.journal.get("heal"):
-            left = self.journal.get("left")
-            # "old": only a firmware that answered is one to return to
+            left, old = self.journal.get("left"), self.journal.get("old")
+            # Only a firmware that passed the test, with the version of its image, is one to return to
+            tested = old and not self.journal.get("failed") and left and left.get("ncp_version") == old
             previous = {k: left[k] for k in ("slot", "version", "sha256")} \
-                if self.journal.get("old") and left and left.get("valid") and left.get("is_gateway") else None
+                if tested and left.get("valid") and left.get("is_gateway") else None
             return self._conclude("ok", {**self._recognise(self._verified, True), "previous": previous})
         kind = {"ok": "interrupted", "answers": "interrupted", "old": "interrupted",
                 "mute": "no_answer"}.get(outcome, outcome)
+        if self.journal.get("heal") and kind in ("switched_back", "not_restored"):
+            kind = "interrupted"  # those texts are about the new firmware, which was not installed yet
         self._conclude_with(None if kind == "no_answer" else self._answer(), kind)
 
     # -- recovery --

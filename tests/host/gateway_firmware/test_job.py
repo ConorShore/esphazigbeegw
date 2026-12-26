@@ -207,6 +207,119 @@ def test_healed_firmware_that_only_answers_is_not_overwritten(world, new, text):
     assert w.board.requests[1]["answered"] == image.load(OTHER).ncp_version
 
 
+# ---- the running firmware answers, but fails the test ----
+
+def test_heal_from_a_firmware_that_fails_the_test(world):
+    """Seen on the board: a running firmware without a working radio was taken for good, the last good one was
+    overwritten and the faulty one was kept as the previous one."""
+    w = world(faults={"0.1.0": "scan"})
+    assert w.run().startswith("Updated to 0.2.0 on")
+    w.check()
+    assert w.slots() == ["0.2.0", "0.0.9"] and w.board.slot == 0
+    assert [(r["heal"], r["failed"]) for r in w.board.requests] == [(True, True), (False, False)]
+    assert w.store.get("previous") == {"slot": 1, "version": "0.0.9", "sha256": image.load(OTHER).sha256}
+
+
+def test_the_new_firmware_fails_after_healing(world):
+    w = world(faults={"0.1.0": "scan", "0.2.0": "scan"})
+    assert w.run() == "0.2.0 did not start correctly, so 0.0.9 was restored. Please report this."
+    w.check()
+    assert w.slots() == ["0.2.0", "0.0.9"] and w.store.get("previous") is None
+
+
+@pytest.mark.parametrize("other", ["mute", "scan", "wrong"])
+@pytest.mark.parametrize("new", [None, "mute"])
+def test_no_firmware_on_the_board_passes(world, other, new):
+    """The one that ran is kept, as it answers at least, and the new one takes the other slot."""
+    w = world(faults={"0.1.0": "scan", "0.0.9": other, **({"0.2.0": new} if new else {})})
+    text = w.run()
+    assert w.slots() == ["0.1.0", "0.2.0"] and w.store.get("previous") is None
+    assert [r["op"] for r in w.board.requests] == ["install", "switch_back", "install"] + ["switch_back"] * bool(new)
+    if new:
+        assert text == "0.2.0 did not start correctly, so 0.1.0 was restored. Please report this."
+        assert w.board.version == "0.1.0"
+    else:
+        assert text.startswith("Updated to 0.2.0 on") and w.run("return") == job.NO_PREVIOUS
+        w.check()
+
+
+@pytest.mark.parametrize("fault", ["scan", "wrong"])
+@pytest.mark.parametrize("other", [None, OTHER[:5000] + b"\0" + OTHER[5001:]])
+def test_faulty_firmware_and_nothing_in_the_other_slot(world, fault, other):
+    w = world(flash=make_flash(OLD, other, (1, None)), faults={"0.1.0": fault})
+    assert w.run().startswith("Updated to 0.2.0 on")
+    w.check()
+    assert w.slots() == ["0.1.0", "0.2.0"] and len(w.board.requests) == 1 and w.store.get("previous") is None
+
+
+def test_heal_from_a_firmware_with_another_version_than_its_image(world):
+    w = world(faults={"0.1.0": "wrong"})
+    assert w.run().startswith("Updated to 0.2.0 on")
+    w.check()
+    assert w.slots() == ["0.2.0", "0.0.9"] and w.store.get("previous")["version"] == "0.0.9"
+
+
+def test_return_from_a_firmware_that_fails_the_test(world):
+    previous = {"slot": 1, "version": "0.0.9", "sha256": image.load(OTHER).sha256}
+    stored = {"previous": previous, "board": {"hwaddr": HWADDR, "mac": MAC}}
+    w = world(faults={"0.1.0": "scan"}, stored=stored)
+    assert w.run("return").startswith("Returned to 0.0.9 on")
+    w.check()
+    assert w.store.get("previous") is None
+    w = world(faults={"0.0.9": "scan"}, stored=stored)  # and one that fails now is not offered again
+    assert w.run("return") == "0.0.9 did not start correctly, so 0.1.0 was restored. Please report this."
+    w.check()
+    assert w.store.get("previous") is None
+
+
+def test_one_failed_test_of_the_running_firmware_is_repeated_after_a_reset(world):
+    w = world()
+    w.board.test_errors = ["restarted"]
+    assert w.run().startswith("Updated to 0.2.0 on")
+    w.check()
+    assert w.board.resets == 1 and w.slots() == ["0.1.0", "0.2.0"]
+    assert w.store.get("previous")["version"] == "0.1.0"
+
+
+def test_running_firmware_dies_during_its_test(world):
+    w = world()
+    real = w.board.link
+
+    def link(baud):
+        if len(w.board.bauds) == 1:
+            w.board.faults["0.1.0"] = "mute"
+        return real(baud)
+    w.board.link = link
+    assert w.run().startswith("Updated to 0.2.0 on")
+    w.check()
+    assert w.slots() == ["0.2.0", "0.0.9"]
+    assert [(r["answered"], r["failed"]) for r in w.board.requests] == [
+        (None, True), (image.load(OTHER).ncp_version, False)]
+
+
+@pytest.mark.parametrize("op", ["install", "return"])
+@pytest.mark.parametrize("errors, tests, text", [
+    ([None] + [port.PortError(2, "missing")] * 100, [], job.NO_ANSWER),
+    ([None] + [port.PortBusy(16, "busy")] * 100, [], "{}another program is using the board. Nothing was changed."),
+    ([], ["port", "port"], job.NO_ANSWER), ([], ["wrong_board"], job.DIFFERENT_BOARD)])
+def test_port_errors_are_no_verdict_about_the_running_firmware(world, op, errors, tests, text):
+    w = world(stored=PREVIOUS)
+    before = bytes(w.board.flash_data)
+    w.board.link_errors, w.board.test_errors = list(errors), list(tests)
+    assert w.run(op) == text.format(job._NOT[op])
+    w.check()
+    assert not w.board.requests and bytes(w.board.flash_data) == before
+    assert w.store.get("previous") == PREVIOUS["previous"]
+
+
+def test_other_jobs_do_not_test_the_running_firmware_first(world):
+    for op in ("read", "probe", "rehearse"):
+        w = world()
+        w.run(op)
+        names = w.points.names
+        assert "verify" not in names[:names.index("flash") if "flash" in names else None], op
+
+
 def test_nothing_answers(world):
     w = world(faults={"0.1.0": "mute", "0.0.9": "mute", "0.2.0": "mute"})
     assert w.run() == job.NO_ANSWER
@@ -555,6 +668,8 @@ SCENARIOS = {
     "install, bad": ("install", {"faults": {"0.2.0": "mute"}}),
     "install, no radio": ("install", {"faults": {"0.2.0": "scan"}}),
     "install, heal": ("install", {"faults": {"0.1.0": "mute"}}),
+    "install, heal from no radio": ("install", {"faults": {"0.1.0": "scan"}}),
+    "install, heal in vain": ("install", {"faults": {"0.1.0": "scan", "0.0.9": "mute"}}),
     "read": ("read", {}),
     "probe": ("probe", {}),
     "rehearse": ("rehearse", {}),
@@ -616,6 +731,10 @@ def test_stopped_at_every_point(world, name, how):
             assert w.board.version == "0.1.0", point
         text = w.guard.result_text
         assert len(text) <= 255 and (text or point.endswith("preparing")), point
+        if "heal" in name:  # the firmware that was not dead is still there, the other one is not offered
+            assert name.endswith("in vain") or w.board.flash_data[0x310000:][:len(OTHER)] == OTHER, point
+            assert (w.store.get("previous") or {}).get("version") != "0.1.0", point
+            assert "did not start correctly" not in text, point
         w.clock.close()
 
 
@@ -644,7 +763,8 @@ def test_sigterm_at_every_point(world, name):
 
 @pytest.mark.parametrize("name, hangs", [("install", ["install"]), ("install, bad", ["install"]),
                                          ("install, bad", ["switch_back"]), ("install, bad", ["switch_back"] * 3),
-                                         ("install, heal", ["install"]), ("return, bad", ["return", "switch_back"])])
+                                         ("install, heal", ["install"]), ("install, heal from no radio", ["install"]),
+                                         ("install, heal in vain", ["install", "switch_back"]), ("return, bad", ["return", "switch_back"])])
 @pytest.mark.parametrize("connects", [0, None])
 def test_sigterm_while_a_session_hangs_after_go(world, name, hangs, connects):
     """s6 ends the process after 170 s: until then Zigbee must be on its way, and nothing forgotten."""

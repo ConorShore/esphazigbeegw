@@ -190,7 +190,7 @@ class _Kill(BaseException):
 
 class FakeBoard:
     """job.Hardware with a flash chip and the boot loader model. faults: version -> "mute", "wrong" (answers with
-    another version) or "scan" (answers, but has no radio)."""
+    another version than its image has) or "scan" (answers, but has no radio)."""
 
     def __init__(self, flash, clock, supervisor=None, *, faults=None, points=lambda name: None, hwaddr=HWADDR,
                  mac=MAC):
@@ -203,6 +203,7 @@ class FakeBoard:
         #                      "hang" (after "go", until it is killed)
         self.session_time = 0  # seconds that every flash session takes
         self.link_errors = []  # what the next calls of link() raise; None: nothing
+        self.test_errors = []  # kinds of VerifyError that the next calls of verify() raise; None: nothing
         self.slot = bootmodel.boot(self.flash_data)
 
     def restart(self):
@@ -371,13 +372,16 @@ class FakeLink:
         self.board.points("verify")
         text = self._answer()
         self.board.clock.sleep(within if text is None else 7)
+        error = self.board.test_errors.pop(0) if self.board.test_errors else None
+        if error:
+            raise spinel.VerifyError(error, "simulated", text)
         if text is None:
             raise spinel.VerifyError("no_answer", "no answer")
         if text != ncp_version:
             raise spinel.VerifyError("wrong_version", "another", text)
         if hwaddr is not None and hwaddr.hex() != self.board.hwaddr:
             raise spinel.VerifyError("wrong_board", "changed", text)
-        if self.board.faults.get(self.board.version):
+        if self.board.faults.get(self.board.version) == "scan":
             raise spinel.VerifyError("scan", "no radio", text)
         return spinel.Identity(text, bytes.fromhex(self.board.hwaddr))
 
