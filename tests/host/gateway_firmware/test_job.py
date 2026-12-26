@@ -184,6 +184,16 @@ def test_heal_fails_and_the_new_firmware_works(world):
     w.check()
     assert [r["op"] for r in w.board.requests] == ["install", "switch_back", "install"]
     assert w.board.requests[2]["answered"] is None and w.board.slot == 1
+    # Seen on the board: the dead firmware in the other slot was offered as the one to return to
+    assert w.store.get("previous") is None and w.run("return") == job.NO_PREVIOUS
+
+
+def test_return_from_a_dead_firmware_does_not_offer_it_again(world):
+    previous = {"slot": 1, "version": "0.0.9", "sha256": image.load(OTHER).sha256}
+    w = world(faults={"0.1.0": "mute"}, stored={"previous": previous, "board": {"hwaddr": HWADDR, "mac": MAC}})
+    assert w.run("return").startswith("Returned to 0.0.9 on")
+    w.check()
+    assert w.board.version == "0.0.9" and w.store.get("previous") is None
 
 
 @pytest.mark.parametrize("new, text", [

@@ -6,6 +6,7 @@ import os
 import select
 import struct
 import threading
+import time
 import tty
 import zlib
 
@@ -102,6 +103,7 @@ class FakeLoader:
         elif op == 0x06:  # MEM_END: starts the stub
             self._answer(op)
             self.stub = True
+            time.sleep(0.05)  # a real stub needs a moment: esptool must wait for the greeting
             self._send(b"OHAI")
         elif op == 0x0F:  # CHANGE_BAUDRATE
             self.bauds.append(struct.unpack_from("<I", data)[0])

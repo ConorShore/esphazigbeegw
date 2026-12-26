@@ -183,3 +183,17 @@ def test_reset_pulse():
     port.pulse_reset(lines)
     assert [e[:2] for e in lines.log] == [("dtr", False), ("rts", True), ("rts", False)]
     assert lines.log[2][2] - lines.log[1][2] >= 0.1
+
+
+def test_timeouts_leave_the_line_alone(pty, monkeypatch):
+    """esptool sets the timeout while data arrives. Setting the line parameters then garbles it on macOS."""
+    master, path = pty
+    p = port.open_port(path)
+    monkeypatch.setattr(p, "_reconfigure_port", lambda *_a, **_k: pytest.fail("the line was set again"))
+    p.timeout = 0.3
+    start = time.monotonic()
+    assert p.timeout == 0.3 and p.read(1) == b"" and 0.25 <= time.monotonic() - start < 2
+    p.timeout = 5
+    os.write(master, b"x")
+    assert p.read(1) == b"x"
+    p.close()

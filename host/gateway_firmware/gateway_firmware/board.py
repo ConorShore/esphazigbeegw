@@ -26,6 +26,7 @@ SLOT_SIZE = images.SLOT_SIZE
 OTADATA_ADDRESSES = (0xD000, 0xE000)
 BOOT_AREA_SIZE = 0x9000  # boot loader and partition table, from address 0
 PARTITION_TABLE_AT, PARTITION_TABLE_SIZE = 0x8000, 3072
+STUB_START_LIMIT = 3  # seconds
 SPEEDS = (921600, 460800, 115200)  # never 1152000 or 2304000: docs/research/03-waveshare-board.md
 
 
@@ -161,6 +162,8 @@ class EsptoolFlash:
         log = _capture_esptool()
         from esptool import cmds
         port = serial_port.open_port(path, 115200, wait)
+        # esptool waits for the stub's greeting with the timeout that the port has; open_port() leaves 0
+        port.timeout = STUB_START_LIMIT
         self = None
         try:
             with _link_errors(log):
@@ -342,18 +345,19 @@ class Board:
 
     open_device(speed) -> FlashDevice puts the board into its loader. bound_mac: 12 hexadecimal digits of
     the only acceptable board, or None. report(stage, done, total) is called as work proceeds; what it
-    raises ends the operation. save_boot_area(mac, octets) gets the boot area once.
+    raises ends the operation. save_boot_area(mac, octets) gets the boot area once. note(text) is called for
+    every failure of the link, also if the next attempt succeeds.
 
     Operations raise BoardError. One that ends before its switch leaves the old firmware selected.
     """
 
     def __init__(self, open_device, *, bound_mac=None, speeds=SPEEDS, report=_nothing,
-                 save_boot_area=None):
+                 save_boot_area=None, note=_nothing):
         if not speeds or any(s not in SPEEDS for s in speeds):
             raise BoardError("refused", "speed not allowed")
         self._open_device, self._speeds = open_device, tuple(speeds)
         self._bound_mac = re.sub(r"[:-]", "", bound_mac).lower() if bound_mac else None
-        self._report, self._save = report, save_boot_area
+        self._report, self._save, self._note = report, save_boot_area, note
         self._device, self._level = None, 0
         self._boot_area = None  # as first read in this session
         self._boot_area_changed = False  # seen for certain, and not yet put back
@@ -421,6 +425,7 @@ class Board:
                 return step(self._connect())
             except LinkError as e:
                 last = str(e)
+                self._note(f"{self.speed} baud: {last}")
                 self._drop()
             except serial_port.PortBusy as e:
                 raise BoardError("port_busy", str(e)) from None

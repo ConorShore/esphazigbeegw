@@ -66,6 +66,17 @@ class GatewayPort(serial.Serial):
             self.close()
             raise
 
+    @property
+    def timeout(self):
+        return self._timeout
+
+    @timeout.setter
+    def timeout(self, seconds):
+        """Only store it, which is all that read() needs. pyserial also sets the line parameters again, and at
+        its non-POSIX speeds macOS then changes the baud rate for a moment. esptool sets the timeout for every
+        packet, while the next ones arrive: long flash reads failed at 921600 and 460800 baud."""
+        self._timeout = seconds
+
     def write(self, data):
         data = bytes(data)
         for i in range(0, len(data), CHUNK):

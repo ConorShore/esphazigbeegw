@@ -341,10 +341,12 @@ def test_speed_ladder():
         if speed > 115200:
             raise board.LinkError("too fast")
         return FakeFlash(flash)
-    with session(open_device) as b:
+    notes = []
+    with session(open_device, note=notes.append) as b:
         assert b.install(NEW, ncp(OLD), yes).outcome == "switched"
         assert b.speed == 115200
     assert tried == [921600, 460800, 115200]
+    assert notes == ["921600 baud: too fast", "460800 baud: too fast"]
 
 
 def test_loader_never_reached():

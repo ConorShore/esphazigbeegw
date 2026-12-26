@@ -937,8 +937,9 @@ class Guard:
                 self._conclude("boot_area", {"reading": None}, running=None)
         if outcome == "ok" and not self.journal.get("heal"):
             left = self.journal.get("left")
+            # "old": only a firmware that answered is one to return to
             previous = {k: left[k] for k in ("slot", "version", "sha256")} \
-                if left and left.get("valid") and left.get("is_gateway") else None
+                if self.journal.get("old") and left and left.get("valid") and left.get("is_gateway") else None
             return self._conclude("ok", {**self._recognise(self._verified, True), "previous": previous})
         kind = {"ok": "interrupted", "answers": "interrupted", "old": "interrupted",
                 "mute": "no_answer"}.get(outcome, outcome)

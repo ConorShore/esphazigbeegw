@@ -154,7 +154,8 @@ def serve(stdin, stdout, stderr=sys.stderr, open_device=None):
         opener = open_device or boards.EsptoolFlash.open
         board = boards.Board(lambda speed: opener(path, speed), bound_mac=request.get("bound_mac"),
                              speeds=request.get("speeds") or boards.SPEEDS, report=out.progress,
-                             save_boot_area=_save_boot_area(directory) if directory else None)
+                             save_boot_area=_save_boot_area(directory) if directory else None,
+                             note=lambda text: print(redact(f"flash session: {text}"), file=stderr, flush=True))
         with board:
             outcome = _operate(board, request, confirm)
         final = {"result": "ok", "op": op, **outcome.as_dict()}
