@@ -1,6 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Build and run the host test of sdr_radio:  firmware/components/sdr_radio/host_test/run.sh [builddir [mode]]
+# RETRY_GAP_US=3000 run.sh ... builds with that CONFIG_SDR_RADIO_RETRY_GAP_US (default 0).
 # mode 0, 1 or 3: with the link experiment (CONFIG_SDR_RADIO_LINK_EXP) in that mode. Without it: the product.
 set -eu
 cd "$(dirname "$0")"
@@ -18,7 +19,7 @@ case $X in
 esac
 mkdir -p "$B"
 INC="-I mock -I ../include -I ../src -I $C/zb_mac/include -I $C/zb_phy/include"
-F="-std=gnu11 -O2 -g -Wall -Wextra -fsanitize=undefined -fno-sanitize-recover=undefined $XP"
+F="-std=gnu11 -O2 -g -Wall -Wextra -fsanitize=undefined -fno-sanitize-recover=undefined $XP ${RETRY_GAP_US:+-DCONFIG_SDR_RADIO_RETRY_GAP_US=$RETRY_GAP_US}"
 SIM="-include mock/mock.h -Dzb_demod_feed=cost_demod_feed -Dzb_mod_patch=cost_mod_patch -Dzb_mod_render=cost_mod_render"
 OBJ=
 for s in ../src/sdr_rt.c ../src/sdr_render.c ../src/sdr_ops.c $XPSRC; do

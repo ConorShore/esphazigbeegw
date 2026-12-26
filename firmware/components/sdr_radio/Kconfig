@@ -38,6 +38,20 @@ menu "SDR radio (802.15.4 on the Wi-Fi front end)"
         help
             Receive pipeline delay plus transmit pipeline delay. Not measured yet.
 
+    config SDR_RADIO_RETRY_GAP_US
+        int "Extra wait before a retry after a missing ACK (us)"
+        range 0 10000
+        default 0
+        help
+            0 is the standard behaviour: a frame that got no ACK is sent again after the random CSMA backoff
+            alone (0 to 2240 us). Another value is waited in addition, before that backoff, each time an
+            attempt ends without an ACK. It does not apply to the first attempt or after a busy channel.
+
+            It is meant for peers that stop answering for a few ms at a time: a retry that follows at once
+            can meet the same pause (docs/measurements/M8-missed-acks.md). Whether a gap helps has not been
+            shown yet. It delays every retry and the frames queued behind it; with 10000 the longest
+            transmission takes 0.50 s instead of 0.43 s.
+
     config SDR_RADIO_ACK_SELFTEST
         bool "Bench test: feed synthetic frames that ask for an ACK"
         default n
@@ -56,12 +70,14 @@ menu "SDR radio (802.15.4 on the Wi-Fi front end)"
             scripts/build-xp.sh, which keeps it away from the product's sdkconfig.
 
     config SDR_RADIO_LINK_EXP_MODE
-        int "0 = baseline only, 1 = screen, 2 = screen with steps 10 and 12, 3 = confirm"
+        int "0 = baseline only, 1 = screen, 2 = screen with steps 10 and 12, 3 = retry gaps"
         depends on SDR_RADIO_LINK_EXP
         range 0 3
         default 0
         help
             Mode 2 transmits ABOVE SDR_RADIO_TX_STEP_MAX. Do not build it unless the owner of the board has
             agreed to steps 10 and 12. The other modes are limited to SDR_RADIO_TX_STEP_MAX.
+            Mode 3 leaves every ACK as in the product and draws a retry gap of 0, 1500 or 3000 us for each
+            frame of ours that asks for an ACK; SDR_RADIO_RETRY_GAP_US has no effect there.
 
 endmenu

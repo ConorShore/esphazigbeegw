@@ -628,4 +628,168 @@ TEST(worst_case_duration)
     TRACE("worst case %u us\n", (unsigned)now);
 }
 
+/* ---- retry gap ------------------------------------------------------------------------------ */
+
+typedef struct {
+    zb_mac_tx_t tx;
+    script_t rng;
+    rcp_tx_request_t req;
+    uint32_t base;
+} gap_t;
+
+static void gap_start(gap_t *g, uint32_t base, uint16_t gap, const uint32_t *rng, bool csma)
+{
+    *g = (gap_t){.rng = {rng, 0}, .base = base,
+                 .req = {.len = 40, .psdu = {0x61, 0x88, SEQ}, .csma = csma, .max_backoffs = 1,
+                         .max_retries = 3}};
+    zb_mac_tx_init(&g->tx, THRESHOLD, scripted, &g->rng);
+    CHECK_EQ(g->tx.retry_gap_us, 0); /* the standard unless the driver asks for more */
+    g->tx.retry_gap_us = gap;
+}
+
+/** One event at base + t; the action must be `want`, for WAIT and LISTEN_ACK at base + at. */
+static zb_mac_tx_action_t gap_step(gap_t *g, zb_mac_tx_event_t ev, uint32_t t, zb_mac_tx_do_t want,
+                                   uint32_t at)
+{
+    ev.now_us = g->base + t;
+    const zb_mac_tx_action_t a = zb_mac_tx_event(&g->tx, &ev);
+    if (a.kind != want || ((want == ZB_TX_DO_WAIT || want == ZB_TX_DO_LISTEN_ACK) &&
+                           a.at_us - g->base != at))
+        printf("base %08x, event %d at %u: got kind %d at +%d\n", (unsigned)g->base, ev.kind,
+               (unsigned)t, a.kind, (int)(a.at_us - g->base));
+    CHECK_EQ(a.kind, want);
+    if (want == ZB_TX_DO_WAIT || want == ZB_TX_DO_LISTEN_ACK)
+        CHECK_EQ(a.at_us - g->base, at);
+    return a;
+}
+#define EV_TICK ((zb_mac_tx_event_t){.kind = ZB_TX_EV_TICK})
+#define EV_CLEAR ((zb_mac_tx_event_t){.kind = ZB_TX_EV_CCA, .energy_dbm = QUIET})
+#define EV_BUSY ((zb_mac_tx_event_t){.kind = ZB_TX_EV_CCA, .energy_dbm = LOUD})
+#define EV_SENT ((zb_mac_tx_event_t){.kind = ZB_TX_EV_TX_DONE, .ok = true})
+#define EV_FAULT ((zb_mac_tx_event_t){.kind = ZB_TX_EV_TX_DONE})
+#define EV_ACK ((zb_mac_tx_event_t){.kind = ZB_TX_EV_ACK, .ack_seq = SEQ})
+#define EV_ABORT ((zb_mac_tx_event_t){.kind = ZB_TX_EV_ABORT})
+
+static const uint32_t gap_bases[] = {0, 0xFFFFFFFF, 0xFFFFF000, 0xFFFFE000, 0x7FFFF000, 0x7FFFE000};
+
+TEST(retry_gap_only_after_a_missing_ack)
+{
+    static const uint32_t rng[] = {2, 3, 1, 5, 0, 1, 1};
+    static const uint16_t gaps[] = {0, 1, 1500, 3000, ZB_RETRY_GAP_MAX_US};
+    for (size_t b = 0; b < sizeof gap_bases / sizeof gap_bases[0]; b++)
+        for (size_t k = 0; k < sizeof gaps / sizeof gaps[0]; k++) {
+            const uint32_t G = gaps[k];
+            gap_t g;
+            gap_start(&g, gap_bases[b], gaps[k], rng, true);
+            /* first attempt: no gap */
+            const zb_mac_tx_action_t a = zb_mac_tx_start(&g.tx, &g.req, g.base);
+            CHECK(a.kind == ZB_TX_DO_WAIT && a.at_us == g.base + 640);
+            gap_step(&g, EV_TICK, 640, ZB_TX_DO_CCA, 0);
+            /* busy: neither the second backoff nor the retry after CCA failure has one */
+            gap_step(&g, EV_BUSY, 650, ZB_TX_DO_WAIT, 650 + 3 * 320);
+            gap_step(&g, EV_TICK, 1610, ZB_TX_DO_CCA, 0);
+            gap_step(&g, EV_BUSY, 1620, ZB_TX_DO_WAIT, 1620 + 320);
+            CHECK_EQ(g.tx.retries, 1);
+            gap_step(&g, EV_TICK, 1940, ZB_TX_DO_CCA, 0);
+            gap_step(&g, EV_CLEAR, 1950, ZB_TX_DO_TRANSMIT, 0);
+            /* no ACK: gap and backoff in one wait, one random number */
+            gap_step(&g, EV_SENT, 3000, ZB_TX_DO_LISTEN_ACK, 3864);
+            CHECK_EQ(g.rng.used, 3);
+            const uint32_t t = 3900 + G + 5 * 320;
+            gap_step(&g, EV_TICK, 3900, ZB_TX_DO_WAIT, t);
+            CHECK_EQ(g.rng.used, 4);
+            gap_step(&g, EV_ACK, 3910, ZB_TX_DO_WAIT, t); /* too late, as during a backoff */
+            gap_step(&g, EV_TICK, t - 1, ZB_TX_DO_WAIT, t);
+            gap_step(&g, EV_TICK, t, ZB_TX_DO_CCA, 0);
+            /* busy after the gap: r = 0, so at once */
+            gap_step(&g, EV_BUSY, t, ZB_TX_DO_CCA, 0);
+            gap_step(&g, EV_CLEAR, t, ZB_TX_DO_TRANSMIT, 0);
+            /* a radio fault is not a missing ACK */
+            gap_step(&g, EV_FAULT, t + 100, ZB_TX_DO_WAIT, t + 100 + 320);
+            CHECK_EQ(g.rng.used, 6);
+            gap_step(&g, EV_TICK, t + 420, ZB_TX_DO_CCA, 0);
+            gap_step(&g, EV_CLEAR, t + 420, ZB_TX_DO_TRANSMIT, 0);
+            gap_step(&g, EV_SENT, t + 2000, ZB_TX_DO_LISTEN_ACK, t + 2864);
+            const zb_mac_tx_action_t c = gap_step(&g, EV_ACK, t + 2544, ZB_TX_DO_COMPLETE, 0);
+            CHECK(c.acked && c.attempts == 2);
+            /* the interframe space is what it was, and the next frame starts without a gap */
+            const zb_mac_tx_action_t n = zb_mac_tx_start(&g.tx, &g.req, g.base + t + 2600);
+            CHECK(n.kind == ZB_TX_DO_WAIT && n.at_us == g.base + t + 2544 + ZB_IFS_LONG_US);
+            gap_step(&g, EV_TICK, t + 3184, ZB_TX_DO_WAIT, t + 3184 + 320);
+            CHECK_EQ(g.rng.used, 7);
+        }
+}
+
+TEST(retry_gap_with_zero_slots_and_without_csma)
+{
+    static const uint32_t zero[4] = {0};
+    for (size_t b = 0; b < sizeof gap_bases / sizeof gap_bases[0]; b++)
+        for (unsigned csma = 0; csma < 2; csma++) {
+            gap_t g;
+            gap_start(&g, gap_bases[b], 1500, zero, csma);
+            zb_mac_tx_start(&g.tx, &g.req, g.base);
+            if (csma)
+                gap_step(&g, EV_CLEAR, 0, ZB_TX_DO_TRANSMIT, 0);
+            gap_step(&g, EV_SENT, 2000, ZB_TX_DO_LISTEN_ACK, 2864);
+            gap_step(&g, EV_TICK, 2864, ZB_TX_DO_WAIT, 4364);
+            gap_step(&g, EV_TICK, 4363, ZB_TX_DO_WAIT, 4364);
+            gap_step(&g, EV_TICK, 4364, csma ? ZB_TX_DO_CCA : ZB_TX_DO_TRANSMIT, 0);
+            CHECK_EQ(g.rng.used, 2 * csma);
+        }
+}
+
+TEST(retry_gap_abort_and_last_attempt)
+{
+    static const uint32_t rng[] = {0, 4};
+    gap_t g;
+    gap_start(&g, 0xFFFFF000, 3000, rng, true);
+    zb_mac_tx_start(&g.tx, &g.req, g.base);
+    gap_step(&g, EV_CLEAR, 0, ZB_TX_DO_TRANSMIT, 0);
+    gap_step(&g, EV_SENT, 2000, ZB_TX_DO_LISTEN_ACK, 2864);
+    gap_step(&g, EV_TICK, 2864, ZB_TX_DO_WAIT, 2864 + 3000 + 1280);
+    zb_mac_tx_action_t a = gap_step(&g, EV_ABORT, 3000, ZB_TX_DO_COMPLETE, 0); /* inside the gap */
+    CHECK(a.status == RCP_TX_ABORTED && a.attempts == 1 && !a.acked);
+    CHECK_EQ(zb_mac_tx_current(&g.tx).kind, ZB_TX_DO_IDLE);
+    /* The next frame starts at once: nothing of the gap is left. No retry left, no gap either. */
+    g.req.csma = false;
+    g.req.max_retries = 0;
+    CHECK_EQ(zb_mac_tx_start(&g.tx, &g.req, g.base + 3001).kind, ZB_TX_DO_TRANSMIT);
+    gap_step(&g, EV_SENT, 5000, ZB_TX_DO_LISTEN_ACK, 5864);
+    a = gap_step(&g, EV_TICK, 5864, ZB_TX_DO_COMPLETE, 0);
+    CHECK_EQ(a.status, RCP_TX_NO_ACK);
+}
+
+TEST(worst_case_duration_with_the_longest_gap)
+{
+    /* As worst_case_duration: the gap adds 7 * ZB_RETRY_GAP_MAX_US and stays below 0.5 s. */
+    unsigned rng = 0, cca = 0;
+    const rcp_tx_request_t req = {.len = 127, .psdu = {0x61, 0x88, SEQ}, .csma = true,
+                                  .max_backoffs = 5, .max_retries = 7};
+    zb_mac_tx_t tx;
+    zb_mac_tx_init(&tx, THRESHOLD, largest, &rng);
+    tx.retry_gap_us = ZB_RETRY_GAP_MAX_US;
+    uint32_t now = 0;
+    zb_mac_tx_action_t a = zb_mac_tx_start(&tx, &req, now);
+    while (a.kind != ZB_TX_DO_COMPLETE) {
+        zb_mac_tx_event_t ev = {.kind = ZB_TX_EV_TICK, .ok = true};
+        if (a.kind == ZB_TX_DO_WAIT) {
+            now = a.at_us;
+        } else if (a.kind == ZB_TX_DO_CCA) {
+            ev.kind = ZB_TX_EV_CCA;
+            ev.energy_dbm = ++cca % 6 ? LOUD : QUIET;
+        } else if (a.kind == ZB_TX_DO_TRANSMIT) {
+            now += 192 + ZB_PPDU_US(127);
+            ev.kind = ZB_TX_EV_TX_DONE;
+        } else {
+            now = a.at_us + ZB_ACK_EXTEND_US;
+        }
+        ev.now_us = now;
+        a = zb_mac_tx_event(&tx, &ev);
+    }
+    CHECK(a.status == RCP_TX_NO_ACK && a.attempts == 8);
+    CHECK_EQ(rng, 48);
+    CHECK_EQ(now, 8 * (146 * 320 + 192 + 4256 + 864 + 400) + 7 * ZB_RETRY_GAP_MAX_US);
+    CHECK(now < 500000);
+}
+
 ZBTEST_MAIN()

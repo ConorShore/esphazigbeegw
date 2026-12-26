@@ -46,6 +46,7 @@ void esp_sdr_dac_end(void);
 bool esp_sdr_rx_gain_refresh_after(uint32_t ms);
 
 _Static_assert(SDR_DAC_SEAM == ESP_SDR_SEAM_CYCLES / 6u, "DAC seam");
+_Static_assert(CONFIG_SDR_RADIO_RETRY_GAP_US <= ZB_RETRY_GAP_MAX_US, "retry gap");
 
 #define CTRL 0x60033d5cu   /* dump engine: BIT31 run, 17+14 circular, 16 = 16 MS/s */
 #define INDEX (CTRL + 4u)  /* write position, words */
@@ -224,13 +225,20 @@ const xp_arm_t sdr_exp_arms[XP_ARMS] = {
 #if CONFIG_SDR_RADIO_LINK_EXP_MODE == 0
     BASE, BASE, BASE, BASE, BASE, BASE, BASE, BASE, BASE, BASE, BASE, BASE,
 #elif CONFIG_SDR_RADIO_LINK_EXP_MODE == 3
-    BASE,
-    BASE, /* the candidate: edit here */
+    BASE, BASE, /* the ACKs are not varied, see sdr_exp_gaps */
 #else
     BASE, BASE, BASE, /* control */
     {-30, STEP(7), 0}, {-10, STEP(7), 0}, {10, STEP(7), 0}, {30, STEP(7), 0}, {100, STEP(7), 0},
     {0, STEP(STEP_8), 0}, {0, STEP(STEP_9), 0},
     {0, STEP(7), XP_SHORT_LEAD}, {0, STEP(7), XP_LONG_TAIL},
+#endif
+};
+
+const uint16_t sdr_exp_gaps[XP_GAPS] = {
+#if CONFIG_SDR_RADIO_LINK_EXP_MODE == 3
+    0, 1500, 3000,
+#else
+    CONFIG_SDR_RADIO_RETRY_GAP_US,
 #endif
 };
 
@@ -264,14 +272,15 @@ static struct {
     int16_t best_us;
 } xp;
 
-static uint8_t xp_draw(void)
+/* 0 to n - 1 */
+static uint8_t xp_draw(uint32_t n)
 {
     uint32_t x = xp.rnd;
     x ^= x << 13;
     x ^= x >> 17;
     x ^= x << 5;
     xp.rnd = x;
-    return (uint8_t)(((uint64_t)x * XP_ARMS) >> 32);
+    return (uint8_t)(((uint64_t)x * n) >> 32);
 }
 
 static inline int16_t xp_us(int32_t c) /* cycles to us, saturated */
@@ -329,7 +338,7 @@ static void xp_acked(void)
     xp.done = 0;
     xp.window = sdr.diag.windows;
     xp.pending = true;
-    xp.arm = xp_draw();
+    xp.arm = xp_draw(XP_ARMS);
 }
 
 /* A bank of our frame was armed at t and plays n words. */
@@ -368,7 +377,8 @@ static void xp_listened(uint8_t y, int8_t rssi)
     xp.listening = false;
     const rcp_tx_request_t *q = zb_txq_peek(&sdr.txq);
     xp_rec_t r = {.kind = 'D', .t_us = xp.tx_us, .slack_us = xp.attempt, .arm = xp.tx_arm, .seq = q->psdu[2],
-                  .len = q->len, .done = xp.seam, .rssi = rssi, .energy = XP_NONE, .delay_us = xp.best_us};
+                  .len = q->len, .done = xp.seam, .rssi = rssi, .energy = XP_NONE, .delay_us = xp.best_us,
+                  .fcs = sdr.tx.retry_gap_us};
     /* Destination, or the low half of an extended one; it follows FCF, sequence and PAN. */
     r.addr = q->psdu[1] & 0x0Cu ? (uint16_t)(q->psdu[5] | q->psdu[6] << 8) : 0xFFFFu;
     if (xp.best.n)
@@ -686,7 +696,7 @@ static bool send_frame(const rcp_tx_request_t *q, bool timed, uint32_t *end_us)
         *end_us = now_us();
         return false;
     }
-    xp.tx_arm = xp_draw();
+    xp.tx_arm = xp_draw(XP_ARMS);
 #endif
     bool ok = front_end_tx(XP_OR(sdr_exp_arms[xp.tx_arm].step, current_step(q->tx_power_dbm)));
     if (!ok) {
@@ -1240,6 +1250,10 @@ static void tx_begin(void)
         g.job = JOB_NONE; /* an earlier frame */
     g.report = (rcp_tx_result_t){0};
     g.tx_active = true;
+#if CONFIG_SDR_RADIO_LINK_EXP && CONFIG_SDR_RADIO_LINK_EXP_MODE == 3
+    if (q->psdu[0] & 0x20u) /* asks for an ACK: one gap for all its attempts */
+        sdr.tx.retry_gap_us = sdr_exp_gaps[xp_draw(XP_GAPS)];
+#endif
     g.act = zb_mac_tx_start(&sdr.tx, q, now_us());
 }
 
@@ -1429,10 +1443,11 @@ void sdr_radio_task(void *arg)
     g.rnd = esp_random() | 1u;
 #if CONFIG_SDR_RADIO_LINK_EXP
     xp.rnd = esp_random() | 1u;
-    xp.arm = xp_draw();
+    xp.arm = xp_draw(XP_ARMS);
     zb_spsc_init(&sdr_exp.ring, XP_SLOTS);
 #endif
     zb_mac_tx_init(&sdr.tx, sdr.tx.cca_threshold_dbm, rng, NULL);
+    sdr.tx.retry_gap_us = CONFIG_SDR_RADIO_RETRY_GAP_US;
     /* Only this task uses the driver. With its recursive lock held for good, the lock calls inside the
      * turnaround only count, and stay out of the scheduler. */
     sdr_mutex_lock(&esp_sdr_lock);

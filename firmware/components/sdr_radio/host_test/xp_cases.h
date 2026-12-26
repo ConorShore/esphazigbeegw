@@ -221,6 +221,10 @@ static const char *xp_send(const rcp_tx_request_t *q, const char *answer, unsign
           xp_num(r, 'r') == 1, "%s", r);
     CHECK(labs(xp_num(r, 't') - (long)(uint32_t)(played[0].start / US + (q->len + 6u) * 32u)) <= 2, "%s", r);
     CHECK(xp_num(r, 'm') < (long)XP_ARMS);
+    bool known = false;
+    for (unsigned k = 0; k < XP_GAPS; k++)
+        known |= xp_num(r, 'h') == sdr_exp_gaps[k];
+    CHECK(known, "%s", r);
     printf("  %s\n", r);
     return r;
 }
@@ -280,6 +284,89 @@ static void xp_data(void)
     run_ms(5);
 }
 
+#if CONFIG_SDR_RADIO_LINK_EXP_MODE == 3
+/* The CSMA generator, watched. */
+static uint32_t csma[16];
+static unsigned csma_n;
+static zb_rng_t csma_rng;
+static uint32_t xp_rng(void *ctx)
+{
+    const uint32_t r = csma_rng(ctx);
+    csma[csma_n++ % 16] = r;
+    return r;
+}
+
+static void xp_retry_gaps(void)
+{
+    puts("experiment: retry gaps");
+    CHECK(XP_GAPS == 3 && sdr_exp_gaps[0] == 0 && sdr_exp_gaps[1] == 1500 && sdr_exp_gaps[2] == 3000);
+    csma_rng = sdr.tx.rng;
+    sdr.tx.rng = xp_rng;
+    unsigned seen[XP_GAPS] = {0}, follows[XP_GAPS][XP_GAPS] = {{0}}, last = 0;
+    double sum[XP_GAPS] = {0}, rest[XP_GAPS] = {0}, lo = 1e9, hi = -1e9;
+    const unsigned frames = 360;
+    for (unsigned j = 0; j < frames; j++) {
+        rcp_tx_request_t q = request("61887162101234000001020304", 4);
+        q.psdu[2] = (uint8_t)j;
+        q.max_retries = j % 8 ? 1 : 3;
+        const unsigned attempts = q.max_retries + 1u;
+        xp_fresh();
+        csma_n = 0;
+        CHECK(!R->submit_tx(radio.ctx, &q));
+        xp_ms(attempts * 7);
+        CHECK(res_n == 1 && res[0].status == RCP_TX_NO_ACK && res[0].attempts == attempts);
+        CHECK(csma_n == attempts, "%u CSMA draws for %u attempts", csma_n, attempts);
+        const long h = xp_num(xp_find("XD", 0), 'h');
+        const unsigned g = h == 0 ? 0 : h == 1500 ? 1 : 2;
+        CHECK(h == sdr_exp_gaps[g]);
+        uint64_t before = 0;
+        for (unsigned k = 0; k < attempts; k++) {
+            const char *r = xp_find("XD", k);
+            sent_t s;
+            CHECK(xp_num(r, 'r') == (long)k + 1 && xp_num(r, 'q') == (long)(j & 255));
+            CHECK(xp_num(r, 'h') == h, "the gap changed within a frame: %s", r);
+            CHECK(next_sent(&s) && s.ok);
+            CHECK(labs(xp_num(r, 't') - (long)(uint32_t)(s.start / US + (q.len + 6u) * 32u)) <= 2, "%s", r);
+            if (k) { /* start to start, less all that is known: what is left must not depend on the gap */
+                const double apart = (double)(s.start - before) / (double)US;
+                const double left = apart - (q.len + 6) * 32 - 864 - (double)h - (csma[k] & 7u) * 320.0;
+                CHECK(left >= 0 && left < 400, "gap %ld, attempt %u: %.1f us left", h, k + 1, left);
+                lo = left < lo ? left : lo;
+                hi = left > hi ? left : hi;
+                if (k == 1)
+                    sum[g] += apart, rest[g] += left;
+            }
+            before = s.start;
+        }
+        CHECK(!xp_find("XD", attempts));
+        seen[g]++;
+        if (j)
+            follows[last][g]++;
+        last = g;
+    }
+    for (unsigned g = 0; g < XP_GAPS; g++) {
+        printf("  gap %4u: %u frames, attempt 2 starts %.0f us after attempt 1 (mean); %.1f us not explained by "
+               "frame, ACK wait, gap and backoff\n", sdr_exp_gaps[g], seen[g], sum[g] / seen[g], rest[g] / seen[g]);
+        CHECK(seen[g] > frames / 3 - 36 && seen[g] < frames / 3 + 36, "%u", seen[g]); /* 4 sigma */
+        CHECK(fabs(rest[g] / seen[g] - rest[0] / seen[0]) < 40);
+        for (unsigned k = 0; k < XP_GAPS; k++)
+            CHECK(follows[g][k] > 15 && follows[g][k] < 65, "%u after %u: %u", k, g, follows[g][k]);
+    }
+    printf("  rest %.1f to %.1f us\n", lo, hi);
+
+    /* A frame that asks for no ACK takes no draw. */
+    const uint16_t held = sdr.tx.retry_gap_us;
+    rcp_tx_request_t b = request("4188726210ffff0000010203", 5);
+    for (unsigned k = 0; k < 6; k++) {
+        CHECK(!R->submit_tx(radio.ctx, &b));
+        run_ms(6);
+        CHECK(sdr.tx.retry_gap_us == held);
+    }
+    sdr.tx.rng = csma_rng;
+    xp_fresh();
+}
+#endif
+
 static void xp_channel_13(void)
 {
     puts("experiment: silent on channel 13");
@@ -319,11 +406,15 @@ static void xp_cases(void)
     char want[32];
     sprintf(want, "XP mode=%d trim=0 arms=", CONFIG_SDR_RADIO_LINK_EXP_MODE);
     CHECK(!strncmp(line, want, strlen(want)) && strstr(line, " ver="));
+    CHECK(strstr(line, CONFIG_SDR_RADIO_LINK_EXP_MODE == 3 ? " gaps=0,1500,3000 ver=" : " gaps=0 ver="));
     CHECK(!sdr_exp_line(line, sizeof line), "%s", line);
 
     xp_acks();
     xp_other_frames();
     xp_data();
+#if CONFIG_SDR_RADIO_LINK_EXP_MODE == 3
+    xp_retry_gaps();
+#endif
     xp_channel_13();
     /* XP again after 30 s, naming the image */
     xp_fresh();

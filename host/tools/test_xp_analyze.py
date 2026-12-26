@@ -553,3 +553,121 @@ def test_placeholders_are_not_measurements(tmp_path, capsys):
     assert missed is None and p is None and accepted["min"] == -50 and left_out == (6, 0)
     assert xp.main([str(tmp_path / "x.tap"), "--perm", "10"]) == 0
     assert "not measured, left out: missed 6, accepted 0" in capsys.readouterr().out
+
+
+# ---- retry gaps ----------------------------------------------------------------------------------
+
+XP3 = "XP mode=3 trim=0 arms=0:7:0,0:7:0 gaps=0,1500,3000 ver=test-3"
+AIR = (6 + 45) * 32                              # a frame of 45 octets
+
+
+def ours(b, seq, gap, outcomes, drop=(), wait=740, h=True):
+    """One frame of ours: an XD per attempt. wait: backoff and so on after the retry gap."""
+    start = b.t
+    for r, y in enumerate(outcomes, 1):
+        b.record("XD", start + AIR, f"a=1a2b q={seq & 255} l=45 r={r} m=0 y={y} u=0 j=9 p=-95 g=0 i=127 v=0"
+                 + f" h={gap}" * h, r in drop)
+        start += AIR + 864 + gap + wait
+    b.t += 100_000
+
+
+def test_retry_gaps_with_known_outcomes(tmp_path, capsys):
+    b = Builder()
+    b.text(XP3)
+    # Per gap 40 frames, 20 fail at first; of these 12, 5 and 0 fail again. One is never acknowledged.
+    fail_again = {0: 12, 1500: 5, 3000: 0}
+    for i in range(40):
+        for gap in (3000, 0, 1500):
+            bad = i % 2 and i // 2 < fail_again[gap]
+            ours(b, b.n, gap, "k" if i % 2 == 0 else "qqqq" if gap == 0 and i == 1 else "qek" if bad else "qk")
+    ours(b, 7, 0, "k")                           # ends the last frame
+    _, (res,) = run(tmp_path, b)
+    got = res["retry"]
+    assert got["gaps"] == [0, 1500, 3000] and got["count"] == [41, 40, 40]
+    assert [(r["group"], r["n"], r["k"]) for r in got["first"]] == [([0], 41, 20), ([1500], 40, 20), ([3000], 40, 20)]
+    assert got["first_p"] > 0.5 and got["reject"] == [] and got["uneven_p"] > 0.9
+    second = got["second"]
+    assert [(r["n"], r["k"]) for r in second] == [(20, 12), (20, 5), (20, 0)]
+    assert second[0]["ci"] == xp.wilson(12, 20) and second[0]["p"] is None
+    # All 12 failures on one side of 20 and 20, or all on the other
+    p = 2 * math.comb(20, 12) / math.comb(40, 12)
+    assert second[2]["p"] == pytest.approx(p) and second[2]["p_corr"] == pytest.approx(2 * p)
+    assert second[1]["p"] == pytest.approx(sum(
+        math.comb(20, k) * math.comb(20, 17 - k) for k in range(18) if abs(k - 8.5) >= 3.5) / math.comb(40, 17))
+    assert [(r["n"], r["k"]) for r in got["never"]] == [(41, 1), (40, 0), (40, 0)]
+    assert [r["attempts"] for r in got["rows"]] == [{1: 21, 2: 8, 3: 11, 4: 1}, {1: 20, 2: 15, 3: 5}, {1: 20, 2: 20}]
+    for row in got["rows"]:
+        apart = AIR + 864 + 740 + row["gap"]     # start to start
+        assert row["apart"]["min"] == row["apart"]["max"] == apart and row["early"] == 0
+        n = row["attempts"]
+        again = n[2] + n[3]
+        assert row["delay"]["retried"]["n"] == again
+        assert row["delay"]["retried"]["mean"] == pytest.approx(AIR + apart * (n[2] + 2 * n[3]) / again)
+        assert row["delay"]["all"]["mean"] == pytest.approx(AIR + apart * (n[2] + 2 * n[3]) / (n[1] + again))
+        assert row["delay"]["all"]["p99"] == pytest.approx(AIR + apart * (2 if n[3] else 1))
+        assert row["single"] == row["open"] == 0
+    assert got["rows"][0]["delay"]["all"]["median"] == AIR
+
+    assert xp.main([str(tmp_path / "x.tap"), "--perm", "200"]) == 0
+    text = capsys.readouterr().out
+    text = text[text.index("RETRY GAPS"):text.index("\nMISSES")]
+    lines = [line.split() for line in text.splitlines()]
+    assert "frames per gap: 0:41 1500:40 3000:40;" in text
+    assert "3000 20 0 0.00 0.00-16.11 -60.00 4.5e-05 9.0e-05".split() in lines
+    assert "gap 0: 1:21 2:8 3:11 4:1; given up after one attempt on air: 0; last attempt not known: 0" in text
+    assert f"median {AIR + 864 + 740 + 1500}" not in text and "+1500 against gap 0; sooner" in text
+
+
+def test_retry_gaps_with_holes(tmp_path):
+    b = Builder()
+    b.text(XP3)
+    ours(b, 1, 0, "qqk", drop=[1])               # first attempt lost: no frame
+    ours(b, 2, 0, "qqk", drop=[2])               # second lost: counts as a first attempt only
+    ours(b, 3, 0, "qqk", drop=[3])               # last lost: attempts 1 and 2 count, the end is not known
+    ours(b, 4, 0, "qq")                          # given up after two
+    ours(b, 5, 1500, "qx")                       # switched off
+    ours(b, 6, 1500, "q")                        # given up after one (the retries met a busy channel)
+    ours(b, 7, 1500, "k", h=False)               # an older image
+    ours(b, 7, 3000, "k")                        # the same sequence number again is another frame
+    ours(b, 7, 3000, "k")
+    ours(b, 8, 3000, "q")                        # the recording ends here
+    _, (res,) = run(tmp_path, b)
+    got = res["retry"]
+    assert [(r["n"], r["k"]) for r in got["first"]] == [(3, 3), (1, 1), (3, 1)]
+    assert [(r["n"], r["k"]) for r in got["second"]] == [(2, 2), (0, 0), (0, 0)]
+    assert [(r["n"], r["k"]) for r in got["never"]] == [(1, 1), (1, 1), (2, 0)]
+    assert [(r["open"], r["single"]) for r in got["rows"]] == [(2, 0), (0, 1), (1, 0)]
+    assert got["rows"][1]["apart"] is None and got["rows"][0]["delay"]["all"] is None
+    assert xp.main([str(tmp_path / "x.tap"), "--perm", "10"]) == 0
+
+
+def test_retry_gap_checks(tmp_path, capsys):
+    def gaps(first, share=(1, 1, 1), wait=740):
+        rng, b = random.Random(4), Builder()
+        b.text(XP3)
+        for i in range(900):
+            gap = rng.choices((0, 1500, 3000), share)[0]
+            ours(b, i, gap, "qk" if rng.random() < first[gap] else "k", wait=wait)
+        return run(tmp_path, b)[1][0]["retry"]["reject"]
+
+    even = {0: .1, 1500: .1, 3000: .1}
+    assert gaps(even) == []
+    assert "first attempts fail differently" in gaps({0: .1, 1500: .1, 3000: .3})[0]
+    assert "drawn unevenly" in gaps(even, (2, 1, 1))[0]
+    assert "before their retry gap was over" in gaps(even, wait=-200)[0]
+
+    # Without h: no section. With a single gap (modes 0 and 1): the numbers, no tests.
+    b = Builder()
+    b.text(XP)
+    ours(b, 1, 0, "qk", h=False)
+    assert run(tmp_path, b)[1][0]["retry"] is None
+    assert xp.main([str(tmp_path / "x.tap"), "--perm", "10"]) == 0
+    assert "RETRY GAPS" not in capsys.readouterr().out
+    b = Builder()
+    b.text(XP.replace(" ver=", " gaps=0 ver="))
+    for i in range(40):
+        ours(b, i, 0, "qk")
+    got = run(tmp_path, b)[1][0]["retry"]
+    assert got["gaps"] == [0] and got["first_p"] is None and got["uneven_p"] is None and got["reject"] == []
+    assert xp.main([str(tmp_path / "x.tap"), "--perm", "10"]) == 0
+    assert "RETRY GAPS" in capsys.readouterr().out

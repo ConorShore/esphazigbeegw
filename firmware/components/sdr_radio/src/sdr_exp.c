@@ -29,6 +29,8 @@ static void announce(char *dst, size_t cap, int64_t now)
     for (unsigned k = 0; k < XP_ARMS && n < cap; k++)
         n += (size_t)snprintf(dst + n, cap - n, "%s%d:%u:%u", k ? "," : "", sdr_exp_arms[k].off_us,
                               (unsigned)sdr_exp_arms[k].step, (unsigned)sdr_exp_arms[k].flags);
+    for (unsigned k = 0; k < XP_GAPS && n < cap; k++)
+        n += (size_t)snprintf(dst + n, cap - n, "%s%u", k ? "," : " gaps=", (unsigned)sdr_exp_gaps[k]);
     if (n < cap)
         (void)snprintf(dst + n, cap - n, " ver=%s up=%" PRIu32 " refused=%" PRIu32, version,
                        (uint32_t)(now / 1000000), sdr_exp.refused);
@@ -55,8 +57,8 @@ bool sdr_exp_line(char *dst, size_t cap)
         break;
     case 'D':
         (void)snprintf(dst, cap, "XD n=%u t=%" PRIu32 " a=%04x q=%u l=%u r=%d m=%u y=%c u=%" PRId32 " j=%" PRIu32
-                       " p=%d g=%d i=%d v=%u", r.n, r.t_us, r.addr, r.seq, r.len, r.slack_us, r.arm, r.flags,
-                       r.late, r.done, r.energy, r.delay_us, r.rssi, r.lqi);
+                       " p=%d g=%d i=%d v=%u h=%u", r.n, r.t_us, r.addr, r.seq, r.len, r.slack_us, r.arm, r.flags,
+                       r.late, r.done, r.energy, r.delay_us, r.rssi, r.lqi, r.fcs);
         break;
     case 'B':
         (void)snprintf(dst, cap, "XB n=%u t=%" PRIu32 " l=%u v=%u", r.n, r.t_us, r.len, r.lqi);

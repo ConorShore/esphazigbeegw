@@ -47,7 +47,10 @@ void zb_txq_pop(zb_txq_t *q)
 #define FCF_ACK_REQUEST 0x20u
 
 /* zb_mac_tx_t.stage: what a WAIT is for. The state itself is act.kind. */
-enum { STAGE_IFS, STAGE_TIMED, STAGE_BACKOFF };
+enum {
+    STAGE_IFS, /* then the first attempt */
+    STAGE_SEND /* backoff, retry gap or start of a timed frame: then CCA or TRANSMIT */
+};
 
 /** a - b on the wrapping clock. */
 static int32_t us_since(uint32_t a, uint32_t b) { return (int32_t)(a - b); }
@@ -76,19 +79,27 @@ static zb_mac_tx_action_t complete(zb_mac_tx_t *tx, rcp_tx_status_t status, bool
                                 .attempts = tx->attempts};
 }
 
-static zb_mac_tx_action_t backoff(zb_mac_tx_t *tx, uint32_t now)
+/** Go on the air, after a look at the channel if the request wants one. */
+static zb_mac_tx_action_t go(zb_mac_tx_t *tx)
 {
-    const uint32_t r = tx->rng(tx->rng_ctx) & ((1u << tx->be) - 1u);
-    if (r == 0)
-        return set_action(tx, ZB_TX_DO_CCA, 0);
-    return wait_until(tx, STAGE_BACKOFF, now + r * ZB_CSMA_UNIT_US);
+    return set_action(tx, tx->req->csma ? ZB_TX_DO_CCA : ZB_TX_DO_TRANSMIT, 0);
 }
 
-static zb_mac_tx_action_t attempt(zb_mac_tx_t *tx, uint32_t now)
+/** gap: extra us before the backoff; one WAIT covers both. */
+static zb_mac_tx_action_t backoff(zb_mac_tx_t *tx, uint32_t now, uint32_t gap)
+{
+    const uint32_t r = tx->rng(tx->rng_ctx) & ((1u << tx->be) - 1u);
+    const uint32_t wait = gap + r * ZB_CSMA_UNIT_US;
+    return wait ? wait_until(tx, STAGE_SEND, now + wait) : go(tx);
+}
+
+static zb_mac_tx_action_t attempt(zb_mac_tx_t *tx, uint32_t now, uint32_t gap)
 {
     tx->nb = 0;
     tx->be = ZB_CSMA_MIN_BE;
-    return tx->req->csma ? backoff(tx, now) : set_action(tx, ZB_TX_DO_TRANSMIT, 0);
+    if (tx->req->csma)
+        return backoff(tx, now, gap);
+    return gap ? wait_until(tx, STAGE_SEND, now + gap) : go(tx);
 }
 
 static zb_mac_tx_action_t attempt_failed(zb_mac_tx_t *tx, rcp_tx_status_t status, uint32_t now)
@@ -96,33 +107,21 @@ static zb_mac_tx_action_t attempt_failed(zb_mac_tx_t *tx, rcp_tx_status_t status
     if (tx->retries >= tx->req->max_retries)
         return complete(tx, status, false, false);
     tx->retries++;
-    return attempt(tx, now);
-}
-
-static zb_mac_tx_action_t timed_send(zb_mac_tx_t *tx)
-{
-    return set_action(tx, tx->req->csma ? ZB_TX_DO_CCA : ZB_TX_DO_TRANSMIT, 0);
+    return attempt(tx, now, status == RCP_TX_NO_ACK ? tx->retry_gap_us : 0u);
 }
 
 /** First attempt, once the interframe space is over. */
 static zb_mac_tx_action_t first_attempt(zb_mac_tx_t *tx, uint32_t now)
 {
     if (!tx->req->timed)
-        return attempt(tx, now);
+        return attempt(tx, now, 0);
     const uint32_t at = tx->req->sfd_at_us - ZB_SHR_US - ZB_TX_LEAD_US;
-    return us_since(at, now) > 0 ? wait_until(tx, STAGE_TIMED, at) : timed_send(tx);
+    return us_since(at, now) > 0 ? wait_until(tx, STAGE_SEND, at) : go(tx);
 }
 
 static zb_mac_tx_action_t on_wait_over(zb_mac_tx_t *tx, uint32_t now)
 {
-    switch (tx->stage) {
-    case STAGE_IFS:
-        return first_attempt(tx, now);
-    case STAGE_TIMED:
-        return timed_send(tx);
-    default:
-        return set_action(tx, ZB_TX_DO_CCA, 0);
-    }
+    return tx->stage == STAGE_IFS ? first_attempt(tx, now) : go(tx);
 }
 
 static zb_mac_tx_action_t on_cca(zb_mac_tx_t *tx, const zb_mac_tx_event_t *ev)
@@ -137,7 +136,7 @@ static zb_mac_tx_action_t on_cca(zb_mac_tx_t *tx, const zb_mac_tx_event_t *ev)
     const bool timed = tx->req->timed && tx->retries == 0; /* retries are not timed */
     if (timed || tx->nb > tx->req->max_backoffs)
         return attempt_failed(tx, RCP_TX_CCA_FAILURE, ev->now_us);
-    return backoff(tx, ev->now_us);
+    return backoff(tx, ev->now_us, 0);
 }
 
 static zb_mac_tx_action_t on_tx_done(zb_mac_tx_t *tx, const zb_mac_tx_event_t *ev)

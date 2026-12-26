@@ -486,6 +486,63 @@ static uint64_t soon(void) { return self->clock + 2000 * US + (uint64_t)(rand() 
 
 #if CONFIG_SDR_RADIO_LINK_EXP
 #include "xp_cases.h"
+#else
+/* Until our first attempt of q has gone unanswered and the retry gap has begun; returns its start. */
+static uint64_t into_gap(const rcp_tx_request_t *q)
+{
+    start_over();
+    CHECK(!R->submit_tx(radio.ctx, q));
+    while (!played_n)
+        ulTaskNotifyTake(1, 0), mock_spend(20 * US);
+    const uint64_t until = played[0].start + ((q->len + 6u) * 32u + 864u + 300u) * US;
+    while (self->clock < until)
+        ulTaskNotifyTake(1, 0), mock_spend(20 * US);
+    return played[0].start;
+}
+
+/* The gap is waited like a backoff: we receive and acknowledge, a channel change waits for the end of the
+ * frame, switching off aborts it. */
+static void retry_gap(void)
+{
+    puts("retry gap");
+    const uint32_t gap = 3000;
+    sent_t s;
+    sdr.tx.retry_gap_us = gap; /* core 1 has nothing to send now */
+    rcp_tx_request_t q = request("61887162103412000001020304", 4);
+
+    const uint64_t first = into_gap(&q);
+    const uint64_t end = air_at(self->clock + 100 * US, "6188a5621000003412010203", 15);
+    run_ms(60);
+    CHECK(res_n == 1 && res[0].status == RCP_TX_NO_ACK && res[0].attempts == 4 && rx_n == 1);
+    CHECK(next_sent(&s) && s.start == first);
+    expect_ack(end, 0xa5, false, "during the gap");
+    uint64_t before = first;
+    for (int k = 1; k < 4; k++) {
+        CHECK(next_sent(&s) && s.ok && s.psdu[2] == 0x71 && s.len == q.len);
+        const double more = (double)(s.start - before) / (double)US - (q.len + 6) * 32 - 864 - gap;
+        CHECK(more >= 0 && more < 7 * 320 + 400, "attempt %d: %.1f us after the gap", k + 1, more);
+        before = s.start;
+    }
+    CHECK(!next_sent(&s));
+
+    (void)into_gap(&q); /* channel */
+    CHECK(played_n == 2 && !R->set_channel(radio.ctx, 17) && channel_now == 17);
+    run_ms(5);
+    CHECK(res_n == 1 && res[0].status == RCP_TX_NO_ACK && res[0].attempts == 4 && res[0].channel == 15);
+    for (int k = 0; k < 4; k++)
+        CHECK(next_sent(&s) && s.ok);
+    CHECK(!next_sent(&s) && !R->set_channel(radio.ctx, 15));
+
+    (void)into_gap(&q); /* off */
+    const uint64_t asked = self->clock;
+    CHECK(!R->set_enabled(radio.ctx, false) && self->clock - asked < 1000 * US);
+    run_ms(20);
+    CHECK(res_n == 1 && res[0].status == RCP_TX_ABORTED && res[0].attempts == 1);
+    CHECK(next_sent(&s) && !next_sent(&s));
+    CHECK(!R->set_enabled(radio.ctx, true));
+    run_ms(5);
+    sdr.tx.retry_gap_us = CONFIG_SDR_RADIO_RETRY_GAP_US;
+}
 #endif
 
 static void host(void *arg)
@@ -504,6 +561,7 @@ static void host(void *arg)
     run_ms(5);
     CHECK(!R->get_rssi(radio.ctx, &dbm));
     printf("noise reads %d dBm\n", dbm);
+    CHECK(sdr.tx.retry_gap_us == CONFIG_SDR_RADIO_RETRY_GAP_US);
 #if CONFIG_SDR_RADIO_LINK_EXP
     xp_cases();
     if (CONFIG_SDR_RADIO_LINK_EXP_MODE == 1) { /* the cases below expect every ACK at 192 us */
@@ -582,8 +640,12 @@ static void host(void *arg)
     CHECK(!R->submit_tx(radio.ctx, &q));
     run_ms(60);
     CHECK(res_n == 1 && res[0].status == RCP_TX_NO_ACK && res[0].attempts == 4, "n %u st %d att %d", res_n, res[0].status, res[0].attempts);
-    for (int k = 0; k < 4; k++)
+    for (int k = 0; k < 4; k++) {
+        const uint64_t before = s.start;
         CHECK(next_sent(&s) && s.ok && s.psdu[2] == 0x71);
+        const double more = (double)(s.start - before) / (double)US - (q.len + 6) * 32 - 864 - sdr.tx.retry_gap_us;
+        CHECK(!k || (more >= 0 && more < 7 * 320 + 400), "attempt %d: %.1f us", k + 1, more);
+    }
 
     puts("transmit, acknowledged");
     for (int k = 0; k < 20; k++) {
@@ -741,6 +803,9 @@ static void host(void *arg)
     run_ms(6);
     CHECK(rx_n == 1);
     expect_ack(end, 0xa4, false, "after 19 s");
+#if !CONFIG_SDR_RADIO_LINK_EXP
+    retry_gap();
+#endif
 
     sdr_radio_diag_t d;
     sdr_radio_get_diag(&d);

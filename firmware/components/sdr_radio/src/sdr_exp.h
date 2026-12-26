@@ -33,10 +33,13 @@ typedef struct {
 } xp_arm_t;
 
 #if CONFIG_SDR_RADIO_LINK_EXP_MODE == 3
-#define XP_ARMS 2u
+#define XP_ARMS 2u /* both the baseline, so that the analyser can compare them (A/A) */
+#define XP_GAPS 3u
 #else
 #define XP_ARMS 12u
+#define XP_GAPS 1u
 #endif
+extern const uint16_t sdr_exp_gaps[XP_GAPS]; /* us; sdr_rt.c. Mode 3 draws one per frame of ours */
 extern const xp_arm_t sdr_exp_arms[XP_ARMS]; /* sdr_rt.c: must be in internal RAM */
 
 typedef struct {
@@ -45,7 +48,8 @@ typedef struct {
     uint32_t done;  /* A: arming to DONE, cycles; D: worst seam error, cycles */
     int16_t slack_us; /* A; D: attempt */
     int16_t delay_us; /* A: END delay; D: end of our frame to the end of the block with the most energy */
-    uint16_t n, addr, fcs;
+    uint16_t n, addr;
+    uint16_t fcs;     /* A; D: retry gap of the frame, us */
     int16_t cfo_khz;
     uint8_t kind, arm, seq, len;
     int8_t rssi, energy;

@@ -14,6 +14,9 @@
 #endif
 #define CONFIG_SDR_RADIO_RSSI_OFFSET_DB (-113)
 #define CONFIG_SDR_RADIO_ACK_TRIM_CYCLES 0
+#ifndef CONFIG_SDR_RADIO_RETRY_GAP_US
+#define CONFIG_SDR_RADIO_RETRY_GAP_US 0
+#endif
 
 /* memory and registers */
 extern uint32_t mock_banks[3 * 16384];

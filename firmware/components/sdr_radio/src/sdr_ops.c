@@ -17,7 +17,7 @@
 
 #include "sdr_priv.h"
 
-#define CMD_TIMEOUT_US 1000000 /* a transmission may take 0.43 s, a retune 4 ms */
+#define CMD_TIMEOUT_US 1000000 /* a transmission may take 0.50 s, a retune 4 ms */
 #define CCA_DEFAULT_DBM (-75)
 #define SENSITIVITY_DBM (-92) /* estimate: 4 dB SNR in 2 MHz at the assumed noise floor */
 

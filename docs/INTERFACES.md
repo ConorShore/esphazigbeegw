@@ -171,6 +171,10 @@ none, of the block that contains END. Timestamp: end of the SFD.
 
 - Strict FIFO, one frame at a time, one reply per request in order. Never reorder.
 - The loop keeps receiving and acknowledging during WAIT, CCA and LISTEN_ACK.
+- After an attempt without an ACK the next backoff starts `retry_gap_us` later (`zb_mac_tx_t`, set from
+  `SDR_RADIO_RETRY_GAP_US`, default 0 = the standard, at most 10 ms). It is part of the same WAIT as the backoff. The
+  first attempt and retries after a CCA failure or a radio fault are not delayed. One frame takes at most 0.43 s
+  without the gap and 0.50 s with the longest one (sum in `zb_mac_tx.h`).
 - A frame longer than one ACK needs several DAC banks: play `zb_mod_bank(mod, 24, 14, k)` in order.
   Only `k = 0` can be staged while receiving (physical bank 0; capture owns the other two). The
   receiver stops when the front end switches, and from then on core 1 has nothing else to do: while
@@ -454,7 +458,7 @@ avoid: it uses every second sample only, decides chips hard, and cannot follow a
 | Source match | replace, add, remove, duplicate, overflow at 65 (unchanged), empty list |
 | Source match under load: writer swaps between two tables that both contain X while a reader looks up X | never false, also under TSan |
 | TX queue | 14 fit, the 15th gives NO_MEM, order kept, FCS recomputed, a popped slot is reusable, invalid arguments |
-| State machine | a test per transition line in `zb_mac_tx.h`; full traces compared for: clean send, zoh settings (1 backoff, 4 retries) on a busy channel, no ACK, wrong ACK sequence, late ACK with carrier, timed frame (with and without CSMA, already past, 1 s ahead, more than 1 s ahead), abort in each state |
+| State machine | a test per transition line in `zb_mac_tx.h`; full traces compared for: clean send, zoh settings (1 backoff, 4 retries) on a busy channel, no ACK, wrong ACK sequence, late ACK with carrier, retry gap (after a missing ACK only, abort inside it), timed frame (with and without CSMA, already past, 1 s ahead, more than 1 s ahead), abort in each state |
 | Time wrap | all traces repeated with a start time just below 2^32 |
 | Random fuzz of events and header octets | no sanitizer report; attempts never exceed `max_retries + 1` |
 
@@ -500,7 +504,7 @@ in this budget, see 4.1.1. Rendering while transmitting: 61440 of the 92160 cycl
 | A CCA failure also consumes a frame retry | OpenThread does so (`sub_mac.cpp`), and zoh allows only 1 backoff |
 | ACK to our own unicast address even with destination PAN 0xFFFF | standard filtering; touchlink needs it |
 | Promiscuous mode never ACKs | sniffer must be passive; Ziggurat uses it only while scanning |
-| Host retries clamped to 7, backoffs to 5 | the standard's ranges; keeps a transmit under 0.5 s |
+| Host retries clamped to 7, backoffs to 5 | the standard's ranges; keeps a transmit under 0.5 s, also with the longest retry gap |
 | Commands with TID 0 are not answered | a TID 0 frame means "unsolicited" to both hosts |
 | Timed transmit supported (`tx delay`) | Ziggurat uses it for Green Power |
 | Random backoff even with 0 allowed backoffs | the standard; OpenThread skips it. Neither host sends 0 together with CSMA by default |

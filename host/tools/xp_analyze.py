@@ -18,6 +18,16 @@ Definitions
             time of the received frames or up= in the XP line goes on after it.
 Sessions are pooled only if their XP lines are equal; otherwise each build is reported separately.
 
+Retry gaps (only if XD records carry h, the extra wait before a retry after a missing ACK)
+  frame     the XD records of one frame of ours, attempts 1, 2, ... without a hole. An attempt fails unless
+            its outcome is k. Frames with outcome x (switched off) are left out.
+  ended     a frame whose last attempt is known: acknowledged, or followed by another frame with no record
+            missing between. Attempts per frame and "never acknowledged" count these only.
+  delay     from the start of the first attempt to the end of the acknowledged attempt (our frame, not the
+            ACK). Backoffs before the first attempt are not in it, nor are frames never acknowledged.
+  The gap is drawn before the first attempt, so frames and first-attempt failures must not depend on it.
+  If they do, the run is rejected.
+
 Verdict
   REJECT    a validity check failed.
   accepted  the share of missing records, the arm counts and A/A (if there are several control arms) were
@@ -54,6 +64,7 @@ BLOCK_US = 60_000_000
 BACK_US = 500_000            # records are not strictly in time order, but never this far off
 QUIET_US = 60_000_000
 DEAF_US = 192 + 352 + 61     # turnaround + our ACK + longest switch back to receive
+ACK_WAIT_US = 864            # ZB_ACK_WAIT_US
 CYC_US = 240
 FRESH_US = 35_000_000        # an XP line comes every 30 s
 NOT_MEASURED = (127, -128)   # XP_NONE and ZB_DBM_INVALID in the firmware
@@ -321,7 +332,9 @@ class Config:
                 raise ValueError
         except ValueError:
             self.arms = []
-        self.key = (self.mode, self.trim, self.text, self.ver)
+        gaps = fields.get("gaps", "")
+        self.gaps = [int(v) for v in gaps.split(",") if v.isdecimal()]
+        self.key = (self.mode, self.trim, self.text, self.ver, gaps)
 
     def arm(self, m):
         return self.arms[m] if m is not None and 0 <= m < len(self.arms) else (0, None, 0)
@@ -679,6 +692,106 @@ def verdict(res, records):
     return reject, unchecked
 
 
+class Sent:
+    """One frame of ours: its XD records, attempts 1, 2, ... as far as they follow without a hole."""
+
+    def __init__(self, first):
+        self.records, self.gap = [first], first["h"]
+        self.holed = False          # a later attempt was seen, but not all before it
+        self.ended = first["y"] == "k"
+
+    def takes(self, r):
+        return all(self.records[0][k] == r[k] for k in "aqlh")
+
+    @property
+    def start(self):                # of the first attempt on air
+        return self.records[0].t - (6 + self.records[0]["l"]) * 32
+
+    @property
+    def acked(self):
+        return self.records[-1]["y"] == "k"
+
+
+def sent_frames(session):
+    """The frames of ours whose first attempt is in the tap and says which gap it had."""
+    out, current, whole = [], None, True
+    for r in session.records:
+        if r.kind == "XD":
+            if r["r"] != 1 and current and current.takes(r):
+                if r["r"] == current.records[-1]["r"] + 1 and not current.holed:
+                    current.records.append(r)
+                    current.ended = r["y"] == "k"
+                else:
+                    current.holed = True
+            else:
+                if current and whole and not current.holed:
+                    current.ended = True
+                current = Sent(r) if r["r"] == 1 and r["h"] is not None else None
+                if current:
+                    out.append(current)
+            whole = True
+        whole = whole and r.next_ok
+    return [f for f in out if all(r["y"] != "x" for r in f.records)]
+
+
+def analyse_gaps(sessions, block, cfg, rng, perm):
+    """Results per retry gap, or None if no XD record has h."""
+    frames = [f for s in sessions for f in sent_frames(s)]
+    if not frames:
+        return None
+    gaps = sorted({f.gap for f in frames} | set(cfg.gaps))
+    control, others = [gaps[0]], [[g] for g in gaps[1:]]
+
+    def table(chosen, event):
+        return compare([(block[f.records[0]], f.gap, event(f)) for f in chosen], others, control)
+
+    def failed(r):
+        return r["y"] != "k"
+
+    res = dict(gaps=gaps, frames=len(frames))
+    res["count"] = [sum(f.gap == g for f in frames) for g in gaps]
+    res["uneven_p"] = None
+    if len(gaps) > 1 and len(frames) >= 5 * len(gaps):
+        share = len(frames) / len(gaps)
+        res["uneven_p"] = chi2_sf(sum((n - share) ** 2 for n in res["count"]) / share, len(gaps) - 1)
+    res["first"] = table(frames, lambda f: failed(f.records[0]))
+    by_block = collections.defaultdict(list)
+    for f in frames:
+        by_block[block[f.records[0]]].append((f.gap, failed(f.records[0])))
+    res["first_p"] = homogeneity_test(by_block.values(), rng, perm)
+    retried = [f for f in frames if len(f.records) > 1]
+    res["second"] = table(retried, lambda f: failed(f.records[1]))
+    ended = [f for f in frames if f.ended]
+    res["never"] = table(ended, lambda f: not f.acked)
+    res["rows"] = []
+    for g in gaps:
+        mine = [f for f in ended if f.gap == g]
+        acked = [f for f in mine if f.acked]
+        apart = [f.records[1].t - f.records[0].t for f in retried if f.gap == g]
+        # The end of the first attempt, the wait for its ACK and the gap come before attempt 2 can start.
+        # The two times are rounded to 1 us each.
+        early = sum(f.records[1].t - f.start < 2 * (6 + f.records[0]["l"]) * 32 + ACK_WAIT_US + g - 2
+                    for f in retried if f.gap == g)
+        delays = {name: [f.records[-1].t - f.start for f in acked if not again or len(f.records) > 1]
+                  for name, again in (("all", False), ("retried", True))}
+        res["rows"].append(dict(
+            gap=g, attempts=collections.Counter(len(f.records) for f in mine), ended=len(mine),
+            open=sum(f.gap == g for f in frames) - len(mine),
+            single=sum(len(f.records) == 1 and not f.acked for f in mine),
+            apart=spread(apart), early=early,
+            delay={name: dict(n=len(d), median=quantile(d, .5), p90=quantile(d, .9), p99=quantile(d, .99),
+                              mean=sum(d) / len(d)) if d else None for name, d in delays.items()}))
+    res["reject"] = []
+    if res["uneven_p"] is not None and res["uneven_p"] < 0.001:
+        res["reject"].append(f"the retry gaps were drawn unevenly (p = {res['uneven_p']:.2g})")
+    if res["first_p"] is not None and res["first_p"] < AA_LIMIT:
+        res["reject"].append(f"first attempts fail differently per retry gap (p = {res['first_p']:.2g})")
+    early = sum(row["early"] for row in res["rows"])
+    if early:
+        res["reject"].append(f"{early} second attempts started before their retry gap was over")
+    return res
+
+
 def analyse_group(sessions, rng, perm):
     """All results for sessions with one configuration."""
     cfg = sessions[0].config
@@ -733,6 +846,9 @@ def analyse_group(sessions, rng, perm):
     res["joined"] = sum(r.frame is not None for r in joinable), len(joinable)
     res["jumps"] = [s.jump for s in sessions if s.jump]
     res["reject"], res["unchecked"] = verdict(res, len(records))
+    res["retry"] = analyse_gaps(sessions, block, cfg, rng, perm)
+    if res["retry"]:
+        res["reject"] += res["retry"]["reject"]
 
     # Clustering
     minutes = [(len(v), sum(m for _, m in v)) for v in by_block.values()]
@@ -936,6 +1052,48 @@ def print_compare(cfg, rows, extra=False):
         print(line.rstrip())
 
 
+def print_gaps(res):
+    def table(rows, what):
+        print(f"    {'gap us':<8}{'n':>7}{what:>10}{'%':>8}  {'95 % interval':<15}{'diff %':>8}{'p':>9}{'p corr':>9}")
+        for r in rows:
+            interval = f"{pct(r['ci'][0])}-{pct(r['ci'][1])}" if r["n"] else "-"
+            line = f"    {r['group'][0]:<8}{r['n']:>7}{r['k']:>10}{pct(r['rate']):>8}  {interval:<15}"
+            if r["p"] is not None:
+                line += f"{100 * r['diff']:>+8.2f}{pval(r['p']):>9}{pval(r['p_corr']):>9}"
+            print(line.rstrip())
+
+    print("\nRETRY GAPS (extra wait after an attempt without ACK; p: exact, within minutes, against gap "
+          f"{res['gaps'][0]}, corrected by Holm)")
+    print(f"  frames per gap: {' '.join(f'{g}:{n}' for g, n in zip(res['gaps'], res['count']))}; chi-square "
+          f"against equal shares: p = {pval(res['uneven_p'])}")
+    print("  check, attempt 1 without ACK: must not depend on the gap; all gaps against each other within "
+          f"minutes (sampled): p = {pval(res['first_p'])}")
+    table(res["first"], "failed")
+    print("  attempt 2 without ACK, of the frames that made one")
+    table(res["second"], "failed")
+    print("  frames never acknowledged, of those whose last attempt is known")
+    table(res["never"], "lost")
+    print("  attempts per frame, of those whose last attempt is known")
+    for r in res["rows"]:
+        counts = " ".join(f"{k}:{n}" for k, n in sorted(r["attempts"].items())) or "none"
+        print(f"    gap {r['gap']}: {counts}; given up after one attempt on air: {r['single']}; "
+              f"last attempt not known: {r['open']}")
+    print("  start of attempt 1 to end of the acknowledged attempt, us")
+    for name, title in (("all", "all acknowledged frames"), ("retried", "acknowledged after a retry")):
+        print(f"   {title}\n    {'gap us':<8}{'n':>7}{'median':>9}{'90 %':>9}{'99 %':>9}{'mean':>9}")
+        for r in res["rows"]:
+            d = r["delay"][name]
+            print(f"    {r['gap']:<8}" + (f"{d['n']:>7}{d['median']:>9.0f}{d['p90']:>9.0f}{d['p99']:>9.0f}"
+                                          f"{d['mean']:>9.0f}" if d else f"{0:>7}"))
+    print("  start of attempt 1 to start of attempt 2, us")
+    base = res["rows"][0]["apart"]
+    for r in res["rows"]:
+        print(f"    gap {r['gap']}: {span(r['apart'])}"
+              + (f" | median {r['apart']['median'] - base['median']:+.0f} against gap {res['gaps'][0]}"
+                 if r["apart"] and base and r is not res["rows"][0] else "")
+              + f"; sooner than the gap allows: {r['early']}")
+
+
 def print_group(res):
     cfg, trials, misses = res["config"], res["trials"], res["misses"]
     print(f"\n=== mode={cfg.mode} trim={cfg.trim} ver={cfg.ver} ===")
@@ -1050,6 +1208,9 @@ def print_group(res):
         print(f"  outcome e: the block with the most energy ended {low}-{high} us after our frame in {res['g'][1]} of "
               f"{res['g'][0]['n']}\n    (consistent with an ACK that we did not decode, but any other signal then "
               f"counts too); g, block end, us: {span(res['g'][0])}")
+
+    if res["retry"]:
+        print_gaps(res["retry"])
 
     print("\nMISSES (time s, record, source, sequence, arm, repeat gap us, post-ACK dBm, carrier kHz, "
           "neighbours as kind@us)")

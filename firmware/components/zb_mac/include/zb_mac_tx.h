@@ -43,9 +43,13 @@
  *                   then csma ? one CCA without backoff : TRANSMIT. The lead lets the driver switch
  *                   the front end before chip 0 is due; the CCA looks back, so it needs no time.
  *                   Otherwise "attempt".
- *   attempt:        NB = 0, BE = 3. csma ? "backoff" : TRANSMIT.
- *   backoff:        r = rng() & (2^BE - 1), exactly one rng() call. WAIT until now + r * 320, then
- *                   CCA; if r == 0 answer CCA directly.
+ *   attempt:        gap = retry_gap_us if the attempt before it ended with NO_ACK, else 0 (first
+ *                   attempt, retry after CCA_FAILURE or FAILED). NB = 0, BE = 3.
+ *                   csma ? "backoff", the first one with gap : WAIT until now + gap, then TRANSMIT
+ *                   (gap == 0: TRANSMIT directly).
+ *   backoff:        r = rng() & (2^BE - 1), exactly one rng() call. WAIT until now + r * 320, or
+ *                   now + gap + r * 320 for the first backoff after a missing ACK, then CCA; if that
+ *                   is now, answer CCA directly. Gap and backoff are ONE WAIT.
  *   CCA event:      busy = carrier || (threshold != -128 && energy_dbm > threshold).
  *                   Clear: TRANSMIT. Busy: NB++, BE = min(BE + 1, 5); NB > max_backoffs (or timed)
  *                   ? "attempt failed" with CCA_FAILURE : "backoff".
@@ -61,7 +65,11 @@
  *   An event that does not fit the state is ignored: the current action is returned again.
  *   The PSDU, including its sequence number, is identical in every attempt.
  *
- * Worst case (7 retries, 5 backoffs, longest frame): 8 * (46.7 + 0.8 + 4.3 + 1.3) ms = 0.43 s.
+ * The standard has no retry gap: retry_gap_us == 0, the value after init, is its behaviour. The gap is
+ * for peers that stay deaf or busy for a few ms (docs/measurements/M8-missed-acks.md).
+ *
+ * Worst case (7 retries, 5 backoffs, longest frame): 8 * (46.7 + 0.8 + 4.3 + 1.3) ms = 0.43 s without
+ * a retry gap, plus 7 * retry_gap_us: 0.50 s (489.5 ms by this sum) with ZB_RETRY_GAP_MAX_US.
  */
 #ifndef ZB_MAC_TX_H
 #define ZB_MAC_TX_H
@@ -107,6 +115,7 @@ void zb_txq_pop(zb_txq_t *q);
 #define ZB_ACK_EXTEND_US 400u   /**< Extra wait while a frame is arriving. */
 #define ZB_TX_LEAD_US 192u      /**< Timed frames: TRANSMIT is returned this long before chip 0. */
 #define ZB_TX_TIMED_MAX_US 1000000u /**< Longest wait for a timed frame. */
+#define ZB_RETRY_GAP_MAX_US 10000u  /**< Keeps the worst case below 0.5 s. */
 #define ZB_IFS_LONG_US 640u
 #define ZB_IFS_SHORT_US 192u
 #define ZB_IFS_SHORT_MAX_LEN 18u
@@ -150,9 +159,11 @@ typedef struct {
     bool ack_fp;
 } zb_mac_tx_event_t;
 
-/** One transmitter. Radio thread only. Private, apart from cca_threshold_dbm. */
+/** One transmitter. Radio thread only. Private, apart from cca_threshold_dbm and retry_gap_us. */
 typedef struct {
     int8_t cca_threshold_dbm; /**< May be changed any time; read at each CCA event. */
+    uint16_t retry_gap_us;    /**< Extra wait after a missing ACK, 0..ZB_RETRY_GAP_MAX_US. 0 after init.
+                                   Radio thread only; read when an attempt ends with NO_ACK. */
     zb_rng_t rng;
     void *rng_ctx;
     const rcp_tx_request_t *req;
