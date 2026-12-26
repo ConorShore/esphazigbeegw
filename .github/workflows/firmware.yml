@@ -49,6 +49,10 @@ jobs:
     env:
       IDF_CCACHE_ENABLE: '1'
       CCACHE_MAXSIZE: 300M
+      # ESP-IDF writes a new -specs= file into every fresh build directory. By default ccache tells
+      # compilers and specs files apart by modification time, so no run would ever hit the cache of
+      # the run before it (measured: 0 of 746). Compare their content instead.
+      CCACHE_COMPILERCHECK: content
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -62,8 +66,8 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/ccache
-          key: ccache-idf6.1.1-${{ matrix.target }}-${{ github.sha }}
-          restore-keys: ccache-idf6.1.1-${{ matrix.target }}-
+          key: ccache-v2-idf6.1.1-${{ matrix.target }}-${{ github.sha }}
+          restore-keys: ccache-v2-idf6.1.1-${{ matrix.target }}-
       - name: Build and size report
         id: build
         env:
