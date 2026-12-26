@@ -45,4 +45,23 @@ menu "SDR radio (802.15.4 on the Wi-Fi front end)"
             TRANSMITS ACKs. While the short address is 0x5A5A and the channel is not 13, every 20 ms a
             synthetic frame replaces the received samples; the ACK is really sent. Needs 16 KiB of heap.
 
+    config SDR_RADIO_LINK_EXP
+        bool "Link experiment: random ACK arms and per-event records"
+        default n
+        depends on !SDR_RADIO_ACK_SELFTEST
+        help
+            Never in a product build: it degrades some ACKs on purpose. Each ACK gets one random variation
+            (start offset, power step, lead, tail) from a compiled-in table and every event one text
+            record as STREAM_DEBUG. Refuses to transmit on channel 13. Build it with
+            scripts/build-xp.sh, which keeps it away from the product's sdkconfig.
+
+    config SDR_RADIO_LINK_EXP_MODE
+        int "0 = baseline only, 1 = screen, 2 = screen with steps 10 and 12, 3 = confirm"
+        depends on SDR_RADIO_LINK_EXP
+        range 0 3
+        default 0
+        help
+            Mode 2 transmits ABOVE SDR_RADIO_TX_STEP_MAX. Do not build it unless the owner of the board has
+            agreed to steps 10 and 12. The other modes are limited to SDR_RADIO_TX_STEP_MAX.
+
 endmenu

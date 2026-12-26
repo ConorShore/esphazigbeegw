@@ -20,6 +20,9 @@ node_modules/
 *.local.h
 *.local.yaml
 host/z2m-data/
+
+# Serial taps of the RCP link: network traffic, possibly key transport
+captures/
 backups/
 
 # Editors / OS

@@ -8,7 +8,9 @@ endif()
 # wants our own shim before a release.
 set(EXTRA_COMPONENT_DIRS ${ROOT}/firmware/components ${NOMODEM}/components/esp_sdr
                          ${NOMODEM}/components/sdr_os)
-set(PROJECT_VER "0.1.0")
+if(NOT DEFINED PROJECT_VER) # scripts/build-xp.sh names its images
+    set(PROJECT_VER "0.1.0")
+endif()
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 idf_build_set_property(MINIMAL_BUILD ON)
 project(rcp)

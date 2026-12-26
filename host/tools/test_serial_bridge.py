@@ -20,7 +20,7 @@ BAUD = 115200  # macOS rejects custom rates such as 921600 on a PTY
 
 
 class Rig:
-    def __init__(self):
+    def __init__(self, tap=None, tap_tx=None):
         self.master, slave = pty.openpty()
         tty.setraw(slave)
         self.port = serial_bridge.open_serial(os.ttyname(slave), BAUD)
@@ -35,7 +35,7 @@ class Rig:
         self.port.write = write
         listener = socket.create_server(("127.0.0.1", 0))
         self.address = listener.getsockname()
-        self.bridge = serial_bridge.Bridge(self.port, listener)
+        self.bridge = serial_bridge.Bridge(self.port, listener, tap=tap, tap_tx=tap_tx)
         self.thread = threading.Thread(target=self.bridge.run)
         self.thread.start()
 
@@ -149,13 +149,105 @@ def test_immediate_reconnect(rig):
     assert rig.bridge.stats["rejected"] == 0
 
 
+@pytest.fixture
+def tapped(tmp_path):
+    paths = tmp_path / "rx.tap", tmp_path / "tx.tap"
+    r = Rig(*(serial_bridge.Tap(p) for p in paths))
+    r.paths = paths
+    yield r
+    r.close()
+
+
+def test_taps_record_both_directions_and_leave_the_streams_alone(tapped):
+    rx, tx = tapped.paths
+    os.write(tapped.master, b"nobody listens")               # recorded without a client too
+    wait(lambda: rx.read_bytes() == b"nobody listens")
+    client = tapped.connect()
+    blob = bytes(range(256)) * 8
+    client.sendall(blob)
+    assert tapped.device_read(len(blob)) == blob
+    assert max(n for _, n in tapped.writes) <= 192
+    wait(lambda: tx.read_bytes() == blob)
+    for i in range(0, len(blob), 256):
+        os.write(tapped.master, blob[i:i + 256])
+        assert recv_exactly(client, 256) == blob[i:i + 256]
+    assert rx.read_bytes() == b"nobody listens" + blob
+    client.close()
+
+
+def test_a_slow_tx_tap_never_shortens_the_pacing(tapped):
+    real = tapped.bridge.tap_tx.write
+
+    def slow(data):
+        time.sleep(0.002)
+        real(data)
+
+    tapped.bridge.tap_tx.write = slow
+    client = tapped.connect()
+    blob = os.urandom(192 * 6)
+    client.sendall(blob)
+    assert tapped.device_read(len(blob)) == blob
+    for (t0, n), (t1, _) in zip(tapped.writes, tapped.writes[1:]):
+        assert t1 - t0 >= n * 10 / BAUD
+    client.close()
+
+
+def test_failing_taps_do_not_stop_the_bridge(tapped, monkeypatch):
+    lines = []
+    monkeypatch.setattr(serial_bridge, "log", lines.append)
+
+    class Full:
+        def write(self, data):
+            raise OSError(28, "No space left on device")
+
+        def close(self):
+            pass
+
+    tapped.bridge.tap.file.close()
+    tapped.bridge.tap_tx.file.close()
+    tapped.bridge.tap.file = tapped.bridge.tap_tx.file = Full()
+    client = tapped.connect()
+    for _ in range(3):
+        client.sendall(b"down")
+        assert tapped.device_read(4) == b"down"
+        os.write(tapped.master, b"up")
+        assert recv_exactly(client, 2) == b"up"
+    wait(lambda: tapped.bridge.tap_tx.file is None)
+    assert tapped.bridge.tap.file is None and tapped.thread.is_alive()
+    assert sum("disabled" in line for line in lines) == 2      # logged once per tap
+    client.close()
+
+
+def test_tap_appends_is_private_and_completes_short_writes(tmp_path):
+    path = tmp_path / "x.tap"
+    path.write_bytes(b"old")
+    path.chmod(0o644)
+    tap = serial_bridge.Tap(path)
+    assert path.stat().st_mode & 0o777 == 0o600
+    raw = tap.file
+
+    class Short:
+        def write(self, data):
+            return raw.write(data[:3])
+
+        def close(self):
+            raw.close()
+
+    tap.file = Short()
+    tap.write(b"new bytes")
+    tap.close()
+    tap.write(b"ignored")
+    assert path.read_bytes() == b"oldnew bytes"
+
+
 @pytest.mark.parametrize("sig", [signal.SIGINT, signal.SIGTERM])
-def test_command_line_shuts_down_cleanly(sig):
+def test_command_line_shuts_down_cleanly(sig, tmp_path):
     master, slave = pty.openpty()
     tty.setraw(slave)
     script = os.path.join(os.path.dirname(__file__), "serial_bridge.py")
     proc = subprocess.Popen([sys.executable, script, os.ttyname(slave), "--baud", str(BAUD),
-                             "--port", "0"], stderr=subprocess.PIPE, text=True)
+                             "--port", "0", "--tap", str(tmp_path / "rx"),
+                             "--tap-tx", str(tmp_path / "tx")], stderr=subprocess.PIPE, text=True)
     try:
         first = proc.stderr.readline()
         port = int(first.rsplit(":", 1)[1])
@@ -166,6 +258,8 @@ def test_command_line_shuts_down_cleanly(sig):
             rest = proc.communicate(timeout=5)[1]
         assert proc.returncode == 0, rest
         assert "to_device=2" in rest
+        assert (tmp_path / "tx").read_bytes() == b"hi"
+        assert (tmp_path / "rx").stat().st_mode & 0o777 == 0o600
     finally:
         proc.kill()
         os.close(master)

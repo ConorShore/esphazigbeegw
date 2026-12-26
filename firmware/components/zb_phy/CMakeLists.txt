@@ -7,6 +7,9 @@ if(ESP_PLATFORM)
     # Predictive commoning keeps loads in registers across iterations, of which Xtensa has too few:
     # 40 % slower there.
     set_source_files_properties(src/zb_demod.c PROPERTIES COMPILE_OPTIONS "-O3;-fno-predictive-commoning")
+    if(CONFIG_SDR_RADIO_LINK_EXP)
+        target_compile_definitions(${COMPONENT_LIB} PUBLIC ZB_DEMOD_CARRIER=1)
+    endif()
 else()
     file(GLOB srcs CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/*.c)
     add_library(zb_phy STATIC ${srcs})

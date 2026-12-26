@@ -8,6 +8,7 @@
  *
  * Every task is a thread with its own cycle clock; one runs at a time, always the one that is behind.
  */
+#include <math.h>
 #include <pthread.h>
 #include <stdlib.h>
 #include <string.h>
@@ -148,6 +149,7 @@ void esp_restart(void) { FAIL("restart"); }
 typedef struct {
     uint64_t start; /* cycle of chip 0 */
     int channel, amplitude;
+    double cfo_hz;
     zb_mod_t mod;
 } air_t;
 #define AIR 64
@@ -172,6 +174,7 @@ static uint64_t air_at(uint64_t start, const char *hex, int channel)
     a->start = start;
     a->channel = channel;
     a->amplitude = 60;
+    a->cfo_hz = 0;
     zb_mod_init(&a->mod, &air_wave, p, (uint8_t)n);
     last_len = (uint32_t)n;
     return start + a->mod.symbols * 16 * US; /* frame end */
@@ -200,8 +203,15 @@ static uint32_t air_sample(uint64_t t)
             continue;
         uint32_t w;
         zb_mod_render(&a->mod, (uint32_t)pos, &w, 1);
-        i += ((int32_t)(w << 22) >> 22) * a->amplitude / 230;
-        q += ((int32_t)(w << 12) >> 22) * a->amplitude / 230;
+        int x = ((int32_t)(w << 22) >> 22) * a->amplitude / 230;
+        int y = ((int32_t)(w << 12) >> 22) * a->amplitude / 230;
+        if (a->cfo_hz != 0) {
+            const double turn = 2 * 3.14159265358979 * a->cfo_hz * (double)(t - a->start) / 240e6;
+            const double re = x * cos(turn) - y * sin(turn), im = x * sin(turn) + y * cos(turn);
+            x = (int)lround(re), y = (int)lround(im);
+        }
+        i += x;
+        q += y;
     }
     return zb_port_rx_word(i, q, 64);
 }
@@ -318,7 +328,8 @@ int esp_sdr_set_freq(uint32_t mhz)
     return 0;
 }
 int esp_sdr_rx_set_gain(int v) { return v == 64 ? 0 : -1; }
-int esp_sdr_tx_set_gain(int v) { return v <= 7 ? 0 : -1; }
+static int tx_step = -1;
+int esp_sdr_tx_set_gain(int v) { CHECK(v <= 7, "step %d", v); tx_step = v; return 0; }
 bool esp_sdr_rx_gain_refresh_after(uint32_t ms) { (void)ms; mock_spend(2000); return false; }
 static uint32_t front_end_us = 80;
 int esp_sdr_dac_begin(enum esp_sdr_rate r)
@@ -473,6 +484,10 @@ static void expect_ack(uint64_t end, uint8_t seq, bool fp, const char *what)
 }
 static uint64_t soon(void) { return self->clock + 2000 * US + (uint64_t)(rand() % 1024) * 15; }
 
+#if CONFIG_SDR_RADIO_LINK_EXP
+#include "xp_cases.h"
+#endif
+
 static void host(void *arg)
 {
     (void)arg;
@@ -489,6 +504,14 @@ static void host(void *arg)
     run_ms(5);
     CHECK(!R->get_rssi(radio.ctx, &dbm));
     printf("noise reads %d dBm\n", dbm);
+#if CONFIG_SDR_RADIO_LINK_EXP
+    xp_cases();
+    if (CONFIG_SDR_RADIO_LINK_EXP_MODE == 1) { /* the cases below expect every ACK at 192 us */
+        puts("PASS");
+        exit(0);
+    }
+    const sdr_radio_diag_t before = sdr.diag; /* some of the cases above provoke errors */
+#endif
 
     puts("receive");
     const struct { const char *hex; bool deliver, ack, fp; uint8_t seq; const char *what; } in[] = {
@@ -721,6 +744,9 @@ static void host(void *arg)
 
     sdr_radio_diag_t d;
     sdr_radio_get_diag(&d);
+#if CONFIG_SDR_RADIO_LINK_EXP
+    CHECK(before.tx_dac_fault == 0 && before.ack_not_staged == 0);
+#endif
     printf("stale or misplaced words fed: %u\n", wrong_words);
     printf("windows %u blocks %u late %u lag %u seam %u stalls %u gain %u unstaged %u render late %u max %u "
            "overruns %u block max %u job overflow %u timeouts %u\n", d.windows, d.blocks, d.late_blocks,

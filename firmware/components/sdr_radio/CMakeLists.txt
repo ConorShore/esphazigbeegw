@@ -1,4 +1,8 @@
-idf_component_register(SRCS src/sdr_rt.c src/sdr_render.c src/sdr_ops.c
+set(srcs src/sdr_rt.c src/sdr_render.c src/sdr_ops.c)
+if(CONFIG_SDR_RADIO_LINK_EXP)
+    list(APPEND srcs src/sdr_exp.c)
+endif()
+idf_component_register(SRCS ${srcs}
                        INCLUDE_DIRS include
                        PRIV_INCLUDE_DIRS src
                        REQUIRES zb_mac zb_phy freertos

@@ -7,6 +7,7 @@
  * so going from one ACK to the next costs only the sequence number, frame-pending and FCS symbols,
  * and going from a staged data frame back to an ACK reuses preamble and SFD.
  */
+#include "sdr_exp.h"
 #include "sdr_priv.h"
 
 static zb_mod_t mod;      /* what bank 0 is to hold */
@@ -64,7 +65,7 @@ void sdr_render_task(void *arg)
                 valid |= 1u << s;
             } else {
                 if (mod.symbols <= SDR_SYMS_PER_BANK) /* zb_mod_bank plays 20 words past the tail */
-                    for (unsigned k = 0; k < ZB_MOD_TAIL; k++)
+                    for (unsigned k = 0; k < ZB_MOD_TAIL + XP_TAIL_PAD; k++)
                         bank[n * ZB_TX_SPS + ZB_MOD_TAIL + k] = 0;
                 atomic_store_explicit(&sdr.job_done, wanted, memory_order_release);
                 if (!fetch())

@@ -148,6 +148,16 @@ bool zb_demod_in_frame(const zb_demod_t *d);
  */
 bool zb_demod_frame_end(const zb_demod_t *d, uint32_t *end_sample);
 
+#ifdef ZB_DEMOD_CARRIER /* link experiment only */
+/**
+ * Carrier offset of the frame received last (or being received): phase per chip, 2^32 = one turn, so
+ * Hz = value * 2000000 / 2^32. Positive = the received signal is above our centre frequency. Read it
+ * when END has been delivered and before feeding more samples: noise that looks like a preamble
+ * changes it. zb_demod_reset() keeps it.
+ */
+int32_t zb_demod_carrier(const zb_demod_t *d);
+#endif
+
 /** LQI from the mean chip error: 255 at no errors, falling linearly, 0 at 8 errors/symbol. */
 static inline uint8_t zb_lqi_from_chip_err(uint16_t chip_err_x16)
 {

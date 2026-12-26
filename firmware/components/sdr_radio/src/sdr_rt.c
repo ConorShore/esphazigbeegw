@@ -33,6 +33,7 @@
 
 #include "sdr_os.h"
 
+#include "sdr_exp.h"
 #include "sdr_priv.h"
 #include "zb_demod.h"
 
@@ -200,6 +201,222 @@ int sdr_tx_step(int dbm)
         step--;
     return step;
 }
+
+#if CONFIG_SDR_RADIO_LINK_EXP
+/* ---- link experiment: state and records ------------------------------------------------------
+ *
+ * Between the end of a frame and the arming of the DAC only frame_end() and send_ack() store a few words
+ * in xp. The record is made after rx_start(), so that the receiver is not off for longer than usual. */
+
+#if CONFIG_SDR_RADIO_LINK_EXP_MODE == 2 /* above SDR_RADIO_TX_STEP_MAX on purpose: see Kconfig */
+#define STEP(s) (s)
+#define STEP_8 10
+#define STEP_9 12
+#else
+#define STEP(s) ((s) < CONFIG_SDR_RADIO_TX_STEP_MAX ? (s) : CONFIG_SDR_RADIO_TX_STEP_MAX)
+#define STEP_8 5
+#define STEP_9 3
+#endif
+#define BASE {0, STEP(7), 0}
+
+const xp_arm_t sdr_exp_arms[XP_ARMS] = {
+#if CONFIG_SDR_RADIO_LINK_EXP_MODE == 0
+    BASE, BASE, BASE, BASE, BASE, BASE, BASE, BASE, BASE, BASE, BASE, BASE,
+#elif CONFIG_SDR_RADIO_LINK_EXP_MODE == 3
+    BASE,
+    BASE, /* the candidate: edit here */
+#else
+    BASE, BASE, BASE, /* control */
+    {-30, STEP(7), 0}, {-10, STEP(7), 0}, {10, STEP(7), 0}, {30, STEP(7), 0}, {100, STEP(7), 0},
+    {0, STEP(STEP_8), 0}, {0, STEP(STEP_9), 0},
+    {0, STEP(7), XP_SHORT_LEAD}, {0, STEP(7), XP_LONG_TAIL},
+#endif
+};
+
+static struct {
+    uint32_t rnd; /* not g.rnd, which drives CSMA */
+    uint16_t n;   /* records made, also those that found the ring full */
+    uint8_t arm;  /* for the next ACK */
+
+    /* written before and by send_ack() */
+    uint32_t t_us;
+    int32_t delay, slack, late; /* cycles */
+    uint32_t done;
+    int8_t rssi;
+    bool sent;
+
+    /* the ACK record waits for the energy of the first block after it */
+    bool pending;
+    uint32_t window; /* sdr.diag.windows when it was made */
+    xp_rec_t a;
+
+    /* our frame */
+    uint8_t tx_arm, attempt;
+    uint32_t bank_t, bank_n, seam;
+    uint32_t tx_end; /* cycles */
+
+    /* waiting for its ACK */
+    bool listening, other_ack, other_frame;
+    uint32_t tx_us, sfd, bad_fcs, aborted;
+    zb_energy_t best;
+    uint32_t most;
+    int16_t best_us;
+} xp;
+
+static uint8_t xp_draw(void)
+{
+    uint32_t x = xp.rnd;
+    x ^= x << 13;
+    x ^= x >> 17;
+    x ^= x << 5;
+    xp.rnd = x;
+    return (uint8_t)(((uint64_t)x * XP_ARMS) >> 32);
+}
+
+static inline int16_t xp_us(int32_t c) /* cycles to us, saturated */
+{
+    c /= (int32_t)CYC_US;
+    return (int16_t)(c > INT16_MAX ? INT16_MAX : c < INT16_MIN ? INT16_MIN : c);
+}
+
+static void xp_push(xp_rec_t *r)
+{
+    uint32_t i;
+    r->n = xp.n++;
+    if (!zb_spsc_can_push(&sdr_exp.ring, &i))
+        return;
+    sdr_exp.slot[i] = *r;
+    zb_spsc_push(&sdr_exp.ring);
+}
+
+/* What is known about the frame that ended last. Everything used here stays as it is until the
+ * demodulator gets new samples. */
+static void xp_describe(xp_rec_t *r, uint8_t kind, uint32_t t_us, int8_t rssi)
+{
+    const zb_mac_hdr_t *h = &g.rx.hdr;
+    *r = (xp_rec_t){.t_us = t_us, .kind = kind, .arm = xp.arm, .seq = g.psdu[2], .len = g.len,
+                    .rssi = rssi, .energy = XP_NONE, .lqi = g.lqi, .addr = 0xFFFFu};
+    if ((h->have & ZB_HAVE_SRC) && h->src_mode != ZB_MAC_ADDR_NONE)
+        r->addr = h->src_mode == ZB_MAC_ADDR_SHORT ? h->src_short : (uint16_t)h->src_ext;
+    r->fcs = (uint16_t)(g.psdu[g.len - 2u] | g.psdu[g.len - 1u] << 8);
+    r->cfo_khz = (int16_t)((zb_demod_carrier(&g.demod) >> 16) * 2000 / 65536);
+}
+
+/* A frame that gets no ACK from us: bad FCS, filtered, or withheld because the RX queue is full. The
+ * receiver is running. */
+static void xp_frame(uint8_t kind, uint8_t flags, int8_t rssi)
+{
+    xp_rec_t r;
+    xp_describe(&r, kind, (uint32_t)us_of(g.end_sample), rssi);
+    r.flags = flags;
+    r.delay_us = xp_us(xp.delay);
+    xp_push(&r);
+}
+
+/* After send_ack() and rx_start(). */
+static void xp_acked(void)
+{
+    if (xp.pending)
+        xp_push(&xp.a);
+    xp_describe(&xp.a, 'A', xp.t_us, xp.rssi);
+    xp.a.late = xp.late;
+    xp.a.done = xp.done;
+    xp.a.slack_us = xp_us(xp.slack);
+    xp.a.delay_us = xp_us(xp.delay);
+    xp.a.flags = xp.sent;
+    xp.late = xp.slack = 0;
+    xp.done = 0;
+    xp.window = sdr.diag.windows;
+    xp.pending = true;
+    xp.arm = xp_draw();
+}
+
+/* A bank of our frame was armed at t and plays n words. */
+static inline void xp_bank(uint32_t k, uint32_t t, uint32_t n)
+{
+    if (k) {
+        const int32_t d = (int32_t)(t - xp.bank_t - 6u * xp.bank_n - ESP_SDR_SEAM_CYCLES);
+        const uint32_t size = (uint32_t)(d < 0 ? -d : d);
+        if (size > xp.seam)
+            xp.seam = size;
+    } else {
+        xp.seam = 0;
+    }
+    xp.bank_t = t;
+    xp.bank_n = n;
+}
+
+static void xp_listen(uint32_t tx_us)
+{
+    xp.tx_us = tx_us;
+    xp.attempt = g.act.attempts;
+    xp.sfd = g.demod.stats.sfd;
+    xp.bad_fcs = g.demod.stats.bad_fcs;
+    xp.aborted = g.demod.stats.aborted;
+    xp.other_ack = xp.other_frame = false;
+    xp.best.n = 0;
+    xp.best_us = 0;
+    xp.listening = true;
+}
+
+/* The wait for the ACK is over. y: 'k' (g.end_sample is the end of the ACK), 'x', or 0 = find out. */
+static void xp_listened(uint8_t y, int8_t rssi)
+{
+    if (!xp.listening)
+        return;
+    xp.listening = false;
+    const rcp_tx_request_t *q = zb_txq_peek(&sdr.txq);
+    xp_rec_t r = {.kind = 'D', .t_us = xp.tx_us, .slack_us = xp.attempt, .arm = xp.tx_arm, .seq = q->psdu[2],
+                  .len = q->len, .done = xp.seam, .rssi = rssi, .energy = XP_NONE, .delay_us = xp.best_us};
+    /* Destination, or the low half of an extended one; it follows FCF, sequence and PAN. */
+    r.addr = q->psdu[1] & 0x0Cu ? (uint16_t)(q->psdu[5] | q->psdu[6] << 8) : 0xFFFFu;
+    if (xp.best.n)
+        r.energy = zb_energy_dbm(&xp.best, &sdr_cal);
+    if (y == 'k') {
+        r.lqi = g.lqi;
+        r.late = (int32_t)(cycle_of(g.end_sample) - 352u * CYC_US - xp.tx_end) / (int32_t)CYC_SAMPLE;
+    }
+    if (!y)
+        y = g.demod.stats.bad_fcs != xp.bad_fcs || g.demod.stats.aborted != xp.aborted ? 'b'
+            : xp.other_ack                                                          ? 'm'
+            : xp.other_frame                                                        ? 'o'
+            : g.demod.stats.sfd != xp.sfd                                           ? 's'
+            : xp.best.n && r.energy > -72                                           ? 'e'
+                                                                                    : 'q';
+    r.flags = y;
+    xp_push(&r);
+}
+
+/* End of a receive block that was not cut short. e: its energy, or NULL. end: its last sample + 1. */
+static void xp_block_work(const zb_energy_t *e, uint32_t end)
+{
+    if (e && !e->n)
+        e = NULL;
+    if (xp.pending) {
+        xp.pending = false;
+        if (e && sdr.diag.windows == xp.window)
+            xp.a.energy = zb_energy_dbm(e, &sdr_cal);
+        xp_push(&xp.a);
+    }
+    if (xp.listening && e) {
+        const int32_t at = (int32_t)(cycle_of(end) - xp.tx_end);
+        if (at < 192 * (int32_t)CYC_US || at > 864 * (int32_t)CYC_US)
+            return;
+        const uint32_t p = zb_energy_power(e);
+        if (!xp.best.n || p > xp.most) {
+            xp.most = p;
+            xp.best = *e;
+            xp.best_us = xp_us(at);
+        }
+    }
+}
+
+static inline void xp_block(const zb_energy_t *e, uint32_t end)
+{
+    if (xp.pending || xp.listening)
+        xp_block_work(e, end);
+}
+#endif
 
 /* ---- waveform jobs for core 0 -------------------------------------------------------------- */
 
@@ -377,12 +594,14 @@ static inline bool dac_wait(uint32_t since, uint32_t limit)
     return true;
 }
 
+#if !CONFIG_SDR_RADIO_LINK_EXP /* there the arm says which step */
 static int current_step(int8_t dbm)
 {
     return sdr_tx_step(dbm == RCP_TX_POWER_DEFAULT
                            ? (int)atomic_load_explicit(&sdr.tx_dbm, memory_order_relaxed)
                            : dbm);
 }
+#endif
 
 /*
  * Send the ACK for the frame that ended at sample `end`. Leaves the capture stopped.
@@ -393,8 +612,24 @@ static bool send_ack(uint8_t seq, bool fp, uint32_t end)
 {
     const uint32_t due = cycle_of(end) + ZB_TURNAROUND_US * CYC_US - CONFIG_SDR_RADIO_ACK_TRIM_CYCLES;
     const uint32_t last = due + ACK_MAX_LATE_US * CYC_US;
+#if CONFIG_SDR_RADIO_LINK_EXP
+    if (g.tuned == 13u) {
+        rx_stop();
+        sdr_exp.refused++;
+        sdr.stats.ack_suppressed++;
+        return false;
+    }
+    /* due stays nominal: slack, lateness and the wait for the bank do not depend on the arm. */
+    const xp_arm_t arm = sdr_exp_arms[xp.arm];
+    const uint32_t fire = due + (uint32_t)(arm.off_us * (int32_t)CYC_US);
+#endif
     want_ack(seq, fp); /* normally a no-op: ordered while the frame was arriving */
-    if (!front_end_tx(current_step(RCP_TX_POWER_DEFAULT))) {
+#if CONFIG_SDR_RADIO_LINK_EXP
+    if (arm.flags & XP_SHORT_LEAD)
+        while ((int32_t)(fire - XP_LEAD_US * CYC_US - cycles()) > 0) {
+        }
+#endif
+    if (!front_end_tx(XP_OR(arm.step, current_step(RCP_TX_POWER_DEFAULT)))) {
         sdr.stats.ack_suppressed++;
         sdr.diag.ack_fault++;
         return false;
@@ -403,18 +638,21 @@ static bool send_ack(uint8_t seq, bool fp, uint32_t end)
     }
     const int32_t slack = (int32_t)(due - cycles());
     const bool ready = bank_ready(), intime = slack >= -ACK_MAX_LATE_US * (int32_t)CYC_US;
+    XP(xp.slack = slack;)
     slack_count(slack / (int32_t)CYC_US);
     bool sent = false;
     if (ready && intime) {
-        const uint32_t mode = BIT(31) | (ZB_TX_SPS * ZB_PPDU_SYMBOLS(ZB_ACK_LEN) + 2u * ZB_MOD_TAIL);
+        const uint32_t mode = BIT(31) | (ZB_TX_SPS * ZB_PPDU_SYMBOLS(ZB_ACK_LEN) + 2u * ZB_MOD_TAIL
+                                         XP(+ (arm.flags & XP_LONG_TAIL ? XP_TAIL_PAD : 0u)));
         REG_WRITE(USAGE, (REG_READ(USAGE) & ~USAGE_M) | (1u << USAGE_S));
         REG_WRITE(DAC, 0);
-        while ((int32_t)(due - cycles()) > 0) {
+        while ((int32_t)(XP_OR(fire, due) - cycles()) > 0) {
         }
         const uint32_t t = cycles();
         REG_WRITE(DAC, mode);
         dac_trigger(mode);
         sent = dac_wait(t, 500u * CYC_US);
+        XP(xp.done = cycles() - t; xp.late = (int32_t)(t - fire);)
     }
     esp_sdr_dac_end();
     if (sent) {
@@ -441,7 +679,15 @@ static bool send_frame(const rcp_tx_request_t *q, bool timed, uint32_t *end_us)
 {
     const uint32_t banks = zb_mod_bank_count(&g.tx_mod, SDR_SYMS_PER_BANK);
     zb_mod_bank_t b = zb_mod_bank(&g.tx_mod, SDR_SYMS_PER_BANK, SDR_DAC_SEAM, 0);
-    bool ok = front_end_tx(current_step(q->tx_power_dbm));
+#if CONFIG_SDR_RADIO_LINK_EXP
+    if (g.tuned == 13u) {
+        sdr_exp.refused++;
+        *end_us = now_us();
+        return false;
+    }
+    xp.tx_arm = xp_draw();
+#endif
+    bool ok = front_end_tx(XP_OR(sdr_exp_arms[xp.tx_arm].step, current_step(q->tx_power_dbm)));
     if (!ok) {
         sdr.diag.tx_dac_fault++;
         rx_start();
@@ -463,6 +709,7 @@ static bool send_frame(const rcp_tx_request_t *q, bool timed, uint32_t *end_us)
     const uint64_t begin_us = (uint64_t)esp_timer_get_time();
     for (uint32_t k = 0;; k++) {
         dac_trigger(mode);
+        XP(xp_bank(k, t, mode & 0x3fffu);)
         uint32_t next = 0;
         if (k + 1u < banks) {
             const uint32_t r = cycles();
@@ -497,6 +744,7 @@ static bool send_frame(const rcp_tx_request_t *q, bool timed, uint32_t *end_us)
     t = cycles() - t;
     if (t > sdr.diag.rx_back_max)
         sdr.diag.rx_back_max = t;
+    XP(xp.tx_end = xp.bank_t + (xp.bank_n - 2u * ZB_MOD_TAIL) * 6u;)
     if (banks > 3u)
         g.bank_dirty = true;
     g.report.timestamp_us = begin_us + ZB_SHR_US;
@@ -653,9 +901,11 @@ static bool frame_end(const uint32_t *run, uint32_t run_first)
     sdr.diag.end_delay_sum += delay_us;
     if (delay_us > sdr.diag.end_delay_max)
         sdr.diag.end_delay_max = delay_us;
+    XP(xp.delay = delay;)
     const zb_mac_verdict_t v = *zb_mac_rx_end(&g.rx, g.fcs_ok);
     if (!g.fcs_ok) {
         sdr.stats.rx_bad_fcs++;
+        XP(xp_frame('B', 0, XP_NONE);)
         return false;
     }
     sdr.stats.rx_good++;
@@ -663,17 +913,25 @@ static bool frame_end(const uint32_t *run, uint32_t run_first)
     const uint64_t sfd_us = us_of(g.sfd_sample);
     bool deliver = v.accept == ZB_DECISION_YES, ack = v.ack == ZB_DECISION_YES, acked = false;
     uint32_t slot = 0;
-    if (!deliver && !v.is_ack)
+    if (!deliver && !v.is_ack) {
         sdr.stats.rx_filtered++;
+        XP(xp_frame('F', g.rx.hdr.ack_request, frame_rssi(run, run_first));)
+    }
+    XP(if (!v.is_ack) xp.other_frame = true;)
     if ((deliver || ack) && !zb_spsc_can_push(&sdr.rx_ring, &slot)) {
         sdr.stats.rx_dropped++; /* no ACK either: the sender will repeat it */
+        XP(if (ack) xp_frame('A', 2, frame_rssi(run, run_first));)
         deliver = ack = false;
     }
-    if (ack)
+    if (ack) {
+        XP(xp.t_us = (uint32_t)us_of(g.end_sample);)
         acked = send_ack(seq, v.fp, g.end_sample);
+        XP(xp.sent = acked;)
+    }
     if (!deliver && !v.is_ack)
         return ack;
     const int8_t rssi = frame_rssi(run, run_first);
+    XP(xp.rssi = rssi;)
     if (deliver) {
         rcp_rx_frame_t *f = &sdr.rx_slot[slot];
         f->timestamp_us = sfd_us;
@@ -695,7 +953,9 @@ static bool frame_end(const uint32_t *run, uint32_t run_first)
             g.report.ack_rssi_dbm = rssi;
             g.report.ack_lqi = g.lqi;
             g.report.timestamp_us = sfd_us;
+            XP(xp_listened('k', rssi);)
         }
+        XP(xp.other_ack = true;)
     }
     return ack;
 }
@@ -824,6 +1084,7 @@ static void rx_block(bool demodulate)
         sdr.diag.feed_cycles16 += (cycles() - fed) / 16u;
         if (stopped) {
             rx_start(); /* the rest of the block is from before our ACK */
+            XP(xp_acked();)
             return;
         }
         /* Without a sentinel the split is known to a few samples only, and one stale word can outweigh
@@ -846,6 +1107,7 @@ static void rx_block(bool demodulate)
     } else {
         g.nhist = 0; /* only consecutive blocks count */
     }
+    XP(xp_block(measure ? &e : NULL, first + count);)
     g.prev.bank = bank;
     g.prev.first = first;
     g.prev.count = count;
@@ -948,6 +1210,7 @@ static void tx_complete(void)
 static void tx_abort_all(void)
 {
     if (g.tx_active) {
+        XP(xp_listened('x', XP_NONE);)
         const zb_mac_tx_event_t e = tx_event(ZB_TX_EV_ABORT, now_us());
         g.report.attempts = zb_mac_tx_event(&sdr.tx, &e).attempts;
         tx_finish(RCP_TX_ABORTED);
@@ -1024,11 +1287,13 @@ static void tx_drive(void)
             e.carrier = false;
             want_ack(g.job_seq, g.job_fp); /* ready for the frames that answer */
             g.act = zb_mac_tx_event(&sdr.tx, &e);
+            XP(if (g.act.kind == ZB_TX_DO_LISTEN_ACK) xp_listen(e.now_us);)
             break;
         case ZB_TX_DO_LISTEN_ACK:
             g.act = zb_mac_tx_event(&sdr.tx, &e);
             if (g.act.kind == ZB_TX_DO_LISTEN_ACK)
                 return;
+            XP(xp_listened(0, XP_NONE);)
             break;
         case ZB_TX_DO_COMPLETE:
             tx_complete();
@@ -1160,6 +1425,11 @@ void sdr_radio_task(void *arg)
     zb_mod_wave_init(&sdr.wave, ZB_MOD_AMPLITUDE_DEFAULT, false, &lut);
     defaults();
     g.rnd = esp_random() | 1u;
+#if CONFIG_SDR_RADIO_LINK_EXP
+    xp.rnd = esp_random() | 1u;
+    xp.arm = xp_draw();
+    zb_spsc_init(&sdr_exp.ring, XP_SLOTS);
+#endif
     zb_mac_tx_init(&sdr.tx, sdr.tx.cca_threshold_dbm, rng, NULL);
     /* Only this task uses the driver. With its recursive lock held for good, the lock calls inside the
      * turnaround only count, and stay out of the scheduler. */

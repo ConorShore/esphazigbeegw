@@ -1218,4 +1218,8 @@ bool zb_demod_frame_end(const zb_demod_t *d, uint32_t *end_sample)
     return true;
 }
 
+#ifdef ZB_DEMOD_CARRIER
+int32_t zb_demod_carrier(const zb_demod_t *d) { return cpriv(d)->theta; }
+#endif
+
 #endif

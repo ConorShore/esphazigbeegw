@@ -11,14 +11,20 @@ Device-to-host bytes are forwarded as they arrive (and dropped while no client i
 Host-to-device bytes are written like scripts/esptool_paced.py does it: at most --chunk bytes,
 then wait until they have left the wire. One client at a time. Stop with Ctrl-C or SIGTERM.
 
+--tap FILE and --tap-tx FILE append the raw bytes read from and written to the device (for
+xp_analyze.py). They hold network traffic, and the network key if a device joins meanwhile: keep them
+in captures/ (git-ignored), never commit them, and do not permit joining while a tap is on.
+
 DTR and RTS drive the reset circuit of the Waveshare board, so they are never touched here: both
 stay asserted, as the operating system sets them on open. Opening may still reset the board.
 """
 import argparse
 import collections
+import os
 import select
 import signal
 import socket
+import stat
 import sys
 import threading
 import time
@@ -48,11 +54,42 @@ def open_serial(path, baud):
     return port
 
 
+class Tap:
+    """Appends raw bytes to a file, unbuffered. A write error ends the tap, never the bridge.
+    Each tap is used by one thread only."""
+
+    def __init__(self, path):
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+        self.path, self.file = path, os.fdopen(fd, "ab", buffering=0)
+        if stat.S_ISREG(os.fstat(fd).st_mode):
+            os.fchmod(fd, 0o600)         # also when the file already existed
+
+    def write(self, data):
+        if not self.file:
+            return
+        try:
+            view = memoryview(data)
+            while view:
+                view = view[self.file.write(view):]
+        except OSError as e:
+            log(f"tap {self.path} disabled: {e}")
+            self.close()
+
+    def close(self):
+        file, self.file = self.file, None
+        if file:
+            try:
+                file.close()
+            except OSError:
+                pass
+
+
 class Bridge:
-    def __init__(self, port, listener, chunk=MAX_CHUNK, margin=MARGIN):
+    def __init__(self, port, listener, chunk=MAX_CHUNK, margin=MARGIN, tap=None, tap_tx=None):
         if not 1 <= chunk <= MAX_CHUNK:
             raise ValueError(f"chunk must be 1..{MAX_CHUNK}")
         self.serial, self.listener, self.chunk, self.margin = port, listener, chunk, margin
+        self.tap, self.tap_tx = tap, tap_tx
         self.client = None
         self.pending = collections.deque()   # host-to-device chunks not yet written
         self.queued = 0
@@ -81,6 +118,8 @@ class Bridge:
                 self.serial.write(part)
                 self.stats["to_device"] += len(part)
                 self.stats["chunks"] += 1
+                if self.tap_tx:          # within the wait below; can only delay the next chunk
+                    self.tap_tx.write(part)
                 time.sleep(max(0, end - time.perf_counter()))
         except (OSError, serial.SerialException) as e:
             self.error = f"serial write failed: {e}"
@@ -139,6 +178,8 @@ class Bridge:
         data = self.serial.read(4096)
         if not data:
             return
+        if self.tap:
+            self.tap.write(data)
         if not self.client:
             self.stats["dropped_no_client"] += len(data)
             return
@@ -181,16 +222,22 @@ def main(argv=None):
     p.add_argument("--bind", default="127.0.0.1",
                    help="address to listen on; a LAN address exposes the board, unauthenticated, to that network")
     p.add_argument("--chunk", type=int, default=MAX_CHUNK, help=f"1..{MAX_CHUNK}")
+    p.add_argument("--tap", metavar="FILE", help="append all bytes from the device to FILE (mode 0600)")
+    p.add_argument("--tap-tx", metavar="FILE", help="append all bytes written to the device to FILE")
     a = p.parse_args(argv)
     if not 1 <= a.chunk <= MAX_CHUNK:
         p.error(f"--chunk must be 1..{MAX_CHUNK}")
+    if a.tap and a.tap_tx and os.path.realpath(a.tap) == os.path.realpath(a.tap_tx):
+        p.error("--tap and --tap-tx need different files")
     try:
+        tap = Tap(a.tap) if a.tap else None
+        tap_tx = Tap(a.tap_tx) if a.tap_tx else None
         listener = socket.create_server((a.bind, a.port))
         port = open_serial(a.device, a.baud)
     except (OSError, serial.SerialException) as e:
         log(str(e))
         return 1
-    bridge = Bridge(port, listener, a.chunk)
+    bridge = Bridge(port, listener, a.chunk, tap=tap, tap_tx=tap_tx)
     signal.signal(signal.SIGINT, bridge.stop)
     signal.signal(signal.SIGTERM, bridge.stop)
     log(f"{a.device} at {a.baud} baud on tcp://{a.bind}:{listener.getsockname()[1]}")
@@ -198,6 +245,9 @@ def main(argv=None):
         bridge.run()
     finally:
         port.close()
+        for t in (tap, tap_tx):
+            if t:
+                t.close()
         log(" ".join(f"{k}={v}" for k, v in bridge.stats.items()))
     if bridge.error:
         log(bridge.error)

@@ -16,6 +16,7 @@
 
 #include "board.h"
 #include "sdr_radio.h"
+#include "sdkconfig.h"
 #include "spinel_rcp.h"
 
 static const char TAG[] = "rcp";
@@ -169,6 +170,11 @@ void app_main(void)
     int64_t beat_at = esp_timer_get_time(), diag_at = beat_at;
     static uint8_t chunk[256];
     static char line[200];
+#if CONFIG_SDR_RADIO_LINK_EXP
+    static char image[48]; /* one word that tells which image wrote a recording */
+    snprintf(image, sizeof image, "%.31s/%.9s", app->version, esp_app_get_elf_sha256_str());
+    sdr_exp_start(image);
+#endif
 
     for (;;) {
         (void)ulTaskNotifyTake(pdTRUE, 1);
@@ -187,6 +193,10 @@ void app_main(void)
         }
         if (board_log_line(line, sizeof line) && line[0])
             spinel_rcp_debug(&rcp, line);
+#if CONFIG_SDR_RADIO_LINK_EXP
+        if (sdr_exp_line(line, sizeof line)) /* one per pass; not through the log, whose ring is small */
+            spinel_rcp_debug(&rcp, line);
+#endif
 
         const int64_t t = esp_timer_get_time();
         if (restores && t > STABLE_US) {

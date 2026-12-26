@@ -14,6 +14,7 @@
 
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "sdkconfig.h"
 
 #include "rcp_radio.h"
 
@@ -78,5 +79,12 @@ void sdr_radio_get_diag(sdr_radio_diag_t *out);
 
 /** Called by ops->platform_reset before esp_restart(). Optional; host task. */
 void sdr_radio_on_platform_reset(void (*fn)(void));
+
+#if CONFIG_SDR_RADIO_LINK_EXP
+/** Link experiment. ver (no spaces, must stay valid) identifies the image in the XP lines. */
+void sdr_exp_start(const char *ver);
+/** Next record as text, if there is one. The first line and one every 30 s is XP. Host task only. */
+bool sdr_exp_line(char *dst, size_t cap);
+#endif
 
 #endif /* SDR_RADIO_H */
