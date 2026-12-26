@@ -297,9 +297,11 @@ These figures come from a one-off script on the tap (`xp_period.py` has no optio
 ## Open
 
 - What the plug does every 104 ms. There was only one peer; a second one of another make would show whether other
-  devices do the same.
+  devices do the same. The rhythm is still there after a firmware update of the plug
+  ([M9](M9-on-the-pi.md#rhythms-seen-from-the-host-log)).
 - A record for ACKs that arrive outside the wait, with their time, would prove or refute the late-ACK reading.
-- Whether natural traffic shows the same slot (needs a long run with the tap), and why the overnight rate was higher.
+- Whether natural traffic shows the same slot, and why the overnight rate was higher. This needs a long run, but perhaps not the tap:
+  under generated traffic M9 found the rhythm in Ziggurat's `debug` log alone.
 - RSSI scale and CCA threshold; the 16 us above, which needs a peer whose turnaround is known.
 - `tx_ok` also counts frames sent without an ACK request, and the number of attempts is not reported to the
   host, so retry rates cannot be read from the product counters.

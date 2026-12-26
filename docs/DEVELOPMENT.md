@@ -25,7 +25,7 @@ Contents: [1 Host](#1-what-you-need) · [2 Toolchain](#2-install-the-toolchain) 
 |---|---|
 | macOS 27 on Apple silicon, ESP-IDF v6.1.1, Python 3.14, Homebrew CMake and Ninja | Used for everything in this repository |
 | Intel Mac, older macOS | Untested |
-| Linux | Untested. The scripts are plain `sh` and Python; paths and package names below are for macOS |
+| Linux | Untested for building and flashing (running the gateway on it: section 8). The scripts are plain `sh` and Python; paths and package names below are for macOS |
 | Windows | Untested, and the scripts need a POSIX shell |
 
 - Only for the Zigbee2MQTT route: Node 24. Only for building Ziggurat yourself: Rust. See section 8.
@@ -121,7 +121,8 @@ This replaces the factory firmware. Close anything that uses the port first.
 they arrive with the right count and the wrong content. Stock esptool sends larger blocks and failed 7 of 7 times with
 "Checksum error". `flash.sh` runs [`esptool_paced.py`](../scripts/esptool_paced.py), which is esptool with writes cut into
 192-byte pieces, each given time to leave the wire. The fault lies between the host application and the
-CH343P's UART output; whether the chip or Apple's driver causes it is not known, and Linux is untested. Details:
+CH343P's UART output; whether the chip or Apple's driver causes it is not known. Flashing from Linux is untested; the running gateway showed
+no symptom there ([M9](measurements/M9-on-the-pi.md#serial-link)). Details:
 [research/08-ch343-macos-corruption.md](research/08-ch343-macos-corruption.md).
 
 If the board does not enter download mode by itself, hold BOOT, press and release RESET, then release BOOT.
@@ -163,6 +164,7 @@ A sniffer also hears networks that are not yours. Do not commit or publish such 
 [`host/tools/serial_bridge.py`](../host/tools/serial_bridge.py) puts the board on a TCP port and paces writes in the same way as the
 flash script. The CH343P fault affects Spinel too. With 14 commands under way, 20 s through the bridge lost none of
 7,741 commands; 15 s directly on the port lost 9 of 1,867 ([M4b](measurements/M4b-rcp-on-air.md#serial-link)). Use it on macOS for every Zigbee host.
+With the board plugged into the Home Assistant machine it was not needed ([M9](measurements/M9-on-the-pi.md#serial-link)).
 
 ```sh
 .venv/bin/python host/tools/serial_bridge.py $ESPPORT --baud 921600 --port 6638
@@ -171,7 +173,8 @@ flash script. The CH343P fault affects Spinel too. With 14 commands under way, 2
 
 It serves one client at a time and refuses others. Ctrl-C stops it and prints byte counts.
 
-It listens on 127.0.0.1 unless told otherwise. If Home Assistant runs on another machine, it needs an address on your network:
+It listens on 127.0.0.1 unless told otherwise. If Home Assistant runs on another machine and the board stays on this one, it needs an
+address on your network:
 
 ```sh
 .venv/bin/python host/tools/serial_bridge.py $ESPPORT --baud 921600 --port 6638 --bind <mac-ip>
@@ -186,7 +189,7 @@ It listens on 127.0.0.1 unless told otherwise. If Home Assistant runs on another
 |---|---|---|
 | ZHA through the Ziggurat server | **Works.** Two devices joined, then an 8 h 17 min run ([M6](measurements/M6-zha-first-pairing.md), [M7](measurements/M7-soak.md)). Board on a Mac behind the bridge, Ziggurat on Home Assistant OS | [host/ziggurat/README.md](../host/ziggurat/README.md) |
 | Zigbee2MQTT with the `zoh` adapter | Starts and forms a network on the board. **No device has been joined this way** | [host/README.md](../host/README.md) |
-| Board plugged into the Home Assistant machine | **Untested** with either | both |
+| Board plugged into the Home Assistant machine | **Works** with ZHA and Ziggurat, without the bridge, observed for about 12 minutes ([M9](measurements/M9-on-the-pi.md)). **Untested** with Zigbee2MQTT | [host/ziggurat/README.md, section C](../host/ziggurat/README.md#c-board-plugged-into-the-home-assistant-machine-tested) |
 
 The host forms a network and the board then transmits on the channel the host chose: see the warning at the top. Use a test network, not one you
 depend on, and keep devices close; range has not been measured.
@@ -329,6 +332,7 @@ Results go in [`docs/measurements/`](measurements), one document per milestone o
 | [M6](measurements/M6-zha-first-pairing.md) | first devices joined through ZHA |
 | [M7](measurements/M7-soak.md) | overnight run and open issues |
 | [M8](measurements/M8-missed-acks.md) | why a plug repeats frames we acknowledged |
+| [M9](measurements/M9-on-the-pi.md) | the board on the Home Assistant host, without the bridge |
 
 Before committing logs, remove network keys, hardware addresses, LAN addresses and other people's traffic.
 
@@ -359,6 +363,7 @@ python scripts/uart_rxtest.py                # is your host affected by the CH34
 - **Nothing may print on UART0** in `firmware/rcp`; it carries Spinel. Logs travel as Spinel debug messages. The boot ROM still
   prints a few hundred characters at 115200 baud after a reset, which hosts must discard.
 - **One program per port.** Stop the bridge before flashing, and the Zigbee host before using the probe through the bridge.
+  While Ziggurat holds the port on the Home Assistant machine, the board's counters cannot be read ([M9](measurements/M9-on-the-pi.md#open)).
 - **zsh does not split variables**: `P="python ... $ESPPORT"; $P info` in some documents needs `${=P} info`.
 - **`RSSI`, energy and transmit power are estimates.** Compare them only with each other.
 - **`esp_timer: Task is already initialized`** appears as an error at every start and is harmless.
@@ -366,4 +371,5 @@ python scripts/uart_rxtest.py                # is your host affected by the CH34
 - **Open issues** from the overnight run: a mains plug repeated about 2.6 % of its unicast frames although we had acknowledged them
   (nothing was lost). Under generated traffic most misses fell in a short slot that recurs every 104 ms, and varying the ACK's timing
   or lowering its power did not reduce them; that the overnight repeats had the same cause is not shown
-  ([M8](measurements/M8-missed-acks.md)). Also, at least one block took 30,377 cycles, about twice the budget, for an unknown reason ([M7](measurements/M7-soak.md#things-to-look-at)).
+  ([M8](measurements/M8-missed-acks.md)). The plug's rhythm survived its firmware update and shows in Ziggurat's `debug` log alone
+  ([M9](measurements/M9-on-the-pi.md#rhythms-seen-from-the-host-log)). Also, at least one block took 30,377 cycles, about twice the budget, for an unknown reason ([M7](measurements/M7-soak.md#things-to-look-at)).

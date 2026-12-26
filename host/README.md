@@ -56,7 +56,8 @@ timing and no devices, so passing says nothing about the firmware.
 1. Flash the RCP firmware and close any serial monitor.
 2. On macOS start the [serial bridge](#macos-pace-writes-with-the-serial-bridge), then, from the repository root:
    `Z2M_DATA=host/z2m-data RCP_PORT=tcp://127.0.0.1:6638 host/z2m/run-z2m.sh`.
-   Where direct serial access is reliable: `RCP_PORT=/dev/serial/by-id/... host/z2m/run-z2m.sh` (untested on Linux).
+   Where direct serial access is reliable: `RCP_PORT=/dev/serial/by-id/... host/z2m/run-z2m.sh` (untested on Linux with
+   Zigbee2MQTT; Ziggurat used the port directly there without a symptom, [M9](../docs/measurements/M9-on-the-pi.md#serial-link)).
    Set `RCP_PORT` on the first run: the port in the template is not yours. It is then saved in the configuration.
 3. Open <http://127.0.0.1:8080>, enable "Permit join", then pair a device close to the board.
 
@@ -149,7 +150,8 @@ machines, by design.
 
 ### B. Everything on HA OS
 
-These steps have not been tried on Home Assistant. They were checked against the Zigbee2MQTT app's
+These steps have not been tried on Home Assistant; the board itself has run there with ZHA
+([M9](../docs/measurements/M9-on-the-pi.md)). They were checked against the Zigbee2MQTT app's
 `config.json` and start script (version 2.14.4-1, 2026-12-25).
 
 1. Install the **Mosquitto broker** app (add-on) and add the **MQTT** integration.

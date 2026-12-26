@@ -13,7 +13,8 @@ you power it up. If you need a dependable Zigbee network, use a chip with a real
 
 ## Status
 
-All results come from one board; the paired devices were about half a metre away.
+All results come from one board. The paired devices were about half a metre away, except in the run on the Home Assistant
+machine, where the distance was not recorded.
 
 | Area | State |
 |---|---|
@@ -21,7 +22,7 @@ All results come from one board; the paired devices were about half a metre away
 | Zigbee2MQTT with `zoh` | Starts and forms a network on the board. No device has been paired this way |
 | Soak test | 8 h 17 min with ZHA; no failed frames, details below |
 | Longer runs, more devices, range | Not tested |
-| Board plugged directly into the Home Assistant machine | Not tested. So far it was attached to a Mac, which passed the serial link to Home Assistant over TCP |
+| Board plugged directly into the Home Assistant machine | Works with ZHA and Ziggurat on a Raspberry Pi 5. [Observed for about 12 minutes](docs/measurements/M9-on-the-pi.md), including a firmware update of the plug. Not tested with Zigbee2MQTT. In all earlier runs the board was attached to a Mac, which passed the serial link on over TCP |
 
 Main numbers from the [overnight soak](docs/measurements/M7-soak.md):
 
@@ -51,11 +52,13 @@ between the board and the plug, not a direct link to a sleepy battery device. Th
   [later tests](docs/measurements/M8-missed-acks.md) with generated traffic, most misses fell in a short slot
   that recurs every 104 ms, and changing the acknowledgement's timing or lowering its power did not help.
   The plug is the source: when it was power-cycled during a run the rhythm changed while the board ran on.
-  What the plug does then is not known. One change did help: waiting 1.5 ms before a retry cut failed second
+  What the plug does then is not known; it still does it
+  [after a firmware update](docs/measurements/M9-on-the-pi.md#rhythms-seen-from-the-host-log). One change did help: waiting 1.5 ms before a retry cut failed second
   attempts from 15 % to 3 %, and is now the default.
 - **macOS serial corruption.** On the development Mac, host-to-board writes of 512 bytes or more
   can arrive damaged, while writes up to 320 bytes were clean. Flashing and normal use there go through tools
-  that pace the writes. Linux is untested. See the [notes](docs/research/08-ch343-macos-corruption.md).
+  that pace the writes. On Linux (Home Assistant OS) the board ran without them and showed [no symptom](docs/measurements/M9-on-the-pi.md#serial-link),
+  but no dedicated corruption test was run there. See the [notes](docs/research/08-ch343-macos-corruption.md).
 - **Not implemented:** the LCD, and firmware updates over the Spinel link.
 
 ## How it works
@@ -103,7 +106,9 @@ describes this in detail.
 1. **Build and flash** the firmware in `firmware/rcp`. The [developer guide](docs/DEVELOPMENT.md) covers
    the toolchain (ESP-IDF 6.1.1), dependencies and flashing. `scripts/env.sh` finds the
    serial port of the board; to choose it yourself, set `ESPPORT`, for example to `/dev/cu.usbmodemXXXX`.
-2. **On macOS, start the serial bridge** and give the host software its TCP address instead of the
+2. **Plug the board into the Home Assistant machine**, if you use ZHA there, and go on with step 3. No bridge is needed.
+
+   **If the board stays on a Mac, start the serial bridge** and give the host software its TCP address instead of the
    serial port:
 
    ```sh
@@ -115,7 +120,8 @@ describes this in detail.
    no authentication, so do this only on a network you trust.
 3. **Connect a Zigbee stack.** Both transmit, so read [Safety and legal](#safety-and-legal) first.
    - ZHA, the route that has been tested with real devices: [host/ziggurat/README.md](host/ziggurat/README.md).
-     With the bridge, set the Ziggurat app's `network_address` to `tcp://<mac-ip>:6638`.
+     With the board on the Home Assistant machine, set the Ziggurat app's `device` to the board's `/dev/serial/by-id/` path;
+     with the bridge, set `network_address` to `tcp://<mac-ip>:6638` instead.
    - Zigbee2MQTT: [host/README.md](host/README.md).
 4. **Pair a device** close to the board. Use a separate test network, not one your home depends on.
 
@@ -151,6 +157,7 @@ Measurements, in order:
 - [M6](docs/measurements/M6-zha-first-pairing.md): first devices paired through ZHA
 - [M7](docs/measurements/M7-soak.md): overnight soak
 - [M8](docs/measurements/M8-missed-acks.md): why the plug repeats acknowledged frames
+- [M9](docs/measurements/M9-on-the-pi.md): the board on the Home Assistant machine
 
 Research notes, mostly written before the firmware, so some statements are superseded by the measurements:
 

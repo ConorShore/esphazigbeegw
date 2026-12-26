@@ -60,7 +60,13 @@ CH343 is listed as supported):
 
 ## Is Linux (the Home Assistant host) affected?
 
-**Unknown; not tested.** Linux uses its own `cdc_acm` driver (or WCH's optional `ch343ser_linux`), so a fault
+**No symptom seen in one session; the test below has not been run.** [M9](../measurements/M9-on-the-pi.md#serial-link)
+(2026-12-26): the board on a Raspberry Pi 5 with Home Assistant OS, driver `cdc_acm`, 921600 baud, opened by Ziggurat without
+pacing. The host log of about 12 minutes, with a load test and a firmware update of a Zigbee device, shows no time-out, parse
+error or unexpected reset. Limits: the size of the bursts written is not known, so it is not shown that they passed the
+roughly 320 bytes at which macOS fails, and the board's `hdlc_errors` counter could not be read.
+
+Written before that: Linux uses its own `cdc_acm` driver (or WCH's optional `ch343ser_linux`), so a fault
 in Apple's driver would not carry over, but a fault in the chip would. CH343 boards are widely flashed from
 Linux without pacing [inferred from general experience; no source checked], which suggests it is not
 affected. Do not rely on that.

@@ -7,15 +7,17 @@ ZHA --ws://--> Ziggurat server (Zigbee stack, Rust) --Spinel/HDLC--> board (RCP)
 ZHA cannot use the board directly: selecting the serial port in ZHA with radio type Ziggurat expects
 Ziggurat *inside* the firmware, which ours does not have. The server must run somewhere.
 
-**Status (2026-12-26): works** in the arrangement of section A below. A SONOFF SNZB-02D sensor and a SONOFF S60ZBTPG plug
+**Status (2026-12-26): works** in the arrangements of sections A and C below. In A, a SONOFF SNZB-02D sensor and a SONOFF S60ZBTPG plug
 joined through ZHA ([M6](../../docs/measurements/M6-zha-first-pairing.md)), followed by a run of 8 h 17 min
-([M7](../../docs/measurements/M7-soak.md)).
+([M7](../../docs/measurements/M7-soak.md)). The board then moved to the Home Assistant machine, C, and the same network went on
+there ([M9](../../docs/measurements/M9-on-the-pi.md)). C needs no bridge but has been observed only briefly; A is for a
+board that must stay on another machine.
 
 | Arrangement | State |
 |---|---|
 | A. Board on a Mac behind the serial bridge, Ziggurat app on Home Assistant OS | Used in M6 and M7: Home Assistant 2026.12.3, HA OS 18.5, Raspberry Pi 5, app 0.5.1 |
 | B. Ziggurat built and run on your own computer | Untested |
-| C. Board plugged into the Home Assistant machine | Untested |
+| C. Board plugged into the Home Assistant machine, Ziggurat app there | Used in M9: Raspberry Pi 5, app 0.5.1, observed for about 12 minutes |
 
 Ziggurat calls itself beta and its app "experimental". The requirements table at the end comes from reading
 [zigpy/ziggurat](https://github.com/zigpy/ziggurat) `b7a6a29`,
@@ -88,15 +90,30 @@ cargo run --release --locked --bin ziggurat -- --device tcp://127.0.0.1:6638 \
   `--listen 0.0.0.0:9999`.
 - For Home Assistant on another machine: `LISTEN=0.0.0.0:9999`, then `ws://<mac-ip>:9999` in ZHA. No authentication
   was found in the server: anyone on the network could drive the Zigbee stack. Trusted LAN only.
-- On Linux the bridge is unnecessary if the corruption test is clean:
+- On Linux the bridge was not needed in M9 (section C), though the corruption test itself has not been run there:
   `RCP_DEVICE=/dev/serial/by-id/... host/ziggurat/run-ziggurat.sh`.
 
-## C. Board plugged into the Home Assistant machine (untested)
+## C. Board plugged into the Home Assistant machine (tested)
 
-As A, without the bridge: leave `network_address` empty and set `device` to the board, a path like
-`/dev/serial/by-id/usb-1a86_USB_Single_Serial_XXXXXXXXXX-if00` (inferred). Whether the CH343P corruption seen on macOS also
-happens on Linux is unknown ([research/08](../../docs/research/08-ch343-macos-corruption.md)). Test that first: if it does, a paced
-bridge is needed there too.
+No bridge, and no open port for the radio on your network. Flash the firmware on the development machine first (step 1 of A), then plug
+the board into the Home Assistant machine. Follow steps 3 to 7 of A with these options:
+
+| Option | Value |
+|---|---|
+| `device` | the board, a path like `/dev/serial/by-id/usb-1a86_USB_Single_Serial_XXXXXXXXXX-if00` |
+| `network_address` | empty; a value here overrides `device` |
+| `baudrate` | `921600` |
+| `flow_control` | `none` |
+| `log_level` | `info`; M9 ran with `debug` |
+
+If ZHA already uses this Ziggurat app through the bridge, only these options change. In M9 the network came back without pairing
+anything again. Forming a new network or joining a device was not tried in this arrangement.
+
+- **Serial link:** M9 showed no symptom of the corruption seen on macOS, but the board's error counter could not be read, so this is not
+  a measured zero ([research/08](../../docs/research/08-ch343-macos-corruption.md#is-linux-the-home-assistant-host-affected)).
+- **Counters:** `spinel_probe.py` cannot be used while Ziggurat holds the port.
+- **Updating the board's firmware** means carrying it back to the development machine.
+- Range and placement have not been measured.
 
 ## What Ziggurat requires of the RCP (beyond zigbee-on-host)
 

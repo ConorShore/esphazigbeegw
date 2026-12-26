@@ -50,13 +50,13 @@ Consequences [I]:
 - **pyserial trap**: `open()` updates DTR first, then RTS, in two separate ioctls (v3.5 `serialposix.py` `open`, `_update_dtr_state`, `_update_rts_state`) [V]. Presetting `dtr=False, rts=False` therefore passes briefly through the reset state if the OS asserted both at open [I]. Leaving the pyserial defaults (both asserted) avoids that transition.
 - **zigbee-herdsman `zoh` trap**: the optional `tiSerialSkipBootloader` stack setting drives DTR=false, RTS=true for 150 ms (`zohAdapter.ts:206-213`) [V], which is exactly this board's reset state. Leave it off.
 - Host-side rule for our tools: keep both lines asserted (the open default) and do not sequence them, except for a deliberate reset. Keep `rtscts` off.
-- This must be measured on macOS and on the Home Assistant host. [U]
+- This must be measured on macOS and on the Home Assistant host. [U] Since measured: no reset in 6 of 6 opens with pyserial defaults on macOS ([M1](../measurements/M1-bringup.md)), and apparently none in the one open by Ziggurat on the Home Assistant host, judged from the log's timing ([M9](../measurements/M9-on-the-pi.md#start)).
 
 ### macOS driver (this laptop, macOS 27.0.1)
 - Enumerates as VID 0x1A86 / PID 0x55D3, "USB Single Serial", with a serial number, bcdDevice 0x0445, full speed (12 Mbit/s). [V] `ioreg -p IOUSB -l`.
 - Bound to Apple's built-in **`AppleUSBACMData`** (CDC ACM), node `/dev/cu.usbmodemXXXX`. No WCH driver is in use. [V] `ioreg -r -c AppleUSBACMData -l`.
 - The wiki FAQ says to install the CH34x macOS driver if flashing fails (S2). Do **not** install it pre-emptively; the built-in driver is already bound. WCH's driver: https://github.com/WCHSoftGroup/ch34xser_macos (device then appears as `tty.wchusbserial*`).
-- On a Linux HA host the stable path would likely be `/dev/serial/by-id/usb-1a86_USB_Single_Serial_XXXX-if00` [I].
+- On a Linux HA host the stable path would likely be `/dev/serial/by-id/usb-1a86_USB_Single_Serial_XXXX-if00` [I]. Confirmed there, with the driver `cdc_acm` ([M9](../measurements/M9-on-the-pi.md#setup)).
 
 ### Baud rate
 - CH343 chip: up to 6 Mbit/s (vendor spec as reported at https://www.cnx-software.com/2022/04/19/wch-ch343-usb-to-serial-chips-support-1-8v-to-5v-io-voltage-6-mbps-baud-rate-custom-vid-pid/). [V, secondary]
@@ -145,7 +145,7 @@ Do not set `CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG` (nothing is wired to it).
 ## Open questions / risks
 
 - Maximum lossless baud on this Mac and on the HA host (needs a CRC loopback soak test).
-- Does opening/closing the port reset the board under macOS, pyserial, and the HA radio library? Measure with an uptime/boot counter.
+- Does opening/closing the port reset the board under macOS, pyserial, and the HA radio library? Measure with an uptime/boot counter. Opening: no reset seen in 6 opens with pyserial on macOS (M1) and apparently none in one by Ziggurat on Linux (M9). Closing: open.
 - Where does Home Assistant run? Docker Desktop has no direct USB passthrough; it offers USB/IP since 4.35 (https://docs.docker.com/desktop/features/usbip/), and using the Mac itself as the USB/IP server is unverified. So a TCP bridge (ser2net or `socket://`) or moving the dongle to the HA host is needed.
 - Actual chip revision, eFuse state and flash ID of this unit: read with `esptool chip_id`/`flash_id` and `espefuse summary` when tools are installed (read-only, but these reset the chip).
 - RF sensitivity and TX power with the LCD assembled; no vendor data.
