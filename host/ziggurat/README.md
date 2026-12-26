@@ -1,8 +1,13 @@
 # Home Assistant with ZHA: the Ziggurat route
 
+```mermaid
+flowchart LR
+    zha["ZHA"] -- "ws://" --> zig["Ziggurat server<br/>Zigbee stack, Rust"]
+    zig -- "Spinel over HDLC" --> board["Board (RCP)<br/>UART0 through the CH343P"]
 ```
-ZHA --ws://--> Ziggurat server (Zigbee stack, Rust) --Spinel/HDLC--> board (RCP), UART0 via CH343P
-```
+
+For the usual arrangement, with the board plugged into the Home Assistant machine, follow the
+[Home Assistant guide](../../docs/HOME-ASSISTANT.md). This page has the other arrangements and what Ziggurat requires of the firmware.
 
 ZHA cannot use the board directly: selecting the serial port in ZHA with radio type Ziggurat expects
 Ziggurat *inside* the firmware, which ours does not have. The server must run somewhere.
@@ -114,8 +119,9 @@ anything again. Forming a new network or joining a device was not tried in this 
   a measured zero ([research/08](../../docs/research/08-ch343-macos-corruption.md#is-linux-the-home-assistant-host-affected)).
 - **Counters:** `spinel_probe.py` cannot be used while Ziggurat holds the port.
 - **Updating the board's firmware** is the job of the app [Zigbee Gateway Firmware](../gateway_firmware/DOCS.md): it stops this app for about
-  a minute and starts it again. Choose the same `device` in both, and leave `network_address` empty. It has not been tried on a real board yet
-  (2026-12-26); until then, or if it fails, carry the board back to the development machine and flash it there.
+  a minute and starts it again. Choose the same `device` in both, and leave `network_address` empty. It made one update on a
+  Raspberry Pi 5 ([M10](../../docs/measurements/M10-firmware-update.md#on-the-home-assistant-host-release-020-rc1)). If it fails, carry the board
+  back to the development machine and flash it there.
 - Range and placement have not been measured.
 
 ## What Ziggurat requires of the RCP (beyond zigbee-on-host)

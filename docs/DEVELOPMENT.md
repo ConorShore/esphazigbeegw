@@ -1,7 +1,7 @@
 # Development guide
 
-From a fresh clone to a working gateway and a passing test run. What the project is and its overall
-state: [README](../README.md). Design and milestones: [PLAN.md](PLAN.md).
+From a fresh clone to a working gateway and a passing test run. What the project is: [README](../README.md). Its state:
+[STATUS.md](STATUS.md). Using it with Home Assistant: [HOME-ASSISTANT.md](HOME-ASSISTANT.md). Design and milestones: [PLAN.md](PLAN.md).
 
 > **Radio warning.** The firmware transmits through undocumented hardware features. Transmit power, RSSI and
 > spectrum are uncalibrated, and there has been no RF compliance testing. You are responsible for what your board
@@ -196,7 +196,7 @@ address on your network:
 | Zigbee2MQTT with the `zoh` adapter | Starts and forms a network on the board. **No device has been joined this way** | [host/README.md](../host/README.md) |
 | Board plugged into the Home Assistant machine | **Works** with ZHA and Ziggurat, without the bridge, observed for about 12 minutes ([M9](measurements/M9-on-the-pi.md)). **Untested** with Zigbee2MQTT | [host/ziggurat/README.md, section C](../host/ziggurat/README.md#c-board-plugged-into-the-home-assistant-machine-tested) |
 
-The host forms a network and the board then transmits on the channel the host chose: see the warning at the top. Use a test network, not one you
+Step by step, for a user: [HOME-ASSISTANT.md](HOME-ASSISTANT.md). The host forms a network and the board then transmits on the channel the host chose: see the warning at the top. Use a test network, not one you
 depend on, and keep devices close; range has not been measured.
 
 ## 9. Tests
@@ -347,7 +347,7 @@ Results go in [`docs/measurements/`](measurements), one document per milestone o
 | [M7](measurements/M7-soak.md) | overnight run and open issues |
 | [M8](measurements/M8-missed-acks.md) | why a plug repeats frames we acknowledged |
 | [M9](measurements/M9-on-the-pi.md) | the board on the Home Assistant host, without the bridge |
-| [M10](measurements/M10-firmware-update.md) | the firmware update tool on a spare board, from a Mac |
+| [M10](measurements/M10-firmware-update.md) | the firmware update tool: a spare board from a Mac, and one update on the Home Assistant host |
 
 Before committing logs, remove network keys, hardware addresses, LAN addresses and other people's traffic.
 
@@ -408,7 +408,7 @@ Each step is a script in [`scripts/ci`](../scripts/ci), so the same checks run o
   tests pass on Linux; a radio change still needs the measurement that [CONTRIBUTING.md](../CONTRIBUTING.md) asks for.
 - **These four upload no firmware image.** They upload reports only: sizes, an excerpt of the link map, build and test logs.
   `UPLOAD_FIRMWARE_BINARIES` at the top of [`firmware.yml`](../.github/workflows/firmware.yml) is `'false'`: an image may be handed out
-  only together with its source ([Licence](../README.md#licence)), and a release does that.
+  only together with its source ([Licensing](LICENSING.md)), and a release does that.
 - **Link-experiment mode 2 is not built**, here or anywhere else without `XP_ALLOW_HIGH_POWER=1` (`scripts/build-xp.sh`).
 - **The guard against local details** ([`check_local_details.py`](../scripts/ci/check_local_details.py)) reads every tracked file and
   the commit messages of the change. It rejects a home directory with a user name in it, a private or link-local network address,
