@@ -7,4 +7,23 @@ menu "RCP firmware"
         help
             Meant for bring-up. Unsolicited text; hosts ignore or log it.
 
+    choice RCP_TEST_FAULT
+        prompt "Deliberate fault, to test the firmware update tool"
+        default RCP_TEST_FAULT_NONE
+        help
+            Never in a product build. The image file is valid and only fails when it runs, so that
+            host/gateway_firmware must notice it and switch back to the other slot.
+
+        config RCP_TEST_FAULT_NONE
+            bool "none"
+        config RCP_TEST_FAULT_CRASH
+            bool "crash at start: abort in app_main, for ever"
+        config RCP_TEST_FAULT_HANG
+            bool "silent hang: runs, but never answers and never resets"
+        config RCP_TEST_FAULT_RADIO
+            bool "radio fails: Spinel answers, but an energy scan never ends"
+        config RCP_TEST_FAULT_VERSION
+            bool "wrong version: NCP_VERSION differs from the application descriptor"
+    endchoice
+
 endmenu

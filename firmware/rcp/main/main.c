@@ -4,6 +4,7 @@
  */
 #include <inttypes.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "esp_app_desc.h"
@@ -131,10 +132,29 @@ static void diagnose(void)
              u.rx_fifo_ovf, u.rx_line_err, u.tx_refused, board_log_dropped());
 }
 
+/* ---- deliberate faults (RCP_TEST_FAULT), never in a product build ---------------------------- */
+
+#if CONFIG_RCP_TEST_FAULT_CRASH || CONFIG_RCP_TEST_FAULT_HANG
+/* volatile: the rest of the firmware must stay in the image, or the update tool refuses the file */
+static volatile bool faulty = true;
+#endif
+
+#if CONFIG_RCP_TEST_FAULT_RADIO
+static rcp_err_t endless_scan(void *radio, uint8_t channel, uint16_t ms)
+{
+    (void)radio, (void)channel, (void)ms;
+    return RCP_OK; /* and energy_scan_done never comes */
+}
+#endif
+
 /* ---- main ---------------------------------------------------------------------------------------- */
 
 void app_main(void)
 {
+#if CONFIG_RCP_TEST_FAULT_CRASH
+    if (faulty) /* before anything that counts restarts, so it never stops */
+        abort();
+#endif
     board_log_start();
     bool unexpected;
     const rcp_reset_reason_t why = reason(&unexpected);
@@ -144,6 +164,11 @@ void app_main(void)
     const spinel_rcp_config_t old = saved.cfg;
     saved.magic = 0; /* a crash while restoring must not repeat for ever */
 
+#if CONFIG_RCP_TEST_FAULT_HANG
+    while (faulty) /* the idle task runs on and feeds the watchdog */
+        vTaskDelay(pdMS_TO_TICKS(1000));
+#endif
+
     rcp_radio_t radio;
     if (!sdr_radio_start(&radio, xTaskGetCurrentTaskHandle())) {
         /* Without a radio there is nothing to offer. Try again, slowly. */
@@ -151,10 +176,19 @@ void app_main(void)
         esp_restart();
     }
     sdr_radio_on_platform_reset(platform_reset);
+#if CONFIG_RCP_TEST_FAULT_RADIO
+    static rcp_radio_ops_t ops;
+    ops = *radio.ops;
+    ops.energy_scan = endless_scan;
+    radio.ops = &ops;
+#endif
 
     char version[SPINEL_VERSION_MAX];
     const esp_app_desc_t *app = esp_app_get_description();
     snprintf(version, sizeof version, "ESPHAZIGBEEGW/%.16s; ESP32S3; %.16s", app->version, app->date);
+#if CONFIG_RCP_TEST_FAULT_VERSION
+    snprintf(version, sizeof version, "ESPHAZIGBEEGW/0.0.0-fault; ESP32S3; %.16s", app->date);
+#endif
     spinel_rcp_init(&rcp, &radio, board_uart_write, NULL, version);
     if (!board_uart_start(xTaskGetCurrentTaskHandle()))
         esp_restart();
