@@ -378,18 +378,17 @@ python scripts/uart_rxtest.py                # is your host affected by the CH34
 
 ## 15. Continuous integration
 
-GitHub Actions runs four workflows ([`.github/workflows`](../.github/workflows)) on every pull request and every push to `main`.
+GitHub Actions runs three workflows ([`.github/workflows`](../.github/workflows)) on every pull request and every push to `main`.
 Each step is a script in [`scripts/ci`](../scripts/ci), so the same checks run on your machine:
 
 | Workflow | Checks | Locally |
 |---|---|---|
 | Lint | `sh -n` on shell scripts, Python compiled without running it, `node --check`, and the guard below | `scripts/ci/lint.sh` |
 | Host tests | Section 9 on Linux with GCC: `ctest` with the address and undefined-behaviour sanitizers and again with the thread sanitizer; the `sdr_radio` host test as product, with `RETRY_GAP_US=3000` and in link-experiment modes 0, 1 and 3; `pytest` | `scripts/ci/host-tests.sh` |
-| Host tests (macOS) | The same on macOS with Apple clang, without the thread sanitizer and with the `sdr_radio` host test as product only | `scripts/ci/host-tests.sh` |
 | Firmware | In the `espressif/idf:v6.1.1` image: `firmware/rcp`, the link-experiment images 0, 1 and 3 through `scripts/build-xp.sh` with its limit of 3,000 bytes, both bring-up projects and `tests/host/target_check`. Each job puts image size and the bytes free below `0x3FCB0000` in its summary | `. scripts/env.sh && scripts/ci/firmware-build.sh rcp` |
 
 - **There is no board in it.** Nothing is flashed and nothing is measured. A green run means that the code builds and the logic
-  tests pass on two hosts; a radio change still needs the measurement that [CONTRIBUTING.md](../CONTRIBUTING.md) asks for.
+  tests pass on Linux; a radio change still needs the measurement that [CONTRIBUTING.md](../CONTRIBUTING.md) asks for.
 - **No firmware image leaves the runner.** The jobs upload reports only: sizes, an excerpt of the link map, build and test logs.
   `UPLOAD_FIRMWARE_BINARIES` at the top of [`firmware.yml`](../.github/workflows/firmware.yml) is `'false'`, for the reason given under
   [Licence](../README.md#licence). Changing it is the owner's decision.
@@ -403,5 +402,4 @@ Each step is a script in [`scripts/ci`](../scripts/ci), so the same checks run o
 - **Versions are pinned**: the actions by commit, the ESP-IDF image by digest, Node at 24. `host/tools/requirements.txt` is not
   pinned, so a new pytest or pyserial release can change a result without a commit here.
 - The compiler cache of the firmware jobs is saved by runs on `main`; a branch saves one only if it found none.
-- **A red macOS run is not always a failed test.** GitHub has few macOS runners and cancels a job that waited 15 minutes for one
-  ("The job was not acquired by Runner of type hosted"). That is why macOS has its own workflow. Re-run it.
+- **Everything runs on Linux.** macOS, where the project is developed, is not covered: run `scripts/ci/host-tests.sh` there yourself.

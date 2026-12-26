@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # The host tests of docs/DEVELOPMENT.md section 9, on Linux. No board and no ESP-IDF are involved.
 # Run the same locally:  scripts/ci/host-tests.sh
-# macOS has its own workflow, host-tests-macos.yml, because its runners are not always available.
+# Linux runners only. On macOS, where the project is developed, run the same script by hand.
 name: Host tests
 
 on:
