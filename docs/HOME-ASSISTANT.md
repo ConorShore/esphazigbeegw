@@ -86,7 +86,8 @@ A new board needs its firmware written once over the cable, from a computer. Aft
   arguments. [Why](research/08-ch343-macos-corruption.md).
 - **This replaces everything on the board,** including the firmware it came with.
 - If the board does not enter download mode by itself, hold BOOT, press and release RESET, then release BOOT.
-- Not tested: flashing from Linux or Windows. The boards used so far were flashed from a Mac, from a build.
+- Tested once, on a Mac with `scripts/esptool_paced.py`: a factory package from a dry run of the release pipeline was written to a
+  board, which then reported that version. Not tested: a package downloaded from a release, and stock esptool on Linux or Windows.
 
 **From source:** the [developer guide](DEVELOPMENT.md), sections 2 to 5.
 
