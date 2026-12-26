@@ -20,8 +20,35 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Which jobs can this change affect? The rules are in scripts/ci/changed.py. Anything but a pull request runs everything.
+  changes:
+    name: What changed
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      image: ${{ steps.changed.outputs.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the base commit is needed for the comparison
+      - name: Compare with the base of the pull request
+        id: changed
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then
+            python3 scripts/ci/changed.py "$BASE" "$HEAD"
+          else
+            python3 scripts/ci/changed.py --all
+          fi
+
   build:
     name: Build the image (${{ matrix.arch }})
+    needs: changes
+    if: needs.changes.outputs.image == 'true'
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     strategy:
@@ -46,3 +73,21 @@ jobs:
           path: build/ci-report/app/
           if-no-files-found: ignore
           retention-days: 14
+
+  # The one check that branch protection requires of this workflow. A job that was skipped because the change
+  # cannot affect it counts as passed; a failed or cancelled one does not.
+  result:
+    name: 'App image: result'
+    if: always()
+    needs: [changes, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Fail if a job failed or was cancelled
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "results of the jobs: $RESULTS"
+          case " $RESULTS " in
+          *" failure "* | *" cancelled "*) exit 1 ;;
+          esac

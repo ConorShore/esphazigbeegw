@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Cheap checks on every tracked file:  scripts/ci/lint.sh [shell|python|node|details|all]
 #   shell    sh -n on *.sh and on files that start with a sh or bash "#!" line
-#   python   compile every *.py (nothing is written, nothing is imported or run)
+#   python   compile every *.py (nothing is written, nothing is imported or run); self-test of scripts/ci/changed.py
 #   node     node --check on *.mjs and *.js
 #   details  no home directories, LAN addresses, USB serial numbers, scratch paths or e-mail addresses
 #            in the tree (scripts/ci/check_local_details.py), preceded by that script's self-test
@@ -48,6 +48,7 @@ for path in paths:
         bad += 1
 print(f"python: {len(paths)} file(s) compiled with Python {sys.version.split()[0]}")
 sys.exit(1 if bad else 0)' || FAIL=1
+    python3 scripts/ci/changed.py --self-test || FAIL=1
 }
 
 lint_node() {
