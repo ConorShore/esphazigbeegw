@@ -177,13 +177,15 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("device", help="serial device, e.g. /dev/cu.usbmodemXXXX")
     p.add_argument("--baud", type=int, default=921600)
-    p.add_argument("--port", type=int, default=6638, help="TCP port on 127.0.0.1 (0 = any)")
+    p.add_argument("--port", type=int, default=6638, help="TCP port (0 = any)")
+    p.add_argument("--bind", default="127.0.0.1",
+                   help="address to listen on; a LAN address exposes the board, unauthenticated, to that network")
     p.add_argument("--chunk", type=int, default=MAX_CHUNK, help=f"1..{MAX_CHUNK}")
     a = p.parse_args(argv)
     if not 1 <= a.chunk <= MAX_CHUNK:
         p.error(f"--chunk must be 1..{MAX_CHUNK}")
     try:
-        listener = socket.create_server(("127.0.0.1", a.port))
+        listener = socket.create_server((a.bind, a.port))
         port = open_serial(a.device, a.baud)
     except (OSError, serial.SerialException) as e:
         log(str(e))
@@ -191,7 +193,7 @@ def main(argv=None):
     bridge = Bridge(port, listener, a.chunk)
     signal.signal(signal.SIGINT, bridge.stop)
     signal.signal(signal.SIGTERM, bridge.stop)
-    log(f"{a.device} at {a.baud} baud on tcp://127.0.0.1:{listener.getsockname()[1]}")
+    log(f"{a.device} at {a.baud} baud on tcp://{a.bind}:{listener.getsockname()[1]}")
     try:
         bridge.run()
     finally:
