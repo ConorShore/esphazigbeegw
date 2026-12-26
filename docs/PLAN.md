@@ -1,5 +1,7 @@
 # esphazigbeegw: plan
 
+Goals for after the proof of concept: [ROADMAP.md](ROADMAP.md).
+
 A Zigbee gateway for Home Assistant on an ESP32-S3, which has no 802.15.4 radio. The S3's Wi-Fi
 radio is driven as a software-defined radio and the 802.15.4 O-QPSK waveform is generated and
 decoded in software. Board: Waveshare ESP32-S3-LCD-1.28 (ESP32-S3R2, 16 MB flash, 2 MB quad PSRAM,

@@ -1,0 +1,207 @@
+# Roadmap
+
+Goals for after the proof of concept, each with a first plan. Nothing here has been started (2026-12-26). The plans are starting points,
+not designs: most begin with a question that has to be answered before any code is written. Statements marked **to find out** have not been
+checked.
+
+What exists today: [Status and known limits](STATUS.md). How the project got here: [PLAN.md](PLAN.md).
+
+| # | Goal | First step |
+|---|---|---|
+| 1 | [A blank board is flashed from Home Assistant](#1-a-blank-board-is-flashed-from-home-assistant) | Teach the update app to write a factory package |
+| 2 | [ZHA without the Ziggurat app](#2-zha-without-the-ziggurat-app) | Find out whether a Zigbee stack fits on the chip |
+| 3 | [Other boards and other chips](#3-other-boards-and-other-chips) | A second ESP32-S3 board |
+| 4 | [MISRA and coding rules](#4-misra-and-coding-rules) | Measure how far the code is from the rules today |
+| 5 | [Static analysis](#5-static-analysis) | Free analysers in the pipeline, report only |
+| 6 | [Security fuzzing](#6-security-fuzzing) | Fuzz the frame parser that listens to the air |
+| 7 | [A gateway over Wi-Fi](#7-a-gateway-over-wi-fi) | From the original plan; needs a second chip |
+
+A possible order is at the [end](#a-possible-order).
+
+## 1. A blank board is flashed from Home Assistant
+
+**Goal.** Plug a new ESP32-S3 board into the Home Assistant machine, press a button, and have a working gateway. No toolchain, no second
+computer.
+
+**Today.** The toolchain is no longer needed: every release has a factory package that plain `esptool` writes
+([guide](HOME-ASSISTANT.md#1-put-the-firmware-on-the-board)). A computer with esptool still is. The update app already contains most of what
+is missing: it enters the chip's ROM loader over the same cable, writes flash with esptool and checks the result.
+
+**First plan.**
+
+1. A new job in the update app, "Install on a new board": download the factory package of a release, check it against its checksums, enter
+   the loader, confirm the chip type and flash size, write boot loader, partition table, OTA data and application, restart, and run the same
+   check as after an update.
+2. Safeguards. Today the app writes only the two application slots, by design. This job writes the whole flash, so it needs its own rules:
+   - only when the board does not answer as a gateway, or after an explicit confirmation that names what will be erased;
+   - never on a device that another app has open;
+   - the chip must be an ESP32-S3 with 16 MB of flash.
+3. A blank chip cannot say which board it sits on. The user has to choose the board, and the app must say that it cannot check the choice.
+4. Tests: the simulated loader of the app's tests, then the spare board erased completely.
+
+**To find out.**
+
+- Does the loader entry through DTR and RTS work on a board whose flash is empty, on Linux? It has only been used on boards with firmware.
+- How should the job be offered: a button on the device page, or a step in the app's configuration?
+- Would a web page that flashes from the browser (Web Serial, as ESP Web Tools does) be a useful second route for people without Home
+  Assistant OS? On macOS the serial corruption described in [research/08](research/08-ch343-macos-corruption.md) may defeat it.
+
+**Done when** a board erased with `esptool erase-flash` becomes a working gateway from Home Assistant alone, and the guide's step 1 is one
+paragraph.
+
+## 2. ZHA without the Ziggurat app
+
+**Goal.** The board is selected in ZHA like a ConBee or any other coordinator stick: one serial port, nothing else to install.
+
+**Why it is hard.** A ConBee runs the Zigbee stack inside the stick and talks to ZHA in a protocol of its own. This board is only a radio:
+the stack runs on the host, in Ziggurat. To drop the host part, a complete Zigbee coordinator stack has to run on the ESP32-S3, next to a
+software radio that already uses one core entirely and much of the other. [PLAN.md](PLAN.md) rejected this for the proof of concept for
+that reason.
+
+**Routes, cheapest first.**
+
+| Route | What it is | What speaks for it | What speaks against it |
+|---|---|---|---|
+| A. One app instead of two | Ship Ziggurat inside this project's app, configured for the board | No firmware change. The user installs one app and adds ZHA | Ziggurat is still there, only hidden. ZHA is still set up by hand with a `ws://` address |
+| B. Ziggurat on the chip | ZHA's radio type "Ziggurat" with a serial port expects the stack inside the firmware | ZHA support exists already. One protocol on both sides | **To find out:** whether Ziggurat can be built for the ESP32-S3 at all, and what it needs in memory and processor time |
+| C. Another stack on the chip | For example `open-znp`, which consumes Spinel frames and looks like a Texas Instruments stick to ZHA | ZHA and Zigbee2MQTT both know that protocol | A second code base to port and keep. The same question about memory and time |
+| D. Emulate the ConBee protocol | Write a coordinator that speaks deCONZ's serial protocol | Matches the wish literally | Needs a whole stack of our own behind it. The most work for the least gain |
+
+**First plan.**
+
+1. Measure what is free on the chip today: processor time on core 0 under traffic, RAM, flash. The timing margins in
+   [M4b](measurements/M4b-rcp-on-air.md) are the starting point.
+2. Read Ziggurat's source for its embedded targets and requirements (route B), and `open-znp`'s (route C). Write the result down as a
+   research note, as for the earlier decisions.
+3. Decide. If neither fits, do route A, which is worth having on its own.
+
+**Also affected:** the firmware update app stops Ziggurat to get the serial port. Without Ziggurat it has to make ZHA release the port
+instead.
+
+**Done when** a new user adds the gateway in ZHA by choosing a serial port, or the research note says why that is not possible and route A
+is in place.
+
+## 3. Other boards and other chips
+
+**Goal.** Know which hardware can run this, and support what can.
+
+**Today.** One board, the Waveshare ESP32-S3-LCD-1.28. The release checks, the update app and the documentation all name it.
+
+**Other ESP32-S3 boards.** Probably the small step. What differs between boards:
+
+- the serial route: a USB-UART bridge on UART0 as here, another bridge chip, or the S3's own USB port. The firmware uses UART0; the
+  native USB port would need a second transport;
+- how reset and boot mode are reached from the host, which the update app depends on;
+- flash size (the partition table assumes 16 MB) and whether there is PSRAM;
+- the antenna and the RF path, so every radio measurement has to be repeated per board.
+
+**Other chips.** Three groups:
+
+| Group | Examples | Expectation |
+|---|---|---|
+| Wi-Fi chips with the sample-capture hardware the radio driver uses | The driver's own chip table lists more than the S3 ([research/01](research/01-esp-sdr.md)) | **To find out** per chip: capture rates, the transmit path, and whether one core is enough. The firmware gives one of the S3's two cores to the radio loop alone |
+| Chips with a real 802.15.4 radio | ESP32-C6, ESP32-H2 | They do not need this project's radio. Espressif's own RCP firmware runs on them. Worth supporting only in the update app and the documentation, if at all |
+| The original ESP32 and others without the capture hardware | | Probably not possible. **To find out** |
+
+**First plan.**
+
+1. Move everything board-specific into one place: pins, flash size, board name, USB identifiers. Today it is spread over the firmware
+   configuration, the release checks and the app.
+2. Bring up a second ESP32-S3 board, repeat [M1](measurements/M1-bringup.md) and [M4b](measurements/M4b-rcp-on-air.md) on it, and write
+   down what had to change.
+3. Give releases one firmware file per board, and let the manifest and the app tell them apart.
+4. For other chips: a research note from the radio driver's source first, then a bring-up on the most promising one.
+
+**Done when** a second board is supported from build to update, and there is a table of chips with "works", "cannot work" or "not tried",
+each with its reason.
+
+## 4. MISRA and coding rules
+
+**Goal.** The C code follows a stated set of rules, checked by a tool, with every exception written down.
+
+**Today.** The portable parts (`zb_phy`, `zb_mac`, `spinel`) are C11 without heap, floating point or stdio, which is close to what MISRA
+asks. They are built with `-Wall -Wextra`, in the host tests also with `-Werror -Wshadow -Wvla` and the sanitizers. No MISRA check has
+ever been run.
+
+**Limits to state up front.**
+
+- MISRA compliance is a documented process, not a tool result: a rule set, a checker, and a record of deviations. The plan below aims at
+  that, for our own code.
+- ESP-IDF, the radio driver and the vendored reference code are not ours and are not MISRA code. They stay outside.
+- The text of the MISRA rules is not free. Free checkers report rule numbers only.
+- The real-time radio loop breaks some rules on purpose, for speed. Those become recorded deviations, not rewrites.
+
+**First plan.**
+
+1. Choose the edition (MISRA C:2012 with its amendments, or C:2023) and the scope: first the three portable components, then `sdr_radio`
+   and `board`, then the application.
+2. Run a checker once, report only, and count the findings per rule. That number decides how the rest is planned.
+3. Fix what is cheap. Record a deviation with its reason for what stays.
+4. Put the check into the pipeline so that new findings fail a pull request.
+5. For the Python and shell code, the same idea with their own tools: a linter and formatter, type checking for the update app, and
+   `shellcheck`.
+
+**Done when** the portable components pass with a short list of recorded deviations, and the pipeline keeps them there.
+
+## 5. Static analysis
+
+**Goal.** Analysers that look for real defects (memory errors, undefined behaviour, injection, unsafe file handling) run on every change.
+
+**Today.** The lint job checks syntax only. The host tests run with the address, undefined-behaviour and thread sanitizers, which find
+defects only on the paths the tests take.
+
+**First plan.**
+
+1. C: the compiler's own analyser and `clang-tidy` or `cppcheck` on the host build, where the code compiles without ESP-IDF. GitHub's
+   CodeQL as a second opinion; it is free for public repositories.
+2. Python: a security linter on the update app, which downloads files, parses release data and writes flash.
+3. The workflows themselves: a checker for GitHub Actions files, and dependency updates for the pinned actions and Python packages.
+4. Start in report-only mode. Triage once, then let new findings fail a pull request.
+
+**To decide.** Which findings block a merge, and who looks at the rest.
+
+**Done when** each language has one analyser in the pipeline, the first triage is written down, and new findings block.
+
+## 6. Security fuzzing
+
+**Goal.** Every parser that reads data from outside is fuzzed, with the corpus and the findings kept.
+
+**What "outside" means here,** most exposed first:
+
+| Input | Comes from | Code |
+|---|---|---|
+| Radio frames | Anyone within radio range, with no pairing | demodulator output, frame check, address filter and acknowledgement decision in `zb_phy` and `zb_mac` |
+| Spinel over HDLC | The host | `spinel`: framing, property handling |
+| Release list, manifest, firmware image | GitHub, over the network | the update app: `feed`, `image`, the OTA data parser |
+| MQTT commands, Supervisor answers | The local Home Assistant | the update app's service |
+
+**Today.** Unit tests and a simulated board, with sanitizers. No fuzzing.
+
+**First plan.**
+
+1. One fuzz target per row for the C code, built with libFuzzer and the sanitizers the host tests already use. The portable components
+   need no hardware, so this is mostly build work. The seed corpus comes from the frames in the unit tests.
+2. A target that feeds whole byte streams into the simulated board (`tests/host/rcp_sim`), to reach the code between the parsers.
+3. For the Python parsers, property-based tests or a Python fuzzer, with the rule that no input may make the app write to a board.
+4. In the pipeline: a short run on each pull request that touches the code, a long run on a schedule, and crashes kept as regression
+   tests.
+5. A `SECURITY.md` that says how to report a finding.
+
+**To find out.** How much of the receive path can be fuzzed below the frame level, that is with raw samples, and whether that finds
+anything the frame-level target does not.
+
+**Done when** the four inputs have targets, a long run has completed without a new crash, and the pipeline runs them.
+
+## 7. A gateway over Wi-Fi
+
+From the original request: reach the gateway over the network in place of USB. Measured in [M2](measurements/M2-wifi-coexistence.md): one
+chip cannot do both, because Zigbee goes deaf for 8 to 21 ms at every Wi-Fi beacon. The plan in [PLAN.md](PLAN.md) is a second ESP that
+passes the serial link on over the network. Not started. The firmware update app cannot reach a board behind such a bridge today.
+
+## A possible order
+
+1. **Static analysis and fuzzing (5, 6)** first: they are independent of the rest, cheap to start, and make every later change safer.
+2. **Flashing a blank board (1):** the largest gain for a new user for the least new code.
+3. **The research for 2 and 3:** two notes, no code. They decide how large those goals are.
+4. **MISRA (4)** after the first analyser run has shown how far away the code is.
+5. **2 and 3** as their notes allow.
