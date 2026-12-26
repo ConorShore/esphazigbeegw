@@ -1,0 +1,15 @@
+0.002 I ot-rcp-driver ======== Driver starting ========
+0.006 I ot-rcp-driver Protocol version: 4.3
+0.008 I ot-rcp-driver NCP version: ESPHAZIGBEEGW/0.1.0; ESP32S3; Dec 25 2026
+0.009 I ot-rcp-driver Interface type: 3
+0.010 I ot-rcp-driver RCP API version: 12
+0.012 I ot-rcp-driver RCP min host API version: 4
+0.013 I ot-rcp-driver ======== Driver started ========
+0.013 I ot-rcp-driver ======== Network starting ========
+0.037 I ot-rcp-driver ======== Network started (PHY: txPower=-8dBm rssi=-95dBm rxSensitivity=-92dBm ccaThreshold=-75dBm) ========
+network up true join allowed false
+45.051 I ot-rcp-driver ======== Driver stopping ========
+45.051 I nwk-gp-handler Exited Green Power commissioning mode
+45.051 I stack-context Disallowed joins
+45.123 I ot-rcp-driver ======== Driver stopped ========
+{ beaconOut: 0, brIn: 0 }

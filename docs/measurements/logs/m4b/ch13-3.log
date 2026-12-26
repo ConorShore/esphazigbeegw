@@ -1,0 +1,125 @@
+listening on channel 13
+RCP: I (145208) rcp: win 143 blk 2055037 late 10206 lag 467 seam 2 stall 0 gain 0 sfd 0 abort 0 tune 0
+RCP: I (145208) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (145208) rcp: tx fault 0 late 0 render 46085 fe 14711 cyc; res lost 0 cmd timeout 0
+RCP: I (145208) rcp: cyc/1024: all 12032 demod 11456; end delay n 0 avg 0 max 0 us; heap 77392/31744
+RCP: I (145208) rcp: uart rx 1077 tx 17643 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (150209) rcp: win 148 blk 2133172 late 10619 lag 467 seam 2 stall 0 gain 0 sfd 0 abort 0 tune 0
+RCP: I (150209) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (150209) rcp: tx fault 0 late 0 render 46085 fe 14711 cyc; res lost 0 cmd timeout 0
+RCP: I (150209) rcp: cyc/1024: all 12048 demod 11456; end delay n 0 avg 0 max 0 us; heap 77392/31744
+RCP: I (150209) rcp: uart rx 1077 tx 18125 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (155210) rcp: win 153 blk 2211308 late 11033 lag 467 seam 2 stall 0 gain 0 sfd 0 abort 0 tune 0
+RCP: I (155210) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (155210) rcp: tx fault 0 late 0 render 46085 fe 14711 cyc; res lost 0 cmd timeout 0
+RCP: I (155210) rcp: cyc/1024: all 12048 demod 11472; end delay n 0 avg 0 max 0 us; heap 77392/31744
+RCP: I (155210) rcp: uart rx 1077 tx 18607 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (160211) rcp: win 158 blk 2289443 late 11464 lag 510 seam 2 stall 0 gain 0 sfd 0 abort 0 tune 0
+RCP: I (160211) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (160211) rcp: tx fault 0 late 0 render 46085 fe 14711 cyc; res lost 0 cmd timeout 0
+RCP: I (160211) rcp: cyc/1024: all 12048 demod 11456; end delay n 0 avg 0 max 0 us; heap 77392/31744
+RCP: I (160211) rcp: uart rx 1077 tx 19089 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (165212) rcp: win 163 blk 2367578 late 11899 lag 510 seam 2 stall 0 gain 0 sfd 0 abort 0 tune 0
+RCP: I (165212) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (165212) rcp: tx fault 0 late 0 render 46085 fe 14711 cyc; res lost 0 cmd timeout 0
+RCP: I (165212) rcp: cyc/1024: all 12048 demod 11472; end delay n 0 avg 0 max 0 us; heap 77392/31744
+RCP: I (165212) rcp: uart rx 1077 tx 19572 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (170213) rcp: win 168 blk 2445714 late 12319 lag 510 seam 2 stall 0 gain 0 sfd 0 abort 0 tune 0
+RCP: I (170213) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (170213) rcp: tx fault 0 late 0 render 46085 fe 14711 cyc; res lost 0 cmd timeout 0
+RCP: I (170213) rcp: cyc/1024: all 12048 demod 11472; end delay n 0 avg 0 max 0 us; heap 77392/31744
+RCP: I (170213) rcp: uart rx 1077 tx 20054 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (175214) rcp: win 173 blk 2523849 late 12695 lag 510 seam 2 stall 0 gain 0 sfd 0 abort 0 tune 0
+RCP: I (175214) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (175214) rcp: tx fault 0 late 0 render 46085 fe 14711 cyc; res lost 0 cmd timeout 0
+RCP: I (175214) rcp: cyc/1024: all 12064 demod 11472; end delay n 0 avg 0 max 0 us; heap 77392/31744
+RCP: I (175214) rcp: uart rx 1077 tx 20536 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (180215) rcp: win 178 blk 2601984 late 13157 lag 510 seam 2 stall 0 gain 0 sfd 0 abort 0 tune 0
+RCP: I (180215) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (180215) rcp: tx fault 0 late 0 render 46085 fe 14711 cyc; res lost 0 cmd timeout 0
+RCP: I (180215) rcp: cyc/1024: all 12048 demod 11472; end delay n 0 avg 0 max 0 us; heap 77392/31744
+RCP: I (180215) rcp: uart rx 1077 tx 21018 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (185216) rcp: win 183 blk 2680120 late 13584 lag 510 seam 2 stall 0 gain 0 sfd 0 abort 0 tune 0
+RCP: I (185216) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (185216) rcp: tx fault 0 late 0 render 46085 fe 14711 cyc; res lost 0 cmd timeout 0
+RCP: I (185216) rcp: cyc/1024: all 12032 demod 11456; end delay n 0 avg 0 max 0 us; heap 77392/31744
+RCP: I (185216) rcp: uart rx 1077 tx 21500 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (190217) rcp: win 188 blk 2758255 late 14025 lag 510 seam 2 stall 0 gain 0 sfd 0 abort 0 tune 0
+RCP: I (190217) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (190217) rcp: tx fault 0 late 0 render 46085 fe 14711 cyc; res lost 0 cmd timeout 0
+RCP: I (190217) rcp: cyc/1024: all 12064 demod 11472; end delay n 0 avg 0 max 0 us; heap 77392/31744
+RCP: I (190217) rcp: uart rx 1077 tx 21982 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (195218) rcp: win 193 blk 2836391 late 14450 lag 510 seam 2 stall 0 gain 0 sfd 0 abort 0 tune 0
+RCP: I (195218) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (195218) rcp: tx fault 0 late 0 render 46085 fe 14711 cyc; res lost 0 cmd timeout 0
+RCP: I (195218) rcp: cyc/1024: all 12048 demod 11472; end delay n 0 avg 0 max 0 us; heap 77392/31744
+RCP: I (195218) rcp: uart rx 1077 tx 22464 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (200219) rcp: win 198 blk 2914526 late 14853 lag 510 seam 2 stall 0 gain 0 sfd 0 abort 0 tune 0
+RCP: I (200219) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (200219) rcp: tx fault 0 late 0 render 46085 fe 14711 cyc; res lost 0 cmd timeout 0
+RCP: I (200219) rcp: cyc/1024: all 12048 demod 11472; end delay n 0 avg 0 max 0 us; heap 77392/31744
+RCP: I (200219) rcp: uart rx 1077 tx 22946 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (205220) rcp: win 203 blk 2992662 late 15273 lag 510 seam 2 stall 0 gain 0 sfd 0 abort 0 tune 0
+RCP: I (205220) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (205220) rcp: tx fault 0 late 0 render 46085 fe 14711 cyc; res lost 0 cmd timeout 0
+RCP: I (205220) rcp: cyc/1024: all 12032 demod 11456; end delay n 0 avg 0 max 0 us; heap 77392/31744
+RCP: I (205220) rcp: uart rx 1077 tx 23428 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (210221) rcp: win 208 blk 3070797 late 15682 lag 510 seam 2 stall 0 gain 0 sfd 0 abort 0 tune 0
+RCP: I (210221) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (210221) rcp: tx fault 0 late 0 render 46085 fe 14711 cyc; res lost 0 cmd timeout 0
+RCP: I (210221) rcp: cyc/1024: all 12048 demod 11472; end delay n 0 avg 0 max 0 us; heap 77392/31744
+RCP: I (210221) rcp: uart rx 1077 tx 23910 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (215222) rcp: win 213 blk 3148932 late 16124 lag 510 seam 2 stall 0 gain 0 sfd 0 abort 0 tune 0
+RCP: I (215222) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (215222) rcp: tx fault 0 late 0 render 46085 fe 14711 cyc; res lost 0 cmd timeout 0
+RCP: I (215222) rcp: cyc/1024: all 12048 demod 11472; end delay n 0 avg 0 max 0 us; heap 77392/31744
+RCP: I (215222) rcp: uart rx 1077 tx 24392 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (220223) rcp: win 218 blk 3227067 late 16548 lag 510 seam 2 stall 0 gain 0 sfd 0 abort 0 tune 0
+RCP: I (220223) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (220223) rcp: tx fault 0 late 0 render 46085 fe 14711 cyc; res lost 0 cmd timeout 0
+RCP: I (220223) rcp: cyc/1024: all 12048 demod 11456; end delay n 0 avg 0 max 0 us; heap 77392/31744
+RCP: I (220223) rcp: uart rx 1077 tx 24875 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (225224) rcp: win 223 blk 3305202 late 16983 lag 510 seam 2 stall 0 gain 0 sfd 0 abort 0 tune 0
+RCP: I (225224) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (225224) rcp: tx fault 0 late 0 render 46085 fe 14711 cyc; res lost 0 cmd timeout 0
+RCP: I (225224) rcp: cyc/1024: all 12032 demod 11456; end delay n 0 avg 0 max 0 us; heap 77392/31744
+RCP: I (225224) rcp: uart rx 1077 tx 25357 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (230225) rcp: win 228 blk 3383338 late 17381 lag 510 seam 2 stall 0 gain 0 sfd 0 abort 0 tune 0
+RCP: I (230225) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (230225) rcp: tx fault 0 late 0 render 46085 fe 14711 cyc; res lost 0 cmd timeout 0
+RCP: I (230225) rcp: cyc/1024: all 12032 demod 11456; end delay n 0 avg 0 max 0 us; heap 77392/31744
+RCP: I (230225) rcp: uart rx 1077 tx 25840 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (235226) rcp: win 233 blk 3461473 late 17795 lag 510 seam 2 stall 0 gain 0 sfd 0 abort 0 tune 0
+RCP: I (235226) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (235226) rcp: tx fault 0 late 0 render 46085 fe 14711 cyc; res lost 0 cmd timeout 0
+RCP: I (235226) rcp: cyc/1024: all 12064 demod 11472; end delay n 0 avg 0 max 0 us; heap 77392/31744
+RCP: I (235226) rcp: uart rx 1077 tx 26322 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (240227) rcp: win 238 blk 3539608 late 18250 lag 510 seam 2 stall 0 gain 0 sfd 0 abort 0 tune 0
+RCP: I (240227) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (240227) rcp: tx fault 0 late 0 render 46085 fe 14711 cyc; res lost 0 cmd timeout 0
+RCP: I (240227) rcp: cyc/1024: all 12064 demod 11472; end delay n 0 avg 0 max 0 us; heap 77392/31744
+RCP: I (240227) rcp: uart rx 1077 tx 26804 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (245228) rcp: win 243 blk 3617744 late 18641 lag 510 seam 2 stall 0 gain 0 sfd 0 abort 0 tune 0
+RCP: I (245228) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (245228) rcp: tx fault 0 late 0 render 46085 fe 14711 cyc; res lost 0 cmd timeout 0
+RCP: I (245228) rcp: cyc/1024: all 12032 demod 11456; end delay n 0 avg 0 max 0 us; heap 77392/31744
+RCP: I (245228) rcp: uart rx 1077 tx 27286 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+  248.986139   -97 dBm  lqi  93  <redacted>
+  249.946456   -96 dBm  lqi 109  <redacted>
+RCP: I (250229) rcp: win 248 blk 3695942 late 19126 lag 510 seam 2 stall 0 gain 0 sfd 2 abort 0 tune 0
+RCP: I (250229) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (250229) rcp: tx fault 0 late 0 render 46085 fe 14711 cyc; res lost 0 cmd timeout 0
+RCP: I (250229) rcp: cyc/1024: all 12064 demod 11472; end delay n 2 avg 30 max 32 us; heap 77392/31744
+RCP: I (250229) rcp: uart rx 1077 tx 27940 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+  250.768165   -94 dBm  lqi  79  <redacted>
+RCP: I (255230) rcp: win 253 blk 3774108 late 19529 lag 510 seam 2 stall 0 gain 0 sfd 3 abort 0 tune 0
+RCP: I (255230) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (255230) rcp: tx fault 0 late 0 render 46085 fe 14711 cyc; res lost 0 cmd timeout 0
+RCP: I (255230) rcp: cyc/1024: all 12032 demod 11456; end delay n 3 avg 32 max 32 us; heap 77392/31744
+RCP: I (255230) rcp: uart rx 1077 tx 28509 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (260231) rcp: win 258 blk 3852243 late 19933 lag 510 seam 2 stall 0 gain 0 sfd 3 abort 0 tune 0
+RCP: I (260231) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (260231) rcp: tx fault 0 late 0 render 46085 fe 14711 cyc; res lost 0 cmd timeout 0
+RCP: I (260231) rcp: cyc/1024: all 12032 demod 11456; end delay n 3 avg 0 max 32 us; heap 77392/31744
+RCP: I (260231) rcp: uart rx 1077 tx 28993 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+3 frames, 0 damaged on the serial link

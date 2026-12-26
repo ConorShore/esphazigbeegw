@@ -1,0 +1,12 @@
+beacon request, 1 attempt CSMA {'OK': 20} ms median 3.2 max 4.5 {'tx_attempts': 20, 'tx_ok': 20, 'spinel.tx_accepted': 20}
+broadcast 100 octets {'OK': 5} ms median 7.3 max 8.6 {'tx_attempts': 5, 'tx_ok': 5, 'spinel.tx_accepted': 5}
+broadcast 100 octets no csma {'OK': 5} ms median 7.0 max 7.1 {'tx_attempts': 5, 'tx_ok': 5, 'spinel.tx_accepted': 5}
+unicast to nobody, 3 retries {'NO_ACK': 10} ms median 12.6 max 13.2 {'tx_attempts': 40, 'tx_no_ack': 10, 'spinel.tx_accepted': 10}
+unicast to nobody, 0 retries {'NO_ACK': 5} ms median 4.6 max 5.2 {'tx_attempts': 5, 'tx_no_ack': 5, 'spinel.tx_accepted': 5}
+threshold -120 {'CCA_FAILURE': 10} ms median 77.0 max 109.5 {'tx_cca_failure': 10, 'cca_busy': 200, 'spinel.tx_accepted': 10}
+threshold -120, no csma {'OK': 2} ms median 2.5 max 2.5 {'tx_attempts': 2, 'tx_ok': 2, 'spinel.tx_accepted': 2}
+threshold -75 again {'OK': 5} ms median 3.0 max 4.0 {'tx_attempts': 5, 'tx_ok': 5, 'spinel.tx_accepted': 5}
+RCP: I (205217) rcp: win 235 blk 2055433 late 237136 lag 832 seam 1 stall 0 gain 0 sfd 6 abort 0 tune 0
+RCP: I (205217) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (205217) rcp: tx fault 0 late 0 render 46030 fe 14776 cyc; res lost 0 cmd timeout 0
+RCP: I (205217) rcp: uart rx 1127956 tx 359849 ringfull 0 ovf 0 line 0 refused 0 log lost 0

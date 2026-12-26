@@ -1,6 +1,6 @@
-idf_component_register(SRCS "main.cpp"
+idf_component_register(SRCS "main.cpp" "zdem.c"
                        INCLUDE_DIRS "." "../../../third_party/esp32s3-zigbee-sdr/src"
-                       REQUIRES esp_sdr sdr_os esp_driver_uart esp_timer esp_phy esp_hw_support
+                       REQUIRES zb_phy esp_sdr sdr_os esp_driver_uart esp_timer esp_phy esp_hw_support
                                 esp_app_format esp_partition spi_flash heap soc esp_wifi)
 # The reference decoder was built with -O3.
 target_compile_options(${COMPONENT_LIB} PRIVATE -O3 -Wno-missing-field-initializers

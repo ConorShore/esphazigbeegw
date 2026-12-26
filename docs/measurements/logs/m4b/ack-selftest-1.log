@@ -1,0 +1,27 @@
+RCP: E (141) esp_timer: Task is already initialized
+RCP: I (141) phy_init: phy_version 712,87e8c20e,Apr 13 2026,18:51:10
+RCP: I (177) esp_sdr: receiver ready, bank 0x3fcd0000
+RCP: I (182) rcp: ESPHAZIGBEEGW/0.1.0; ESP32S3; Dec 25 2026, reset reason 112
+RCP: I (5183) rcp: win 90 blk 72770 late 12957 lag 1068 seam 0 stall 0 gain 0 sfd 87 abort 0 tune 0
+RCP: I (5183) rcp: ack slack 0 10 38 33 5 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (5183) rcp: tx fault 0 late 0 render 0 fe 14755 cyc; res lost 0 cmd timeout 0
+RCP: I (5183) rcp: cyc/1024: all 14592 demod 12000; end delay n 86 avg 129 max 144 us; heap 60256/31744
+RCP: I (5183) rcp: uart rx 80 tx 7503 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (10184) rcp: win 340 blk 141127 late 28180 lag 1207 seam 0 stall 0 gain 0 sfd 336 abort 0 tune 0
+RCP: I (10184) rcp: ack slack 0 38 143 136 19 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (10184) rcp: tx fault 0 late 0 render 0 fe 14869 cyc; res lost 0 cmd timeout 0
+RCP: I (10184) rcp: cyc/1024: all 14720 demod 12496; end delay n 336 avg 128 max 149 us; heap 60256/31744
+RCP: I (10184) rcp: uart rx 80 tx 28782 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (15185) rcp: win 590 blk 209627 late 43686 lag 1295 seam 0 stall 0 gain 0 sfd 586 abort 0 tune 0
+RCP: I (15185) rcp: ack slack 0 76 234 250 26 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (15185) rcp: tx fault 0 late 0 render 0 fe 14869 cyc; res lost 0 cmd timeout 0
+RCP: I (15185) rcp: cyc/1024: all 14720 demod 12496; end delay n 586 avg 129 max 149 us; heap 60256/31744
+RCP: I (15185) rcp: uart rx 80 tx 49912 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (20186) rcp: win 608 blk 286541 late 57191 lag 1295 seam 0 stall 0 gain 0 sfd 600 abort 0 tune 0
+RCP: I (20186) rcp: ack slack 0 79 240 253 28 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (20186) rcp: tx fault 0 late 0 render 0 fe 14869 cyc; res lost 0 cmd timeout 0
+RCP: I (20186) rcp: cyc/1024: all 14576 demod 11808; end delay n 600 avg 131 max 149 us; heap 60256/31744
+RCP: I (20186) rcp: uart rx 98 tx 51739 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+--- self test on
+frames {(12, 16): 300, (40, 0): 150, (127, 0): 150} missing seq 0 rssi/lqi [((-95, 255), 461), ((-96, 255), 36), ((-95, 253), 36), ((-95, 251), 15)]
+{'rx_good': 600, 'ack_sent': 600, 'ack_late': 90, 'block_cycles_max': 12847, 'spinel.hdlc_frames': 3, 'spinel.commands': 3, 'spinel.rx_sent': 600} slack min -20

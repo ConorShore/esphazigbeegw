@@ -1,0 +1,20 @@
+RCP: T 11 3875 0
+RCP: T 20 3822 0
+RCP: I (60199) rcp: win 2011 blk 763952 late 9331 lag 554 seam 0 stall 0 gain 0 sfd 1998 abort 0 tune 0/3961 us
+RCP: I (60199) rcp: ack slack 0 0 0 0 0 0 0 0 0 99 882 1008 9; unstaged 0 fault 0 jobs lost 0
+RCP: I (60199) rcp: tx fault 0 late 0 render 15612 fe 14919 back 14443 cyc; res lost 0 cmd timeout 0
+RCP: I (60199) rcp: cyc/1024: all 12112 demod 11520; end delay n 1998 avg 0 max 65 us; heap 60004/31744
+RCP: I (60199) rcp: uart rx 263 tx 171862 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+beacon request, 1 attempt CSMA {'OK': 20} ms median 3.8 max 8.4 {'tx_attempts': 20, 'tx_ok': 20, 'cca_busy': 2, 'spinel.tx_accepted': 20}
+broadcast 100 octets {'OK': 5} ms median 8.0 max 8.5 {'tx_attempts': 5, 'tx_ok': 5, 'spinel.tx_accepted': 5}
+broadcast 100 octets no csma {'OK': 5} ms median 6.9 max 7.0 {'tx_attempts': 5, 'tx_ok': 5, 'spinel.tx_accepted': 5}
+unicast to nobody, 3 retries {'NO_ACK': 10} ms median 13.5 max 14.7 {'tx_attempts': 40, 'tx_no_ack': 10, 'cca_busy': 2, 'spinel.tx_accepted': 10}
+unicast to nobody, 0 retries {'NO_ACK': 5} ms median 3.9 max 5.2 {'tx_attempts': 5, 'tx_no_ack': 5, 'spinel.tx_accepted': 5}
+threshold -120 {'CCA_FAILURE': 10} ms median 76.6 max 84.3 {'tx_cca_failure': 10, 'cca_busy': 200, 'spinel.tx_accepted': 10}
+threshold -120, no csma {'OK': 2} ms median 2.6 max 2.6 {'tx_attempts': 2, 'tx_ok': 2, 'spinel.tx_accepted': 2}
+threshold -75 again {'OK': 5} ms median 4.6 max 4.7 {'tx_attempts': 5, 'tx_ok': 5, 'spinel.tx_accepted': 5}
+RCP: I (65200) rcp: win 2093 blk 840612 late 11357 lag 554 seam 0 stall 0 gain 0 sfd 1998 abort 0 tune 0/3961 us
+RCP: I (65200) rcp: ack slack 0 0 0 0 0 0 0 0 0 99 882 1008 9; unstaged 0 fault 0 jobs lost 0
+RCP: I (65200) rcp: tx fault 0 late 0 render 46009 fe 14919 back 14593 cyc; res lost 0 cmd timeout 0
+RCP: I (65200) rcp: cyc/1024: all 12496 demod 11552; end delay n 1998 avg 0 max 65 us; heap 60004/31744
+RCP: I (65200) rcp: uart rx 2955 tx 175480 ringfull 0 ovf 0 line 0 refused 0 log lost 0

@@ -1,0 +1,8 @@
+beacon request, 1 attempt CSMA {'OK': 20} ms median 3.5 max 12.3 {'tx_attempts': 20, 'tx_ok': 20, 'cca_busy': 3, 'spinel.tx_accepted': 20}
+broadcast 100 octets {'OK': 5} ms median 8.0 max 8.7 {'tx_attempts': 5, 'tx_ok': 5, 'spinel.tx_accepted': 5}
+broadcast 100 octets no csma {'OK': 5} ms median 6.7 max 6.7 {'tx_attempts': 5, 'tx_ok': 5, 'spinel.tx_accepted': 5}
+unicast to nobody, 3 retries {'NO_ACK': 10} ms median 13.1 max 31.3 {'tx_attempts': 40, 'tx_no_ack': 10, 'cca_busy': 4, 'spinel.tx_accepted': 10}
+unicast to nobody, 0 retries {'NO_ACK': 5} ms median 3.2 max 4.5 {'tx_attempts': 5, 'tx_no_ack': 5, 'spinel.tx_accepted': 5}
+threshold -120 {'CCA_FAILURE': 10} ms median 80.2 max 89.1 {'tx_cca_failure': 10, 'cca_busy': 200, 'spinel.tx_accepted': 10}
+threshold -120, no csma {'OK': 2} ms median 2.5 max 2.5 {'tx_attempts': 2, 'tx_ok': 2, 'spinel.tx_accepted': 2}
+threshold -75 again {'OK': 5} ms median 3.5 max 3.9 {'tx_attempts': 5, 'tx_ok': 5, 'spinel.tx_accepted': 5}

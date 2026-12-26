@@ -1,0 +1,22 @@
+RCP: E (140) esp_timer: Task is already initialized
+RCP: I (140) phy_init: phy_version 712,87e8c20e,Apr 13 2026,18:51:10
+RCP: I (176) esp_sdr: receiver ready, bank 0x3fcd0000
+RCP: I (181) rcp: ESPHAZIGBEEGW/0.1.0; ESP32S3; Dec 25 2026, reset reason 112
+RCP: I (5182) rcp: win 91 blk 76660 late 640 lag 517 seam 1 stall 0 gain 0 sfd 88 abort 0 tune 0
+RCP: I (5182) rcp: ack slack 0 0 0 0 0 0 0 0 0 4 37 45 1; unstaged 0 fault 0 jobs lost 0
+RCP: I (5182) rcp: tx fault 0 late 0 render 0 fe 14880 cyc; res lost 0 cmd timeout 0
+RCP: I (5182) rcp: cyc/1024: all 12208 demod 11760; end delay n 87 avg 47 max 59 us; heap 60020/31744
+RCP: I (5182) rcp: uart rx 80 tx 7583 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (10183) rcp: win 341 blk 155206 late 1781 lag 517 seam 1 stall 0 gain 0 sfd 337 abort 0 tune 0
+RCP: I (10183) rcp: ack slack 0 0 0 0 0 0 0 0 0 12 157 167 1; unstaged 0 fault 0 jobs lost 0
+RCP: I (10183) rcp: tx fault 0 late 0 render 0 fe 14880 cyc; res lost 0 cmd timeout 0
+RCP: I (10183) rcp: cyc/1024: all 12368 demod 12208; end delay n 337 avg 48 max 61 us; heap 60020/31744
+RCP: I (10183) rcp: uart rx 80 tx 28821 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (15184) rcp: win 407 blk 233452 late 2344 lag 517 seam 1 stall 0 gain 0 sfd 400 abort 0 tune 0
+RCP: I (15184) rcp: ack slack 0 0 0 0 0 0 0 0 0 14 188 196 2; unstaged 0 fault 0 jobs lost 0
+RCP: I (15184) rcp: tx fault 0 late 0 render 0 fe 14880 cyc; res lost 0 cmd timeout 0
+RCP: I (15184) rcp: cyc/1024: all 12176 demod 11680; end delay n 400 avg 47 max 61 us; heap 60020/31744
+RCP: I (15184) rcp: uart rx 98 tx 34670 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+--- self test on
+frames {(12, 16): 200, (40, 0): 100, (127, 0): 100} missing seq 0 rssi/lqi [((-95, 255), 133), ((-96, 255), 94), ((-94, 255), 29), ((-95, 253), 27)]
+{'rx_good': 400, 'ack_sent': 400, 'block_cycles_max': 3253, 'spinel.hdlc_frames': 3, 'spinel.commands': 3, 'spinel.rx_sent': 400} slack min 66

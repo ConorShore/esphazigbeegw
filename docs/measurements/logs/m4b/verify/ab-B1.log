@@ -1,0 +1,12 @@
+RCP: E (143) esp_timer: Task is already initialized
+RCP: I (143) phy_init: phy_version 712,87e8c20e,Apr 13 2026,18:51:10
+RCP: I (181) esp_sdr: receiver ready, bank 0x3fcd0000
+RCP: I (185) rcp: ESPHAZIGBEEGW/0.1.0; ESP32S3; Dec 26 2026, reset reason 112
+listening on channel 20
+    4.591337   -89 dBm  lqi 255  03083dffffffff0737db
+RCP: I (30186) rcp: win 30 blk 467089 late 2165 lag 546 seam 0 stall 0 gain 0 sfd 1 abort 0 tune 0/0 3956 us
+RCP: I (30186) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (30186) rcp: tx fault 0 late 0 render 0 fe 0 back 0 cyc; res lost 0 cmd timeout 0
+RCP: I (30186) rcp: cyc/1024: all 12128 demod 11520; end delay n 1 avg 25 max 25 us; heap 77072/31744
+RCP: I (30186) rcp: uart rx 54 tx 373 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+1 frames, 0 damaged on the serial link

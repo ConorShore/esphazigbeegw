@@ -1,0 +1,10 @@
+menu "RCP firmware"
+
+    config RCP_DIAG_PERIOD_S
+        int "Send radio counters as Spinel STREAM_DEBUG every so many seconds (0 = never)"
+        range 0 3600
+        default 30
+        help
+            Meant for bring-up. Unsolicited text; hosts ignore or log it.
+
+endmenu

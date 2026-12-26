@@ -1,0 +1,24 @@
+RCP: E (143) esp_timer: Task is already initialized
+RCP: I (143) phy_init: phy_version 712,87e8c20e,Apr 13 2026,18:51:10
+RCP: I (180) esp_sdr: receiver ready, bank 0x3fcd0000
+RCP: I (184) rcp: ESPHAZIGBEEGW/0.1.0; ESP32S3; Dec 26 2026, reset reason 112
+listening on channel 20
+    2.624504   -84 dBm  lqi 169  03089cffffffff07de5f
+    2.889838   -85 dBm  lqi 243  03089dffffffff07f55b
+    4.754626   -87 dBm  lqi 217  0308a4ffffffff0756b9
+    5.018217   -84 dBm  lqi  81  0308a5ffffffff077dbd
+    5.286726   -86 dBm  lqi 155  0308a6ffffffff0700b1
+    7.907003   -86 dBm  lqi 107  0308acffffffff070e98
+    8.170884   -81 dBm  lqi 255  0308adffffffff07259c
+   13.430705   -86 dBm  lqi 231  0308bdffffffff0795de
+   15.817883   -86 dBm  lqi 131  0308c6ffffffff07b136
+   18.692297   -87 dBm  lqi 243  0308cdffffffff07941b
+   21.086963   -87 dBm  lqi  31  0308d6ffffffff070174
+   23.959776   -88 dBm  lqi 255  0308ddffffffff072459
+   29.219086   -86 dBm  lqi 255  0308edffffffff07f49e
+RCP: I (30185) rcp: win 30 blk 466925 late 2320 lag 501 seam 0 stall 0 gain 0 sfd 13 abort 0 tune 0/0 3955 us
+RCP: I (30185) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (30185) rcp: tx fault 0 late 0 render 0 fe 0 back 0 cyc; res lost 0 cmd timeout 0
+RCP: I (30185) rcp: cyc/1024: all 12128 demod 11520; end delay n 13 avg 29 max 42 us; heap 77072/31744
+RCP: I (30185) rcp: uart rx 54 tx 916 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+13 frames, 0 damaged on the serial link

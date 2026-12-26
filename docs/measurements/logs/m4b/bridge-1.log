@@ -1,0 +1,10 @@
+serial_bridge: /dev/cu.usbmodemXXXX at 921600 baud on tcp://127.0.0.1:6638
+serial_bridge: client 127.0.0.1:54259 connected
+serial_bridge: client gone (closed)
+serial_bridge: client 127.0.0.1:54262 connected
+serial_bridge: client gone (closed)
+serial_bridge: client 127.0.0.1:54264 connected
+serial_bridge: client gone (closed)
+serial_bridge: client 127.0.0.1:54265 connected
+serial_bridge: client gone (closed)
+serial_bridge: clients=4 rejected=0 to_device=643 to_host=1233 dropped_no_client=721 chunks=50

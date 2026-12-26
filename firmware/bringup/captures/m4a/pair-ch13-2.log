@@ -1,0 +1,99 @@
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0x39 (SPI_FAST_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x1540
+load:0x403c8700,len:0xf24
+load:0x403cb700,len:0x318c
+entry 0x403c8920
+I (24) boot: ESP-IDF v6.1.1 2nd stage bootloader
+I (25) boot: compile time Dec 25 2026 20:08:37
+I (25) boot: chip revision: v0.2
+I (25) qio_mode: Enabling QIO for flash chip WinBond
+I (29) boot.esp32s3: Boot SPI Speed : 80MHz
+I (33) boot.esp32s3: SPI Mode       : QIO
+I (37) boot.esp32s3: SPI Flash Size : 16MB
+I (41) boot: Partition Table:
+I (44) boot: ## Label            Usage          Type ST Offset   Length
+I (50) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (56) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (63) boot:  2 factory          factory app      00 00 00010000 00177000
+I (70) esp_image: segment 0: paddr=00010020 vaddr=3c030020 size=0ba30h ( 47664) map
+I (84) esp_image: segment 1: paddr=0001ba58 vaddr=3fc96800 size=045c0h ( 17856) load
+I (88) esp_image: segment 2: paddr=00020020 vaddr=42000020 size=22ad4h (142036) map
+I (114) esp_image: segment 3: paddr=00042afc vaddr=3fc9adc0 size=02208h (  8712) load
+I (116) esp_image: segment 4: paddr=00044d0c vaddr=40374000 size=12744h ( 75588) load
+I (133) esp_image: segment 5: paddr=00057458 vaddr=50000000 size=00024h (    36) load
+I (141) boot: Loaded app from partition at offset 0x10000
+I (147) cpu_start: Multicore app
+I (155) cpu_start: GPIO 44 and 43 are used as console UART I/O pins
+I (156) cpu_start: Pro cpu start user code
+I (156) cpu_start: cpu freq: 240000000 Hz
+I (158) app_init: Application information:
+I (162) app_init: Project name:     bringup
+I (165) app_init: App version:      0a8124d-dirty
+I (170) app_init: Compile time:     Dec 25 2026 23:20:09
+I (175) app_init: ELF file SHA256:  29ed160a1...
+I (179) app_init: ESP-IDF:          v6.1.1
+I (183) efuse_init: Min chip rev:     v0.0
+I (187) efuse_init: Max chip rev:     v0.99 
+I (191) efuse_init: Chip rev:         v0.2
+I (195) heap_init: Initializing. RAM available for dynamic allocation:
+I (201) heap_init: At 3FCAE760 len 000018A0 (6 KiB): RAM
+I (206) heap_init: At 3FCE0000 len 00009710 (37 KiB): RAM
+I (211) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (216) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (221) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (227) spi_flash: detected chip: winbond
+I (231) spi_flash: flash io: qio
+I (234) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (240) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (247) main_task: Started on CPU0
+I (250) main_task: Calling app_main()
+E (256) esp_timer: Task is already initialized
+
+hello: ESP32-S3 rev v0.2, 2 cores, flash id 0xef4018 16 MB, mac e4:b0:63:xx:xx:xx
+idf v6.1.1, app elf 29ed160a1, reset reason 1
+I (257) phy_init: phy_version 712,87e8c20e,Apr 13 2026,18:51:10
+I (295) esp_sdr: receiver ready, bank 0x3fcd0000
+esp_sdr_init err=0 time=40443 us
+tune ch=15 2425 MHz err=0 time=3874 us
+heap free=59664 min=57740 largest=31744 (internal 8-bit)
+feed=0x40377a9c consume=0x40377008 listen=0x40377b9c stream=0x3fc98d48
+ready
+log bad crc=1
+ok bad
+tune ch=13 2415 MHz err=0 time=4033 us
+ok ch
+cut at frame end=0
+ok cut
+paired=1
+ok pair
+run=1
+ok run
+F t=17848266 ch=13 len=50 rx=B q=564 pol=0 pwr=17.8dB gain=64 crc=BAD seq=78 <redacted>
+F t=17848194 ch=13 len=50 rx=Z q=84 pol=0 pwr=-30.0dB gain=0 crc=ok seq=78 <redacted>
+F t=26125770 ch=13 len=51 rx=Z q=100 pol=0 pwr=19.4dB gain=64 crc=ok seq=79 <redacted>
+F t=26415529 ch=13 len=51 rx=Z q=86 pol=0 pwr=18.9dB gain=64 crc=ok seq=7a <redacted>
+F t=26740066 ch=13 len=51 rx=Z q=160 pol=0 pwr=19.2dB gain=64 crc=BAD seq=7b <redacted>
+F t=27101573 ch=13 len=51 rx=Z q=75 pol=0 pwr=19.3dB gain=64 crc=ok seq=7c <redacted>
+F t=32736762 ch=13 len=50 rx=Z q=73 pol=0 pwr=19.9dB gain=64 crc=ok seq=7d <redacted>
+F t=48490435 ch=13 len=50 rx=Z q=73 pol=0 pwr=16.1dB gain=64 crc=ok seq=7e <redacted>
+F t=62942435 ch=13 len=50 rx=Z q=99 pol=0 pwr=20.5dB gain=64 crc=ok seq=7f <redacted>
+F t=79184478 ch=13 len=50 rx=Z q=154 pol=0 pwr=18.6dB gain=64 crc=BAD seq=80 <redacted>
+F t=86177800 ch=13 len=51 rx=Z q=81 pol=0 pwr=18.9dB gain=64 crc=ok seq=81 <redacted>
+F t=86545663 ch=13 len=51 rx=Z q=88 pol=0 pwr=18.9dB gain=64 crc=ok seq=82 <redacted>
+F t=87128245 ch=13 len=51 rx=Z q=86 pol=0 pwr=18.8dB gain=64 crc=ok seq=84 <redacted>
+F t=93605317 ch=13 len=50 rx=Z q=113 pol=0 pwr=18.0dB gain=64 crc=ok seq=85 <redacted>
+F t=108384539 ch=13 len=50 rx=Z q=110 pol=0 pwr=17.3dB gain=64 crc=BAD seq=86 <redacted>
+F t=123429164 ch=13 len=50 rx=Z q=71 pol=0 pwr=19.7dB gain=64 crc=ok seq=87 <redacted>
+F t=140248286 ch=13 len=50 rx=Z q=94 pol=0 pwr=18.3dB gain=64 crc=ok seq=88 <redacted>
+PAIR bringup sync=11955 sfd=1 badlen=0 badcrc=1 valid=0 blocks=2144564 overruns=41
+rx=zb_demod STAT ch=13 gain=64 windows=1374 blocks=2145893 lag=9791 cost_max=118634 cost_avg=12037/15360 misses=0 sync=62825 sfd=16 badlen=0 badcrc=3 valid=13 acks=0 dropped=0 gap_avg=1980us gap_max=1991us seam=0/0
+cost histogram (1024-cycle bins): 0 0 0 0 0 0 1 5 16 213 165776 1440016 483583 12486 21721 19244 2832
+ZC search taps=4 phases=2 n=2155433 avg=10753 avg1024=11440 max=86027 over=121 hist512: 0:127859 512:890 1024:408 1536:73 2048:20 2560:9 3072:7 3584:2 4096:1 4608:3 5120:1 5632:1 6144:3 6656:3 7168:3 7680:8 8192:14 8704:41 9216:172 9728:5220 10240:165888 10752:546301 11264:886121 11776:357154 12288:59533 12800:4589 13312:326 13824:142 14336:226 14848:167 15360:88 15872:36 16384:14 16896:4 17408:2 17920:3 18432:2 18944:1 19456:1 19968:1 20480:1 20992:4 21504:1 22016:3 22528:5 23040:2 23552:1 24064:79
+ZC train taps=4 phases=2 n=123300 avg=12471 avg1024=12822 max=58301 over=8368 hist512: 0:3875 512:50 1024:12 1536:10 4096:9 4608:6 5120:1 7680:1 8192:1 9216:35 9728:446 10240:2538 10752:13548 11264:27164 11776:19242 12288:8766 12800:2511 13312:2228 13824:7974 14336:13750 14848:12747 15360:6000 15872:1587 16384:428 16896:147 17408:90 17920:52 18432:32 18944:26 19456:6 19968:3 21504:2 22016:1 22528:1 23040:1 24064:10
+ZC data taps=4 phases=2 n=438 avg=10935 avg1024=11689 max=14725 over=0 hist512: 0:23 512:1 3584:1 5632:1 8192:2 8704:5 9216:3 9728:2 10240:40 10752:93 11264:102 11776:95 12288:50 12800:7 13312:6 13824:3 14336:4
+ZL ends=16 end_to_callback samples min=772 avg=957 max=1151 (16 per us) cuts=0 unmarked=12256 split: 430627 1702684 326 0 0 0 0 0 0 behind128: 2144714 839 138 29 21 8 11 133
+ok stats

@@ -1,0 +1,49 @@
+# sdr_rt runs on core 1 with interrupts masked, sdr_render feeds it with a 100 us deadline.
+[mapping:sdr_radio]
+archive: libsdr_radio.a
+entries:
+    sdr_rt (noflash)
+    sdr_render (noflash)
+
+# The receive/transmit turnaround of the driver happens inside the 192 us before an ACK. From flash it
+# would run at the mercy of the cache. Retuning stays in flash.
+[mapping:sdr_radio_driver]
+archive: libesp_sdr.a
+entries:
+    esp_sdr:esp_sdr_lo_divided (noflash)
+    esp_sdr:esp_sdr_fastlock_is_on (noflash)
+    esp_sdr:esp_sdr_retune_settle_us (noflash)
+    esp_sdr:esp_sdr_bank_usage (noflash)
+    esp_sdr_rx:esp_sdr_rx_gain_refresh_after (noflash)
+    esp_sdr_rx:esp_sdr_rx_resume (noflash)
+    esp_sdr_rx:rx_front_end (noflash)
+    esp_sdr_rx:gain_apply (noflash)
+    esp_sdr_rx:lpf_apply_locked (noflash)
+    esp_sdr_tx:esp_sdr_dac_begin (noflash)
+    esp_sdr_tx:esp_sdr_dac_end (noflash)
+    esp_sdr_tx:esp_sdr_tx_front_end (noflash)
+    esp_sdr_tx:esp_sdr_tx_set_gain (noflash)
+    esp_sdr_tx:tx_ladder (noflash)
+
+[mapping:sdr_radio_os]
+archive: libsdr_os.a
+entries:
+    sdr_os:sdr_mutex_lock (noflash)
+    sdr_os:sdr_mutex_unlock (noflash)
+
+[mapping:sdr_radio_rftest]
+archive: librftest.a
+entries:
+    * (noflash)
+
+[mapping:sdr_radio_phy]
+archive: libphy.a
+entries:
+    phy_reg:stop_tx_tone (noflash)
+
+[mapping:sdr_radio_queue]
+archive: libfreertos.a
+entries:
+    queue:xQueueTakeMutexRecursive (noflash)
+    queue:xQueueGiveMutexRecursive (noflash)
+    tasks:xTaskGetCurrentTaskHandle (noflash)

@@ -1,0 +1,48 @@
+menu "SDR radio (802.15.4 on the Wi-Fi front end)"
+
+    config SDR_RADIO_RX_GAIN
+        int "Fixed receive gain index"
+        range 0 82
+        default 64
+        help
+            The Wi-Fi AGC hunts inside packets, so the gain is forced (docs/measurements/M1-bringup.md).
+
+    config SDR_RADIO_TX_STEP_MAX
+        int "Highest transmit power step"
+        range 0 17
+        default 7
+        help
+            Step of the vendor power ladder. 7 is what the reference firmware uses and the highest that
+            was tried on this board. The radio path has had no compliance testing.
+
+    config SDR_RADIO_RX_WINDOW_MS
+        int "Restart the capture engine after this many ms (0 = never)"
+        range 0 60000
+        default 1000
+        help
+            Between frames only. A restart costs well under 1 ms of reception and forces the receive
+            gain again, which the driver authors saw being lost occasionally. Bring-up used 100 ms.
+
+    config SDR_RADIO_RSSI_OFFSET_DB
+        int "RSSI: dBm of a signal of 1 LSB^2 at gain index 64"
+        range -160 -60
+        default -113
+        help
+            Not calibrated. Assumes that the noise seen at gain 64 is thermal noise in 16 MHz plus
+            about 7 dB.
+
+    config SDR_RADIO_ACK_TRIM_CYCLES
+        int "Start transmissions this many CPU cycles early (240 = 1 us)"
+        range -4800 4800
+        default 0
+        help
+            Receive pipeline delay plus transmit pipeline delay. Not measured yet.
+
+    config SDR_RADIO_ACK_SELFTEST
+        bool "Bench test: feed synthetic frames that ask for an ACK"
+        default n
+        help
+            TRANSMITS ACKs. While the short address is 0x5A5A and the channel is not 13, every 20 ms a
+            synthetic frame replaces the received samples; the ACK is really sent. Needs 16 KiB of heap.
+
+endmenu

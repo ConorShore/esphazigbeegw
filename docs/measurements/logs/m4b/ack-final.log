@@ -1,0 +1,52 @@
+RCP: E (144) esp_timer: Task is already initialized
+RCP: I (144) phy_init: phy_version 712,87e8c20e,Apr 13 2026,18:51:10
+RCP: I (179) esp_sdr: receiver ready, bank 0x3fcd0000
+RCP: I (184) rcp: ESPHAZIGBEEGW/0.1.0; ESP32S3; Dec 25 2026, reset reason 112
+RCP: I (5185) rcp: win 90 blk 76696 late 636 lag 445 seam 1 stall 0 gain 0 sfd 87 abort 0 tune 0
+RCP: I (5185) rcp: ack slack 0 0 0 0 0 0 0 0 0 2 39 45 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (5185) rcp: tx fault 0 late 0 render 0 fe 14875 cyc; res lost 0 cmd timeout 0
+RCP: I (5185) rcp: cyc/1024: all 12192 demod 11760; end delay n 86 avg 47 max 59 us; heap 60020/31744
+RCP: I (5185) rcp: uart rx 80 tx 7509 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (10186) rcp: win 340 blk 155303 late 1735 lag 468 seam 1 stall 0 gain 0 sfd 336 abort 0 tune 0
+RCP: I (10186) rcp: ack slack 0 0 0 0 0 0 0 0 0 11 153 170 2; unstaged 0 fault 0 jobs lost 0
+RCP: I (10186) rcp: tx fault 0 late 0 render 0 fe 14882 cyc; res lost 0 cmd timeout 0
+RCP: I (10186) rcp: cyc/1024: all 12368 demod 12208; end delay n 336 avg 48 max 62 us; heap 60020/31744
+RCP: I (10186) rcp: uart rx 80 tx 28773 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (15187) rcp: win 590 blk 233875 late 2817 lag 468 seam 1 stall 0 gain 0 sfd 586 abort 0 tune 0
+RCP: I (15187) rcp: ack slack 0 0 0 0 0 0 0 0 0 21 268 293 4; unstaged 0 fault 0 jobs lost 0
+RCP: I (15187) rcp: tx fault 0 late 0 render 0 fe 14883 cyc; res lost 0 cmd timeout 0
+RCP: I (15187) rcp: cyc/1024: all 12352 demod 12208; end delay n 586 avg 48 max 62 us; heap 60020/31744
+RCP: I (15187) rcp: uart rx 80 tx 49900 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (20187) rcp: win 839 blk 312439 late 3915 lag 468 seam 1 stall 0 gain 0 sfd 835 abort 0 tune 0
+RCP: I (20187) rcp: ack slack 0 0 0 0 0 0 0 0 0 33 378 418 6; unstaged 0 fault 0 jobs lost 0
+RCP: I (20187) rcp: tx fault 0 late 0 render 0 fe 14883 cyc; res lost 0 cmd timeout 0
+RCP: I (20187) rcp: cyc/1024: all 12352 demod 12192; end delay n 835 avg 48 max 62 us; heap 60020/31744
+RCP: I (20187) rcp: uart rx 80 tx 71011 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (25188) rcp: win 1089 blk 391031 late 4991 lag 468 seam 1 stall 0 gain 0 sfd 1085 abort 0 tune 0
+RCP: I (25188) rcp: ack slack 0 0 0 0 0 0 0 0 0 44 490 544 7; unstaged 0 fault 0 jobs lost 0
+RCP: I (25188) rcp: tx fault 0 late 0 render 0 fe 14883 cyc; res lost 0 cmd timeout 0
+RCP: I (25188) rcp: cyc/1024: all 12352 demod 12208; end delay n 1085 avg 48 max 62 us; heap 60020/31744
+RCP: I (25188) rcp: uart rx 80 tx 92264 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (30189) rcp: win 1338 blk 469608 late 6059 lag 468 seam 1 stall 0 gain 0 sfd 1335 abort 0 tune 0
+RCP: I (30189) rcp: ack slack 0 0 0 0 0 0 0 0 0 49 611 667 7; unstaged 0 fault 0 jobs lost 0
+RCP: I (30189) rcp: tx fault 0 late 0 render 0 fe 14883 cyc; res lost 0 cmd timeout 0
+RCP: I (30189) rcp: cyc/1024: all 12352 demod 12208; end delay n 1334 avg 48 max 62 us; heap 60020/31744
+RCP: I (30189) rcp: uart rx 80 tx 113358 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (35190) rcp: win 1588 blk 548202 late 7106 lag 468 seam 1 stall 0 gain 0 sfd 1584 abort 0 tune 0
+RCP: I (35190) rcp: ack slack 0 0 0 0 0 0 0 0 0 57 726 793 8; unstaged 0 fault 0 jobs lost 0
+RCP: I (35190) rcp: tx fault 0 late 0 render 0 fe 14883 cyc; res lost 0 cmd timeout 0
+RCP: I (35190) rcp: cyc/1024: all 12352 demod 12192; end delay n 1584 avg 48 max 62 us; heap 60020/31744
+RCP: I (35190) rcp: uart rx 80 tx 134647 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (40191) rcp: win 1838 blk 626763 late 8199 lag 472 seam 1 stall 0 gain 0 sfd 1834 abort 0 tune 0
+RCP: I (40191) rcp: ack slack 0 0 0 0 0 0 0 0 0 69 838 917 10; unstaged 0 fault 0 jobs lost 0
+RCP: I (40191) rcp: tx fault 0 late 0 render 0 fe 14883 cyc; res lost 0 cmd timeout 0
+RCP: I (40191) rcp: cyc/1024: all 12352 demod 12192; end delay n 1834 avg 48 max 62 us; heap 60020/31744
+RCP: I (40191) rcp: uart rx 80 tx 155776 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (45192) rcp: win 2003 blk 705204 late 9007 lag 472 seam 2 stall 0 gain 0 sfd 1998 abort 0 tune 0
+RCP: I (45192) rcp: ack slack 0 0 0 0 0 0 0 0 0 77 911 1000 10; unstaged 0 fault 0 jobs lost 0
+RCP: I (45192) rcp: tx fault 0 late 0 render 0 fe 14883 cyc; res lost 0 cmd timeout 0
+RCP: I (45192) rcp: cyc/1024: all 12256 demod 11952; end delay n 1998 avg 48 max 62 us; heap 60020/31744
+RCP: I (45192) rcp: uart rx 98 tx 169972 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+--- self test on
+frames {(12, 16): 1000, (40, 0): 499, (127, 0): 499} missing seq 0 rssi/lqi [((-95, 255), 826), ((-96, 255), 267), ((-94, 255), 176), ((-95, 249), 107)]
+{'rx_good': 1998, 'ack_sent': 1998, 'block_cycles_max': 2041, 'spinel.hdlc_frames': 3, 'spinel.commands': 3, 'spinel.rx_sent': 1998} slack min 65

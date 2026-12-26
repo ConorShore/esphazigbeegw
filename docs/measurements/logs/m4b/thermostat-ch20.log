@@ -1,0 +1,134 @@
+RCP: E (144) esp_timer: Task is already initialized
+RCP: I (145) phy_init: phy_version 712,87e8c20e,Apr 13 2026,18:51:10
+RCP: I (180) esp_sdr: receiver ready, bank 0x3fcd0000
+RCP: I (184) rcp: ESPHAZIGBEEGW/0.1.0; ESP32S3; Dec 25 2026, reset reason 112
+listening on channel 20
+    0.348003   -70 dBm  lqi 255  03082cffffffff07ac9d
+    0.612848   -71 dBm  lqi 255  03082dffffffff078799
+    2.464905   -71 dBm  lqi 231  030834ffffffff0744fe
+    2.728310   -70 dBm  lqi 255  030835ffffffff076ffa
+    2.992222   -72 dBm  lqi 255  030836ffffffff0712f6
+RCP: I (5186) rcp: win 5 blk 76468 late 293 lag 358 seam 0 stall 0 gain 0 sfd 6 abort 0 tune 0
+RCP: I (5186) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (5186) rcp: tx fault 0 late 0 render 0 fe 0 cyc; res lost 0 cmd timeout 0
+RCP: I (5186) rcp: cyc/1024: all 12096 demod 11520; end delay n 6 avg 28 max 38 us; heap 77392/31744
+RCP: I (5186) rcp: uart rx 54 tx 553 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+    5.603873   -69 dBm  lqi 255  03083cffffffff071cdf
+    5.867977   -72 dBm  lqi 255  03083dffffffff0737db
+    7.719498   -71 dBm  lqi 255  030844ffffffff07453b
+    7.985312   -71 dBm  lqi 231  030845ffffffff076e3f
+    8.250421   -72 dBm  lqi 255  030846ffffffff071333
+RCP: I (10187) rcp: win 10 blk 154627 late 655 lag 358 seam 0 stall 0 gain 0 sfd 11 abort 0 tune 0
+RCP: I (10187) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (10187) rcp: tx fault 0 late 0 render 0 fe 0 cyc; res lost 0 cmd timeout 0
+RCP: I (10187) rcp: cyc/1024: all 12112 demod 11536; end delay n 11 avg 28 max 38 us; heap 77392/31744
+RCP: I (10187) rcp: uart rx 54 tx 1236 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+   10.863420   -70 dBm  lqi 255  03084cffffffff071d1a
+   11.127020   -73 dBm  lqi 255  03084dffffffff07361e
+   12.712299   -91 dBm  lqi 107  030853ffffffff072465
+   12.977157   -71 dBm  lqi 255  030854ffffffff07f579
+   13.242309   -73 dBm  lqi 255  030855ffffffff07de7d
+   13.507848   -74 dBm  lqi 255  030856ffffffff07a371
+RCP: I (15188) rcp: win 15 blk 232794 late 994 lag 358 seam 0 stall 0 gain 0 sfd 18 abort 0 tune 0
+RCP: I (15188) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (15188) rcp: tx fault 0 late 0 render 0 fe 0 cyc; res lost 0 cmd timeout 0
+RCP: I (15188) rcp: cyc/1024: all 12080 demod 11504; end delay n 18 avg 32 max 57 us; heap 77392/31744
+RCP: I (15188) rcp: uart rx 54 tx 1973 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+   16.123923   -70 dBm  lqi 255  03085cffffffff07ad58
+   16.388943   -71 dBm  lqi 255  03085dffffffff07865c
+   18.241615   -70 dBm  lqi 217  030864ffffffff0725be
+   18.506083   -70 dBm  lqi 231  030865ffffffff070eba
+   18.770841   -72 dBm  lqi 255  030866ffffffff0773b6
+RCP: I (20189) rcp: win 20 blk 310961 late 1348 lag 401 seam 0 stall 0 gain 0 sfd 24 abort 0 tune 0
+RCP: I (20189) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (20189) rcp: tx fault 0 late 0 render 0 fe 0 cyc; res lost 0 cmd timeout 0
+RCP: I (20189) rcp: cyc/1024: all 12096 demod 11520; end delay n 24 avg 32 max 60 us; heap 77392/31744
+RCP: I (20189) rcp: uart rx 54 tx 2666 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+   21.381635   -69 dBm  lqi 231  03086cffffffff077d9f
+   21.645623   -74 dBm  lqi 255  03086dffffffff07569b
+   23.508613   -71 dBm  lqi 231  030874ffffffff0795fc
+   23.772805   -70 dBm  lqi 255  030875ffffffff07bef8
+   24.038149   -73 dBm  lqi 255  030876ffffffff07c3f4
+RCP: I (25190) rcp: win 25 blk 389115 late 1682 lag 401 seam 0 stall 0 gain 0 sfd 29 abort 0 tune 0
+RCP: I (25190) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (25190) rcp: tx fault 0 late 0 render 0 fe 0 cyc; res lost 0 cmd timeout 0
+RCP: I (25190) rcp: cyc/1024: all 12096 demod 11520; end delay n 29 avg 26 max 60 us; heap 77392/31744
+RCP: I (25190) rcp: uart rx 54 tx 3360 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+   26.651410   -70 dBm  lqi 205  03087cffffffff07cddd
+   26.916497  -128 dBm  lqi 231  03087dffffffff07e6d9
+   28.766817   -71 dBm  lqi 231  030884ffffffff07363c
+   29.030343   -70 dBm  lqi 231  030885ffffffff071d38
+   29.295929   -74 dBm  lqi 255  030886ffffffff076034
+RCP: I (30191) rcp: win 30 blk 467361 late 2062 lag 401 seam 0 stall 0 gain 0 sfd 35 abort 0 tune 0
+RCP: I (30191) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (30191) rcp: tx fault 0 late 0 render 0 fe 0 cyc; res lost 0 cmd timeout 0
+RCP: I (30191) rcp: cyc/1024: all 12096 demod 11520; end delay n 35 avg 28 max 60 us; heap 77392/31744
+RCP: I (30191) rcp: uart rx 54 tx 4053 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+   31.909529   -70 dBm  lqi 255  03088cffffffff076e1d
+   32.173731   -71 dBm  lqi 255  03088dffffffff074519
+   34.028915   -70 dBm  lqi 255  030894ffffffff07867e
+   34.293406   -70 dBm  lqi 255  030895ffffffff07ad7a
+   34.558458   -73 dBm  lqi 255  030896ffffffff07d076
+RCP: I (35192) rcp: win 35 blk 545518 late 2404 lag 521 seam 0 stall 0 gain 0 sfd 40 abort 0 tune 0
+RCP: I (35192) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (35192) rcp: tx fault 0 late 0 render 0 fe 0 cyc; res lost 0 cmd timeout 0
+RCP: I (35192) rcp: cyc/1024: all 12112 demod 11536; end delay n 40 avg 27 max 60 us; heap 77392/31744
+RCP: I (35192) rcp: uart rx 54 tx 4746 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+   37.168866   -69 dBm  lqi 255  03089cffffffff07de5f
+   37.433034   -75 dBm  lqi 255  03089dffffffff07f55b
+   39.283218   -72 dBm  lqi 255  0308a4ffffffff0756b9
+   39.547921   -70 dBm  lqi 255  0308a5ffffffff077dbd
+   39.811555   -71 dBm  lqi 255  0308a6ffffffff0700b1
+RCP: I (40193) rcp: win 40 blk 623679 late 2735 lag 521 seam 0 stall 0 gain 0 sfd 45 abort 0 tune 0
+RCP: I (40193) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (40193) rcp: tx fault 0 late 0 render 0 fe 0 cyc; res lost 0 cmd timeout 0
+RCP: I (40193) rcp: cyc/1024: all 12112 demod 11536; end delay n 45 avg 27 max 60 us; heap 77392/31744
+RCP: I (40193) rcp: uart rx 54 tx 5440 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+   42.424682   -69 dBm  lqi 231  0308acffffffff070e98
+   42.688800   -75 dBm  lqi 255  0308adffffffff07259c
+   44.545918   -72 dBm  lqi 255  0308b4ffffffff07e6fb
+   44.810725   -70 dBm  lqi 255  0308b5ffffffff07cdff
+RCP: I (45194) rcp: win 45 blk 701836 late 3074 lag 521 seam 0 stall 0 gain 0 sfd 49 abort 0 tune 0
+RCP: I (45194) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (45194) rcp: tx fault 0 late 0 render 0 fe 0 cyc; res lost 0 cmd timeout 0
+RCP: I (45194) rcp: cyc/1024: all 12096 demod 11520; end delay n 49 avg 26 max 60 us; heap 77392/31744
+RCP: I (45194) rcp: uart rx 54 tx 6088 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+   45.074210   -73 dBm  lqi 255  0308b6ffffffff07b0f3
+   47.685527   -70 dBm  lqi 255  0308bcffffffff07beda
+   47.949401   -76 dBm  lqi 255  0308bdffffffff0795de
+   49.802985   -70 dBm  lqi 231  0308c4ffffffff07e73e
+RCP: I (50195) rcp: win 50 blk 779992 late 3416 lag 521 seam 0 stall 0 gain 0 sfd 54 abort 0 tune 0
+RCP: I (50195) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (50195) rcp: tx fault 0 late 0 render 0 fe 0 cyc; res lost 0 cmd timeout 0
+RCP: I (50195) rcp: cyc/1024: all 12096 demod 11520; end delay n 54 avg 32 max 60 us; heap 77392/31744
+RCP: I (50195) rcp: uart rx 54 tx 6735 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+   50.067083   -70 dBm  lqi 255  0308c5ffffffff07cc3a
+   50.332246   -74 dBm  lqi 255  0308c6ffffffff07b136
+   52.942411   -70 dBm  lqi 205  0308ccffffffff07bf1f
+   53.206200   -70 dBm  lqi 255  0308cdffffffff07941b
+RCP: I (55196) rcp: win 55 blk 858149 late 3769 lag 521 seam 0 stall 0 gain 0 sfd 58 abort 0 tune 0
+RCP: I (55196) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (55196) rcp: tx fault 0 late 0 render 0 fe 0 cyc; res lost 0 cmd timeout 0
+RCP: I (55196) rcp: cyc/1024: all 12112 demod 11536; end delay n 58 avg 27 max 60 us; heap 77392/31744
+RCP: I (55196) rcp: uart rx 54 tx 7383 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+   55.059217   -71 dBm  lqi 255  0308d4ffffffff07577c
+   55.324026   -70 dBm  lqi 231  0308d5ffffffff077c78
+   55.588922   -74 dBm  lqi 231  0308d6ffffffff070174
+   58.200058   -69 dBm  lqi 255  0308dcffffffff070f5d
+   58.464152   -70 dBm  lqi 255  0308ddffffffff072459
+RCP: I (60197) rcp: win 60 blk 936308 late 4080 lag 521 seam 0 stall 0 gain 0 sfd 64 abort 0 tune 0
+RCP: I (60197) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (60197) rcp: tx fault 0 late 0 render 0 fe 0 cyc; res lost 0 cmd timeout 0
+RCP: I (60197) rcp: cyc/1024: all 12096 demod 11520; end delay n 64 avg 28 max 60 us; heap 77392/31744
+RCP: I (60197) rcp: uart rx 54 tx 8077 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+   60.317736   -71 dBm  lqi 255  0308e4ffffffff0787bb
+   60.582887   -70 dBm  lqi 255  0308e5ffffffff07acbf
+   60.847518   -71 dBm  lqi 255  0308e6ffffffff07d1b3
+   63.459377   -69 dBm  lqi 255  0308ecffffffff07df9a
+   63.724604   -74 dBm  lqi 255  0308edffffffff07f49e
+RCP: I (65198) rcp: win 65 blk 1014471 late 4398 lag 521 seam 0 stall 0 gain 0 sfd 69 abort 0 tune 0
+RCP: I (65198) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (65198) rcp: tx fault 0 late 0 render 0 fe 0 cyc; res lost 0 cmd timeout 0
+RCP: I (65198) rcp: cyc/1024: all 12096 demod 11520; end delay n 69 avg 28 max 60 us; heap 77392/31744
+RCP: I (65198) rcp: uart rx 54 tx 8770 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+63 frames, 0 damaged on the serial link

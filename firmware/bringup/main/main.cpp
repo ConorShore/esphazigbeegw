@@ -154,9 +154,22 @@ static void clearStats() {
     memset(&zrx::st, 0, sizeof zrx::st);
     zrx::ringDropped = zrx::seamWords = zrx::seamBad = 0;
     zrx::lastValid = false;
+    zdem_clear();
+    memset(zrx::splitHist, 0, sizeof zrx::splitHist);
+    memset(zrx::behind, 0, sizeof zrx::behind);
+    zrx::unmarked = zrx::cuts = zrx::pairBlocks = zrx::pairLost = 0;
 }
 static void report(const char *tag) {
     auto &s = zrx::st;
+    if (zrx::paired) // both decoders on the same samples; the second line is zb_demod
+        printf("PAIR bringup sync=%u sfd=%u badlen=%u badcrc=%u valid=%u blocks=%u overruns=%u\n", s.syncs, s.headers,
+               s.badLen, s.badCrc, s.valid, zrx::pairBlocks, zrx::pairLost);
+    if (zrx::coherent) {
+        zdem_stats_t z;
+        zdem_stats(&z);
+        s.syncs = z.sync, s.headers = z.sfd, s.valid = z.good, s.badCrc = z.bad, s.badLen = z.aborted;
+    }
+    printf("rx=%s ", zrx::coherent ? "zb_demod" : "bringup");
     printf("%s ch=%d gain=%d windows=%u blocks=%u lag=%u cost_max=%lu cost_avg=%lu/15360 misses=%u sync=%u "
            "sfd=%u badlen=%u badcrc=%u valid=%u acks=%u dropped=%u gap_avg=%luus gap_max=%luus seam=%u/%u\n",
            tag, channel, gainIndex, s.windows, s.blocks, s.lag, (unsigned long)s.peak,
@@ -167,6 +180,28 @@ static void report(const char *tag) {
 static void hist() {
     printf("cost histogram (1024-cycle bins):");
     for (unsigned v : zrx::st.hist) printf(" %u", v);
+    printf("\n");
+}
+static void zcost() {
+    int taps, phases;
+    zdem_config(&taps, &phases);
+    static const char *const names[] = {"search", "train", "data"};
+    for (int k = 0; k < ZDEM_KINDS; k++) {
+        auto &c = zdem_cost[k];
+        printf("ZC %s taps=%d phases=%d n=%lu avg=%lu avg1024=%lu max=%lu over=%lu hist512:", names[k], taps, phases,
+               (unsigned long)c.n, (unsigned long)(c.n ? c.cycles / c.n : 0),
+               (unsigned long)(c.samples ? c.cycles * 1024 / c.samples : 0), (unsigned long)c.max, (unsigned long)c.over);
+        for (int b = 0; b < ZDEM_BINS; b++)
+            if (c.hist[b]) printf(" %d:%lu", b * 512, (unsigned long)c.hist[b]);
+        printf("\n");
+    }
+    zdem_stats_t z;
+    zdem_stats(&z);
+    printf("ZL ends=%lu end_to_callback samples min=%lu avg=%lu max=%lu (16 per us) cuts=%u unmarked=%u split:", (unsigned long)z.ends,
+           (unsigned long)(z.ends ? z.late_min : 0), (unsigned long)(z.ends ? z.late_sum / z.ends : 0), (unsigned long)z.late_max, zrx::cuts, zrx::unmarked);
+    for (unsigned v : zrx::splitHist) printf(" %u", v);
+    printf(" behind128:");
+    for (unsigned v : zrx::behind) printf(" %u", v);
     printf("\n");
 }
 static void listenFor(int ms) {
@@ -185,6 +220,20 @@ static void sweep(int ms, int rounds) {
         }
     tune(back, false);
 }
+// Receivers in turn on one channel, in the order bringup, zb_demod, zb_demod, bringup.
+static void ab(int ms, int slots) {
+    bool back = zrx::coherent;
+    for (int n = 0; n < slots; n++) {
+        zrx::coherent = (n & 3) == 1 || (n & 3) == 2;
+        clearStats();
+        int64_t t = esp_timer_get_time();
+        listenFor(ms);
+        printf("AB t0=%lld t1=%lld ", t, esp_timer_get_time());
+        report("slot");
+        if (zrx::coherent) zcost();
+    }
+    zrx::coherent = back;
+}
 // Decoder self-test with synthetic samples: no radio involved. Shows that the ported decoder works
 // on target and what a block costs while it is decoding.
 static float gauss() {
@@ -194,6 +243,7 @@ static float gauss() {
 static int8_t noiseTab[8192]; // unit variance = 32
 static float sinTab[1024];
 static inline float tsin(float turns) { return sinTab[int(turns * 1024) & 1023]; }
+static zrx::Rx zselfFrame;
 static void self(int frames, int len, float snr, float khz, int amp, int dc) {
     int64_t t0 = esp_timer_get_time();
     if (sinTab[256] == 0) {
@@ -203,6 +253,8 @@ static void self(int frames, int len, float snr, float khz, int amp, int dc) {
     static float half[16];
     for (int k = 0; k < 16; k++) half[k] = sinf(3.14159265f * k / 16);
     zrx::dcReset();
+    zdem_clear();
+    static uint32_t zAt;
     auto keep = zrx::st;
     bool wasContinuous = continuous;
     memset(&zrx::st, 0, sizeof zrx::st);
@@ -221,6 +273,8 @@ static void self(int frames, int len, float snr, float khz, int amp, int dc) {
         int total = nchips * 8 + 8 + lead;
         zrx::stream = zrx::Stream{};
         zrx::stream.emit = false;
+        zrx::zSelf = &zselfFrame;
+        zrx::zSelfCount = 0;
         zrx::stream.stopOnFrame = true;
         auto chip = [&](int j) {
             if (j < 0 || j >= nchips) return 0;
@@ -246,12 +300,22 @@ static void self(int frames, int len, float snr, float khz, int amp, int dc) {
             }
             auto key = XTOS_SET_INTLEVEL(XCHAL_EXCM_LEVEL);
             uint32_t c0 = esp_cpu_get_cycle_count();
-            bool found = zrx::stream.feed(buf);
+            bool found = false;
+            if (zrx::coherent) {
+                zdem_feed(buf, zrx::block, zAt);
+                zAt += zrx::block;
+            } else
+                found = zrx::stream.feed(buf);
             c0 = esp_cpu_get_cycle_count() - c0;
             XTOS_RESTORE_INTLEVEL(key);
             zrx::st.cycles += c0;
             zrx::st.blocks++;
             if (c0 > zrx::st.peak) zrx::st.peak = c0;
+            if (zrx::coherent) {
+                if (!zrx::zSelfCount) continue;
+                if (zselfFrame.crcOk && zselfFrame.len == len && !memcmp(zselfFrame.data, pkt + 6, len)) match++;
+                break;
+            }
             if (found) {
                 if (zrx::stream.len == len && !memcmp(zrx::stream.buf, pkt + 6, len)) match++;
                 break;
@@ -261,6 +325,9 @@ static void self(int frames, int len, float snr, float khz, int amp, int dc) {
     printf("SELF step=%d dcrm=%d dc=%d t=%lldms frames=%d len=%d snr=%.1f khz=%.0f amp=%d -> match=%u sfd=%u badcrc=%u cost_max=%lu cost_avg=%lu\n",
            zrx::step, zrx::dcRemove, dc, (esp_timer_get_time() - t0) / 1000, frames, len, snr, khz, amp, match, zrx::st.headers, zrx::st.badCrc, (unsigned long)zrx::st.peak,
            (unsigned long)(zrx::st.cycles / zrx::st.blocks));
+    zrx::zSelf = nullptr;
+    if (zrx::coherent) zcost();
+    zdem_clear();
     zrx::st = keep;
     continuous = wasContinuous;
 }
@@ -362,9 +429,17 @@ static void execute(char *line) {
     else if (is("step")) { zrx::step = arg(0, 2) == 1 ? 1 : 2; printf("step=%d\n", zrx::step); }
     else if (is("bad")) { zrx::keepBad = arg(0, 1); printf("log bad crc=%d\n", zrx::keepBad); }
     else if (is("run")) { running = arg(0, 1); clearStats(); printf("run=%d\n", running); }
-    else if (is("stats")) { report("STAT"); hist(); if (n > 0) clearStats(); }
+    else if (is("stats")) { report("STAT"); hist(); if (zrx::coherent) zcost(); if (n > 0) clearStats(); }
     else if (is("scan")) scan(arg(0, 8));
     else if (is("gains")) gains(arg(0, 4));
+    else if (is("rx")) { zrx::coherent = arg(0, 1); clearStats(); printf("receiver=%s\n", zrx::coherent ? "zb_demod" : "bringup"); }
+    else if (is("cut")) { zrx::cutAtEnd = arg(0, 1); printf("cut at frame end=%d\n", zrx::cutAtEnd); }
+    else if (is("pair")) { zrx::paired = arg(0, 1);
+        if (zrx::paired && !zrx::copyRing) zrx::copyRing = (uint32_t *)heap_caps_malloc(zrx::copySize * 4, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+        if (!zrx::copyRing) zrx::paired = false;
+        if (zrx::paired) zrx::coherent = true;
+        clearStats(); printf("paired=%d\n", zrx::paired); }
+    else if (is("ab")) ab(arg(0, 2000), arg(1, 8));
     else if (is("sweep")) sweep(arg(0, 3000), arg(1, 1));
     else if (is("self")) self(arg(0, 20), arg(1, 127), arg(2, 30), arg(3, 0), arg(4, 100), arg(5, 0));
     else if (is("dump")) dump(arg(0, 16380), arg(1, 0));
@@ -372,7 +447,7 @@ static void execute(char *line) {
     else if (is("sdump")) liveDump(0, true, arg(0, 60));
     else if (is("br")) beaconRequest(arg(0, 7), arg(1, 1), arg(2, 200));
     else if (is("reboot")) esp_restart();
-    else printf("? info ch tunes gain lpf improved win cont dc seam step bad run stats scan gains sweep self dump ldump sdump br reboot\n");
+    else printf("? info ch tunes gain lpf improved win cont dc seam step bad run stats scan gains rx pair cut ab sweep self dump ldump sdump br reboot\n");
     printf("ok %s\n", cmd);
 }
 static void radioTask(void *) {
@@ -382,6 +457,7 @@ static void radioTask(void *) {
     printf("esp_sdr_init err=%d time=%lld us\n", err, t);
     if (err) vTaskDelete(nullptr);
     zrx::init();
+    zdem_init();
     improved(true);
     tune(channel, true);
     mem();
@@ -394,17 +470,21 @@ static void radioTask(void *) {
             zrx::receive(windowUs, !continuous);
     }
 }
-static void printFrames() {
-    unsigned t = zrx::ringTail.load(std::memory_order_relaxed);
-    while (t != zrx::ringHead.load(std::memory_order_acquire)) {
-        zrx::Rx &r = zrx::ring[t % zrx::ringSize];
+static void printRing(zrx::Rx *ring, std::atomic<unsigned> &head, std::atomic<unsigned> &tail) {
+    unsigned t = tail.load(std::memory_order_relaxed);
+    while (t != head.load(std::memory_order_acquire)) {
+        zrx::Rx &r = ring[t % zrx::ringSize];
         char hex[255];
         for (int k = 0; k < r.len; k++) sprintf(hex + 2 * k, "%02x", r.data[k]);
         hex[2 * r.len] = 0;
-        printf("F t=%lld ch=%u len=%u q=%d pol=%u pwr=%.1fdB gain=%u crc=%s %s\n", r.us, r.channel, r.len, r.quality,
+        printf("F t=%lld ch=%u len=%u rx=%c q=%d pol=%u pwr=%.1fdB gain=%u crc=%s %s\n", r.us, r.channel, r.len, r.coherent ? 'Z' : 'B', r.quality,
                r.polarity, db(r.power), r.gain, r.crcOk ? "ok" : "BAD", hex);
-        zrx::ringTail.store(++t, std::memory_order_release);
+        tail.store(++t, std::memory_order_release);
     }
+}
+static void printFrames() {
+    printRing(zrx::ring, zrx::ringHead, zrx::ringTail);
+    printRing(zrx::zRing, zrx::zHead, zrx::zTail);
 }
 // "rxtest BYTES BAUD": host-to-device link test (see scripts/uart_rxtest.py). Runs on core 0.
 static uint8_t pattern(int k) { return uint8_t(k * 7 + (k >> 8) * 13 + 5); }
@@ -432,6 +512,7 @@ extern "C" void app_main() {
     info();
     sdr_os_init();
     commands = xQueueCreate(16, 80);
+    xTaskCreatePinnedToCore(zrx::pairTask, "pair", 4096, nullptr, 19, &zrx::pairHandle, 0);
     xTaskCreatePinnedToCore(radioTask, "radio", 8192, nullptr, 20, nullptr, 1);
     char line[80];
     int n = 0;

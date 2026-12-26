@@ -1,0 +1,22 @@
+RCP: E (143) esp_timer: Task is already initialized
+RCP: I (143) phy_init: phy_version 712,87e8c20e,Apr 13 2026,18:51:10
+RCP: I (178) esp_sdr: receiver ready, bank 0x3fcd0000
+RCP: I (183) rcp: ESPHAZIGBEEGW/0.1.0; ESP32S3; Dec 26 2026, reset reason 112
+RCP: E (96) esp_timer: Task is already initialized
+RCP: I (96) phy_init: phy_version 712,87e8c20e,Apr 13 2026,18:51:10
+RCP: I (132) esp_sdr: receiver ready, bank 0x3fcd0000
+RCP: I (142) rcp: ESPHAZIGBEEGW/0.1.0; ESP32S3; Dec 26 2026, reset reason 120, configuration restored
+RCP: E (96) esp_timer: Task is already initialized
+RCP: I (96) phy_init: phy_version 712,87e8c20e,Apr 13 2026,18:51:10
+RCP: I (132) esp_sdr: receiver ready, bank 0x3fcd0000
+RCP: I (142) rcp: ESPHAZIGBEEGW/0.1.0; ESP32S3; Dec 26 2026, reset reason 120, configuration restored
+RCP: E (96) esp_timer: Task is already initialized
+RCP: I (96) phy_init: phy_version 712,87e8c20e,Apr 13 2026,18:51:10
+RCP: I (132) esp_sdr: receiver ready, bank 0x3fcd0000
+RCP: I (142) rcp: ESPHAZIGBEEGW/0.1.0; ESP32S3; Dec 26 2026, reset reason 120, configuration restored
+RCP: E (96) esp_timer: Task is already initialized
+RCP: I (96) phy_init: phy_version 712,87e8c20e,Apr 13 2026,18:51:10
+RCP: I (131) esp_sdr: receiver ready, bank 0x3fcd0000
+RCP: I (136) rcp: ESPHAZIGBEEGW/0.1.0; ESP32S3; Dec 26 2026, reset reason 120, NOT restored: repeated crashes
+last reset RESET_WATCHDOG
+channel 11 enabled 0 pan ffff short feff

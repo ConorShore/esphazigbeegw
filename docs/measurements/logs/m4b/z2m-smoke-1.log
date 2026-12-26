@@ -1,0 +1,47 @@
+RCP: tcp://127.0.0.1:6638 (external)
+Starting Zigbee2MQTT without watchdog.
+[2026-12-26 00:02:29] [32minfo[39m: 	z2m: Logging to console, file (filename: log.log)
+[2026-12-26 00:02:29] [32minfo[39m: 	z2m: Starting Zigbee2MQTT version 2.14.4 (commit #11eb3b11)
+[2026-12-26 00:02:29] [32minfo[39m: 	z2m: Starting zigbee-herdsman (11.3.0)
+[2026-12-26 00:02:29] [32minfo[39m: 	zh:zoh: Using stack config {"tiSerialSkipBootloader":false,"eui64":"5656983046878826250","ccaBackoffAttempts":1,"ccaRetries":4,"enableCSMACA":true}.
+[2026-12-26 00:02:29] [32minfo[39m: 	zh:adapter:transport: Socket opened
+[2026-12-26 00:02:29] [32minfo[39m: 	ot-rcp-driver: ======== Driver starting ========
+[2026-12-26 00:02:29] [32minfo[39m: 	ot-rcp-driver: Protocol version: 4.3
+[2026-12-26 00:02:29] [32minfo[39m: 	ot-rcp-driver: NCP version: ESPHAZIGBEEGW/0.1.0; ESP32S3; Dec 25 2026
+[2026-12-26 00:02:29] [32minfo[39m: 	ot-rcp-driver: Interface type: 3
+[2026-12-26 00:02:29] [32minfo[39m: 	ot-rcp-driver: RCP API version: 12
+[2026-12-26 00:02:29] [32minfo[39m: 	ot-rcp-driver: RCP min host API version: 4
+[2026-12-26 00:02:29] [32minfo[39m: 	ot-rcp-driver: ======== Driver started ========
+[2026-12-26 00:02:29] [32minfo[39m: 	ot-rcp-driver: ======== Network starting ========
+[2026-12-26 00:02:29] [32minfo[39m: 	ot-rcp-driver: ======== Network started (PHY: txPower=-8dBm rssi=-97dBm rxSensitivity=-92dBm ccaThreshold=-75dBm) ========
+[2026-12-26 00:02:29] [32minfo[39m: 	z2m: zigbee-herdsman started (reset)
+[2026-12-26 00:02:29] [32minfo[39m: 	z2m: Coordinator firmware version: '{"meta":{"apiVersion":12,"major":4,"minor":3,"revision":"https://github.com/Nerivec/zigbee-on-host (using: ESPHAZIGBEEGW/0.1.0; ESP32S3; Dec 25 2026)","version":"ESPHAZIGBEEGW/0.1.0; ESP32S3; Dec 25 2026"},"type":"Zigbee on Host"}'
+[2026-12-26 00:02:29] [32minfo[39m: 	z2m: Currently 0 devices are joined.
+[2026-12-26 00:02:29] [32minfo[39m: 	z2m: Connecting to MQTT server at mqtt://127.0.0.1:54260
+[2026-12-26 00:02:29] [32minfo[39m: 	z2m: Connected to MQTT server
+[2026-12-26 00:02:29] [32minfo[39m: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/bridge/state', payload '{"state":"online"}'
+[2026-12-26 00:02:29] [32minfo[39m: 	z2m: Zigbee2MQTT started!
+[2026-12-26 00:02:31] [32minfo[39m: 	z2m: Stopping Zigbee2MQTT (restart=false, code=0, signal=SIGINT)
+[2026-12-26 00:02:31] [32minfo[39m: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/bridge/state', payload '{"state":"offline"}'
+[2026-12-26 00:02:31] [32minfo[39m: 	z2m: Disconnecting from MQTT server
+[2026-12-26 00:02:31] [32minfo[39m: 	z2m: Stopping zigbee-herdsman...
+[2026-12-26 00:02:31] [32minfo[39m: 	stack-context: Disallowed joins
+[2026-12-26 00:02:31] [32minfo[39m: 	nwk-gp-handler: Exited Green Power commissioning mode
+[2026-12-26 00:02:31] [32minfo[39m: 	ot-rcp-driver: ======== Driver stopping ========
+[2026-12-26 00:02:31] [32minfo[39m: 	nwk-gp-handler: Exited Green Power commissioning mode
+[2026-12-26 00:02:31] [32minfo[39m: 	stack-context: Disallowed joins
+[2026-12-26 00:02:31] [32minfo[39m: 	ot-rcp-driver: ======== Driver stopped ========
+[2026-12-26 00:02:31] [32minfo[39m: 	z2m: Stopped zigbee-herdsman
+[2026-12-26 00:02:31] [32minfo[39m: 	z2m: Stopped Zigbee2MQTT
+PASS  zoh driver started (version queries + reset)
+PASS  network formed
+PASS  Zigbee2MQTT started
+PASS  bridge state published over MQTT
+PASS  clean shutdown
+zh:adapter:transport: Socket opened
+sniff: RCP: ESPHAZIGBEEGW/0.1.0; ESP32S3; Dec 25 2026
+sniff: listening on channel 25; Ctrl-C to stop
+sniff: 0 frame(s), 0 with bad FCS
+PASS  sniffer ran and stopped cleanly
+
+6/6 checks passed

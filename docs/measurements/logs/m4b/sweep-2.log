@@ -1,0 +1,61 @@
+RCP: I (15140) rcp: win 1 blk 7091 late 29 lag 198 seam 0 stall 0 gain 0 sfd 0 abort 0 tune 0
+RCP: I (15140) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (15140) rcp: tx fault 0 late 0 render 0 fe 0 cyc; res lost 0 cmd timeout 0
+RCP: I (15140) rcp: cyc/1024: all 11936 demod 11360; end delay n 0 avg 0 max 0 us; heap 77392/31744
+RCP: I (15140) rcp: uart rx 86 tx 1426 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+ch 11 frames 0 good 0 badfcs 0
+ch12 t=16.801048 rssi -65 lqi 231 fch 12 030849ffffffff079a0e
+ch12 t=17.065529 rssi -68 lqi 255 fch 12 03084affffffff07e702
+ch 12 frames 2 good 2 badfcs 0
+ch13 t=17.330087 rssi -68 lqi 255 fch 13 03084bffffffff07cc06
+ch 13 frames 1 good 1 badfcs 0
+ch14 t=18.652569 rssi -66 lqi 255 fch 14 030850ffffffff075969
+ch14 t=18.915984 rssi -66 lqi 255 fch 14 030851ffffffff07726d
+ch14 t=19.181063 rssi -70 lqi 255 fch 14 030852ffffffff070f61
+ch 14 frames 3 good 3 badfcs 0
+RCP: I (20141) rcp: win 9 blk 84893 late 453 lag 402 seam 1 stall 0 gain 0 sfd 6 abort 0 tune 0
+RCP: I (20141) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (20141) rcp: tx fault 0 late 0 render 0 fe 0 cyc; res lost 0 cmd timeout 0
+RCP: I (20141) rcp: cyc/1024: all 12032 demod 11456; end delay n 6 avg 25 max 29 us; heap 77392/31744
+RCP: I (20141) rcp: uart rx 225 tx 3052 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+ch 15 frames 0 good 0 badfcs 0
+ch16 t=22.322798 rssi -70 lqi 255 fch 16 03085affffffff075740
+ch 16 frames 1 good 1 badfcs 0
+ch17 t=22.588142 rssi -68 lqi 255 fch 17 03085bffffffff077c44
+ch17 t=22.851992 rssi -74 lqi 255 fch 17 03085cffffffff07ad58
+ch 17 frames 2 good 2 badfcs 1
+ch18 t=24.441051 rssi -69 lqi 243 fch 18 030862ffffffff07dfa6
+ch18 t=24.704519 rssi -68 lqi 255 fch 18 030863ffffffff07f4a2
+ch18 t=24.970038 rssi -69 lqi 255 fch 18 030864ffffffff0725be
+RCP: I (25142) rcp: win 16 blk 162790 late 898 lag 426 seam 1 stall 0 gain 0 sfd 13 abort 0 tune 0
+RCP: I (25142) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (25142) rcp: tx fault 0 late 0 render 0 fe 0 cyc; res lost 0 cmd timeout 0
+RCP: I (25142) rcp: cyc/1024: all 12064 demod 11488; end delay n 13 avg 29 max 38 us; heap 77392/31744
+RCP: I (25142) rcp: uart rx 341 tx 4473 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+ch 18 frames 3 good 3 badfcs 0
+ch19 t=25.233569 rssi -71 lqi 255 fch 19 030865ffffffff070eba
+ch 19 frames 1 good 1 badfcs 1
+ch 20 frames 0 good 0 badfcs 0
+ch21 t=28.105464 rssi -71 lqi 255 fch 21 03086cffffffff077d9f
+ch21 t=28.370305 rssi -70 lqi 255 fch 21 03086dffffffff07569b
+ch 21 frames 2 good 2 badfcs 0
+RCP: I (30143) rcp: win 23 blk 240578 late 1248 lag 426 seam 1 stall 0 gain 0 sfd 17 abort 0 tune 0
+RCP: I (30143) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (30143) rcp: tx fault 0 late 0 render 0 fe 0 cyc; res lost 0 cmd timeout 0
+RCP: I (30143) rcp: cyc/1024: all 12048 demod 11472; end delay n 17 avg 28 max 38 us; heap 77392/31744
+RCP: I (30143) rcp: uart rx 462 tx 5951 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+ch 22 frames 0 good 0 badfcs 0
+ch23 t=30.497823 rssi -74 lqi 255 fch 23 030875ffffffff07bef8
+ch23 t=30.762347 rssi -71 lqi 255 fch 23 030876ffffffff07c3f4
+ch23 t=31.028013 rssi -75 lqi 255 fch 23 030877ffffffff07e8f0
+ch 23 frames 3 good 3 badfcs 0
+ch 24 frames 0 good 0 badfcs 0
+ch25 t=33.905387 rssi -71 lqi 255 fch 25 03087effffffff079bd5
+ch25 t=34.170717 rssi -72 lqi 255 fch 25 03087fffffffff07b0d1
+ch 25 frames 2 good 2 badfcs 0
+RCP: I (35144) rcp: win 31 blk 318374 late 1710 lag 605 seam 1 stall 0 gain 0 sfd 22 abort 0 tune 0
+RCP: I (35144) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (35144) rcp: tx fault 0 late 0 render 0 fe 0 cyc; res lost 0 cmd timeout 0
+RCP: I (35144) rcp: cyc/1024: all 12112 demod 11536; end delay n 22 avg 27 max 38 us; heap 77392/31744
+RCP: I (35144) rcp: uart rx 595 tx 7536 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+ch 26 frames 0 good 0 badfcs 0

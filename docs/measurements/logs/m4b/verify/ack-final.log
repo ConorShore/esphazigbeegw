@@ -1,0 +1,43 @@
+RCP: I (5137) rcp: win 3 blk 33835 late 177 lag 345 seam 0 stall 0 gain 0 sfd 0 abort 0 tune 0/0 3960 us
+RCP: I (5137) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (5137) rcp: tx fault 0 late 0 render 0 fe 0 back 0 cyc; res lost 0 cmd timeout 0
+RCP: I (5137) rcp: cyc/1024: all 12128 demod 11520; end delay n 0 avg 0 max 0 us; heap 60004/31744
+RCP: I (5137) rcp: uart rx 92 tx 402 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (10138) rcp: win 204 blk 112251 late 1165 lag 474 seam 0 stall 0 gain 0 sfd 200 abort 0 tune 0/0 3960 us
+RCP: I (10138) rcp: ack slack 0 0 0 0 0 0 0 0 0 8 95 97 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (10138) rcp: tx fault 0 late 0 render 0 fe 14932 back 0 cyc; res lost 0 cmd timeout 0
+RCP: I (10138) rcp: cyc/1024: all 12304 demod 12032; end delay n 200 avg 48 max 60 us; heap 60004/31744
+RCP: I (10138) rcp: uart rx 109 tx 17564 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (15139) rcp: win 454 blk 190701 late 2234 lag 474 seam 0 stall 0 gain 0 sfd 450 abort 0 tune 0/0 3960 us
+RCP: I (15139) rcp: ack slack 0 0 0 0 0 0 0 0 0 22 204 222 2; unstaged 0 fault 0 jobs lost 0
+RCP: I (15139) rcp: tx fault 0 late 0 render 0 fe 14932 back 0 cyc; res lost 0 cmd timeout 0
+RCP: I (15139) rcp: cyc/1024: all 12336 demod 12160; end delay n 450 avg 48 max 62 us; heap 60004/31744
+RCP: I (15139) rcp: uart rx 109 tx 38707 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (20140) rcp: win 703 blk 269201 late 3372 lag 474 seam 0 stall 0 gain 0 sfd 701 abort 0 tune 0/0 3960 us
+RCP: I (20140) rcp: ack slack 0 0 0 0 0 0 0 0 0 33 314 349 3; unstaged 0 fault 0 jobs lost 0
+RCP: I (20140) rcp: tx fault 0 late 0 render 0 fe 14932 back 0 cyc; res lost 0 cmd timeout 0
+RCP: I (20140) rcp: cyc/1024: all 12352 demod 12160; end delay n 700 avg 48 max 62 us; heap 60004/31744
+RCP: I (20140) rcp: uart rx 109 tx 59903 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (25141) rcp: win 953 blk 347714 late 4467 lag 474 seam 0 stall 0 gain 0 sfd 956 abort 0 tune 0/0 3960 us
+RCP: I (25141) rcp: ack slack 0 0 0 0 0 0 0 0 0 42 431 472 4; unstaged 0 fault 0 jobs lost 0
+RCP: I (25141) rcp: tx fault 0 late 0 render 0 fe 14932 back 0 cyc; res lost 0 cmd timeout 0
+RCP: I (25141) rcp: cyc/1024: all 12352 demod 12176; end delay n 956 avg 48 max 62 us; heap 60004/31744
+RCP: I (25141) rcp: uart rx 109 tx 81433 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (30142) rcp: win 1203 blk 426219 late 5592 lag 474 seam 0 stall 0 gain 0 sfd 1210 abort 0 tune 0/0 3960 us
+RCP: I (30142) rcp: ack slack 0 0 0 0 0 0 0 0 0 53 542 600 4; unstaged 0 fault 0 jobs lost 0
+RCP: I (30142) rcp: tx fault 0 late 0 render 0 fe 14932 back 0 cyc; res lost 0 cmd timeout 0
+RCP: I (30142) rcp: cyc/1024: all 12336 demod 12160; end delay n 1210 avg 48 max 62 us; heap 60004/31744
+RCP: I (30142) rcp: uart rx 109 tx 102788 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (35143) rcp: win 1452 blk 504740 late 6722 lag 474 seam 0 stall 0 gain 0 sfd 1463 abort 0 tune 0/0 3960 us
+RCP: I (35143) rcp: ack slack 0 0 0 0 0 0 0 0 0 66 653 723 6; unstaged 0 fault 0 jobs lost 0
+RCP: I (35143) rcp: tx fault 0 late 0 render 0 fe 14932 back 0 cyc; res lost 0 cmd timeout 0
+RCP: I (35143) rcp: cyc/1024: all 12352 demod 12176; end delay n 1463 avg 48 max 62 us; heap 60004/31744
+RCP: I (35143) rcp: uart rx 109 tx 124195 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (40144) rcp: win 1506 blk 582939 late 7269 lag 474 seam 0 stall 0 gain 0 sfd 1519 abort 0 tune 0/0 3960 us
+RCP: I (40144) rcp: ack slack 0 0 0 0 0 0 0 0 0 69 676 748 6; unstaged 0 fault 0 jobs lost 0
+RCP: I (40144) rcp: tx fault 0 late 0 render 0 fe 14932 back 0 cyc; res lost 0 cmd timeout 0
+RCP: I (40144) rcp: cyc/1024: all 12176 demod 11648; end delay n 1519 avg 46 max 62 us; heap 60004/31744
+RCP: I (40144) rcp: uart rx 126 tx 129178 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+--- self test on
+frames {(12, 16): 750, (40, 0): 375, (127, 0): 374, (10, 0): 15} missing seq 3825 rssi/lqi [((-95, 255), 586), ((-96, 255), 225), ((-94, 255), 108), ((-95, 253), 85)]
+{'rx_good': 1514, 'ack_sent': 1499, 'block_cycles_max': 4256, 'spinel.hdlc_frames': 3, 'spinel.commands': 3, 'spinel.rx_sent': 1514} slack min 65

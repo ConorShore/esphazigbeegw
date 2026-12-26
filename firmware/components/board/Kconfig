@@ -1,0 +1,18 @@
+menu "Board (Waveshare ESP32-S3-LCD-1.28)"
+
+    choice BOARD_UART_BAUD_CHOICE
+        prompt "UART0 speed for Spinel"
+        default BOARD_UART_BAUD_921600
+
+        config BOARD_UART_BAUD_921600
+            bool "921600"
+        config BOARD_UART_BAUD_460800
+            bool "460800 (fallback)"
+    endchoice
+
+    config BOARD_UART_BAUD
+        int
+        default 460800 if BOARD_UART_BAUD_460800
+        default 921600
+
+endmenu

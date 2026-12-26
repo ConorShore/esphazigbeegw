@@ -1,0 +1,123 @@
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0x39 (SPI_FAST_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x1540
+load:0x403c8700,len:0xf24
+load:0x403cb700,len:0x318c
+entry 0x403c8920
+I (24) boot: ESP-IDF v6.1.1 2nd stage bootloader
+I (25) boot: compile time Dec 25 2026 20:08:37
+I (25) boot: chip revision: v0.2
+I (25) qio_mode: Enabling QIO for flash chip WinBond
+I (29) boot.esp32s3: Boot SPI Speed : 80MHz
+I (33) boot.esp32s3: SPI Mode       : QIO
+I (37) boot.esp32s3: SPI Flash Size : 16MB
+I (41) boot: Partition Table:
+I (44) boot: ## Label            Usage          Type ST Offset   Length
+I (50) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (56) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (63) boot:  2 factory          factory app      00 00 00010000 00177000
+I (70) esp_image: segment 0: paddr=00010020 vaddr=3c030020 size=0b9c0h ( 47552) map
+I (84) esp_image: segment 1: paddr=0001b9e8 vaddr=3fc94f00 size=04630h ( 17968) load
+I (88) esp_image: segment 2: paddr=00020020 vaddr=42000020 size=227c0h (141248) map
+I (114) esp_image: segment 3: paddr=000427e8 vaddr=3fc99530 size=021ach (  8620) load
+I (116) esp_image: segment 4: paddr=0004499c vaddr=40374000 size=10e64h ( 69220) load
+I (131) esp_image: segment 5: paddr=00055808 vaddr=50000000 size=00024h (    36) load
+I (139) boot: Loaded app from partition at offset 0x10000
+I (145) cpu_start: Multicore app
+I (153) cpu_start: GPIO 44 and 43 are used as console UART I/O pins
+I (154) cpu_start: Pro cpu start user code
+I (154) cpu_start: cpu freq: 240000000 Hz
+I (156) app_init: Application information:
+I (160) app_init: Project name:     bringup
+I (164) app_init: App version:      0a8124d-dirty
+I (168) app_init: Compile time:     Dec 25 2026 23:20:09
+I (173) app_init: ELF file SHA256:  a89302eb9...
+I (177) app_init: ESP-IDF:          v6.1.1
+I (181) efuse_init: Min chip rev:     v0.0
+I (185) efuse_init: Max chip rev:     v0.99 
+I (189) efuse_init: Chip rev:         v0.2
+I (193) heap_init: Initializing. RAM available for dynamic allocation:
+I (199) heap_init: At 3FCABB60 len 000044A0 (17 KiB): RAM
+I (204) heap_init: At 3FCE0000 len 00009710 (37 KiB): RAM
+I (209) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (214) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (220) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (225) spi_flash: detected chip: winbond
+I (229) spi_flash: flash io: qio
+I (232) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (238) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (245) main_task: Started on CPU0
+I (248) main_task: Calling app_main()
+E (253) esp_timer: Task is already initialized
+
+hello: ESP32-S3 rev v0.2, 2 cores, flash id 0xef4018 16 MB, mac e4:b0:63:xx:xx:xx
+idf v6.1.1, app elf a89302eb9, reset reason 1
+I (255) phy_init: phy_version 712,87e8c20e,Apr 13 2026,18:51:10
+I (291) esp_sdr: receiver ready, bank 0x3fcd0000
+esp_sdr_init err=0 time=38354 us
+tune ch=15 2425 MHz err=0 time=3832 us
+heap free=74840 min=72916 largest=31744 (internal 8-bit)
+feed=0x40377a0c consume=0x40376f78 listen=0x40377b0c stream=0x3fc97428
+ready
+log bad crc=1
+ok bad
+tune ch=13 2415 MHz err=0 time=3986 us
+ok ch
+cut at frame end=1
+ok cut
+AB t0=1600652 t1=4105383 rx=bringup slot ch=13 gain=64 windows=25 blocks=39050 lag=4 cost_max=13033 cost_avg=11652/15360 misses=0 sync=185 sfd=0 badlen=0 badcrc=0 valid=0 acks=0 dropped=0 gap_avg=170us gap_max=173us seam=86108/0
+AB t0=4108171 t1=6612943 rx=zb_demod slot ch=13 gain=64 windows=25 blocks=39050 lag=385 cost_max=20434 cost_avg=12018/15360 misses=0 sync=1092 sfd=0 badlen=0 badcrc=0 valid=0 acks=0 dropped=0 gap_avg=170us gap_max=178us seam=0/0
+F t=7465194 ch=13 len=50 rx=Z q=83 pol=0 pwr=12.6dB gain=64 crc=ok <redacted>
+AB t0=6615594 t1=9120365 rx=zb_demod slot ch=13 gain=64 windows=25 blocks=39051 lag=648 cost_max=20089 cost_avg=12054/15360 misses=0 sync=1177 sfd=1 badlen=0 badcrc=0 valid=1 acks=0 dropped=0 gap_avg=171us gap_max=187us seam=0/0
+AB t0=9123119 t1=11627841 rx=bringup slot ch=13 gain=64 windows=25 blocks=39050 lag=4 cost_max=12812 cost_avg=11691/15360 misses=0 sync=219 sfd=0 badlen=0 badcrc=0 valid=0 acks=0 dropped=0 gap_avg=171us gap_max=178us seam=86475/0
+AB t0=11630491 t1=14135216 rx=bringup slot ch=13 gain=64 windows=25 blocks=39050 lag=4 cost_max=12740 cost_avg=11692/15360 misses=0 sync=221 sfd=0 badlen=0 badcrc=0 valid=0 acks=0 dropped=0 gap_avg=171us gap_max=178us seam=86271/0
+AB t0=14137883 t1=16642633 rx=zb_demod slot ch=13 gain=64 windows=25 blocks=39050 lag=313 cost_max=18657 cost_avg=12019/15360 misses=0 sync=1136 sfd=0 badlen=0 badcrc=0 valid=0 acks=0 dropped=0 gap_avg=170us gap_max=177us seam=0/0
+AB t0=16645297 t1=19150050 rx=zb_demod slot ch=13 gain=64 windows=25 blocks=39050 lag=252 cost_max=18975 cost_avg=12047/15360 misses=0 sync=1146 sfd=0 badlen=0 badcrc=0 valid=0 acks=0 dropped=0 gap_avg=170us gap_max=177us seam=0/0
+AB t0=19152714 t1=21657435 rx=bringup slot ch=13 gain=64 windows=25 blocks=39050 lag=4 cost_max=12792 cost_avg=11677/15360 misses=0 sync=189 sfd=0 badlen=0 badcrc=0 valid=0 acks=0 dropped=0 gap_avg=170us gap_max=173us seam=86036/0
+AB t0=21660102 t1=24164815 rx=bringup slot ch=13 gain=64 windows=25 blocks=39050 lag=4 cost_max=12798 cost_avg=11687/15360 misses=0 sync=223 sfd=0 badlen=0 badcrc=0 valid=0 acks=0 dropped=0 gap_avg=170us gap_max=177us seam=86433/0
+AB t0=24167483 t1=26672257 rx=zb_demod slot ch=13 gain=64 windows=25 blocks=39050 lag=236 cost_max=18674 cost_avg=12040/15360 misses=0 sync=1122 sfd=0 badlen=0 badcrc=0 valid=0 acks=0 dropped=0 gap_avg=170us gap_max=173us seam=0/0
+AB t0=26674922 t1=29179655 rx=zb_demod slot ch=13 gain=64 windows=25 blocks=39050 lag=328 cost_max=20119 cost_avg=12057/15360 misses=0 sync=1183 sfd=0 badlen=0 badcrc=0 valid=0 acks=0 dropped=0 gap_avg=170us gap_max=178us seam=0/0
+AB t0=29182319 t1=31687033 rx=bringup slot ch=13 gain=64 windows=25 blocks=39050 lag=4 cost_max=12916 cost_avg=11677/15360 misses=0 sync=205 sfd=0 badlen=0 badcrc=0 valid=0 acks=0 dropped=0 gap_avg=170us gap_max=173us seam=86507/0
+AB t0=31689697 t1=34194405 rx=bringup slot ch=13 gain=64 windows=25 blocks=39050 lag=4 cost_max=12936 cost_avg=11690/15360 misses=0 sync=229 sfd=0 badlen=0 badcrc=0 valid=0 acks=0 dropped=0 gap_avg=171us gap_max=174us seam=86229/0
+AB t0=34197071 t1=36701812 rx=zb_demod slot ch=13 gain=64 windows=25 blocks=39050 lag=317 cost_max=19760 cost_avg=12036/15360 misses=0 sync=1163 sfd=0 badlen=0 badcrc=0 valid=0 acks=0 dropped=0 gap_avg=170us gap_max=178us seam=0/0
+F t=37022460 ch=13 len=50 rx=Z q=94 pol=0 pwr=13.4dB gain=64 crc=BAD <redacted>
+AB t0=36704481 t1=39209226 rx=zb_demod slot ch=13 gain=64 windows=25 blocks=39051 lag=901 cost_max=19990 cost_avg=12045/15360 misses=0 sync=1189 sfd=1 badlen=0 badcrc=1 valid=0 acks=0 dropped=0 gap_avg=171us gap_max=179us seam=0/0
+AB t0=39211992 t1=41716712 rx=bringup slot ch=13 gain=64 windows=25 blocks=39050 lag=4 cost_max=12961 cost_avg=11689/15360 misses=0 sync=219 sfd=0 badlen=0 badcrc=0 valid=0 acks=0 dropped=0 gap_avg=171us gap_max=178us seam=86460/0
+AB t0=41719346 t1=44224053 rx=bringup slot ch=13 gain=64 windows=25 blocks=39050 lag=4 cost_max=12731 cost_avg=11690/15360 misses=0 sync=194 sfd=0 badlen=0 badcrc=0 valid=0 acks=0 dropped=0 gap_avg=170us gap_max=173us seam=86444/0
+AB t0=44226716 t1=46731475 rx=zb_demod slot ch=13 gain=64 windows=25 blocks=39050 lag=309 cost_max=19828 cost_avg=12015/15360 misses=0 sync=1109 sfd=0 badlen=0 badcrc=0 valid=0 acks=0 dropped=0 gap_avg=170us gap_max=178us seam=0/0
+AB t0=46734141 t1=49238872 rx=zb_demod slot ch=13 gain=64 windows=25 blocks=39050 lag=334 cost_max=19737 cost_avg=12052/15360 misses=0 sync=1145 sfd=0 badlen=0 badcrc=0 valid=0 acks=0 dropped=0 gap_avg=170us gap_max=173us seam=0/0
+AB t0=49241534 t1=51746254 rx=bringup slot ch=13 gain=64 windows=25 blocks=39050 lag=4 cost_max=12942 cost_avg=11683/15360 misses=0 sync=285 sfd=0 badlen=0 badcrc=0 valid=0 acks=0 dropped=0 gap_avg=170us gap_max=177us seam=86252/0
+F t=52813117 ch=13 len=50 rx=B q=630 pol=0 pwr=17.6dB gain=64 crc=BAD <redacted>
+AB t0=51748917 t1=54253637 rx=bringup slot ch=13 gain=64 windows=25 blocks=39050 lag=4 cost_max=12962 cost_avg=11695/15360 misses=0 sync=205 sfd=1 badlen=0 badcrc=1 valid=0 acks=0 dropped=0 gap_avg=171us gap_max=179us seam=86372/0
+AB t0=54256380 t1=56761127 rx=zb_demod slot ch=13 gain=64 windows=25 blocks=39050 lag=600 cost_max=20842 cost_avg=12039/15360 misses=0 sync=1122 sfd=0 badlen=0 badcrc=0 valid=0 acks=0 dropped=0 gap_avg=170us gap_max=173us seam=0/0
+AB t0=56763792 t1=59268570 rx=zb_demod slot ch=13 gain=64 windows=25 blocks=39050 lag=370 cost_max=19281 cost_avg=12038/15360 misses=0 sync=1160 sfd=0 badlen=0 badcrc=0 valid=0 acks=0 dropped=0 gap_avg=171us gap_max=178us seam=0/0
+AB t0=59271236 t1=61775962 rx=bringup slot ch=13 gain=64 windows=25 blocks=39050 lag=4 cost_max=12875 cost_avg=11687/15360 misses=0 sync=226 sfd=0 badlen=0 badcrc=0 valid=0 acks=0 dropped=0 gap_avg=171us gap_max=178us seam=86505/0
+AB t0=61778623 t1=64283335 rx=bringup slot ch=13 gain=64 windows=25 blocks=39050 lag=4 cost_max=12860 cost_avg=11700/15360 misses=0 sync=232 sfd=0 badlen=0 badcrc=0 valid=0 acks=0 dropped=0 gap_avg=171us gap_max=177us seam=86430/0
+AB t0=64286000 t1=66790744 rx=zb_demod slot ch=13 gain=64 windows=25 blocks=39050 lag=350 cost_max=19890 cost_avg=12036/15360 misses=0 sync=1090 sfd=0 badlen=0 badcrc=0 valid=0 acks=0 dropped=0 gap_avg=170us gap_max=177us seam=0/0
+AB t0=66793411 t1=69298163 rx=zb_demod slot ch=13 gain=64 windows=25 blocks=39050 lag=346 cost_max=20020 cost_avg=12044/15360 misses=0 sync=1164 sfd=0 badlen=0 badcrc=0 valid=0 acks=0 dropped=0 gap_avg=170us gap_max=178us seam=0/0
+AB t0=69300829 t1=71805551 rx=bringup slot ch=13 gain=64 windows=25 blocks=39050 lag=4 cost_max=12817 cost_avg=11694/15360 misses=0 sync=196 sfd=0 badlen=0 badcrc=0 valid=0 acks=0 dropped=0 gap_avg=171us gap_max=177us seam=86445/0
+AB t0=71808215 t1=74312930 rx=bringup slot ch=13 gain=64 windows=25 blocks=39050 lag=5 cost_max=12853 cost_avg=11697/15360 misses=0 sync=226 sfd=0 badlen=0 badcrc=0 valid=0 acks=0 dropped=0 gap_avg=171us gap_max=177us seam=86380/0
+AB t0=74315591 t1=76820335 rx=zb_demod slot ch=13 gain=64 windows=25 blocks=39050 lag=299 cost_max=19532 cost_avg=12028/15360 misses=0 sync=1091 sfd=0 badlen=0 badcrc=0 valid=0 acks=0 dropped=0 gap_avg=170us gap_max=177us seam=0/0
+AB t0=76823000 t1=79327755 rx=zb_demod slot ch=13 gain=64 windows=25 blocks=39050 lag=267 cost_max=19198 cost_avg=12041/15360 misses=0 sync=1087 sfd=0 badlen=0 badcrc=0 valid=0 acks=0 dropped=0 gap_avg=170us gap_max=178us seam=0/0
+AB t0=79330420 t1=81835128 rx=bringup slot ch=13 gain=64 windows=25 blocks=39050 lag=4 cost_max=12798 cost_avg=11673/15360 misses=0 sync=201 sfd=0 badlen=0 badcrc=0 valid=0 acks=0 dropped=0 gap_avg=170us gap_max=177us seam=86031/0
+AB t0=81837789 t1=84342497 rx=bringup slot ch=13 gain=64 windows=25 blocks=39050 lag=4 cost_max=12798 cost_avg=11663/15360 misses=0 sync=216 sfd=0 badlen=0 badcrc=0 valid=0 acks=0 dropped=0 gap_avg=170us gap_max=177us seam=86094/0
+AB t0=84345164 t1=86849903 rx=zb_demod slot ch=13 gain=64 windows=25 blocks=39050 lag=313 cost_max=19900 cost_avg=12030/15360 misses=0 sync=1079 sfd=0 badlen=0 badcrc=0 valid=0 acks=0 dropped=0 gap_avg=170us gap_max=174us seam=0/0
+AB t0=86852567 t1=89357351 rx=zb_demod slot ch=13 gain=64 windows=25 blocks=39050 lag=520 cost_max=19840 cost_avg=12032/15360 misses=0 sync=1191 sfd=0 badlen=0 badcrc=0 valid=0 acks=0 dropped=0 gap_avg=170us gap_max=177us seam=0/0
+AB t0=89360018 t1=91864733 rx=bringup slot ch=13 gain=64 windows=25 blocks=39050 lag=4 cost_max=12726 cost_avg=11691/15360 misses=0 sync=204 sfd=0 badlen=0 badcrc=0 valid=0 acks=0 dropped=0 gap_avg=171us gap_max=175us seam=86482/0
+AB t0=91867402 t1=94372119 rx=bringup slot ch=13 gain=64 windows=25 blocks=39050 lag=4 cost_max=12788 cost_avg=11698/15360 misses=0 sync=219 sfd=0 badlen=0 badcrc=0 valid=0 acks=0 dropped=0 gap_avg=171us gap_max=178us seam=86093/0
+AB t0=94374779 t1=96879510 rx=zb_demod slot ch=13 gain=64 windows=25 blocks=39050 lag=348 cost_max=19811 cost_avg=12037/15360 misses=0 sync=1164 sfd=0 badlen=0 badcrc=0 valid=0 acks=0 dropped=0 gap_avg=170us gap_max=173us seam=0/0
+AB t0=96882175 t1=99386909 rx=zb_demod slot ch=13 gain=64 windows=25 blocks=39050 lag=266 cost_max=19169 cost_avg=12048/15360 misses=0 sync=1125 sfd=0 badlen=0 badcrc=0 valid=0 acks=0 dropped=0 gap_avg=170us gap_max=174us seam=0/0
+AB t0=99389568 t1=101894280 rx=bringup slot ch=13 gain=64 windows=25 blocks=39050 lag=4 cost_max=12806 cost_avg=11697/15360 misses=0 sync=225 sfd=0 badlen=0 badcrc=0 valid=0 acks=0 dropped=0 gap_avg=170us gap_max=177us seam=86237/0
+AB t0=101896957 t1=104401681 rx=bringup slot ch=13 gain=64 windows=25 blocks=39050 lag=4 cost_max=12947 cost_avg=11689/15360 misses=0 sync=218 sfd=0 badlen=0 badcrc=0 valid=0 acks=0 dropped=0 gap_avg=171us gap_max=174us seam=86124/0
+AB t0=104404369 t1=106909091 rx=zb_demod slot ch=13 gain=64 windows=25 blocks=39050 lag=316 cost_max=19232 cost_avg=11992/15360 misses=0 sync=1098 sfd=0 badlen=0 badcrc=0 valid=0 acks=0 dropped=0 gap_avg=170us gap_max=178us seam=0/0
+AB t0=106911778 t1=109416560 rx=zb_demod slot ch=13 gain=64 windows=25 blocks=39050 lag=615 cost_max=20166 cost_avg=12003/15360 misses=0 sync=1114 sfd=0 badlen=0 badcrc=0 valid=0 acks=0 dropped=0 gap_avg=171us gap_max=177us seam=0/0
+AB t0=109419246 t1=111923963 rx=bringup slot ch=13 gain=64 windows=25 blocks=39050 lag=4 cost_max=12798 cost_avg=11696/15360 misses=0 sync=230 sfd=0 badlen=0 badcrc=0 valid=0 acks=0 dropped=0 gap_avg=170us gap_max=173us seam=86379/0
+AB t0=111926647 t1=114431371 rx=bringup slot ch=13 gain=64 windows=25 blocks=39050 lag=4 cost_max=12817 cost_avg=11683/15360 misses=0 sync=185 sfd=0 badlen=0 badcrc=0 valid=0 acks=0 dropped=0 gap_avg=170us gap_max=173us seam=86118/0
+AB t0=114434062 t1=116938784 rx=zb_demod slot ch=13 gain=64 windows=25 blocks=39050 lag=299 cost_max=19305 cost_avg=12047/15360 misses=0 sync=1136 sfd=0 badlen=0 badcrc=0 valid=0 acks=0 dropped=0 gap_avg=170us gap_max=173us seam=0/0
+F t=117047461 ch=13 len=50 rx=Z q=77 pol=0 pwr=96.3dB gain=64 crc=ok <redacted>
+AB t0=116941473 t1=119446247 rx=zb_demod slot ch=13 gain=64 windows=25 blocks=39051 lag=623 cost_max=19251 cost_avg=12048/15360 misses=0 sync=1120 sfd=1 badlen=0 badcrc=0 valid=1 acks=0 dropped=0 gap_avg=171us gap_max=179us seam=0/0
+AB t0=119449032 t1=121953750 rx=bringup slot ch=13 gain=64 windows=25 blocks=39050 lag=4 cost_max=12745 cost_avg=11698/15360 misses=0 sync=216 sfd=0 badlen=0 badcrc=0 valid=0 acks=0 dropped=0 gap_avg=171us gap_max=178us seam=86225/0
+ok ab

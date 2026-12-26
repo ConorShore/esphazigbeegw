@@ -13,11 +13,14 @@
 #include "esp_cpu.h"
 #include "esp_rom_sys.h"
 #include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 #include "soc/sensitive_reg.h"
 #include "soc/soc.h"
 #include <xtensa/xtruntime.h>
 #include <esp_sdr/esp_sdr.h>
 #include "phy.h"
+#include "zdem.h"
 
 extern "C" {
 extern bool esp_sdr_turn_retune;
@@ -47,13 +50,15 @@ struct Rx {
     uint8_t len, gain, channel, polarity;
     int16_t quality;
     uint32_t power; // mean I^2+Q^2, last 64 samples, 16 MHz wide (noise included, DC removed)
-    bool crcOk;
+    bool crcOk, coherent; // coherent: received by zb_demod
     uint8_t data[127];
 };
 static constexpr unsigned ringSize = 32;
 static Rx ring[ringSize];
 static std::atomic<unsigned> ringHead, ringTail;
 static unsigned ringDropped;
+static Rx zRing[ringSize]; // frames from zb_demod; separate because both cores may produce
+static std::atomic<unsigned> zHead, zTail;
 
 struct Stats {
     unsigned windows, blocks, lag, misses, syncs, headers, badLen, badCrc, valid, acks;
@@ -130,6 +135,7 @@ struct Stream {
         r.us = esp_timer_get_time();
         r.len = len;
         r.crcOk = ok;
+        r.coherent = false;
         r.quality = quality;
         r.channel = channel;
         r.polarity = polarity & 1;
@@ -390,12 +396,214 @@ finish:
     REG_WRITE(usage, saved);
     return found;
 }
+// ---- zb_demod in the same capture engine -------------------------------------------------------
+// Difference from listen(): the block handed over is exactly what was written to the bank, from one
+// switch to the next, so nothing is copied and no sample is lost however late the switch comes (the
+// bank keeps filling; it holds 1024 us). A late block makes the next one shorter or, if more than
+// 64 us behind, longer. dcRemove and seamFix are not used: zb_demod removes DC itself, and exact run
+// lengths take the place of the seam repair.
+static bool coherent = false;   // receiver choice: zb_demod instead of Stream
+static int cutAtEnd = 0; // 1: end a block 2 us after the predicted frame end (ACK path); 2: and use
+                         // blocks of 256 samples from the PHR on: the last one then takes less time.
+                         // (Shrinking has to start early: decoding a block takes 3/4 of its length.)
+static constexpr uint32_t splitTypical = 1; // index read after the switch minus the real split: 0 to 2
+static DRAM_ATTR unsigned splitHist[9], unmarked, cuts, behind[8]; // behind: lateness, 128-sample bins
+static DRAM_ATTR uint32_t zPos;
+static DRAM_ATTR const uint32_t *zBank;
+static DRAM_ATTR Rx *zSelf; // self-test: keep the frame here instead of printing it
+static DRAM_ATTR unsigned zSelfCount;
+static IRAM_ATTR uint32_t zNow() { return zPos + ((REG_READ(idx) - zPos) & 16383); }
+extern "C" IRAM_ATTR void zdem_on_frame(const uint8_t *psdu, unsigned len, bool ok, unsigned err, uint32_t end) {
+    Rx *r = zSelf;
+    unsigned h = 0;
+    if (!r) {
+        if (!ok && !keepBad)
+            return;
+        h = zHead.load(std::memory_order_relaxed);
+        if (h - zTail.load(std::memory_order_acquire) >= ringSize) {
+            ++ringDropped;
+            return;
+        }
+        r = &zRing[h % ringSize];
+    } else
+        ++zSelfCount;
+    r->us = esp_timer_get_time();
+    r->len = len;
+    r->crcOk = ok;
+    r->coherent = true;
+    r->quality = err;
+    r->channel = channel;
+    r->polarity = 0;
+    r->power = 0;
+    r->gain = 0;
+    for (unsigned k = 0; k < len; k++)
+        r->data[k] = psdu[k];
+    if (zSelf)
+        return;
+    // Mean power of 64 samples before the frame end; they may lie in the other bank, then none.
+    if (int32_t(end - 80 - zPos) >= 0) {
+        int sum = 0, si = 0, sq = 0;
+        for (int k = 0; k < 64; k++) {
+            uint32_t w = zBank[(end - 80 + k) & 16383];
+            int i = esp_sdr_rx_i(w), q = esp_sdr_rx_q(w);
+            sum += i * i + q * q, si += i, sq += q;
+            r->gain = (w >> 20) & 127;
+        }
+        int p = (sum >> 6) - ((si / 64) * (si / 64) + (sq / 64) * (sq / 64));
+        r->power = p > 0 ? p : 0;
+    }
+    zHead.store(h + 1, std::memory_order_release);
+}
+// Paired comparison: core 0 copies each block out of the bank while core 1 runs zb_demod on it, then
+// runs the bring-up decoder on the copy. Both receivers see the same samples.
+static bool paired = false;
+static constexpr uint32_t copySize = 4096; // samples, power of two
+static uint32_t *copyRing; // from the heap, only while pairing
+static DRAM_ATTR std::atomic<uint32_t> jobSeq, jobTaken, pairStop;
+static DRAM_ATTR const uint32_t *volatile jobBank;
+static DRAM_ATTR volatile uint32_t jobFrom, jobCount;
+static DRAM_ATTR unsigned pairLost; // copies that overran the decoder on core 0
+static DRAM_ATTR unsigned pairBlocks;
+static TaskHandle_t pairHandle;
+static std::atomic<int> pairState; // 0 idle, 1 asked, 2 running
+// Runs on core 0 for one window.
+static IRAM_ATTR void pairWindow() {
+    uint32_t seen = jobSeq.load(), head = 0, tail = 0;
+    while (!pairStop.load(std::memory_order_acquire)) {
+        uint32_t s = jobSeq.load(std::memory_order_acquire);
+        if (s != seen) {
+            seen = s;
+            const uint32_t *b = jobBank;
+            uint32_t at = jobFrom & 16383, n = jobCount;
+            while (n) { // both rings wrap
+                uint32_t to = head & (copySize - 1), m = n;
+                m = m < copySize - to ? m : copySize - to;
+                m = m < 16384 - at ? m : 16384 - at;
+                memcpy(copyRing + to, b + at, m * 4);
+                head += m, n -= m, at = (at + m) & 16383;
+            }
+            if (head - tail > copySize) { // start afresh with the next whole block
+                ++pairLost;
+                tail = (head + block - 1) & ~uint32_t(block - 1);
+                stream.reset();
+            }
+            jobTaken.store(s, std::memory_order_release);
+        }
+        if (int32_t(head - tail) >= block) {
+            stream.feed(copyRing + (tail & (copySize - 1)));
+            tail += block;
+            ++pairBlocks;
+        }
+    }
+}
+static void pairTask(void *) {
+    for (;;) {
+        ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+        pairState = 2;
+        pairWindow();
+        pairState = 0;
+    }
+}
+static IRAM_ATTR void stopCoherent(uint32_t saved) {
+    zdem_now = nullptr;
+    REG_WRITE(ctrl, 0);
+    REG_WRITE(usage, saved);
+}
+static IRAM_ATTR void listenCoherent(int us) {
+    uint32_t saved = REG_READ(usage), base = saved & ~mask;
+    REG_WRITE(ctrl, 0);
+    REG_WRITE(0x60033d90, 0xc2040);
+    REG_WRITE(usage, base | (4u << shift));
+    uint32_t t = esp_cpu_get_cycle_count();
+    REG_WRITE(ctrl, BIT(31) | BIT(17) | BIT(16) | BIT(14));
+    int active = 2;
+    zPos = (REG_READ(idx) & 16383) + 8; // the first few words may still be stale
+    uint32_t grid = (zPos & ~1023u) + 1024, markedAt[3] = {1, 1, 1}; // 1: never a block boundary
+    while (((REG_READ(idx) - zPos) & 16383) > 8192) {} // until the start position has been reached
+    zdem_reset();
+    zdem_now = zNow;
+    ++st.windows;
+    while (esp_cpu_get_cycle_count() - t < uint32_t(us) * 240) {
+        uint32_t target = grid, end;
+        if (cutAtEnd && zdem_frame_end(&end)) {
+            int32_t rest = end + 32 - zPos;
+            if (rest > 0 && int32_t(end + 32 - grid) < 0)
+                target = end + 32, ++cuts;
+            if (cutAtEnd == 2 && rest > 384 && int32_t(zPos + 256 - grid) < 0)
+                target = zPos + 256;
+        }
+        while (((REG_READ(idx) - zPos) & 16383) < target - zPos)
+            if (esp_cpu_get_cycle_count() - t > uint32_t(us + 300) * 240)
+                { stopCoherent(saved); return; } // capture stopped
+        // The other core must have copied the previous block before its bank is given back.
+        while (paired && jobTaken.load(std::memory_order_acquire) != jobSeq.load(std::memory_order_relaxed)) {}
+        int next = 3 - active;
+        REG_WRITE(usage, base | (1u << (shift + next)));
+        uint32_t now = esp_cpu_get_cycle_count(), seen = zNow(), late = seen - target;
+        if (late > st.lag)
+            st.lag = late;
+        ++behind[late / 128 < 7 ? late / 128 : 7];
+        if (seen - zPos > 14 * 1024) { // the bank is about to wrap onto itself
+            ++st.misses;
+            stopCoherent(saved);
+            return;
+        }
+        uint32_t *b = bank(active), split = seen - splitTypical;
+        if (markedAt[active] == target && late < seamMark) {
+            uint32_t n = 0;
+            while (n < seamMark && b[(target + n) & 16383] != sentinel)
+                ++n;
+            split = target + n;
+            uint32_t d = seen - split;
+            ++splitHist[d < 8 ? d : 8];
+        } else
+            ++unmarked;
+        while (int32_t(grid - split) <= 0)
+            grid += 1024;
+        markedAt[active] = grid + 1024; // where this bank's next turn should end
+        for (int k = 0; k < seamMark; k++)
+            b[(grid + 1024 + k) & 16383] = sentinel;
+        zBank = b;
+        uint32_t n = split - zPos, at = zPos & 16383, first = 16384 - at;
+        if (paired) {
+            jobBank = b;
+            jobFrom = zPos;
+            jobCount = n;
+            jobSeq.fetch_add(1, std::memory_order_release);
+        }
+        if (n <= first)
+            zdem_feed(b + at, n, zPos);
+        else {
+            zdem_feed(b + at, first, zPos);
+            zdem_feed(b, n - first, zPos + first);
+        }
+        zPos = split;
+        uint32_t cost = esp_cpu_get_cycle_count() - now;
+        if (cost > st.peak)
+            st.peak = cost;
+        st.cycles += cost;
+        ++st.blocks;
+        ++st.hist[cost / 1024 < 16 ? cost / 1024 : 16];
+        active = next;
+    }
+    stopCoherent(saved);
+}
 static uint32_t lastEnd;
 static bool lastValid;
 static bool receive(int us, bool stopOnFrame) {
     esp_sdr_rx_gain_refresh();
     stream = Stream{};
     stream.stopOnFrame = stopOnFrame;
+    if (paired) {
+        vTaskDelay(2); // lets core 0 print
+        stream.stopOnFrame = false;
+        jobTaken = jobSeq.load();
+        pairStop = 0;
+        pairState = 1;
+        xTaskNotifyGive(pairHandle);
+        while (pairState != 2) {}
+        esp_rom_delay_us(5);
+    }
     auto key = XTOS_SET_INTLEVEL(XCHAL_EXCM_LEVEL);
     if (lastValid) {
         uint32_t gap = esp_cpu_get_cycle_count() - lastEnd;
@@ -403,10 +611,16 @@ static bool receive(int us, bool stopOnFrame) {
         if (gap > st.gapPeak)
             st.gapPeak = gap;
     }
-    bool ok = listen(us);
+    bool ok = false;
+    if (coherent && !tap)
+        listenCoherent(us);
+    else
+        ok = listen(us);
     lastEnd = esp_cpu_get_cycle_count();
     lastValid = true;
     XTOS_RESTORE_INTLEVEL(key);
+    pairStop = 1;
+    while (paired && pairState) {}
     return ok;
 }
 

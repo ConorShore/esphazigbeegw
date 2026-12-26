@@ -78,6 +78,23 @@ folder defaults to `z2m-data/tcp`, so test runs cannot touch the real network. T
 network to a Wi-Fi/Ethernet serial bridge, keep its folder:
 `Z2M_DATA=../z2m-data RCP_PORT=tcp://192.168.x.x:6638 ./run-z2m.sh`.
 
+## macOS: pace writes with the serial bridge
+
+On this Mac, host-to-device data through the board's USB-UART is corrupted when more than about 320
+bytes are queued (`docs/research/08-ch343-macos-corruption.md`). Instead of the serial port, give
+Zigbee2MQTT, Ziggurat or `spinel_probe.py` the bridge's TCP address:
+
+```sh
+.venv/bin/python host/tools/serial_bridge.py /dev/cu.usbmodemXXXX --baud 921600 --port 6638
+RCP_PORT=tcp://127.0.0.1:6638 host/z2m/run-z2m.sh      # second terminal
+```
+
+`--baud` must match the firmware. It serves one client at a time on 127.0.0.1 only, leaves DTR/RTS
+alone, and prints byte counts on exit; if the serial port fails it exits with status 1. With a
+`tcp://` port the Z2M data folder defaults to `z2m-data/tcp`; for the real network set `Z2M_DATA`
+as described above. Tested with PTYs and `rcp_sim`, not yet with the board:
+`.venv/bin/python -m pytest host/tools/test_serial_bridge.py`.
+
 ## Sniffer: exercise the RCP without Zigbee2MQTT
 
 ```sh
@@ -159,3 +176,4 @@ Docker Desktop on macOS cannot normally pass a USB serial port into a container,
 Zigbee2MQTT natively on a Mac.
 
 ZHA uses a different route (Ziggurat server); see `docs/research/04-ha-integration.md` section 9.
+Build, run and configuration steps for it: [`ziggurat/README.md`](ziggurat/README.md).

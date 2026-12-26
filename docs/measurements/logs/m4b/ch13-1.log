@@ -1,0 +1,66 @@
+listening on channel 13
+RCP: I (105198) rcp: win 80 blk 892285 late 100582 lag 832 seam 1 stall 0 gain 0 sfd 0 abort 0 tune 0
+RCP: I (105198) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (105198) rcp: tx fault 0 late 0 render 0 fe 0 cyc; res lost 0 cmd timeout 0
+RCP: I (105198) rcp: uart rx 1125083 tx 348458 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+  109.657324   -97 dBm  lqi  59  seq=e6 <redacted>
+RCP: I (110199) rcp: win 85 blk 970126 late 109501 lag 832 seam 1 stall 0 gain 0 sfd 1 abort 0 tune 0
+RCP: I (110199) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (110199) rcp: tx fault 0 late 0 render 0 fe 0 cyc; res lost 0 cmd timeout 0
+RCP: I (110199) rcp: uart rx 1125083 tx 348918 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (115200) rcp: win 90 blk 1047946 late 118101 lag 832 seam 1 stall 0 gain 0 sfd 1 abort 0 tune 0
+RCP: I (115200) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (115200) rcp: tx fault 0 late 0 render 0 fe 0 cyc; res lost 0 cmd timeout 0
+RCP: I (115200) rcp: uart rx 1125083 tx 349292 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (120201) rcp: win 95 blk 1125789 late 127002 lag 832 seam 1 stall 0 gain 0 sfd 1 abort 0 tune 0
+RCP: I (120201) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (120201) rcp: tx fault 0 late 0 render 0 fe 0 cyc; res lost 0 cmd timeout 0
+RCP: I (120201) rcp: uart rx 1125083 tx 349667 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (125202) rcp: win 100 blk 1203592 late 135884 lag 832 seam 1 stall 0 gain 0 sfd 1 abort 0 tune 0
+RCP: I (125202) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (125202) rcp: tx fault 0 late 0 render 0 fe 0 cyc; res lost 0 cmd timeout 0
+RCP: I (125202) rcp: uart rx 1125083 tx 350042 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (130203) rcp: win 105 blk 1281404 late 144922 lag 832 seam 1 stall 0 gain 0 sfd 1 abort 0 tune 0
+RCP: I (130203) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (130203) rcp: tx fault 0 late 0 render 0 fe 0 cyc; res lost 0 cmd timeout 0
+RCP: I (130203) rcp: uart rx 1125083 tx 350418 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (135204) rcp: win 110 blk 1359210 late 154000 lag 832 seam 1 stall 0 gain 0 sfd 1 abort 0 tune 0
+RCP: I (135204) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (135204) rcp: tx fault 0 late 0 render 0 fe 0 cyc; res lost 0 cmd timeout 0
+RCP: I (135204) rcp: uart rx 1125083 tx 350794 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+  138.569752   -96 dBm  lqi  53  seq=ea <redacted>
+RCP: I (140205) rcp: win 115 blk 1436966 late 163229 lag 832 seam 1 stall 0 gain 0 sfd 3 abort 0 tune 0
+RCP: I (140205) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (140205) rcp: tx fault 0 late 0 render 0 fe 0 cyc; res lost 0 cmd timeout 0
+RCP: I (140205) rcp: uart rx 1125083 tx 351256 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+  141.373504   -97 dBm  lqi  35  seq=ec <redacted>
+RCP: I (145206) rcp: win 120 blk 1514767 late 172375 lag 832 seam 1 stall 0 gain 0 sfd 4 abort 0 tune 0
+RCP: I (145206) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (145206) rcp: tx fault 0 late 0 render 0 fe 0 cyc; res lost 0 cmd timeout 0
+RCP: I (145206) rcp: uart rx 1125083 tx 351718 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (150207) rcp: win 125 blk 1592540 late 181475 lag 832 seam 1 stall 0 gain 0 sfd 4 abort 0 tune 0
+RCP: I (150207) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (150207) rcp: tx fault 0 late 0 render 0 fe 0 cyc; res lost 0 cmd timeout 0
+RCP: I (150207) rcp: uart rx 1125083 tx 352094 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (155208) rcp: win 130 blk 1670322 late 190659 lag 832 seam 1 stall 0 gain 0 sfd 4 abort 0 tune 0
+RCP: I (155208) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (155208) rcp: tx fault 0 late 0 render 0 fe 0 cyc; res lost 0 cmd timeout 0
+RCP: I (155208) rcp: uart rx 1125083 tx 352470 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (160209) rcp: win 135 blk 1748108 late 199863 lag 832 seam 1 stall 0 gain 0 sfd 5 abort 0 tune 0
+RCP: I (160209) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (160209) rcp: tx fault 0 late 0 render 0 fe 0 cyc; res lost 0 cmd timeout 0
+RCP: I (160209) rcp: uart rx 1125083 tx 352846 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (165210) rcp: win 140 blk 1825933 late 208880 lag 832 seam 1 stall 0 gain 0 sfd 5 abort 0 tune 0
+RCP: I (165210) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (165210) rcp: tx fault 0 late 0 render 0 fe 0 cyc; res lost 0 cmd timeout 0
+RCP: I (165210) rcp: uart rx 1125083 tx 353222 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+RCP: I (170211) rcp: win 145 blk 1903748 late 217859 lag 832 seam 1 stall 0 gain 0 sfd 5 abort 0 tune 0
+RCP: I (170211) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (170211) rcp: tx fault 0 late 0 render 0 fe 0 cyc; res lost 0 cmd timeout 0
+RCP: I (170211) rcp: uart rx 1125083 tx 353598 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+  173.260746   -97 dBm  lqi  61  seq=ee <redacted>
+RCP: I (175212) rcp: win 150 blk 1981539 late 226684 lag 832 seam 1 stall 0 gain 0 sfd 6 abort 0 tune 0
+RCP: I (175212) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (175212) rcp: tx fault 0 late 0 render 0 fe 0 cyc; res lost 0 cmd timeout 0
+RCP: I (175212) rcp: uart rx 1125083 tx 354060 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+4 frames, 0 damaged on the serial link

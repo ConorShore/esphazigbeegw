@@ -1,0 +1,12 @@
+protocol       4.3
+version        ESPHAZIGBEEGW/0.1.0; ESP32S3; Dec 25 2026
+interface type 3
+RCP API        12
+min host API   4
+capabilities   24 34 64 65 513
+EUI-64         e4:b0:63:ff:fe:xx:xx:xx
+PHY            off, channel 11
+tx power       -8 dBm
+sensitivity    -92 dBm
+CCA threshold  -75 dBm
+RSSI now       not available

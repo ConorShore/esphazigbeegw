@@ -1,0 +1,21 @@
+ch 11 frames 0 good 0 badfcs 0
+ch 12 frames 0 good 0 badfcs 0
+ch 13 frames 0 good 0 badfcs 0
+ch 14 frames 0 good 0 badfcs 0
+ch 15 frames 0 good 0 badfcs 0
+ch 16 frames 0 good 0 badfcs 0
+ch 17 frames 0 good 0 badfcs 0
+ch 18 frames 0 good 0 badfcs 0
+ch 19 frames 0 good 0 badfcs 0
+RCP: I (120187) rcp: win 370 blk 747574 late 5884 lag 557 seam 4 stall 0 gain 0 sfd 0 abort 0 tune 0/0 3964 us
+RCP: I (120187) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (120187) rcp: tx fault 0 late 0 render 46075 fe 15096 back 14605 cyc; res lost 0 cmd timeout 0
+RCP: I (120187) rcp: cyc/1024: all 12096 demod 11472; end delay n 0 avg 0 max 0 us; heap 77072/31744
+RCP: I (120187) rcp: uart rx 3739992 tx 1134597 ringfull 0 ovf 0 line 0 refused 0 log lost 0
+ch 20 frames 0 good 0 badfcs 0
+ch 21 frames 0 good 0 badfcs 0
+ch 22 frames 0 good 0 badfcs 0
+ch 23 frames 0 good 0 badfcs 0
+ch 24 frames 0 good 0 badfcs 0
+ch 25 frames 0 good 0 badfcs 0
+ch 26 frames 0 good 0 badfcs 0

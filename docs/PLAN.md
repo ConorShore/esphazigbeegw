@@ -120,7 +120,8 @@ docs/            this plan, research/, measurements/
 | M5 | RCP on air | spinel_probe sniffs to Wireshark; a spare mains-powered device joins through Zigbee2MQTT | yes + user |
 | M6 | ZHA route | same device joins through Ziggurat + ZHA | yes + user |
 | M7 | Hardening | soak test, loss statistics, sleepy device, LCD status, user docs | yes |
-| later | Gateway over Wi-Fi | per M2 result | |
+| later | Gateway over Wi-Fi | per M2 result: time-sliced only, so a second ESP as serial-to-TCP bridge | |
+| last | Firmware update while plugged into Home Assistant | user asked on 2026-12-25 to leave this until the PoC works; until then the board is updated from the laptop. Options to weigh then: (a) update over the existing Spinel serial link into a second OTA app slot (vendor property, radio paused during flash writes); (b) esptool from a small Home Assistant app using the CH343 DTR/RTS auto-download circuit; (c) unplug and flash from a laptop. Cheap preparation now: give `firmware/rcp` a two-slot OTA partition table (16 MB flash has room) | |
 
 Gate after M1/M2: if reception on this board is as poor as the reference's 28 to 77 % poll-ACK
 figure, fix the PHY (fixed gain, continuous capture, soft decisions) before building upward.

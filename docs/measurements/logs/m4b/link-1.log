@@ -1,0 +1,37 @@
+48376 commands in 45.0 s, 1075/s, 89.9 kB/s of payload
+latency ms: median 6.76, 99 % 15.55, max 23.86
+lost 0, wrong 0, restarts 0; damaged frames: 0 from the RCP, 0 to the RCP; replies the RCP could not send: 0
+
+window 4
+11844 commands in 15.0 s, 789/s, 65.6 kB/s of payload
+latency ms: median 3.90, 99 % 9.80, max 16.21
+lost 2, wrong 0, restarts 0; damaged frames: 0 from the RCP, 2 to the RCP; replies the RCP could not send: 0
+window 14
+1867 commands in 15.5 s, 120/s, 9.9 kB/s of payload
+latency ms: median 9.69, 99 % 23.72, max 28.13
+lost 9, wrong 0, restarts 0; damaged frames: 0 from the RCP, 13 to the RCP; replies the RCP could not send: 0
+burst
+write 128 commands 240 lost 0 RCP saw bad frames 0
+write 256 commands 487 lost 0 RCP saw bad frames 0
+write 320 commands 623 lost 0 RCP saw bad frames 0
+write 384 commands 750 lost 0 RCP saw bad frames 0
+write 512 commands 991 lost 89 RCP saw bad frames 59
+write 768 commands 1500 lost 88 RCP saw bad frames 60
+write 1024 commands 2009 lost 173 RCP saw bad frames 118
+write 2048 commands 4032 lost 420 RCP saw bad frames 289
+bridge, window 14
+7741 commands in 20.0 s, 386/s, 32.0 kB/s of payload
+latency ms: median 34.64, 99 % 56.42, max 67.22
+lost 0, wrong 0, restarts 0; damaged frames: 0 from the RCP, 0 to the RCP; replies the RCP could not send: 0
+460800, window 8
+spinel_probe: no answer from the RCP
+460800, window 14
+spinel_probe: no answer from the RCP
+460800, window 8
+16473 commands in 30.0 s, 549/s, 46.1 kB/s of payload
+latency ms: median 13.56, 99 % 31.09, max 45.17
+lost 0, wrong 0, restarts 0; damaged frames: 0 from the RCP, 0 to the RCP; replies the RCP could not send: 0
+460800, window 14
+1365 commands in 10.2 s, 133/s, 11.1 kB/s of payload
+latency ms: median 19.60, 99 % 45.91, max 54.71
+lost 4, wrong 0, restarts 0; damaged frames: 0 from the RCP, 8 to the RCP; replies the RCP could not send: 0

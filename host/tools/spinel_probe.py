@@ -181,9 +181,11 @@ class SerialTransport:
             pass
 
     def read(self, timeout):
-        self.port.timeout = timeout
-        data = self.port.read(1)
-        return data + self.port.read(self.port.in_waiting) if data else b""
+        # Not port.timeout = timeout: pyserial then sets the line parameters again, and macOS changes
+        # the baud rate for a moment, which destroys what is on the wire.
+        if not select.select([self.port.fileno()], [], [], timeout)[0]:
+            return b""
+        return self.port.read(max(1, self.port.in_waiting))
 
     def write(self, data):
         self.port.write(data)

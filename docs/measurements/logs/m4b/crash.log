@@ -1,0 +1,19 @@
+RCP: E (144) esp_timer: Task is already initialized
+RCP: I (145) phy_init: phy_version 712,87e8c20e,Apr 13 2026,18:51:10
+RCP: I (179) esp_sdr: receiver ready, bank 0x3fcd0000
+RCP: I (183) rcp: ESPHAZIGBEEGW/0.1.0; ESP32S3; Dec 26 2026, reset reason 112
+RCP: E (96) esp_timer: Task is already initialized
+RCP: I (97) phy_init: phy_version 712,87e8c20e,Apr 13 2026,18:51:10
+RCP: I (134) esp_sdr: receiver ready, bank 0x3fcd0000
+RCP: I (143) rcp: ESPHAZIGBEEGW/0.1.0; ESP32S3; Dec 26 2026, reset reason 116, configuration restored
+abort() -> RESET_CRASH after 0.15 s channel 24 enabled 1 pan cdab raw 1 rssi -97
+RCP: E (96) esp_timer: Task is already initialized
+RCP: I (97) phy_init: phy_version 712,87e8c20e,Apr 13 2026,18:51:10
+RCP: I (132) esp_sdr: receiver ready, bank 0x3fcd0000
+RCP: I (141) rcp: ESPHAZIGBEEGW/0.1.0; ESP32S3; Dec 26 2026, reset reason 120, configuration restored
+interrupt watchdog -> RESET_WATCHDOG after 0.44 s channel 24 enabled 1 pan cdab raw 1 rssi -97
+RCP: E (96) esp_timer: Task is already initialized
+RCP: I (97) phy_init: phy_version 712,87e8c20e,Apr 13 2026,18:51:10
+RCP: I (132) esp_sdr: receiver ready, bank 0x3fcd0000
+RCP: I (141) rcp: ESPHAZIGBEEGW/0.1.0; ESP32S3; Dec 26 2026, reset reason 120, configuration restored
+core 1 watch -> esp_restart -> RESET_WATCHDOG after 2.14 s channel 24 enabled 1 pan cdab raw 1 rssi -98
