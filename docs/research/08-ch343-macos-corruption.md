@@ -22,7 +22,7 @@ configuration, bound to Apple's `AppleUSBACMData` (`com.apple.driver.usb.cdc.acm
 | A buffer of roughly 320 to 384 bytes is overrun or reused before it is sent. The first bad offset does not depend on the baud rate, i.e. on how fast the wire drains it: it fills over USB (12 Mbit/s) far faster than the UART empties it. | Medium [inferred] |
 | It is the interaction of this chip (no hardware flow control here, CTS not wired) with Apple's generic CDC-ACM driver: WCH's own driver may configure or feed the chip differently. | Low [inferred]. Supported only by third-party reports below |
 | It is in the chip itself (accepts USB packets when it should NAK), so every OS is affected. | Cannot be ruled out |
-| USB hubs or cable. | Unlikely: the task record says it happens with and without hubs; a USB transfer error would be retried, not delivered corrupted [inferred] |
+| USB hubs or cable. | Unlikely: it was seen with and without hubs; a USB transfer error would be retried, not delivered corrupted [inferred] |
 
 Nothing found on the web describes exactly this (count right, content wrong, threshold near 350 bytes).
 
@@ -81,7 +81,7 @@ sends 256-byte table writes several at a time and counts damaged frames at both 
 1. **Now, on this Mac:** keep Apple's driver and pace. esptool through `scripts/esptool_paced.py`; everything
    else through `host/tools/serial_bridge.py`. Cost: about 1 ms extra per 192-byte chunk, host-to-device only.
 2. **Before any Linux or HA use:** run the test above. If clean, no bridge is needed there.
-3. **Only if direct serial access on the Mac matters:** install WCH's DriverKit app (the user's decision: it
+3. **Only if direct serial access on the Mac matters:** install WCH's DriverKit app (the machine owner's decision: it
    is third-party system software) and rerun `uart_rxtest.py` on the new node. Success is not guaranteed.
 4. **In the firmware/protocol:** keep rejecting frames with a bad HDLC CRC and count them; corruption then
    shows as `hdlc_errors`, not as wrong behaviour.

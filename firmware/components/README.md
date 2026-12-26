@@ -6,10 +6,10 @@
 | `zb_mac/` | radio boundary types, frame filter, ACK decision, source match, TX queue, CSMA and retries | no | 1, with writers on 0 |
 | `spinel/` | HDLC-lite, Spinel codec, RCP property handling | no | 0 |
 | `sdr_radio/` | real-time loop on esp_sdr, implements `rcp_radio_ops_t` | yes | 1 |
-| `board/` | UART transport, LCD, pins | yes | 0 |
+| `board/` | UART0 transport, log ring, pins (LCD planned, not built) | yes | 0 |
 
 The first three are pure C11 and build both ways from the same `CMakeLists.txt`. Contract:
-`docs/INTERFACES.md` and the headers. Sources marked `STUB` are not implemented yet.
+`docs/INTERFACES.md` and the headers.
 
 Host build and tests (from the repository root):
 

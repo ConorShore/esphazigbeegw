@@ -32,7 +32,7 @@
 version: 5
 
 serial:
-  port: /dev/cu.usbmodemXXXX
+  port: /dev/cu.usbmodemXXXX   # your board's port, or set RCP_PORT; see SWITCHING TO TCP
   adapter: zoh
   baudrate: 921600          # firmware fallback is 460800; both sides must match
   rtscts: false             # see trap 2

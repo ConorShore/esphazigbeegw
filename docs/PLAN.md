@@ -125,9 +125,9 @@ Status as of 2026-12-26.
 | M2 | Wi-Fi coexistence experiment | measured answer: simultaneous, time-sliced (with switch cost), or not possible | yes | Done (`M2-wifi-coexistence.md`): time-sliced only for independent channels |
 | M3 | Host-testable core | zb_phy, zb_mac, spinel pass unit tests; rcp_sim answers real zoh start-up | no | Done: 32 of 32 host tests (`M4b-rcp-on-air.md`) |
 | M4 | Real-time radio | continuous RX, auto-ACK with measured slack, full-length TX, CCA/CSMA, energy scan | yes | Done (`M4a-demod-on-chip.md`, `M4b-rcp-on-air.md`). ACK start on air, RSSI and power remain uncalibrated |
-| M5 | RCP on air | spinel_probe sniffs to Wireshark; a spare mains-powered device joins through Zigbee2MQTT | yes + user | **Partly.** Sniffing works; Zigbee2MQTT starts and forms a network on the board (`M4b-rcp-on-air.md`). No device has been joined through Zigbee2MQTT |
-| M6 | ZHA route | same device joins through Ziggurat + ZHA | yes + user | Done (`M6-zha-first-pairing.md`): a battery sensor and a mains plug joined and report. Board behind the serial bridge on a Mac, not on the Home Assistant machine |
-| M7 | Hardening | soak test, loss statistics, sleepy device, LCD status, user docs | yes | **In progress.** 8 h 17 min run without a failed frame, with one device linked directly to the board (`M7-soak.md`). Open: about 1.5 % of our ACKs apparently missed by the plug, a sleepy device linked directly over a long run, range, LCD |
+| M5 | RCP on air | spinel_probe sniffs to Wireshark; a spare mains-powered device joins through Zigbee2MQTT | yes + a test device | **Partly.** Sniffing works; Zigbee2MQTT starts and forms a network on the board (`M4b-rcp-on-air.md`). No device has been joined through Zigbee2MQTT |
+| M6 | ZHA route | same device joins through Ziggurat + ZHA | yes + a test device | Done (`M6-zha-first-pairing.md`): a battery sensor and a mains plug joined and report. Board behind the serial bridge on a Mac, not on the Home Assistant machine |
+| M7 | Hardening | soak test, loss statistics, sleepy device, LCD status, user docs | yes | **In progress.** 8 h 17 min run without a failed frame, with one device linked directly to the board (`M7-soak.md`). Open: the plug repeats about 2.6 % of its unicast frames although we acknowledged them (`M8-missed-acks.md`), a sleepy device linked directly over a long run, range, LCD |
 | later | Gateway over Wi-Fi | per M2 result: time-sliced only, so a second ESP as serial-to-TCP bridge | yes | Not started. The host-side bridge `host/tools/serial_bridge.py` served as the TCP link in M6 and M7, with the Mac on Wi-Fi |
 | last | Firmware update while plugged into Home Assistant | postponed until the proof of concept works; until then the board is updated from a laptop. Options to weigh: (a) update over the existing Spinel serial link into a second OTA app slot (vendor property, radio paused during flash writes); (b) esptool from a small Home Assistant app using the CH343 DTR/RTS auto-download circuit; (c) unplug and flash from a laptop. | yes | Not started. Prepared: `firmware/rcp` has a two-slot partition table and the radio layer a pause handshake for flash writes, not used by anything yet |
 
@@ -136,16 +136,15 @@ figure, fix the PHY (fixed gain, continuous capture, soft decisions) before buil
 Outcome: the gate applied (38 % of frames valid at about 4 dB SNR in M1). In a weak-signal comparison on the same samples,
 the new demodulator decoded 27 valid frames and the old one none (M4a).
 
-## 7. Working rules for agents
+## 7. Working rules
 
-- Subagents run on Opus or Sonnet only.
-- The serial port and the board are a single shared resource: only the one agent told it owns the
-  hardware may flash or open the port.
-- Each agent writes only inside the directories it is assigned. Agents do not commit.
+`CONTRIBUTING.md` has the full list. In short:
+
+- Only one program at a time can use the board's serial port. Stop hosts and monitors before flashing.
 - Measurements go in `docs/measurements/` with the exact firmware commit and method.
-- Report honestly: a test that was not run, or a number that was estimated, is labelled as such.
-- RF: transmit only on the configured test channel, at the reference's modest gain or lower, and
-  only frames that are part of the protocol under test. The radio path has had no compliance testing.
+- Label a test that was not run, or a number that was estimated, as such.
+- Transmit only on a test channel you may use, at modest power, and only frames that belong to the protocol
+  under test. The radio path has had no compliance testing.
 
 ## 8. Decisions
 

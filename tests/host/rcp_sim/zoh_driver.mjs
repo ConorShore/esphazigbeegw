@@ -64,6 +64,7 @@ async function driver(save) {
         },
         // as zohAdapter.ts
         {txChannel: 15, ccaBackoffAttempts: 1, ccaRetries: 4, enableCSMACA: true, headerUpdated: true, reTx: false, securityProcessed: true, txDelay: 0, txDelayBaseTime: 0, rxChannelAfterTxDone: 15},
+        // tcKey: public default key "ZigBeeAlliance09". networkKey: public default key of Zigbee2MQTT
         {eui64: 0x4d325a6e6f486f5an, panId: 0x1a62, extendedPanId: 0xddddddddddddddddn, channel: 15, nwkUpdateId: 0, txPower: 5, tcKey: Buffer.from("5a6967426565416c6c69616e63653039", "hex"), tcKeyFrameCounter: 0, networkKey: Buffer.from("01030507090b0d0f00020406080a0c0d", "hex"), networkKeyFrameCounter: 0, networkKeySequenceNumber: 0},
         join(dir, save),
     );

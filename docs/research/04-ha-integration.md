@@ -299,7 +299,7 @@ The Waveshare page says the CH343P connects to GPIO43/44 with an auto-download c
 4. **No logging on UART0.** Any `printf` or ESP log corrupts the stream. Use the LCD, or `STREAM_DEBUG` (0x70).
 5. **UART overflow.** The 128-byte hardware FIFO fills in about 1.4 ms at 921600. SDR code that masks interrupts for longer will drop host bytes; use DMA or an IRAM interrupt handler on the non-radio core.
 
-## 9. How the user runs it
+## 9. How to run it
 
 ### Zigbee2MQTT
 
@@ -343,7 +343,7 @@ Add `https://github.com/zigpy/addons`, install Ziggurat, choose the port, set `b
 
 1. Firmware = SDR PHY + small real-time MAC + Spinel codec + UART transport, with clean seams between them.
 2. Treat section 7 as the contract, and pass **both** hosts. They exercise different paths: zoh uses always-1 frame pending and overlapping TX; Ziggurat uses the match table, `ACKED_FP` and energy scan.
-3. Bring up with zoh first, since it needs only Node and has a sniffer call. For daily use, Z2M and ZHA are the user's preference; both host stacks are experimental.
+3. Bring up with zoh first, since it needs only Node and has a sniffer call. For daily use, Z2M and ZHA are the maintainer's preference; both host stacks are experimental.
 4. Start with **mains-powered devices close to the board**. Sleepy devices depend on the tightest timing.
 5. **Continuous receive is a much stricter requirement than the reference demo meets.** That end device polls when it chooses; a coordinator must hear unsolicited frames at any time. The demo reports receive gaps and decoded matching ACKs for 29/104, 92/120 and 436/586 polls in different sessions (`docs/bench.md`). MAC retries will hide some loss, not a deaf window.
 6. Precompute both ACK variants. The source address and command id arrive before the FCS, so the frame-pending decision can be made before the ACK deadline.
@@ -355,7 +355,7 @@ Add `https://github.com/zigpy/addons`, install Ziggurat, choose the port, set `b
 - Can the SDR measure energy well enough for CCA and report RSSI in dBm? Both hosts derive link quality from it.
 - How long after a poll do real devices keep listening? The serial budget in section 3 is arithmetic, not a measured margin.
 - Both host stacks change weekly. Pin versions during development.
-- Does the zoh strict-joiner problem (2.7) affect the user's devices? Unknown until we know which devices they have.
+- Does the zoh strict-joiner problem (2.7) affect the devices to be used? Unknown until those are known.
 - Licences: the host stacks are separate programs, but the SDR code being reused is GPL-3.0 or AGPL-3.0 (`esp32s3-zigbee-sdr/README.md`, "Credits and licensing"), which governs our firmware.
 - The radio path is uncertified and undocumented. Use an isolated test network.
 

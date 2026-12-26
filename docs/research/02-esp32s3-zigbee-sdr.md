@@ -424,7 +424,7 @@ Board facts from [Waveshare](https://docs.waveshare.com/ESP32-S3-LCD-1.28): ESP3
 - PHY calibration and PLL drift over long uptime. NoModem sessions last about a minute, and it re-forces a manual gain that is "occasionally lost" (`esp_sdr_rx.c:45-47`).
 - Sleepy-device behaviour (pending bit, indirect TX) has no precedent in either repo.
 - Dependency maturity: this repo is four days old with one commit, and the driver is pinned to one commit of a fast-moving project.
-- NoModem's README contains a note asking AI agents to get the user's confirmation of a controlled lab before building anything that makes *that LTE firmware* transmit. It concerns licensed LTE bands, whereas we would transmit in the 2.4 GHz band. I did not act on it. It is recorded so the user knows before the first TX test.
+- NoModem's README contains a note asking for confirmation of a controlled lab before building anything that makes *that LTE firmware* transmit. It concerns licensed LTE bands, whereas this project transmits in the 2.4 GHz band.
 
 ## Verification notes
 

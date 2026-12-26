@@ -4,7 +4,7 @@
  * and their relative speed on the host. Output is Markdown (docs/measurements/phy-bench.md).
  *
  *   phy_bench [--smoke] [--dump FILE] [--frames N] [--variant coherent|reference] [table ...]
- *   gunzip -c firmware/bringup/captures/X.log.gz | phy_bench --replay      recorded samples
+ *   gunzip -c tests/host/zb_phy/bench/synthetic-weak-bursts.log.gz | phy_bench --replay
  */
 #include <math.h>
 #include <stdio.h>
@@ -281,10 +281,9 @@ static int dump(const char *path)
 }
 
 /*
- * Real signals: bring-up "sdump" logs on stdin, each 8192 samples with the beginning of a frame. The
- * captures were triggered by the bring-up receiver, so they say nothing about frames it missed.
- * The transmitter is known from docs/measurements/M1-bringup.md (valid FCS there): data frames, frame
- * control 0x8841; the PAN is withheld (here: the test PAN 0x1062).
+ * Samples in the text format of the bring-up command "sdump" on stdin: eight times 8192 samples with
+ * the beginning of a frame. The fixture is synthetic, see gen_synthetic_bursts.c: weak data frames
+ * with frame control 0x8841 and the test PAN 0x1062.
  */
 static struct {
     int sfd, octets;

@@ -11,15 +11,13 @@ Paths below: `ZB` = `daniloc/esp32s3-zigbee-sdr` at commit `c87432a`, `SDR` = `E
 - Flash and monitor natively over CH343. Use Docker (`espressif/idf:v5.3.2`) only as a build fallback.
 - Upgrade IDF later only as a deliberate step with an RF regression test.
 
-## 1. Verified host state
+## 1. Host versions checked
 
 | Item | Value |
 |---|---|
 | OS | macOS 27.0.1 on Apple silicon (arm64) |
-| python3 | 3.14.6 (python.org framework install). No python3.12/3.13, uv, pipx |
-| Tools present | Homebrew 7.0.9, cmake 4.4.2, ninja 1.13.2, Apple clang 21.0.0, git 2.54.0, node |
-| Absent | `~/esp`, `~/.espressif`, `~/.platformio`, esptool, pio, dfu-util, ccache |
-| Docker | CLI 29.4.3; **daemon not running** |
+| python3 | 3.14.6 (python.org framework install) |
+| Tools | Homebrew 7.0.9, cmake 4.4.2, ninja 1.13.2, Apple clang 21.0.0, git 2.54.0, Docker CLI 29.4.3 |
 
 ## 2. What each reference requires
 
@@ -213,7 +211,7 @@ idf.py -p $PORT monitor          # Ctrl-] exits; decodes backtraces; resets on o
 python -m serial.tools.miniterm $PORT 115200 --dtr 0 --rts 0   # Ctrl-] exits
 ```
 
-`idf.py monitor` needs an interactive terminal. For scripts, CI or agents, capture logs with a short pyserial script that has a timeout.
+`idf.py monitor` needs an interactive terminal. For scripts or CI, capture logs with a short pyserial script that has a timeout.
 
 Only one program can use the port, so stop monitors and Home Assistant before flashing. Opening the port can toggle DTR/RTS and reset the board; the host driver and the HA integration must tolerate that or hold the lines deasserted (inference; verify on hardware).
 
@@ -261,7 +259,7 @@ cd build && ../.venv/bin/esptool --chip esp32s3 -p /dev/cu.usbmodemXXXX -b 92160
 2. How much does the 1 s PHY tracking timer disturb receive/transmit on 5.3.2, and is stopping it safe?
 3. PSRAM type and flash size need confirmation with `flash_id` and boot log.
 4. Exact host baud and reset behaviour of CH343 on macOS and on the Home Assistant host.
-5. GPL-3.0 and AGPL-3.0 components: is that acceptable for the user's repository?
+5. GPL-3.0 and AGPL-3.0 components: is that acceptable for this repository?
 6. Transmitting through undocumented paths has had no RF compliance testing (`ZB/README.md`).
 7. Which machine runs Home Assistant, and can the board be plugged into it (or is a network serial bridge needed)?
 

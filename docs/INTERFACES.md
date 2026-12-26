@@ -1,14 +1,14 @@
 # Interfaces of the host-testable core
 
-Contract for three components that are implemented independently: `zb_phy`, `zb_mac`, `spinel`
+Contract for three components that can be built and tested independently: `zb_phy`, `zb_mac`, `spinel`
 (all under `firmware/components/`), plus the simulator `tests/host/rcp_sim`. The headers are the
 primary contract for each function; this file covers what spans several headers. If the two ever
 disagree, stop and report it instead of choosing.
 
 Sources: `docs/PLAN.md` sections 4 and 5; `docs/research/02`, `04` (sections 2, 3, 7), `05`, `07`.
 
-Status: headers are complete; every `src/*.c` is a stub. Cycle budgets and signal-to-noise limits
-below are design targets. None has been measured.
+Status: all three components and `rcp_sim` are implemented. Cycle budgets and signal-to-noise limits
+below are the design targets; measured values are in `docs/measurements/` (`phy-bench.md`, `M4a-demod-on-chip.md`).
 
 ## 1. Components and dependencies
 
@@ -25,8 +25,8 @@ below are design targets. None has been measured.
 | zb_mac | `rcp_radio.h` radio boundary (types only); `zb_spsc.h` ring (complete, inline); `zb_srcmatch.h`; `zb_mac_rx.h`; `zb_mac_tx.h` | zb_phy inline helpers only |
 | spinel | `spinel_proto.h` numbers (complete); `spinel_hdlc.h`; `spinel_codec.h`; `spinel_rcp.h` | `rcp_radio.h`, `zb_phy.h` inline helpers |
 
-`zb_mac` and `spinel` call no non-inline function of another component, so each engineer can finish
-and test alone against the stubs of the others. Only `rcp_sim` needs all three.
+`zb_mac` and `spinel` call no non-inline function of another component, so each can be
+changed and tested alone. Only `rcp_sim` needs all three.
 
 ## 2. Conventions
 
@@ -79,7 +79,7 @@ Data crosses the cores in exactly these ways, all without locks:
 
 **IRAM.** `linker.lf` puts all code and constants of `zb_phy` and `zb_mac` in internal memory, so
 no attribute is needed in the sources. `spinel` stays in flash. Compiler-generated calls
-(`memcpy`, 64-bit helpers) are the `sdr_radio` engineer's job to check in the link map.
+(`memcpy`, 64-bit helpers) must be checked in the link map by whoever changes `sdr_radio`.
 
 **Rules that both radio implementations must follow**
 
@@ -330,8 +330,7 @@ pending = 1, channel 15, LQI 255, at 1 000 000 us (payload before HDLC):
 
 ## 6. rcp_sim
 
-A host program, `tests/host/rcp_sim/` (own `CMakeLists.txt`; picked up automatically), written by the
-**spinel** engineer after the three components pass their own tests. It is the RCP with a simulated
+A host program, `tests/host/rcp_sim/` (own `CMakeLists.txt`; picked up automatically). It is the RCP with a simulated
 air in place of the radio hardware, for real zigbee-on-host and Ziggurat to connect to.
 
 ```
@@ -407,7 +406,7 @@ polling peer listens for 20 ms and logs whether data arrived.
 
 ## 7. Work packages
 
-Common definition of done: no stub left (`grep -rn STUB`), the build is clean with `-Werror`, ctest
+Common definition of done: the build is clean with `-Werror`, ctest
 passes under ASan+UBSan, zb_mac tests also pass with `-DZB_SANITIZE=thread`, and
 `tests/host/target_check` builds for the ESP32-S3. New tests go to `tests/host/<component>/test_*.c`.
 

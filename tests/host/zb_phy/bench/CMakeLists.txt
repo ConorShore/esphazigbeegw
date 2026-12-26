@@ -13,9 +13,17 @@ endif()
 add_test(NAME zb_phy_bench_smoke COMMAND phy_bench --smoke)
 set_tests_properties(zb_phy_bench_smoke PROPERTIES TIMEOUT 120)
 
-# Recorded on the board (docs/measurements/M1-bringup.md).
-set(capture ${CMAKE_CURRENT_SOURCE_DIR}/../../../../firmware/bringup/captures/ch13-sfd-gain64-16msps.log.gz)
-if(EXISTS ${capture} AND UNIX)
-    add_test(NAME zb_phy_replay COMMAND sh -c "gunzip -c '${capture}' | '$<TARGET_FILE:phy_bench>' --replay")
+# Weak synthetic bursts in the bring-up "sdump" format. The committed fixture is what counts for the
+# test; to make it again:
+#   build/host/zb_phy_bench/gen_synthetic_bursts | gzip -9n > synthetic-weak-bursts.log.gz
+add_executable(gen_synthetic_bursts gen_synthetic_bursts.c ../refmod.c)
+target_include_directories(gen_synthetic_bursts PRIVATE ..)
+target_link_libraries(gen_synthetic_bursts PRIVATE zb_phy)
+if(ZB_LIBM)
+    target_link_libraries(gen_synthetic_bursts PRIVATE ${ZB_LIBM})
+endif()
+if(UNIX)
+    set(fixture ${CMAKE_CURRENT_SOURCE_DIR}/synthetic-weak-bursts.log.gz)
+    add_test(NAME zb_phy_replay COMMAND sh -c "gunzip -c '${fixture}' | '$<TARGET_FILE:phy_bench>' --replay")
     set_tests_properties(zb_phy_replay PROPERTIES TIMEOUT 60)
 endif()

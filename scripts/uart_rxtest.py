@@ -2,14 +2,17 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Host-to-device UART integrity against the bring-up firmware's "rxtest" command.
   uart_rxtest.py [--bauds 115200,460800,921600] [--sizes 128,256,512,2048] [--chunk N] [--repeat 3]
+The port is $ESPPORT, else the board is found by its USB ID.
 --chunk N paces: write N bytes, wait until they have left the wire. 0 = one write() call.
 """
-import argparse, os, re, time, serial
+import argparse, os, re, sys, time, serial
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "host", "tools"))
+from find_port import find_port
 a = argparse.ArgumentParser()
 a.add_argument("--bauds", default="115200,460800,921600"); a.add_argument("--sizes", default="128,256,320,512,1024,2048")
 a.add_argument("--chunk", type=int, default=0); a.add_argument("--repeat", type=int, default=3)
 o = a.parse_args()
-s = serial.Serial(os.environ.get("ESPPORT", "/dev/cu.usbmodemXXXX"), 115200, timeout=0.05, exclusive=True)
+s = serial.Serial(find_port(), 115200, timeout=0.05, exclusive=True)
 def until(rx, t):
     end, b = time.time() + t, b""
     while time.time() < end:

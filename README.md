@@ -46,8 +46,12 @@ between the board and the plug, not a direct link to a sleepy battery device. Th
   per scan slot. The RCP firmware does not use Wi-Fi networking.
 - **Transmit power and RSSI are uncalibrated.** The dBm values shown to the host are estimates, and the
   clear-channel threshold depends on them.
-- **Some acknowledgements seem to be missed.** The plug repeated about 1.5 % of its frames, probably
-  because it did not hear the board's acknowledgement. No data was lost. The cause is not known.
+- **Some acknowledgements seem to be missed.** In the soak the plug repeated about 2.6 % of its unicast
+  frames although the board had acknowledged them. No data was lost. In
+  [later tests](docs/measurements/M8-missed-acks.md) with generated traffic, most misses fell in a short slot
+  that recurs every 104 ms, and changing the acknowledgement's timing or lowering its power did not help.
+  The plug is the source: when it was power-cycled during a run the rhythm changed while the board ran on.
+  What the plug does then is not known.
 - **macOS serial corruption.** On the development Mac, host-to-board writes of 512 bytes or more
   can arrive damaged, while writes up to 320 bytes were clean. Flashing and normal use there go through tools
   that pace the writes. Linux is untested. See the [notes](docs/research/08-ch343-macos-corruption.md).
@@ -96,8 +100,8 @@ describes this in detail.
 ## Quick start
 
 1. **Build and flash** the firmware in `firmware/rcp`. The [developer guide](docs/DEVELOPMENT.md) covers
-   the toolchain (ESP-IDF 6.1.1), dependencies and flashing. Set `ESPPORT` to your own serial port, for
-   example `/dev/cu.usbmodemXXXX`.
+   the toolchain (ESP-IDF 6.1.1), dependencies and flashing. `scripts/env.sh` finds the
+   serial port of the board; to choose it yourself, set `ESPPORT`, for example to `/dev/cu.usbmodemXXXX`.
 2. **On macOS, start the serial bridge** and give the host software its TCP address instead of the
    serial port:
 
@@ -145,6 +149,7 @@ Measurements, in order:
 - [M4b](docs/measurements/M4b-rcp-on-air.md): RCP firmware on air
 - [M6](docs/measurements/M6-zha-first-pairing.md): first devices paired through ZHA
 - [M7](docs/measurements/M7-soak.md): overnight soak
+- [M8](docs/measurements/M8-missed-acks.md): why the plug repeats acknowledged frames
 
 Research notes, mostly written before the firmware, so some statements are superseded by the measurements:
 

@@ -12,8 +12,11 @@ RTS/CTS flow control is never enabled (this board uses RTS as its reset line).
 import argparse, os, re, sys, time
 import serial
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "host", "tools"))
+from find_port import find_port
+
 a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-a.add_argument("-p", "--port", default=os.environ.get("ESPPORT", "/dev/cu.usbmodemXXXX"))
+a.add_argument("-p", "--port", help="default: $ESPPORT, else the board's USB ID")
 a.add_argument("-b", "--baud", type=int, default=115200)
 a.add_argument("-t", "--time", type=float, default=5, help="hard limit for the whole capture")
 a.add_argument("--reset", action="store_true")
@@ -25,7 +28,7 @@ a.add_argument("--raw", action="store_true", help="do not decode, write raw byte
 o = a.parse_args()
 
 # pyserial's defaults assert DTR and RTS together, which leaves the chip running on this board.
-s = serial.Serial(o.port, o.baud, timeout=0.05, rtscts=False, dsrdtr=False, exclusive=True)
+s = serial.Serial(o.port or find_port(), o.baud, timeout=0.05, rtscts=False, dsrdtr=False, exclusive=True)
 s.reset_input_buffer()
 if o.reset:
     s.dtr = False   # GPIO0 high

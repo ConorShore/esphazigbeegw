@@ -8,6 +8,7 @@ const show=(l)=>(m,ns)=>{const x=text(m); if (/key/i.test(x)) return; if (/BEACO
 setLogger({debug:show("D"),info:show("I"),warning:show("W"),error:show("E")});
 const dir=mkdtempSync(join(tmpdir(),"net-"));
 const sock=connect({port:6638,host:"127.0.0.1",noDelay:true}); await new Promise(r=>sock.once("connect",r));
+// tcKey is the public default key "ZigBeeAlliance09"; the network key is random
 const nop=()=>{}; const d=new OTRCPDriver(sock,{onFatalError:(m)=>console.log("FATAL",m),onMACFrame:nop,onFrame:nop,onGPFrame:nop,onDeviceJoined:(...a)=>console.log("JOINED?!",a),onDeviceRejoined:nop,onDeviceLeft:nop,onDeviceAuthorized:nop},
  {txChannel:CH,ccaBackoffAttempts:1,ccaRetries:4,enableCSMACA:true,headerUpdated:true,reTx:false,securityProcessed:true,txDelay:0,txDelayBaseTime:0,rxChannelAfterTxDone:CH},
  {eui64:0x025a6e6f486f5a11n,panId:0x5a6b,extendedPanId:0x0242424242424211n,channel:CH,nwkUpdateId:0,txPower:5,tcKey:Buffer.from("5a6967426565416c6c69616e63653039","hex"),tcKeyFrameCounter:0,networkKey:Buffer.from(crypto.getRandomValues(new Uint8Array(16))),networkKeyFrameCounter:0,networkKeySequenceNumber:0},join(dir,"net"));

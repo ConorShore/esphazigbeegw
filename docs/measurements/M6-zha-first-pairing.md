@@ -17,7 +17,7 @@ interview and reports values in Home Assistant.**
 ## What happened
 
 1. Ziggurat connected to the RCP, ran its energy scan, formed the network ("Zigbee stack initialized and running").
-2. `zha.permit` for 254 s; the user put a SONOFF SNZB-02D (battery temperature/humidity sensor with display)
+2. `zha.permit` for 254 s; the maintainer put a SONOFF SNZB-02D (battery temperature/humidity sensor with display)
    in pairing mode next to the board.
 3. Within about 40 s ZHA listed the device: SONOFF SNZB-02D, EndDevice, short address 0x85DE, LQI 245,
    RSSI -65 dBm (uncalibrated scale), quirk `zhaquirks.sonoff.snzb02d` applied, 12 entities.

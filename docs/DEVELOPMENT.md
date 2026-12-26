@@ -56,13 +56,13 @@ downloads fail with certificate errors. `SSL_CERT_FILE` points Python at the bun
 In every new shell, from the repository root:
 
 ```sh
-export ESPPORT=/dev/cu.usbmodemXXXX          # your board: ls /dev/cu.usbmodem*
 . scripts/env.sh
 ```
 
 [`scripts/env.sh`](../scripts/env.sh) sets `SSL_CERT_FILE`, `IDF_PATH` (default `~/esp/esp-idf-v6.1.1`) and
-`ESPPORT` where they are unset, and activates ESP-IDF. **Set `ESPPORT` first**: do not rely on a built-in default,
-it is not your board's port.
+`ESPPORT` where they are unset, and activates ESP-IDF. It finds the port by the USB ID of the board's bridge
+(`1A86:55D3`). If no such device or more than one is plugged in, it says so and leaves `ESPPORT` unset; set it yourself
+then (`ls /dev/cu.usbmodem*`). Building needs no port.
 
 The host tools have their own Python environment:
 
@@ -106,7 +106,7 @@ change, delete it and build again. Main options of this project (`idf.py menucon
 | `SDR_RADIO_TX_STEP_MAX` | 7 | transmit power limit, the highest step tried on this board. Leave it |
 | `SDR_RADIO_ACK_TRIM_CYCLES` | 0 | start transmissions earlier or later |
 | `SDR_RADIO_ACK_SELFTEST` | off | bench test, **transmits ACKs** |
-| `SDR_RADIO_LINK_EXP` | off | experiment on missed ACKs: varies, and on purpose degrades, the ACKs it **transmits**. Not for normal use; no results yet. Built separately by `scripts/build-xp.sh` |
+| `SDR_RADIO_LINK_EXP` | off | experiment on missed ACKs: varies, and on purpose degrades, the ACKs it **transmits**. Not for normal use. Results: [M8](measurements/M8-missed-acks.md). Built separately by `scripts/build-xp.sh` |
 
 ## 5. Flash
 
@@ -205,8 +205,8 @@ ctest --test-dir build/host --output-on-failure
 
 A complete set was 32 tests on 2026-12-26. Two are left out if their tools are missing when CMake runs: `rcp_sim_probe` needs `.venv`
 (section 2), and `rcp_sim_zoh` needs Node 24 from Homebrew and `npm ci` in `host/z2m`
-([host/README.md](../host/README.md)). Run the first `cmake` line again after installing them. A third, `zb_phy_replay`, exists only
-if the recorded sample file it replays is present in `firmware/bringup/captures`.
+([host/README.md](../host/README.md)). Run the first `cmake` line again after installing them. `zb_phy_replay` replays
+generated (synthetic) bursts, not a recording from the air.
 
 - `-DZB_SANITIZE=thread` checks the lock-free code. Use a separate build directory.
 - A new `tests/host/<component>/test_*.c` is picked up automatically.
@@ -299,8 +299,8 @@ the link fails otherwise. On 2026-12-26, 7,440 bytes were free. Check `_bss_end`
 1. Run the tests in section 9.
 2. On the board, sniff on a quiet channel and read the `RCP:` lines on stderr: `all` in the `cyc/1024` line near 12,050, `stall` and `gain` 0.
 3. Run the ACK self-test, which **transmits**. Build commands are in [M4b, "Reproduce"](measurements/M4b-rcp-on-air.md#reproduce). In the `ack slack`
-   line the first three bins (late ACKs) must stay 0. The scripts in `docs/measurements/logs/m4b/scripts` contain
-   absolute paths and a port name: edit them first.
+   line the first three bins (late ACKs) must stay 0. The Python scripts in
+   `docs/measurements/logs/m4b/scripts` take the port from `ESPPORT` (set by `scripts/env.sh`).
 
 **`UNVERIFIED-HW:`** marks an assumption in the source that no measurement on the board has confirmed.
 Add it when you rely on such an assumption. Remove it only with a measurement, and name the document. List them:
@@ -327,6 +327,7 @@ Results go in [`docs/measurements/`](measurements), one document per milestone o
 | [M4b](measurements/M4b-rcp-on-air.md) | RCP firmware: timing, transmit, serial link, resets |
 | [M6](measurements/M6-zha-first-pairing.md) | first devices joined through ZHA |
 | [M7](measurements/M7-soak.md) | overnight run and open issues |
+| [M8](measurements/M8-missed-acks.md) | why a plug repeats frames we acknowledged |
 
 Before committing logs, remove network keys, hardware addresses, LAN addresses and other people's traffic.
 
@@ -361,5 +362,7 @@ python scripts/uart_rxtest.py                # is your host affected by the CH34
 - **`RSSI`, energy and transmit power are estimates.** Compare them only with each other.
 - **`esp_timer: Task is already initialized`** appears as an error at every start and is harmless.
 - **zoh does not notice a board restart.** The firmware restores its settings after a crash, but after flashing or a power cut restart Zigbee2MQTT.
-- **Open issues** from the overnight run: a mains plug apparently missed about 1.5 % of our ACKs and repeated the frames (nothing was
-  lost), and at least one block took 30,377 cycles, about twice the budget, for an unknown reason ([M7](measurements/M7-soak.md#things-to-look-at)).
+- **Open issues** from the overnight run: a mains plug repeated about 2.6 % of its unicast frames although we had acknowledged them
+  (nothing was lost). Under generated traffic most misses fell in a short slot that recurs every 104 ms, and varying the ACK's timing
+  or lowering its power did not reduce them; that the overnight repeats had the same cause is not shown
+  ([M8](measurements/M8-missed-acks.md)). Also, at least one block took 30,377 cycles, about twice the budget, for an unknown reason ([M7](measurements/M7-soak.md#things-to-look-at)).

@@ -111,7 +111,7 @@ on, contiguous samples). Channel 13, receive only, neighbour's coordinator, 17 t
 | Bad FCS | 2 | 6 |
 
 `zb_demod` received both frames the bring-up receiver found, with a valid FCS. By the coordinator's
-sequence numbers, `zb_demod` detected 28 of 36 frames and got 24 with a valid FCS (67 %); 8 were missed
+sequence numbers, `zb_demod` detected 30 of 36 frames and got 24 with a valid FCS (67 %); 6 were missed
 entirely. The pause between capture windows (2 %) is included. Core 0 fell behind 82 times in 4.2 million
 blocks, which can cost the bring-up receiver at most a frame or so.
 

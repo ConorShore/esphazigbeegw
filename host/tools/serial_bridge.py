@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """TCP <-> serial bridge that paces host-to-device writes.
 
-On this Mac, host-to-device data through the board's CH343P is corrupted when more than about
+On macOS, host-to-device data through the board's CH343P is corrupted when more than about
 320 bytes are queued at once (docs/research/08-ch343-macos-corruption.md). Run this bridge and
 point Zigbee2MQTT or Ziggurat at tcp://127.0.0.1:PORT instead of the serial device.
 
@@ -31,6 +31,9 @@ import threading
 import time
 
 import serial
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from find_port import find_port  # noqa: E402
 
 MAX_CHUNK = 192
 MARGIN = 0.001          # seconds added per chunk, as in scripts/esptool_paced.py
@@ -217,7 +220,8 @@ class Bridge:
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    p.add_argument("device", help="serial device, e.g. /dev/cu.usbmodemXXXX")
+    p.add_argument("device", nargs="?",
+                   help="serial device, e.g. /dev/cu.usbmodemXXXX (default: $ESPPORT, else the board's USB ID)")
     p.add_argument("--baud", type=int, default=921600)
     p.add_argument("--port", type=int, default=6638, help="TCP port (0 = any)")
     p.add_argument("--bind", default="127.0.0.1",
@@ -230,6 +234,7 @@ def main(argv=None):
         p.error(f"--chunk must be 1..{MAX_CHUNK}")
     if a.tap and a.tap_tx and os.path.realpath(a.tap) == os.path.realpath(a.tap_tx):
         p.error("--tap and --tap-tx need different files")
+    a.device = a.device or find_port()
     try:
         tap = Tap(a.tap) if a.tap else None
         tap_tx = Tap(a.tap_tx) if a.tap_tx else None
