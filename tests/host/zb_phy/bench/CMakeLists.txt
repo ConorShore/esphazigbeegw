@@ -6,6 +6,9 @@
 add_executable(phy_bench phy_bench.c demod_reference.c ../refmod.c)
 target_include_directories(phy_bench PRIVATE ..)
 target_link_libraries(phy_bench PRIVATE zb_phy)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    target_compile_definitions(phy_bench PRIVATE _POSIX_C_SOURCE=200809L) # clock_gettime under -std=c11
+endif()
 find_library(ZB_LIBM m)
 if(ZB_LIBM)
     target_link_libraries(phy_bench PRIVATE ${ZB_LIBM})

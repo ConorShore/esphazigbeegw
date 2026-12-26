@@ -35,7 +35,7 @@ do_setup() {
 
 run_ctest() { # <build dir> <sanitizer> <log name>
     cmake -S tests/host -B "$1" -G Ninja -DZB_SANITIZE="$2" ${NODE:+-DZB_NODE="$NODE"}
-    cmake --build "$1"
+    cmake --build "$1" -- -k 0 # every compile error in one run, not only the first
     ctest --test-dir "$1" -N > "$REPORT/$3-list.txt"
     for t in rcp_sim_probe rcp_sim_zoh source_rules; do
         grep -q " $t\$" "$REPORT/$3-list.txt" ||
