@@ -1,0 +1,127 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Known vulnerabilities in what the project ships, every day: docs/VULNERABILITIES.md.
+#
+#   Every day, and on a manual run    builds the firmware and the update app's image from main, makes their bills of materials
+#                                     and compares them, and those of the latest release, with the databases. A finding that
+#                                     needs action fails the run.
+#   A pull request that touches this  the same, but findings do not fail: it shows whether the check works. Other pull
+#                                     requests never start this workflow, and it is not a required check.
+# Run the same locally, with the lists of docs/DEVELOPMENT.md, "Bills of materials":  scripts/ci/sbom/scan.py LIST...
+name: Vulnerabilities
+
+on:
+  schedule:
+    - cron: '37 4 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/vulnerabilities.yml
+      - scripts/ci/sbom/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  image:
+    name: Which ESP-IDF image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      idf: ${{ steps.idf.outputs.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The image of firmware.yml, which is written there or, once the pins have a place of their own, in a Dockerfile.
+      - name: Read the pin
+        id: idf
+        run: |
+          image=$(cat .github/workflows/firmware.yml scripts/ci/images/esp-idf/Dockerfile 2> /dev/null |
+            grep -oE 'espressif/idf:v[0-9.]+@sha256:[0-9a-f]{64}' | sort -u)
+          test "$(echo "$image" | grep -c .)" = 1
+          echo "image=$image" | tee -a "$GITHUB_OUTPUT"
+
+  firmware:
+    name: List of the firmware
+    needs: image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container:
+      image: ${{ needs.image.outputs.idf }} # zizmor: ignore[unpinned-images] the step above accepts only a digest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and list the parts
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          . "$IDF_PATH/export.sh" > /dev/null
+          scripts/ci/firmware-build.sh rcp
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: list-firmware
+          path: build/ci-report/firmware/rcp/*.cdx.json
+          if-no-files-found: error
+          retention-days: 14
+
+  app:
+    name: List of the update app (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+          - arch: amd64
+            runner: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: scripts/ci/app-image.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: list-app-${{ matrix.arch }}
+          path: build/ci-report/app/*.cdx.json
+          if-no-files-found: error
+          retention-days: 14
+
+  scan:
+    name: Compare with the databases
+    needs: [firmware, app]
+    if: ${{ !cancelled() }} # one list that cannot be made fails the run by its own job, and does not hide the others
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: list-*
+          merge-multiple: true
+          path: lists
+      - name: Fetch the lists of the latest release, pre-releases included
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag=$(gh release list --exclude-drafts --limit 30 --json tagName --jq '[.[].tagName | select(startswith("fw-v"))][0]')
+          echo "latest release: $tag"
+          gh release download "$tag" --dir release --pattern '*.cdx.json' --pattern esphazigbeegw-manifest.json
+      - name: Compare
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          set --
+          if [ "$EVENT" = pull_request ]; then set -- --report-only; fi
+          python3 scripts/ci/sbom/scan.py "$@" --release release --summary "$GITHUB_STEP_SUMMARY" lists/*.cdx.json

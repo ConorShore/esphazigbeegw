@@ -400,8 +400,9 @@ python scripts/uart_rxtest.py                # is your host affected by the CH34
 ## 15. Continuous integration
 
 GitHub Actions runs five workflows ([`.github/workflows`](../.github/workflows)) on every pull request and every push to `main`.
-A sixth one makes firmware releases ([below](#firmware-releases)), and a seventh compares pinned versions with upstream once a week
-([below](#updates-of-what-the-project-pins)).
+A sixth one makes firmware releases ([below](#firmware-releases)). Two more run on a schedule and are no check of a pull request: one looks
+every day for known vulnerabilities in what the project uses ([VULNERABILITIES.md](VULNERABILITIES.md)), one compares pinned versions
+with upstream once a week ([below](#updates-of-what-the-project-pins)).
 Each step is a script in [`scripts/ci`](../scripts/ci), so the same checks run on your machine:
 
 | Workflow | Checks | Locally |
@@ -523,7 +524,7 @@ CycloneDX schema, and for local details like everything else that is published. 
 [Licensing](LICENSING.md#bills-of-materials).
 
 The tools are pinned with hashes in [`scripts/ci/sbom`](../scripts/ci/sbom): `requirements.txt` (`esp-idf-sbom` and the schema check) and
-`downloads.txt` (syft).
+`downloads.txt` (syft, and grype for the [search for vulnerabilities](VULNERABILITIES.md)).
 
 ### Updates of what the project pins
 
@@ -533,7 +534,7 @@ Dependabot opens pull requests on GitHub, weekly, for releases that are at least
 
 | Pin | Where | Raised by | What tests a raise |
 |---|---|---|---|
-| GitHub actions, by commit | `.github/workflows/*.yml` | Dependabot, all in one pull request | Every workflow that changed. Not `download-artifact`: only a real release uses it |
+| GitHub actions, by commit | `.github/workflows/*.yml` | Dependabot, all in one pull request | Every workflow that changed, `release.yml` as a dry run |
 | ESP-IDF, tag and digest | `scripts/ci/images/esp-idf/Dockerfile` | Dependabot | All firmware builds and the release dry run. **Needs a board**, see below |
 | Base image of the update app, digest | `host/gateway_firmware/Dockerfile` | Dependabot, new builds of the same versions only | The app's tests and image |
 | Python and Alpine version of that image | the same line | By hand; `pins.py` reports | The same |
@@ -545,7 +546,7 @@ Dependabot opens pull requests on GitHub, weekly, for releases that are at least
 | Ubuntu release | that file, and `runs-on` in the workflows | By hand; `pins.py` reports | Everything |
 | shellcheck, actionlint, with hashes | `scripts/ci/analysis/downloads.txt` | By hand with `pins.py --raise-downloads`; `pins.py` reports | All analysers |
 | `esp-idf-sbom` and the schema check, with hashes | `scripts/ci/sbom/requirements.in`, `.txt` | Dependabot | The bills of materials, in the firmware and app image jobs |
-| syft, with hashes | `scripts/ci/sbom/downloads.txt` | By hand with `pins.py --raise-downloads`; `pins.py` reports | The same |
+| syft and grype, with hashes | `scripts/ci/sbom/downloads.txt` | By hand with `pins.py --raise-downloads`; `pins.py` reports | The same, and the search for vulnerabilities |
 | Radio driver, by commit | `scripts/fetch-deps.sh` | By hand; `pins.py` reports commits that touch the parts used here | Everything. **Needs a board** |
 | Reference sources of the PHY, by commit | `third_party/esp32s3-zigbee-sdr` | By hand; `pins.py` reports | Everything. **Needs a board** |
 | Python 3.12 and Node 24 of the jobs | `host-tests.yml`, `lint.yml`, `host/z2m/package.json` | By hand; `pins.py` reports | The host tests |
@@ -554,7 +555,7 @@ Not pinned, so a change comes without a commit here: what the runners have insta
 version hardly changes within an Ubuntu release); the packages that pytest needs; pip itself. CodeQL's version belongs to the pinned action.
 
 - **One place for each image.** Dependabot reads neither the `container:` line of a workflow nor a script. The images are therefore in a
-  `Dockerfile` that nothing is built from, and `firmware.yml`, `release.yml`, `release_assets.py` and `analyze.sh` read its `FROM` line.
+  `Dockerfile` that nothing is built from, and `firmware.yml`, `release.yml`, `vulnerabilities.yml`, `release_assets.py` and `analyze.sh` read its `FROM` line.
 - **The lint checks the pins** (`pins.py --consistent`, offline). It fails if a workflow names an image itself, if a `Dockerfile`,
   requirements file or `package.json` has no entry in `dependabot.yml`, or if two places that must agree do not.
 - **A new ESP-IDF fails the lint on purpose**, because Dependabot's pull request is not complete: after the board check, raise the version in

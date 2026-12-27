@@ -48,6 +48,7 @@ RULES = [
     (".github/workflows/lint.yml", NONE),
     (".github/workflows/release.yml", NONE),
     (".github/workflows/pins.yml", NONE),  # starts itself for its own files
+    (".github/workflows/vulnerabilities.yml", NONE),  # its own trigger, like release.yml
     # Static analysis: what these files affect is in ANALYSIS_RULES.
     (".github/workflows/analysis.yml", NONE),
     (".github/dependabot.yml", NONE),

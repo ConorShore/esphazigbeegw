@@ -18,8 +18,8 @@ What exists today: [Status and known limits](STATUS.md). How the project got her
 | 7 | [A gateway over Wi-Fi](#7-a-gateway-over-wi-fi) | From the original plan; needs a second chip |
 | 8 | [All compiler warnings on, none left](#8-all-compiler-warnings-on-none-left) | Reached on 2026-12-27, except two places in the radio loop that wait for a board: [M13](measurements/M13-compiler-warnings.md#result-after-the-fixes) |
 | 9 | [Updates of everything the project pins](#9-updates-of-everything-the-project-pins) | Built: [who raises what](DEVELOPMENT.md#updates-of-what-the-project-pins). Open: one real update of each kind |
-| 10 | [A bill of materials with every build](#10-a-bill-of-materials-with-every-build) | Find out what Espressif's own tool can write |
-| 11 | [Known vulnerabilities in what the project uses](#11-known-vulnerabilities-in-what-the-project-uses) | Switch on GitHub's alerts |
+| 10 | [A bill of materials with every build](#10-a-bill-of-materials-with-every-build) | In every build since 2026-12-27; the next release will be the first to carry it: [how](DEVELOPMENT.md#bills-of-materials) |
+| 11 | [Known vulnerabilities in what the project uses](#11-known-vulnerabilities-in-what-the-project-uses) | Watched daily since 2026-12-27: [VULNERABILITIES.md](VULNERABILITIES.md) |
 
 A possible order is at the [end](#a-possible-order).
 
@@ -275,7 +275,7 @@ builds and tests the result before anybody reads it. That holds for the build to
 **Today (2026-12-27).** Every pin is on a [list](DEVELOPMENT.md#updates-of-what-the-project-pins) with the mechanism that raises it.
 Dependabot raises what it can read, weekly, and `scripts/ci/changed.py` has a test case for each kind of its pull requests. The container
 images of the pipeline were moved into `Dockerfile` lines for that. The rest is compared with upstream every Monday by `scripts/ci/pins.py`,
-which only reports: the radio driver, shellcheck, actionlint, syft, and the versions of Ubuntu, Alpine, Python and Node. The list also says
+which only reports: the radio driver, shellcheck, actionlint, syft, grype, and the versions of Ubuntu, Alpine, Python and Node. The list also says
 what may be merged on green checks alone and what needs a board.
 
 **Still open.** One real update of each mechanism. So far only Dependabot's for the update app's packages is real; the images, npm and the host
@@ -290,6 +290,11 @@ Whether the weekly report may open issues or pull requests, which needs a write 
 
 **Goal.** Every firmware build and every image of the update app comes with a machine-readable list of what is in it, in CycloneDX
 format, and a release publishes that list next to the firmware.
+
+**Since 2026-12-27** the first plan is in the pipeline: one list for the firmware and one for each architecture of the update app, compared
+with the build itself ([how](DEVELOPMENT.md#bills-of-materials), [what they cannot know](LICENSING.md#bills-of-materials)). Espressif's tool
+writes CycloneDX; what it misses is added. Shown so far by a dry run of the release only: 0.2.0-rc.1 was made before and has no list. Still to
+decide: whether the lists are signed. The text below is the plan as it was.
 
 **Today.** `THIRD-PARTY-NOTICES` in a release names the parts for a reader. Nothing lists them for a program.
 
@@ -310,6 +315,12 @@ part is in the build that the list does not name.
 ## 11. Known vulnerabilities in what the project uses
 
 **Goal.** A published vulnerability in anything the project ships or builds with reaches the owner without anybody having to look.
+
+**Since 2026-12-27** Dependabot's alerts, its security updates and private vulnerability reporting are on, and a daily run compares the bills of
+materials of `main` and of the latest release with the databases ([VULNERABILITIES.md](VULNERABILITIES.md): what is watched, what fails the run,
+what to do with a finding, and how both ways were tested). Contrary to the plan below, alerts do not cover the actions, which are pinned by commit.
+Open: a link from the security policy once there is one, and a finding as an issue or a code-scanning alert, which needs a permission the
+workflow does not have. The text below is the plan as it was.
 
 **Today.** On GitHub, secret scanning is on; Dependabot's alerts, its security updates and private vulnerability reporting are off.
 CodeQL looks at the project's own code, not at its dependencies.

@@ -1,0 +1,18 @@
+{
+ "bomFormat": "CycloneDX",
+ "specVersion": "1.6",
+ "version": 1,
+ "metadata": {
+  "component": {"type": "firmware", "bom-ref": "OLD", "name": "deliberately old parts, to prove that scan.py reports them", "version": "0"}
+ },
+ "components": [
+  {"type": "framework", "bom-ref": "esp-idf", "name": "esp-idf", "version": "5.0.1",
+   "cpe": "cpe:2.3:a:espressif:esp-idf:5.0.1:*:*:*:*:*:*:*", "purl": "pkg:github/espressif/esp-idf@v5.0.1"},
+  {"type": "library", "bom-ref": "mbed_tls", "name": "mbed_tls", "version": "3.6.0",
+   "cpe": "cpe:2.3:a:arm:mbed_tls:3.6.0:*:*:*:*:*:*:*", "purl": "pkg:github/espressif/mbedtls@v3.6.0"},
+  {"type": "library", "bom-ref": "cryptography", "name": "cryptography", "version": "41.0.0", "purl": "pkg:pypi/cryptography@41.0.0"},
+  {"type": "library", "bom-ref": "openssl", "name": "openssl", "version": "3.3.0-r0",
+   "purl": "pkg:apk/alpine/openssl@3.3.0-r0?arch=aarch64&distro=alpine-3.20.0"}
+ ],
+ "dependencies": []
+}
