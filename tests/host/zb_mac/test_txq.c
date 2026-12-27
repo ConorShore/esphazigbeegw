@@ -19,7 +19,7 @@ static rcp_tx_request_t request(uint8_t tid, uint8_t len)
                           .max_retries = 4,
                           .tx_power_dbm = RCP_TX_POWER_DEFAULT};
     for (unsigned i = 0; i < len; i++)
-        r.psdu[i] = (uint8_t)(tid * 16 + i);
+        r.psdu[i] = (uint8_t)(tid * 16u + i);
     return r;
 }
 

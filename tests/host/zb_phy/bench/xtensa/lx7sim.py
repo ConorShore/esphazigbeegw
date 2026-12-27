@@ -20,6 +20,7 @@ import sys
 M = 0xFFFFFFFF
 HERE = pathlib.Path(__file__).resolve().parent
 COMPONENT = HERE.parents[4] / "firmware/components/zb_phy"
+WARNINGS = HERE.parents[4] / "firmware/warnings"
 TOOL = "xtensa-esp32s3-elf-"
 
 
@@ -218,7 +219,11 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     elf = str(out / "lx7.elf")
     srcs = [str(COMPONENT / "src" / f) for f in ("zb_demod.c", "zb_demod_ref.c", "zb_mod.c", "zb_energy.c")]
+    # The warning lists of the firmware's compiler, as errors (firmware/warnings/README.md).
+    warn = [line for name in ("c-common", "c-gcc", "c-gcc14", "c-gcc15")
+            for line in (WARNINGS / f"{name}.flags").read_text().splitlines() if line.startswith("-")]
     subprocess.run([TOOL + "gcc", "-std=gnu11", "-O2", "-fno-predictive-commoning", "-nostdlib", "-fno-builtin-memset", "-Wl,-Ttext=0x1000",
+                    *warn, "-Werror",
                     "-Wl,-e,h_init", "-Wl,-N", "-Wl,--no-warn-rwx-segments", "-I", str(COMPONENT / "include"), *sys.argv[3:],
                     str(HERE / "harness.c"), *srcs, "-lgcc", "-o", elf], check=True)
     cpu = Cpu(elf)

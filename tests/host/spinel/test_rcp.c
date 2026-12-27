@@ -214,7 +214,7 @@ TEST(set_bad_values)
     };
     rig_init(&r);
     for (size_t i = 0; i < sizeof t / sizeof t[0]; i++) {
-        char reply[16];
+        char reply[20];
         snprintf(reply, sizeof reply, "8C 06 00 %02X", t[i].status);
         EXCHANGE(t[i].cmd, reply, "");
     }
@@ -291,7 +291,7 @@ TEST(op_errors_are_mapped_and_change_nothing)
     rig_init(&r);
     for (size_t m = 0; m < sizeof map / sizeof map[0]; m++) {
         for (size_t i = 0; i < sizeof t / sizeof t[0]; i++) {
-            char reply[16];
+            char reply[20];
             snprintf(reply, sizeof reply, "8D 06 00 %02X", map[m].status);
             r.fail = map[m].err;
             SEND(t[i].set);
@@ -370,7 +370,7 @@ TEST(source_match_sizes)
         for (unsigned k = 0; k < t[i].entries * t[i].size; k++)
             n += (size_t)snprintf(hex + n, sizeof hex - n, "%02X", (k * 7) & 0xFF);
         SEND(hex);
-        char reply[16];
+        char reply[20];
         snprintf(reply, sizeof reply, "87 06 00 %02X", t[i].status);
         EXPECT(reply);
         CHECK_EQ(r.calls[0] != 0, t[i].reaches_radio);
@@ -521,7 +521,7 @@ TEST(tx_truncated_psdu_and_bad_arguments)
     };
     enable();
     for (size_t i = 0; i < sizeof t / sizeof t[0]; i++) {
-        char hex[200], reply[16];
+        char hex[200], reply[20];
         snprintf(hex, sizeof hex, "86 03 71 %s", t[i].tail);
         snprintf(reply, sizeof reply, "86 06 00 %02X", t[i].status);
         EXCHANGE(hex, reply, "");
@@ -652,7 +652,8 @@ TEST(tx_overlapping)
         r.tx_count = 0;
         for (unsigned tid = 1; tid <= 14; tid++) {
             char hex[120];
-            snprintf(hex, sizeof hex, "%02X " TX_HEAD " 0F 01 04 01 %02X", 0x80 | tid, tid % 3 == 0);
+            snprintf(hex, sizeof hex, "%02X " TX_HEAD " 0F 01 04 01 %02X", 0x80 | tid,
+                     tid % 3 == 0 ? 1u : 0u);
             SEND(hex);
         }
         CHECK_EQ(r.tx_count, 14);
@@ -663,8 +664,8 @@ TEST(tx_overlapping)
         for (unsigned tid = 1; tid <= 14; tid++) {
             rig_tx_done(&r, tid - 1, tid & 1 ? RCP_TX_NO_ACK : RCP_TX_CCA_FAILURE);
             char want[32];
-            snprintf(want, sizeof want, "%02X 06 00 %02X 00 %02X", 0x80 | tid, tid & 1 ? 17 : 18,
-                     tid % 3 == 0);
+            snprintf(want, sizeof want, "%02X 06 00 %02X 00 %02X", 0x80 | tid, tid & 1 ? 17u : 18u,
+                     tid % 3 == 0 ? 1u : 0u);
             EXPECT(want);
             if (tid == 1) { /* one slot is free again */
                 SEND("8F " TX_HEAD " 0F");
@@ -1108,13 +1109,13 @@ TEST(fuzz)
             p[i] = (uint8_t)zbtest_rand(&fuzz_seed);
         if (k % 4) {
             p[0] = 0x80 | (p[0] & 0x0F);
-            p[1] = 2 + p[1] % 4;
+            p[1] = (uint8_t)(2 + p[1] % 4);
             const uint8_t *id = ids[p[2] % (sizeof ids / sizeof ids[0])];
             p[2] = id[0];
             if (id[1])
                 p[3] = id[1];
             else if (id[0] == 0x71) {
-                p[3] = 5 + p[3] % 20;
+                p[3] = (uint8_t)(5 + p[3] % 20);
                 p[4] = 0;
                 p[5 + p[3]] = 15;
                 n = n < 6u + p[3] ? 6u + p[3] : n;

@@ -82,12 +82,14 @@ static void run(const scenario_t *s, uint32_t base)
             zb_mac_tx_event_t ev = {.now_us = now, .energy_dbm = INT8_MAX, .carrier = false};
             switch (e->what) {
             case TICK_RX:
-                ev.carrier = true; /* fall through */
+                ev.carrier = true;
+                __attribute__((fallthrough));
             case TICK:
                 ev.kind = ZB_TX_EV_TICK;
                 break;
             case CCA_RX:
-                ev.carrier = true; /* fall through */
+                ev.carrier = true;
+                __attribute__((fallthrough));
             case CCA:
                 ev.kind = ZB_TX_EV_CCA;
                 ev.energy_dbm = (int8_t)e->arg;
@@ -103,6 +105,8 @@ static void run(const scenario_t *s, uint32_t base)
                 ev.ack_seq = (uint8_t)e->arg;
                 ev.ack_fp = e->what == ACK_FP;
                 break;
+            case ABORT:
+            case START: /* handled above */
             default:
                 ev.kind = ZB_TX_EV_ABORT;
             }
@@ -114,8 +118,8 @@ static void run(const scenario_t *s, uint32_t base)
                         a.acked == (e->reply != UNACKED) && a.ack_fp == (e->reply == ACKED_1);
         if (!ok)
             printf("%s, base %08x, step %u: got kind %d at +%d status %d attempts %u acked %d\n",
-                   s->name, (unsigned)base, i, a.kind, (int)(a.at_us - base), a.status, a.attempts,
-                   a.acked);
+                   s->name, (unsigned)base, i, (int)a.kind, (int)(a.at_us - base), (int)a.status,
+                   a.attempts, a.acked);
         REQUIRE(ok);
         /* current() repeats the action, except that COMPLETE is given once only. */
         const zb_mac_tx_action_t c = zb_mac_tx_current(&tx);
@@ -497,6 +501,10 @@ static uint32_t drive(const rcp_tx_request_t *req, bool busy, unsigned *ccas, un
             ev.kind = ZB_TX_EV_TX_DONE;
             now += 192 + ZB_PPDU_US(req->len);
             break;
+        case ZB_TX_DO_IDLE:
+        case ZB_TX_DO_WAIT:
+        case ZB_TX_DO_LISTEN_ACK:
+        case ZB_TX_DO_COMPLETE:
         default:
             ev.kind = ZB_TX_EV_TICK;
             now = a.at_us;
@@ -655,8 +663,8 @@ static zb_mac_tx_action_t gap_step(gap_t *g, zb_mac_tx_event_t ev, uint32_t t, z
     const zb_mac_tx_action_t a = zb_mac_tx_event(&g->tx, &ev);
     if (a.kind != want || ((want == ZB_TX_DO_WAIT || want == ZB_TX_DO_LISTEN_ACK) &&
                            a.at_us - g->base != at))
-        printf("base %08x, event %d at %u: got kind %d at +%d\n", (unsigned)g->base, ev.kind,
-               (unsigned)t, a.kind, (int)(a.at_us - g->base));
+        printf("base %08x, event %d at %u: got kind %d at +%d\n", (unsigned)g->base,
+               (int)ev.kind, (unsigned)t, (int)a.kind, (int)(a.at_us - g->base));
     CHECK_EQ(a.kind, want);
     if (want == ZB_TX_DO_WAIT || want == ZB_TX_DO_LISTEN_ACK)
         CHECK_EQ(a.at_us - g->base, at);
