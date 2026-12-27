@@ -36,7 +36,7 @@ rm -f "$D/sdkconfig" # defaults do not change an existing one
 VER=$(git -C "$ROOT" describe --always --dirty 2>/dev/null || echo unknown)
 idf.py -C "$ROOT/firmware/rcp" -B "$B" -DSDKCONFIG="$D/sdkconfig" \
     -DSDKCONFIG_DEFAULTS="$ROOT/firmware/rcp/sdkconfig.defaults;$D/defaults" \
-    -DPROJECT_VER="0.1.0-xp$MODE-$VER" build
+    -DPROJECT_VER="0.1.0-xp$MODE-$VER" ${ZB_WERROR:+-DZB_WERROR="$ZB_WERROR"} build
 
 grep -qx CONFIG_SDR_RADIO_LINK_EXP=y "$D/sdkconfig"
 grep -qx "CONFIG_SDR_RADIO_LINK_EXP_MODE=$MODE" "$D/sdkconfig"

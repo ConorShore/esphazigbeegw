@@ -34,4 +34,5 @@ ignore = [
 "host/tools/{spinel_probe,xp_analyze,xp_period}.py" = ["S311"]
 # git from PATH, as in every shell script here; example addresses and paths in the self-test of the guard.
 "scripts/ci/*.py" = ["S607"]
+"firmware/warnings/check.py" = ["S607"]
 "scripts/ci/check_local_details.py" = ["S104", "S108"]

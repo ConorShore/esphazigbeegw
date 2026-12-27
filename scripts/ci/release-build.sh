@@ -27,7 +27,9 @@ scripts/fetch-deps.sh
 # A fresh build directory and a fresh sdkconfig from firmware/rcp/sdkconfig.defaults alone. ESP-IDF takes another
 # list of defaults from the environment, so that is cleared; the sdkconfig is named on the command line.
 unset SDKCONFIG_DEFAULTS SDKCONFIG
-if ! idf.py -C firmware/rcp -B "$D/build" -DSDKCONFIG="$D/sdkconfig" -DPROJECT_VER="$VERSION" build > "$D/build.log" 2>&1; then
+# Warnings are errors, and a compiler the code has not been made clean with stops the build with a message
+# that says so (firmware/warnings/README.md).
+if ! idf.py -C firmware/rcp -B "$D/build" -DSDKCONFIG="$D/sdkconfig" -DPROJECT_VER="$VERSION" -DZB_WERROR=on build > "$D/build.log" 2>&1; then
     tail -n 60 "$D/build.log"
     echo "release build failed" >&2
     exit 1

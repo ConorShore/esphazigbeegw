@@ -1,11 +1,14 @@
 #!/bin/sh
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # The host tests of docs/DEVELOPMENT.md section 9, as continuous integration runs them:
-#   scripts/ci/host-tests.sh [setup|ctest|tsan|sdr_radio [variant...]|pytest|app|summary|all]
+#   scripts/ci/host-tests.sh [setup|ctest|tsan|clang|sdr_radio [variant...]|pytest|app|summary|all]
 #   setup      .venv with host/tools/requirements.txt, and npm ci in host/z2m
 #   ctest      tests/host with address and undefined-behaviour sanitizers; fails if a test that depends on
 #              .venv or on Node 24 was left out
 #   tsan       tests/host again with the thread sanitizer, in its own build directory
+#   clang      tests/host and the sdr_radio host test (product and link-experiment mode 1) built and run with
+#              clang ($CLANG, default "clang"), without sanitizers: the second compiler the code must be
+#              clean with, the one with -Weverything. Needs no "setup"
 #   sdr_radio  the real-time layer. Variants: product, retry-gap-3000 (RETRY_GAP_US=3000), xp0, xp1, xp3
 #              (link-experiment modes). Without a variant: all five, one after the other
 #   pytest     host/tools
@@ -20,7 +23,10 @@
 # No board, no ESP-IDF. Build output goes to build/ci-host*, logs to build/ci-report/host.
 # NODE: the Node 24 binary, default the first "node" on PATH. tests/host looks only in Homebrew's folders,
 # so it is handed over as ZB_NODE. JOBS: parallel ctest jobs, default 1 (rcp_sim_probe runs in real time).
+# Compiler warnings are errors, and a compiler the code has not been made clean with stops the build with a
+# message that says so (firmware/warnings/README.md). ZB_WERROR=off to look around with another compiler.
 set -eu
+export ZB_WERROR="${ZB_WERROR:-on}"
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$ROOT"
 WHAT=${1:-all}
@@ -41,7 +47,7 @@ do_setup() {
 }
 
 run_ctest() { # <build dir> <sanitizer> <log name>
-    cmake -S tests/host -B "$1" -G Ninja -DZB_SANITIZE="$2" ${NODE:+-DZB_NODE="$NODE"}
+    cmake -S tests/host -B "$1" -G Ninja -DZB_SANITIZE="$2" -DZB_WERROR="$ZB_WERROR" ${NODE:+-DZB_NODE="$NODE"}
     cmake --build "$1" -- -k 0 # every compile error in one run, not only the first
     ctest --test-dir "$1" -N > "$REPORT/$3-list.txt"
     for t in rcp_sim_probe rcp_sim_zoh source_rules; do
@@ -76,6 +82,22 @@ do_sdr_radio() { # [variant...]
     done
 }
 
+do_clang() {
+    cc=${CLANG:-clang}
+    b=$ROOT/build/ci-host-clang
+    CC=$cc cmake -S tests/host -B "$b" -G Ninja -DZB_SANITIZE= -DRCP_SIM_WAVEFORM=ON -DZB_WERROR="$ZB_WERROR"
+    cmake --build "$b" -- -k 0
+    ctest --test-dir "$b" --output-on-failure -j "${JOBS:-1}" --output-log "$REPORT/ctest-clang.log"
+    for mode in "" 1; do
+        echo "== sdr_radio host test with $cc: ${mode:+mode }${mode:-product}"
+        # shellcheck disable=SC2086  # an empty mode must vanish
+        CC=$cc SANITIZE='' firmware/components/sdr_radio/host_test/run.sh "$ROOT/build/ci-host-clang-sdr$mode" $mode \
+            > "$REPORT/sdr_radio-clang${mode:+-xp$mode}.log" 2>&1 ||
+            { cat "$REPORT/sdr_radio-clang${mode:+-xp$mode}.log"; echo "sdr_radio host test with $cc failed" >&2; exit 1; }
+        tail -n 1 "$REPORT/sdr_radio-clang${mode:+-xp$mode}.log"
+    done
+}
+
 do_pytest() {
     # tee hides pytest's exit status in plain sh, and the summary line alone does not show a warning that
     # is raised when the session ends: keep the status.
@@ -93,7 +115,8 @@ do_app() {
     # Apart, because pip accepts no unpinned name in a --require-hashes installation.
     "$d/venv/bin/python" -m pip install --quiet --disable-pip-version-check pytest
     # shellcheck disable=SC2015  # the log is wanted whichever of the two failed
-    cmake -S tests/host -B "$d/sim" -G Ninja -DZB_SANITIZE=address,undefined > "$REPORT/app-sim-build.log" &&
+    cmake -S tests/host -B "$d/sim" -G Ninja -DZB_SANITIZE=address,undefined -DZB_WERROR="$ZB_WERROR" \
+        > "$REPORT/app-sim-build.log" &&
         cmake --build "$d/sim" --target rcp_sim >> "$REPORT/app-sim-build.log" ||
         { cat "$REPORT/app-sim-build.log"; echo "app: rcp_sim did not build" >&2; exit 1; }
     rm -f "$REPORT/app.log"
@@ -110,7 +133,7 @@ do_summary() {
     echo "### Host tests on $(uname -s) $(uname -m)"
     echo
     echo '```'
-    for f in "$REPORT"/ctest.log "$REPORT"/ctest-tsan.log; do
+    for f in "$REPORT"/ctest.log "$REPORT"/ctest-tsan.log "$REPORT"/ctest-clang.log; do
         [ -f "$f" ] && { echo "$(basename "$f" .log): $(grep -E 'tests (passed|failed)' "$f" | tail -n 1)"; }
     done
     for f in "$REPORT"/sdr_radio-*.log; do
@@ -126,6 +149,7 @@ case $WHAT in
 setup) do_setup ;;
 ctest) run_ctest build/ci-host "address,undefined" ctest ;;
 tsan) run_ctest build/ci-host-tsan thread ctest-tsan ;;
+clang) do_clang ;;
 sdr_radio) shift; do_sdr_radio "$@" ;;
 pytest) do_pytest ;;
 app) do_app ;;
@@ -136,5 +160,5 @@ all)
     do_sdr_radio
     do_pytest
     do_app ;;
-*) echo "usage: $0 [setup|ctest|tsan|sdr_radio [variant...]|pytest|app|summary|all]" >&2; exit 2 ;;
+*) echo "usage: $0 [setup|ctest|tsan|clang|sdr_radio [variant...]|pytest|app|summary|all]" >&2; exit 2 ;;
 esac
