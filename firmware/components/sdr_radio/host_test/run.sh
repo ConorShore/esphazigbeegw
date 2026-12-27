@@ -21,16 +21,43 @@ case $X in
 esac
 mkdir -p "$B"
 INC="-I mock -I ../include -I ../src -I $C/zb_mac/include -I $C/zb_phy/include"
-# Warnings: the lists of firmware/warnings once this test is clean; until then only with ZB_WARNINGS_REPORT=1.
-WARN="-Wall -Wextra"
-if [ "${ZB_WARNINGS_REPORT:-}" = 1 ]; then
-    case $(${CC:-cc} --version) in
-    *clang*) LISTS="c-common c-clang" ;;
-    *) LISTS="c-common c-gcc"; [ "$(${CC:-cc} -dumpversion | cut -d. -f1)" -lt 14 ] || LISTS="$LISTS c-gcc14" ;;
-    esac
-    WARN="$(for l in $LISTS; do grep '^-' "../../../warnings/$l.flags"; done | tr '\n' ' ') ${ZB_WARNINGS_EXTRA:-}"
+# Warnings: the lists of firmware/warnings, and errors by the rule of zb_warnings.cmake (ZB_WERROR=auto, on
+# or off; firmware/warnings/README.md). ZB_WARNINGS_EXTRA adds flags for a trial.
+W=../../../warnings
+case $(${CC:-cc} --version) in
+*"Apple clang"*) ID=AppleClang; LISTS="c-common c-clang" ;;
+*clang*) ID=Clang; LISTS="c-common c-clang" ;;
+*) ID=GNU; LISTS="c-common c-gcc" ;;
+esac
+MAJOR=$(${CC:-cc} -dumpversion | cut -d. -f1)
+if [ $ID = GNU ]; then
+    [ "$MAJOR" -lt 14 ] || LISTS="$LISTS c-gcc14"
+    [ "$MAJOR" -lt 15 ] || LISTS="$LISTS c-gcc15"
 fi
-F="-std=gnu11 -O2 -g $WARN -fsanitize=undefined -fno-sanitize-recover=undefined $XP ${RETRY_GAP_US:+-DCONFIG_SDR_RADIO_RETRY_GAP_US=$RETRY_GAP_US}"
+for l in $LISTS; do
+    [ -r "$W/$l.flags" ] || { echo "$W/$l.flags is missing" >&2; exit 1; }
+done
+WARN="$(for l in $LISTS; do grep '^-' "$W/$l.flags"; done | tr '\n' ' ') ${ZB_WARNINGS_EXTRA:-}"
+CHECKED=$(sed -n 's/^set(ZB_CHECKED_COMPILERS \(.*\) CACHE INTERNAL "")$/\1/p' "$W/zb_warnings.cmake")
+[ -n "$CHECKED" ] || { echo "cannot read ZB_CHECKED_COMPILERS from $W/zb_warnings.cmake" >&2; exit 1; }
+case ${ZB_WERROR:-auto} in
+off) ;;
+auto | on)
+    case $CHECKED in
+    *"\"$ID $MAJOR\""*) WARN="$WARN -Werror" ;;
+    *)
+        echo "The compiler '$ID $MAJOR' is not one the code has been made clean with ($CHECKED):" >&2
+        if [ "${ZB_WERROR:-auto}" = on ]; then
+            echo "ZB_WERROR=on stops here. See firmware/warnings/README.md, \"A new compiler version\"." >&2
+            exit 1
+        fi
+        echo "its warnings are shown and are not errors. See firmware/warnings/README.md." >&2 ;;
+    esac ;;
+*) echo "ZB_WERROR is '$ZB_WERROR': auto, on or off" >&2; exit 2 ;;
+esac
+# SANITIZE= (empty) builds without the undefined-behaviour sanitizer, for a compiler without its runtime.
+SAN=${SANITIZE-undefined}
+F="-std=gnu11 -O2 -g $WARN ${SAN:+-fsanitize=$SAN -fno-sanitize-recover=$SAN} $XP ${RETRY_GAP_US:+-DCONFIG_SDR_RADIO_RETRY_GAP_US=$RETRY_GAP_US}"
 SIM="-include mock/mock.h -Dzb_demod_feed=cost_demod_feed -Dzb_mod_patch=cost_mod_patch -Dzb_mod_render=cost_mod_render"
 OBJ=
 for s in ../src/sdr_rt.c ../src/sdr_render.c ../src/sdr_ops.c $XPSRC; do
