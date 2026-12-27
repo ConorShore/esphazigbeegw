@@ -7,12 +7,15 @@
  * Input: operations, by the first octet:
  *   00..7F  a command frame with that many payload octets (framing and FCS are added)
  *   80..FF  by the low three bits: raw host octets, time passing or the last command again up to 20 times, a frame
- *           from a device, a poll, noise
+ *           from a device, a poll or a source-match table around its limit, a device that joins or a transmit of
+ *           any length around the limits, noise
  *
  * Checks: the sanitizers; abort() in the simulator, where a ring overflows or a wait has no end; every write is a
- * well-formed frame. Simulated time and work per input are limited.
+ * well-formed frame; the radio gets no frame longer than the longest; changes of the
+ * source-match tables end as a simple model of them says. Simulated time and work per input are limited.
  */
 #include "fuzz.h"
+#include "fuzz_host.h"
 #include "sim.h"
 #include "spinel_hdlc.h"
 #include "spinel_rcp.h"
@@ -22,6 +25,37 @@
 
 static spinel_rcp_t *rcp;
 static unsigned steps;
+
+/* What goes from spinel to the simulated radio, checked on the way. */
+static const rcp_radio_ops_t *radio_ops;
+static match_model_t shorts, exts;
+static uint8_t again[FUZZ_COMMAND_MAX];
+static size_t again_len;
+
+static rcp_err_t checked_submit_tx(void *p, const rcp_tx_request_t *q)
+{
+    FUZZ_CHECK(q->len >= ZB_PSDU_MIN && q->len <= ZB_PSDU_MAX);
+    return radio_ops->submit_tx(p, q);
+}
+static rcp_err_t checked_reset(void *p)
+{
+    const rcp_err_t e = radio_ops->reset(p);
+    if (e == RCP_OK)
+        shorts.count = exts.count = 0;
+    return e;
+}
+static rcp_err_t checked_match_short(void *p, rcp_src_match_op_t op, const uint16_t *list, size_t n)
+{
+    const rcp_err_t e = radio_ops->src_match_short(p, op, list, n);
+    FUZZ_CHECK(e == match_model_update(&shorts, op, list, NULL, n));
+    return e;
+}
+static rcp_err_t checked_match_ext(void *p, rcp_src_match_op_t op, const uint64_t *list, size_t n)
+{
+    const rcp_err_t e = radio_ops->src_match_ext(p, op, list, n);
+    FUZZ_CHECK(e == match_model_update(&exts, op, NULL, list, n));
+    return e;
+}
 
 /* script.c watches for expectations; there are none here. */
 void script_saw_ack(int from, int to, bool fp) { (void)from; (void)to; (void)fp; }
@@ -77,14 +111,22 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     (void)peer_add(&router);
     rcp_radio_t radio;
     radio_init(&radio);
+    radio_ops = radio.ops;
+    rcp_radio_ops_t checked = *radio_ops;
+    checked.submit_tx = checked_submit_tx;
+    checked.reset = checked_reset;
+    checked.src_match_short = checked_match_short;
+    checked.src_match_ext = checked_match_ext;
+    radio.ops = &checked;
+    shorts.count = exts.count = 0;
     rcp = fuzz_alloc(sizeof *rcp);
     spinel_rcp_init(rcp, &radio, sink, NULL, "FUZZ/1.0");
 
-    uint8_t again[127] = {0};
-    size_t again_len = 0;
+    again_len = 0;
     while (in.left && sim_now < TIME_MAX_US && steps < STEPS_MAX) {
         const uint8_t op = fuzz_u8(&in);
-        uint8_t buf[127], wire[HDLC_ENCODED_MAX(127)];
+        uint8_t buf[127];
+        static uint8_t wire[HDLC_ENCODED_MAX(FUZZ_COMMAND_MAX)];
         if (!(op & 0x80u)) {
             again_len = op;
             fuzz_bytes(&in, again, again_len);
@@ -116,8 +158,22 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
                 peer_send(peer, buf, n, op >> 4 & 3u);
                 break;
             }
-            case 5: peer_poll(peer, 0x1062, op & 16u, 0); break;
-            case 6: peer_join(peer, 0x80); break;
+            case 5:
+                if (op & 0x40u) {
+                    again_len = fuzz_match_command(&in, again);
+                    host(wire, hdlc_encode(wire, sizeof wire, again, again_len));
+                } else {
+                    peer_poll(peer, 0x1062, op & 16u, 0);
+                }
+                break;
+            case 6:
+                if (op & 0x40u) {
+                    again_len = fuzz_transmit(&in, again);
+                    host(wire, hdlc_encode(wire, sizeof wire, again, again_len));
+                } else {
+                    peer_join(peer, 0x80);
+                }
+                break;
             default:
                 (void)air_send(SRC_NOISE, 15, (int8_t)(fuzz_u8(&in) | 0x80u), NULL, 0, 64u * fuzz_u8(&in));
                 break;

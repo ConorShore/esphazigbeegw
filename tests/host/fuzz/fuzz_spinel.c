@@ -6,14 +6,16 @@
  *   00..7F  a command frame with that many payload octets; framing and FCS are added here, because a fuzzer that
  *           has to find a CRC first spends its time in the decoder. The payload begins with the Spinel header.
  *   80..FF  by the low four bits, see event() below: raw octets without framing, long frames, radio events, a
- *           failing radio operation, a full transport, the last command again up to 20 times
+ *           failing radio operation, a full transport, the last command again up to 20 times, a transmit of any
+ *           length around the limits, a source-match table of any length around its limit
  *
  * Checks: the sanitizers; every write is one well-formed frame; every command with a transaction ID is answered
  * exactly once, one without never; the arguments given to the radio are within the limits of rcp_radio.h; the
- * count of transmits under way agrees with the radio's.
+ * count of transmits under way agrees with the radio's; a frame reaches the radio as it was sent; the source-match
+ * tables hold what a simple model of them holds.
  */
 #include "fuzz.h"
-#include "spinel_codec.h"
+#include "fuzz_host.h"
 #include "spinel_rcp.h"
 #include "zb_srcmatch.h"
 
@@ -25,6 +27,7 @@ static struct {
     const rcp_radio_callbacks_t *cb;
     void *cb_ctx;
     zb_srcmatch_t match;
+    match_model_t shorts, exts; /* what has to be in it */
     bool enabled, scanning;
     uint8_t scan_channel;
     uint8_t tid[RCP_TX_QUEUE_LEN];
@@ -39,8 +42,9 @@ static struct {
     unsigned replies, announcements;
     uint8_t last_tid;
     /* host */
-    uint8_t again[127];
-    uint8_t again_len;
+    uint8_t again[FUZZ_COMMAND_MAX];
+    size_t again_len;
+    bool exact;             /* the frame that spinel handles now is this one */
 } f;
 
 /* ---- radio ---------------------------------------------------------------------------------- */
@@ -60,6 +64,12 @@ static bool failing(rcp_err_t *e)
             return e_;                                                                             \
     } while (0)
 
+static void clear_match(void)
+{
+    zb_srcmatch_clear(&f.match);
+    f.shorts.count = f.exts.count = 0;
+}
+
 static bool channel_ok(uint8_t c) { return c >= ZB_CHANNEL_MIN && c <= ZB_CHANNEL_MAX; }
 
 static void op_attach(void *p, const rcp_radio_callbacks_t *cb, void *ctx)
@@ -78,7 +88,7 @@ static rcp_err_t op_reset(void *p)
     }
     f.enabled = f.scanning = false;
     f.sent = f.aborted = 0;
-    zb_srcmatch_clear(&f.match);
+    clear_match();
     return RCP_OK;
 }
 static void op_get_info(void *p, rcp_radio_info_t *out)
@@ -154,17 +164,23 @@ static rcp_err_t op_match_enable(void *p, bool on)
 static rcp_err_t op_match_short(void *p, rcp_src_match_op_t op, const uint16_t *list, size_t n)
 {
     MAY_FAIL();
-    return zb_srcmatch_update_short(&f.match, op, list, n);
+    const rcp_err_t e = zb_srcmatch_update_short(&f.match, op, list, n);
+    FUZZ_CHECK(e == match_model_update(&f.shorts, op, list, NULL, n));
+    return e;
 }
 static rcp_err_t op_match_ext(void *p, rcp_src_match_op_t op, const uint64_t *list, size_t n)
 {
     MAY_FAIL();
-    return zb_srcmatch_update_ext(&f.match, op, list, n);
+    const rcp_err_t e = zb_srcmatch_update_ext(&f.match, op, list, n);
+    FUZZ_CHECK(e == match_model_update(&f.exts, op, NULL, list, n));
+    return e;
 }
 static rcp_err_t op_submit_tx(void *p, const rcp_tx_request_t *q)
 {
     FUZZ_CHECK(q->len >= ZB_PSDU_MIN && q->len <= ZB_PSDU_MAX && q->tid < 16);
     FUZZ_CHECK(channel_ok(q->channel) && channel_ok(q->rx_channel_after));
+    if (f.exact && f.again[1] == SPINEL_CMD_PROP_VALUE_SET && f.again[2] == SPINEL_PROP_STREAM_RAW)
+        FUZZ_CHECK(q->len == (f.again[3] | f.again[4] << 8) && memcmp(q->psdu, f.again + 5, q->len) == 0);
     FUZZ_CHECK(q->max_backoffs <= RCP_TX_MAX_BACKOFFS && q->max_retries <= RCP_TX_MAX_RETRIES);
     MAY_FAIL();
     if (!f.enabled)
@@ -246,7 +262,7 @@ static void op_process(void *p)
         while (f.sent)
             report_tx(RCP_TX_FAILED);
         f.enabled = f.scanning = false;
-        zb_srcmatch_clear(&f.match);
+        clear_match();
         f.cb->radio_reset(f.cb_ctx, (rcp_reset_reason_t)(RCP_RESET_POWER_ON + fuzz_u8(f.in) % 9u));
         break;
     }
@@ -317,6 +333,17 @@ static void feed(const uint8_t *d, size_t n)
     free(exact);
 }
 
+/* The table that a lookup uses now holds exactly the addresses of the model. */
+#define CHECK_TABLE(table, model, pending)                                                         \
+    do {                                                                                           \
+        const uint32_t now_ = atomic_load(&(table).active);                                        \
+        FUZZ_CHECK(now_ < 3 && (table).count[now_] == (model).count);                              \
+        for (size_t i_ = 0; i_ < (model).count; i_++) {                                            \
+            FUZZ_CHECK(match_model_has(&(model), (table).addr[now_][i_]));                         \
+            FUZZ_CHECK(pending(&f.match, (model).addr[i_]));                                       \
+        }                                                                                          \
+    } while (0)
+
 /* One command between two flags. between: the decoder was between frames before. */
 static void command(const uint8_t *payload, size_t n, bool between)
 {
@@ -339,6 +366,16 @@ static void command(const uint8_t *payload, size_t n, bool between)
     }
 }
 
+/* The command in f.again. A flag first ends whatever was open, so the answer and the frame must be this one's. */
+static void repeat(void)
+{
+    static const uint8_t flag = 0x7E;
+    feed(&flag, 1);
+    f.exact = true;
+    command(f.again, f.again_len, true);
+    f.exact = false;
+}
+
 static void check_state(void)
 {
     spinel_rcp_config_t c;
@@ -346,6 +383,8 @@ static void check_state(void)
     FUZZ_CHECK(channel_ok(c.channel) && c.promiscuous <= RCP_PROMISC_FULL);
     FUZZ_CHECK(f.rcp->tx_count <= RCP_TX_QUEUE_LEN);
     FUZZ_CHECK(f.desync || f.rcp->tx_count == f.sent);
+    FUZZ_CHECK(f.match.shorts.count[atomic_load(&f.match.shorts.active)] == f.shorts.count);
+    FUZZ_CHECK(f.match.exts.count[atomic_load(&f.match.exts.active)] == f.exts.count);
     FUZZ_CHECK(f.rcp->scan_channel == 0 || channel_ok(f.rcp->scan_channel));
 }
 
@@ -389,7 +428,21 @@ static bool event(uint8_t op, fuzz_in_t *in)
     }
     case 9: /* reaches limits, such as that of the transmit queue, that single commands rarely add up to */
         for (unsigned i = 0, n = 1u + fuzz_u8(in) % 20u; i < n; i++)
-            command(f.again, f.again_len, i > 0);
+            repeat();
+        return true;
+    case 10:
+        if (op & 16u) { /* without the receiver every transmit is refused */
+            static const uint8_t on[] = {0x81, SPINEL_CMD_PROP_VALUE_SET, SPINEL_PROP_PHY_ENABLED, 1};
+            command(on, sizeof on, false);
+        }
+        f.again_len = fuzz_transmit(in, f.again);
+        repeat();
+        return true;
+    case 11:
+        f.again_len = fuzz_match_command(in, f.again);
+        repeat();
+        CHECK_TABLE(f.match.shorts, f.shorts, zb_srcmatch_pending_short);
+        CHECK_TABLE(f.match.exts, f.exts, zb_srcmatch_pending_ext);
         return true;
     default: break; /* only poll */
     }
@@ -427,12 +480,12 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         if (op & 0x80u) {
             const bool still = event(op, &in);
             between = still && between;
-            if ((op & 15u) == 7u || (op & 15u) == 9u) /* a complete frame ends whatever was open */
+            if ((op & 15u) == 7u || ((op & 15u) >= 9u && (op & 15u) <= 11u)) /* a complete frame ends whatever was open */
                 between = true;
         } else {
             f.again_len = op;
             fuzz_bytes(&in, f.again, op);
-            command(f.again, op, between);
+            repeat();
             between = true;
         }
         check_state();

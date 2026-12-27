@@ -8,6 +8,7 @@
 #   scripts/ci/fuzz.sh run <seconds> [target...]
 #                                          each C target for that long, JOBS (default 2) at a time; builds first.
 #                                          A crash is minimised and the exit code is 1
+#   scripts/ci/fuzz.sh reduce [target...]  keep only as many of the found inputs as reach the same code; after "run"
 #   scripts/ci/fuzz.sh python <seconds>    the parsers of the update app, for that long
 #   scripts/ci/fuzz.sh coverage            lines and branches of the firmware's sources that the corpora reach, those
 #                                          of earlier runs included. Needs llvm-profdata and llvm-cov
@@ -85,6 +86,21 @@ do_run() { # <seconds> [target...]
     printf '%s\n' "$@" | xargs -P "${JOBS:-2}" -I '{}' "$ROOT/scripts/ci/fuzz.sh" run-one '{}' "$seconds"
 }
 
+do_reduce() { # [target...]
+    [ $# -gt 0 ] || set -- $ALL
+    for t in "$@"; do
+        [ -d "$FOUND/$t" ] || continue
+        new=$FOUND/$t.new
+        rm -rf "$new"
+        mkdir "$new"
+        "$ROOT/build/ci-fuzz/fuzz/fuzz_$t" -merge=1 -max_len=2048 -timeout=20 -rss_limit_mb=1024 "$new" \
+            "$FUZZ/corpus/$t" "$FOUND/$t" > "$REPORT/$t-reduce.log" 2>&1 || { tail -n 30 "$REPORT/$t-reduce.log"; exit 1; }
+        echo "fuzz_$t: $(find "$FOUND/$t" -type f | wc -l) found inputs reduced to $(find "$new" -type f | wc -l)"
+        rm -rf "${FOUND:?}/$t"
+        mv "$new" "$FOUND/$t"
+    done
+}
+
 do_python() { # <seconds>
     d=$ROOT/build/ci-fuzz-python
     [ -x "$d/bin/python" ] || python3 -m venv "$d"
@@ -158,8 +174,9 @@ regress) do_regress ;;
 build) do_build ;;
 run) shift; do_run "$@" ;;
 run-one) run_one "$2" "$3" ;; # for do_run
+reduce) shift; do_reduce "$@" ;;
 python) do_python "${2:-60}" ;;
 coverage) do_coverage ;;
 summary) do_summary ;;
-*) echo "usage: $0 regress | build | run <seconds> [target...] | python <seconds> | coverage | summary" >&2; exit 2 ;;
+*) echo "usage: $0 regress | build | run <seconds> [target...] | reduce [target...] | python <seconds> | coverage | summary" >&2; exit 2 ;;
 esac

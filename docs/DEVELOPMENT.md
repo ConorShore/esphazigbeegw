@@ -264,6 +264,7 @@ new ones needs LLVM's clang with libFuzzer, for example on Linux; Apple's clang 
 ```sh
 scripts/ci/fuzz.sh run 60                 # seconds for each of the five targets; or: run 600 spinel demod
 scripts/ci/fuzz.sh coverage               # which lines the inputs reach
+scripts/ci/fuzz.sh reduce                 # drop found inputs that reach nothing new
 scripts/ci/fuzz.sh python 60              # the parsers of the update app; runs on macOS, too
 ```
 
@@ -272,7 +273,7 @@ scripts/ci/fuzz.sh python 60              # the parsers of the update app; runs 
   `tests/host/fuzz/corpus/<target>/regress-<what>`, and it stays a test.
 - The files `seed-*` are made from the frames and commands in the unit tests. If `fuzz_seeds` fails after you changed those, run
   `tests/host/fuzz/make_seeds.py`. Changing the input format of a target makes its older inputs meaningless.
-- `test_fuzz.py` in the update app's tests changes manifests, images, release lists and OTA data at random and checks two rules: only
+- `test_fuzz.py` in the update app's tests changes manifests, images, release lists, OTA data and the Supervisor's answers at random and checks two rules: only
   documented errors, and nothing but the genuine file is ever written to the board. A failure names the seed and the case
   (`FUZZ_SEED`, `FUZZ_CASE`).
 - Results: [M12](measurements/M12-fuzzing.md).
@@ -443,8 +444,8 @@ Each step is a script in [`scripts/ci`](../scripts/ci), so the same checks run o
   the file to `RULES` in that script; `scripts/ci/changed.py --self-test` runs with the lint.
 - **Branch protection requires one check per workflow:** `Firmware: result`, `Host tests: result`, `App image: result`, and the lint job
   `Syntax and local details`. `Analysis: result` and `Fuzzing: result` are to be added after their first green run on GitHub (on 2026-12-27
-  they were not required); until then a failure there is shown but does not prevent a merge. A result job fails if a job of its workflow failed or was cancelled; a
-  skipped job counts as passed. Jobs can therefore be renamed or added without touching the protection.
+  they were not required); until then a failure there is shown but does not prevent a merge. A result job fails if a job of its workflow
+  failed or was cancelled; a skipped job counts as passed. Jobs can therefore be renamed or added without touching the protection.
 - **Every finding of an analyser fails its job, except CodeQL's**, which are listed under "Security", "Code scanning" on GitHub. By GitHub's
   documentation code scanning also adds a check of its own to a pull request, which fails on new alerts of severity error, high or critical;
   it is not a required check. Correct the finding or suppress it as narrowly as possible, with the reason: a comment on the line, or an
@@ -452,9 +453,9 @@ Each step is a script in [`scripts/ci`](../scripts/ci), so the same checks run o
   [`scripts/ci/analysis`](../scripts/ci/analysis). The first findings and decisions: [M11](measurements/M11-static-analysis.md). clang-tidy,
   ruff, zizmor, shellcheck and actionlint are pinned with hashes. Not pinned: cppcheck and GCC 14 come from Ubuntu 24.04, which changes
   their packages but hardly their versions. CodeQL's version is the one that belongs to the pinned action.
-- **A crash found by fuzzing fails `Fuzzing: result`.** The input, also minimised, is in the
-  artifacts of the run. The nightly run keeps what it has found in the cache and the next one goes on from there, so a pull request can meet a crash
-  that is older than its change. GitHub stops nightly runs after 60 days without activity in the repository.
+- **A crash found by fuzzing fails `Fuzzing: result`.** The input, also minimised, is in the artifacts of the run. The nightly run keeps what
+  it has found in the cache and the next one goes on from there, so a pull request can meet a crash that is older than its change. GitHub
+  stops nightly runs after 60 days without activity in the repository.
 - **There is no board in it.** Nothing is flashed and nothing is measured. A green run means that the code builds and the logic
   tests pass on Linux; a radio change still needs the measurement that [CONTRIBUTING.md](../CONTRIBUTING.md) asks for.
 - **These six upload no firmware image.** They upload reports only: sizes, an excerpt of the link map, build, test and analysis logs,

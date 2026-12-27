@@ -185,9 +185,9 @@ defects only on the paths the tests take.
 | Release list, manifest, firmware image | GitHub, over the network | the update app: `feed`, `image`, the OTA data parser |
 | MQTT commands, Supervisor answers | The local Home Assistant | the update app's service |
 
-**Today.** All four inputs have targets, which run in the pipeline and as regression tests
-([DEVELOPMENT, section 9](DEVELOPMENT.md#9-tests)); a first run of 15 minutes per C target found no crash, and one defect in the update app was fixed
-([M12](measurements/M12-fuzzing.md)). Left: a long run on GitHub, and `sdr_radio`, which no target covers.
+**Today.** All four inputs have targets, with a workflow for the pipeline, and their inputs are regression tests
+([DEVELOPMENT, section 9](DEVELOPMENT.md#9-tests)); runs of 10 to 15 minutes per C target found no crash, and three defects in the update app were fixed
+([M12](measurements/M12-fuzzing.md)). Left: the first run on GitHub, and `sdr_radio`, `board` and `firmware/rcp`, which no target covers.
 
 **First plan.**
 

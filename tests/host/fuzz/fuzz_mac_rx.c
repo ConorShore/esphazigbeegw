@@ -115,6 +115,12 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     if (table & 2u) {
         FUZZ_CHECK(zb_srcmatch_update_short(&match, RCP_SRC_MATCH_REPLACE, shorts, others + 1) == RCP_OK);
         FUZZ_CHECK(zb_srcmatch_update_ext(&match, RCP_SRC_MATCH_REPLACE, exts, others + 1) == RCP_OK);
+        /* One more address fits unless the table is full. The model asks the same tables. */
+        const uint16_t one_short = 0x1FFFu;
+        const uint64_t one_ext = EXT + 0x1000u;
+        const rcp_err_t want = others + 1 == RCP_SRC_MATCH_MAX ? RCP_ERR_NO_MEM : RCP_OK;
+        FUZZ_CHECK(zb_srcmatch_update_short(&match, RCP_SRC_MATCH_ADD, &one_short, 1) == want);
+        FUZZ_CHECK(zb_srcmatch_update_ext(&match, RCP_SRC_MATCH_ADD, &one_ext, 1) == want);
     }
 
     while (in.left) {
