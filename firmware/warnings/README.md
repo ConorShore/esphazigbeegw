@@ -9,7 +9,8 @@ without the mark is built with the lists, and with warnings as errors.
 
 | Target | State |
 |---|---|
-| every target | `BASELINE` |
+| `zb_phy`, `zb_mac`, `spinel`, in the firmware and in the host build | lists, warnings are errors |
+| `sdr_radio`, `board`, `firmware/rcp`, the bring-up projects, `tests/host`, the `sdr_radio` host test | `BASELINE` |
 
 The count before any fix: [M13](../../docs/measurements/M13-compiler-warnings.md).
 

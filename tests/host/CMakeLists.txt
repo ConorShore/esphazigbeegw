@@ -24,7 +24,8 @@ set(ZB_SANITIZE "address,undefined" CACHE STRING "Sanitizers for -fsanitize=")
 include(${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/warnings/zb_warnings.cmake)
 add_library(zb_host_flags INTERFACE)
 target_compile_options(zb_host_flags INTERFACE -Wall -Wextra -Wshadow -Wvla -Wmissing-prototypes -UNDEBUG)
-if(NOT "$ENV{ZB_WARNINGS_REPORT}" STREQUAL "1")
+# Not with ZB_WERROR=off: the components link this library, and their flag lists are then not to be errors.
+if(NOT "$ENV{ZB_WARNINGS_REPORT}" STREQUAL "1" AND NOT ZB_WERROR STREQUAL "off")
     target_compile_options(zb_host_flags INTERFACE -Werror)
 endif()
 if(ZB_SANITIZE)
@@ -36,7 +37,7 @@ endif()
 set(ZB_COMPONENT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/components)
 foreach(c zb_phy zb_mac spinel)
     add_subdirectory(${ZB_COMPONENT_DIR}/${c} ${CMAKE_BINARY_DIR}/components/${c})
-    zb_warnings(${c} BASELINE)
+    zb_warnings(${c})
 endforeach()
 
 # Every public header must compile on its own.
