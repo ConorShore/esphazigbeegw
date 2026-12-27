@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The analysers of scripts/ci/analyze.sh that come as Python wheels. Source of requirements.txt. After a change:
+#   pip-compile --generate-hashes --strip-extras --output-file=requirements.txt requirements.in
+clang-tidy==23.1.8
+ruff==0.17.8
+zizmor==1.33.1

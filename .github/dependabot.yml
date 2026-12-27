@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Weekly pull requests that raise what this project pins. Dependabot keeps the form of the pins: for an action it
+# replaces the commit and the version comment behind it, and where a requirements.in lies next to a requirements.txt
+# with hashes it runs pip-compile. What it does not know, and somebody has to raise by hand: the ESP-IDF image in the
+# workflows, scripts/ci/analysis/downloads.txt, the Ubuntu image in scripts/ci/analyze.sh, the radio driver.
+# host/tools/requirements.txt pins nothing and is left out.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7 # a release that turns out to be bad is mostly withdrawn by then
+    groups:
+      actions:
+        patterns: ['*']
+  # The update app. Merging such a pull request changes nothing for users until the app gets a new version.
+  - package-ecosystem: pip
+    directory: /host/gateway_firmware
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      update-app:
+        patterns: ['*']
+  - package-ecosystem: pip
+    directory: /scripts/ci/analysis
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      analysers:
+        patterns: ['*']

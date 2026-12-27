@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The tests, the simulator and the bench: the checks of /.clang-tidy without those that are about programs with users.
+#   cert-err33-c                 the results of printf(), snprintf() and the like may be ignored here
+#   unchecked-string-to-number-conversion, cert-err34-c
+#                                atoi() and atof() read options and scripts that a developer wrote
+#   suspicious-include           two files include a .c file to reach its static functions
+#   float loop counters          a test sweeps an amplitude
+InheritParentConfig: true
+Checks: >-
+  -cert-err33-c,
+  -cert-err34-c,
+  -bugprone-unchecked-string-to-number-conversion,
+  -bugprone-suspicious-include,
+  -bugprone-float-loop-counter,
+  -cert-flp30-c,
+  -clang-analyzer-security.FloatLoopCounter

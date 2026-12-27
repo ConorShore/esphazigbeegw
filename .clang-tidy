@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# clang-tidy for the C code, run by scripts/ci/analyze.sh c. Checks that look for defects, not for style. A check is
+# switched off here only for a reason that holds everywhere; tests/host/.clang-tidy switches off more for the tests.
+# Findings and decisions: docs/measurements/M11-static-analysis.md.
+#
+# Off, and why:
+#   DeprecatedOrUnsafeBufferHandling   asks for memcpy_s() and the like, which neither glibc nor newlib has
+#   optin.performance.Padding          the order of the fields is chosen for reading
+#   easily-swappable-parameters        fires on any two neighbouring parameters of one type
+#   signed-bitwise                     fires on every uint8_t and enum constant, which C promotes to int
+#   assignment-in-if-condition         style; -Wall warns about the dangerous form without parentheses
+#   implicit-widening-of-multiplication-result
+#                                      array offsets, all bounded by small tables; on the chip size_t has 32 bits, so
+#                                      nothing is widened there
+#   avoid-pragma-once                  both compilers support it
+#   no-int-to-ptr                      zb_energy.c walks with integers on purpose, to keep the last step defined
+#   mt-unsafe                          no program built here calls libc from two threads
+#   branch-clone                       separate conditions with the same verdict are listed one by one on purpose
+Checks: >-
+  -*,
+  clang-analyzer-*,
+  bugprone-*,
+  cert-*,
+  concurrency-*,
+  performance-*,
+  portability-*,
+  -clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling,
+  -clang-analyzer-optin.performance.Padding,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-signed-bitwise,
+  -bugprone-assignment-in-if-condition,
+  -bugprone-implicit-widening-of-multiplication-result,
+  -bugprone-branch-clone,
+  -portability-avoid-pragma-once,
+  -performance-no-int-to-ptr,
+  -concurrency-mt-unsafe
+WarningsAsErrors: '*'
+HeaderFilterRegex: '.*'

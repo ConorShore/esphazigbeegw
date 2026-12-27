@@ -13,16 +13,20 @@ The workflows start a job only if its area is true (docs/DEVELOPMENT.md, "Contin
     host       ctest, the thread sanitizer and sdr_radio of host-tests.yml
     app        the update app's tests of host-tests.yml
     image      app-image.yml
+    analyze_*  the jobs of analysis.yml: c, python, shell, actions (ANALYSIS_RULES)
 
 The rules err towards running: a path that no rule names affects everything, and so does a comparison that
-cannot be made. Only RULES decides; the first rule that matches a path wins. Standard library only.
+cannot be made. RULES decides, and the first rule that matches a path wins; ANALYSIS_RULES then adds the analysers
+that read the file. Standard library only.
 """
 import fnmatch
 import os
 import subprocess
 import sys
 
-AREAS = ("firmware", "host", "app", "image")
+BUILDS = ("firmware", "host", "app", "image")
+ANALYSES = ("analyze_c", "analyze_python", "analyze_shell", "analyze_actions")
+AREAS = BUILDS + ANALYSES
 ALL = frozenset(AREAS)
 NONE = frozenset()
 
@@ -43,6 +47,14 @@ RULES = [
     (".github/workflows/app-image.yml", {"image"}),
     (".github/workflows/lint.yml", NONE),
     (".github/workflows/release.yml", NONE),
+    # Static analysis: what these files affect is in ANALYSIS_RULES.
+    (".github/workflows/analysis.yml", NONE),
+    (".github/dependabot.yml", NONE),
+    ("scripts/ci/analyze.sh", NONE),
+    ("scripts/ci/analysis/*", NONE),
+    ("*.clang-tidy", NONE),
+    ("ruff.toml", NONE),
+    (".shellcheckrc", NONE),
     ("scripts/ci/firmware-build.sh", {"firmware"}),
     ("scripts/ci/app-image.sh", {"image"}),
     ("scripts/ci/host-tests.sh", {"host", "app"}),
@@ -57,12 +69,34 @@ RULES = [
     # Everything else (scripts, third_party, this file, new top-level files): all of it.
 ]
 
+# Static analysis: every rule that matches adds to what RULES said. The analysers read files by their kind.
+ANALYSIS_RULES = [
+    ("*.[ch]", {"analyze_c"}),
+    ("*.cpp", {"analyze_c"}),  # the bring-up projects, read by CodeQL only
+    ("*CMakeLists.txt", {"analyze_c"}),
+    ("*.clang-tidy", {"analyze_c"}),
+    ("*.py", {"analyze_python"}),
+    ("ruff.toml", {"analyze_python"}),
+    ("*.sh", {"analyze_shell"}),
+    ("host/gateway_firmware/rootfs/*", {"analyze_shell"}),  # a script without ".sh"
+    (".shellcheckrc", {"analyze_shell", "analyze_actions"}),  # actionlint runs shellcheck too
+    (".github/*", {"analyze_actions"}),
+    (".github/workflows/analysis.yml", ANALYSES),
+    ("scripts/ci/analyze.sh", ANALYSES),
+    ("scripts/ci/analysis/*", ANALYSES),
+]
+
 
 def areas_of(path):
+    out = ALL
     for pattern, areas in RULES:
         if fnmatch.fnmatchcase(path, pattern):
-            return frozenset(areas)
-    return ALL
+            out = frozenset(areas)
+            break
+    for pattern, areas in ANALYSIS_RULES:
+        if fnmatch.fnmatchcase(path, pattern):
+            out |= frozenset(areas)
+    return out
 
 
 def affected(paths):
@@ -95,17 +129,47 @@ def self_test():
         (["host/tools/spinel_probe.py"], {"host"}),
         ([".github/workflows/firmware.yml"], {"firmware"}),
         ([".github/workflows/release.yml", "scripts/ci/lint.sh"], set()),
-        (["scripts/fetch-deps.sh"], set(AREAS)),
-        (["scripts/ci/changed.py"], set(AREAS)),
-        (["third_party/esp32s3-zigbee-sdr/x.c"], set(AREAS)),
-        (["Makefile"], set(AREAS)),
+        (["scripts/fetch-deps.sh"], set(BUILDS)),
+        (["scripts/ci/changed.py"], set(BUILDS)),
+        (["third_party/esp32s3-zigbee-sdr/x.c"], set(BUILDS)),
+        (["Makefile"], set(BUILDS)),
         (["docs/PLAN.md", "host/tools/serial_bridge.py"], {"host"}),
         ([], set()),
     ]
-    wrong = [(paths, sorted(affected(paths)), sorted(want)) for paths, want in cases if affected(paths) != want]
+    # The same for the analysers. Each case above and below looks at its own areas only.
+    c, python, shell, actions = ({a} for a in ANALYSES)
+    analysis_cases = [
+        (["README.md", "LICENSE", "host/gateway_firmware/DOCS.md", "firmware/rcp/partitions.csv"], set()),
+        (["firmware/components/zb_mac/src/zb_mac_rx.c"], c),
+        (["firmware/components/zb_mac/include/zb_spsc.h"], c),
+        (["firmware/bringup/main/main.cpp"], c),
+        (["tests/host/CMakeLists.txt"], c),
+        ([".clang-tidy"], c),
+        (["tests/host/.clang-tidy"], c),
+        (["host/gateway_firmware/gateway_firmware/port.py"], python),
+        (["ruff.toml"], python),
+        (["host/z2m/env.sh"], shell),
+        (["host/gateway_firmware/rootfs/etc/s6-overlay/s6-rc.d/updater/run"], shell),
+        ([".shellcheckrc"], shell | actions),
+        ([".github/workflows/firmware.yml"], actions),
+        ([".github/dependabot.yml"], actions),
+        ([".github/workflows/analysis.yml"], set(ANALYSES)),
+        (["scripts/ci/analyze.sh"], set(ANALYSES)),
+        (["scripts/ci/analysis/requirements.txt"], set(ANALYSES)),
+        (["Makefile"], set(ANALYSES)),
+        (["docs/PLAN.md", "host/tools/serial_bridge.py", "scripts/ci/lint.sh"], python | shell),
+        ([], set()),
+    ]
+    # An analyser's own files start no build and no test.
+    cases += [([path], set()) for path in (
+        ".clang-tidy", "tests/host/.clang-tidy", "ruff.toml", ".shellcheckrc", ".github/dependabot.yml",
+        ".github/workflows/analysis.yml", "scripts/ci/analyze.sh", "scripts/ci/analysis/CMakeLists.txt")]
+    results = [(paths, affected(paths) & set(areas), want)
+               for areas, group in ((BUILDS, cases), (ANALYSES, analysis_cases)) for paths, want in group]
+    wrong = [(paths, sorted(got), sorted(want)) for paths, got, want in results if got != want]
     for paths, got, want in wrong:
         print(f"changed.py self-test: {paths}: {got}, expected {want}", file=sys.stderr)
-    print(f"changed.py self-test: {len(cases)} cases, {len(wrong)} wrong")
+    print(f"changed.py self-test: {len(results)} cases, {len(wrong)} wrong")
     return 1 if wrong else 0
 
 
