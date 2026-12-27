@@ -1,0 +1,37 @@
+[
+ {
+  "id": "CVE-2026-77234",
+  "part": "freertos",
+  "version": "10.5.1",
+  "until": "2027-12-31",
+  "reason": "Only ports that use a memory protection unit are affected. ESP-IDF has the xtensa, riscv and linux ports, and none of them sets portUSING_MPU_WRAPPERS. Espressif excludes it for the same reason in excluded_cves.yaml of esp-idf-sbom."
+ },
+ {
+  "id": "CVE-2026-77235",
+  "part": "freertos",
+  "version": "10.5.1",
+  "until": "2027-12-31",
+  "reason": "Only ARMv8-M ports with TrustZone are affected. ESP-IDF has the xtensa, riscv and linux ports and no secure_context source. Espressif excludes it for the same reason in excluded_cves.yaml of esp-idf-sbom."
+ },
+ {
+  "id": "CVE-2026-77236",
+  "part": "freertos",
+  "version": "10.5.1",
+  "until": "2027-12-31",
+  "reason": "Only ARMv8-M ports with TrustZone are affected. ESP-IDF has the xtensa, riscv and linux ports and no secure_context source. Espressif excludes it for the same reason in excluded_cves.yaml of esp-idf-sbom."
+ },
+ {
+  "id": "CVE-2026-77237",
+  "part": "freertos",
+  "version": "10.5.1",
+  "until": "2027-12-31",
+  "reason": "Only ports that use a memory protection unit are affected. ESP-IDF has the xtensa, riscv and linux ports, and none of them sets portUSING_MPU_WRAPPERS. Espressif excludes it for the same reason in excluded_cves.yaml of esp-idf-sbom."
+ },
+ {
+  "id": "CVE-2023-4039",
+  "part": "gcc",
+  "version": "15.2.0",
+  "until": "2027-12-31",
+  "reason": "The stack protector of GCC on AArch64 targets only. The firmware is compiled for Xtensa, and only libgcc and libstdc++ of GCC are in it."
+ }
+]
