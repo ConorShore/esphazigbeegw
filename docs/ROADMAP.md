@@ -1,7 +1,7 @@
 # Roadmap
 
 Goals for after the proof of concept, each with a first plan. Nothing here had been started on 2026-12-26; goal 5 has been since, and
-goal 8 was added and started the day after, and goals 9 to 11 were added then. The plans are starting points,
+goal 8 was added and started the day after, and goals 9 to 12 were added then. The plans are starting points,
 not designs: most begin with a question that has to be answered before any code is written. Statements marked **to find out** have not been
 checked.
 
@@ -20,6 +20,7 @@ What exists today: [Status and known limits](STATUS.md). How the project got her
 | 9 | [Updates of everything the project pins](#9-updates-of-everything-the-project-pins) | List every pin and who raises it today |
 | 10 | [A bill of materials with every build](#10-a-bill-of-materials-with-every-build) | In every build since 2026-12-27; the next release will be the first to carry it: [how](DEVELOPMENT.md#bills-of-materials) |
 | 11 | [Known vulnerabilities in what the project uses](#11-known-vulnerabilities-in-what-the-project-uses) | Watched daily since 2026-12-27: [VULNERABILITIES.md](VULNERABILITIES.md) |
+| 12 | [Secure boot and flash encryption](#12-secure-boot-and-flash-encryption) | A note that answers the open questions; no fuse is burned before it |
 
 A possible order is at the [end](#a-possible-order).
 
@@ -346,6 +347,52 @@ CodeQL looks at the project's own code, not at its dependencies.
 
 **Done when** a deliberately old dependency in a test branch raises an alert through each of the two ways, and the procedure is written.
 
+## 12. Secure boot and flash encryption
+
+**Goal.** A gateway starts only firmware that this project signed, and its flash cannot be read out or changed from outside. Whether
+that becomes the rule, an option, or stays off is part of the goal: it is decided after the note of step 1, not before.
+
+**Today.** Neither is on. Anybody with the USB cable can write any firmware and read the whole flash. That openness is also what the
+project lives on: the factory package is written with `esptool`, the update app writes the unused slot through the chip's serial loader
+and reads it back to check, and development flashes a board many times a day.
+
+**What it would change.** Both features are switched on by burning fuses in the chip, and a burned fuse stays burned.
+
+- A board with secure boot accepts only firmware signed with a key whose digest is in its fuses. With this project's key that means: no
+  other firmware ever again, not the owner's own build, not another project's, not this one's if the key is lost.
+- A board in release mode cannot be used for development any more. Development needs boards that stay open, or boards with a
+  development key that is not the release key.
+- The licence gives everybody the right to change the firmware. A board that refuses changed firmware works against that right, even
+  where the letter of the licence allows it.
+- The update path through the serial loader probably stops working as it is, see step 1.
+
+**First plan.**
+
+1. A research note, no code and no fuse. **To find out**, each from Espressif's documentation for the ESP32-S3 and then on a board
+   that may be lost:
+   - what the serial loader still does once secure boot or flash encryption is on (secure download mode), and so whether the update
+     app can still write a slot and check it, or has to hand the new firmware to the running firmware instead;
+   - what of this can be undone or tried without burning fuses (the development mode of flash encryption, the emulator, a virtual fuse
+     block);
+   - how many keys a chip takes, how one is withdrawn, and what happens to the boards in the field when the key is lost or stolen;
+   - the cost: start-up time, and whether encrypted flash access disturbs the radio loop's timing;
+   - what the licence requires when signed firmware is published for hardware the user owns;
+   - the same questions for the other chips of goal 3, where the mechanism differs.
+2. Decide the model from the note. The candidates: off, as today; an option the owner of a board switches on with a key of their own,
+   so that the board stays theirs; boards locked to the project's key, by explicit choice only and with the warning in front of it.
+3. Where the release key lives and who can sign: not in the repository, and a pull request must never reach it. Signing of a release
+   as its own step in the release workflow; the bill of materials and the checksums of goals 10 and 11 stay as they are.
+4. The development story before anything is enforced: which boards stay open, how the pipeline builds unsigned or development-signed
+   firmware, and how a locked board is told apart from an open one by the update app and in the documentation.
+5. Only then a first board, declared lost in advance, taken through the whole path: fuses, signed update, refused unsigned update,
+   refused downgrade if that is wanted.
+
+**To decide.** The model of step 2. Whether signing the firmware for the update app (a signature the app checks, no fuses) is worth
+doing first: it protects the update path against a swapped download and costs no board its freedom.
+
+**Done when** the note has answered the questions, the model is decided and written down, and, if the decision is not "off", one board
+has gone through the whole path and the way back for development is documented.
+
 ## A possible order
 
 1. **Static analysis and fuzzing (5, 6)** first: they are independent of the rest, cheap to start, and make every later change safer.
@@ -359,3 +406,6 @@ written under the rule does not have to be cleaned up later.
 
 **Updates, bill of materials and vulnerabilities (9, 10, 11)** belong together: 9 and 10 can start at once, and 11 uses the list that
 10 makes.
+
+**Secure boot and flash encryption (12)** come last and begin with their note: nothing in them can be taken back on a board, and they
+depend on how updates work after goal 1.
