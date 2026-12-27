@@ -1,0 +1,3 @@
+# C warnings that GCC has from version 14, added to c-gcc.flags when the compiler is that new.
+-Wmissing-variable-declarations
+-Wflex-array-member-not-at-end

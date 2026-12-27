@@ -9,3 +9,5 @@ idf_component_register(SRCS ${srcs}
                        PRIV_REQUIRES esp_sdr sdr_os esp_timer esp_hw_support esp_system esp_rom soc
                        LDFRAGMENTS linker.lf)
 target_compile_options(${COMPONENT_LIB} PRIVATE -O2 -Wall -Wextra)
+include(${CMAKE_CURRENT_LIST_DIR}/../../warnings/zb_warnings.cmake)
+zb_warnings(${COMPONENT_LIB} BASELINE)

@@ -1,0 +1,125 @@
+# Compiler warnings
+
+The rule ([roadmap, goal 8](../../docs/ROADMAP.md#8-all-compiler-warnings-on-none-left)): the project's own code is compiled with every
+warning its compilers offer that can apply to it, and compiles without one. This directory is the one place that says what "every warning"
+means, what is left out, and why.
+
+**State on 2026-12-27: the lists exist and are measured, no target uses them yet.** Every target is still marked `BASELINE` in its
+`CMakeLists.txt` and is built with the flags it had. The count with the lists:
+[M13](../../docs/measurements/M13-compiler-warnings.md). The sections "Exceptions" and "A new compiler version" describe the mechanism as
+it is built; they bind a target from the moment its `BASELINE` mark is removed.
+
+## Files
+
+| File | Content |
+|---|---|
+| `c-common.flags` | C warnings that GCC and clang both have |
+| `c-gcc.flags`, `c-gcc14.flags` | C warnings of GCC only; the second list needs GCC 14 or later |
+| `c-clang.flags` | clang: `-Weverything` and the warnings taken out of it again |
+| `cxx-gcc.flags` | C++ warnings of GCC. Only the bring-up projects have C++ |
+| `zb_warnings.cmake` | `zb_warnings(<target>)`: gives a target the lists that fit its compiler |
+| `count.py` | counts the warnings in build logs per flag and per part of the tree |
+
+A list has one flag per line; `#` starts a comment. CMake reads the lists through `zb_warnings.cmake`; the `sdr_radio` host test, which is
+a shell script, reads the same files.
+
+## Which code
+
+| Code | Compiler | Lists |
+|---|---|---|
+| `firmware/components`, `firmware/rcp`, `tests/host/target_check` | Xtensa GCC 15.2 of ESP-IDF v6.1.1 | `c-common`, `c-gcc`, `c-gcc14` |
+| `firmware/bringup`, `firmware/bringup_coex` | the same, C and C++ | those and `cxx-gcc` |
+| `tests/host` with the simulator, the `sdr_radio` host test | GCC 13 on the pipeline's Linux runner | `c-common`, `c-gcc` |
+| the same | Apple clang 21 on the development Mac | `c-common`, `c-clang` |
+
+Not ours, and outside: ESP-IDF, the fetched radio driver (`third_party/_fetched`), and the reference sources in `third_party`. Their own
+files are compiled exactly as before. See "Exceptions" for their headers.
+
+## What "most pedantic" means
+
+GCC has no switch for all of its warnings, so the lists name them: `-Wall -Wextra -Wpedantic`, then every further C warning of GCC 15 that
+can fire on this code, at its highest level where it has levels. clang has the switch, `-Weverything`, and the list takes it and removes
+what is named below. The lists were chosen from two discovery runs: clang with `-Weverything`, and GCC with every warning that
+`gcc -Q --help=warnings` shows as off after `-Wall -Wextra -Wpedantic`.
+
+### Left out on purpose
+
+The counts are warnings in our own code in the discovery runs (host build with GCC 14 and with clang; product and bring-up firmware with
+GCC 15). "0" means the warning was tried and did not fire.
+
+| Warning | Compiler | Host | Firmware | Why it is not taken |
+|---|---|---:|---:|---|
+| `-Wtraditional`, `-Wtraditional-conversion` | GCC | 3,269 | 1,182 | They report code that would behave differently in C before the 1989 standard, prototypes included. They contradict `-Wstrict-prototypes` and `-Wold-style-definition`, which are taken |
+| `-Wc90-c99-compat`, `-Wc99-c11-compat`, `-Wlong-long`, `-Wdeclaration-after-statement` | GCC | 1,658 | 502 | They report use of C99 and C11. The project is written in C11 |
+| `-Wdeclaration-after-statement`, `-Wpre-c11-compat` | clang | 310 | | The same |
+| `-Wc++-compat` | GCC | 88 | 12 | Reports C that is not also C++: `void *` without a cast, the identifiers `new` and `or`. The code is C. The headers that C++ includes are compiled by the C++ compiler in the bring-up projects |
+| `-Wc++-compat` (with `-Wimplicit-void-ptr-cast`, `-Wc++-keyword`, `-Wdefault-const-init-var`), `-Wunsafe-buffer-usage` | clang | 86, and 1,004 with clang 18 | | The same. `-Wunsafe-buffer-usage` asks for C++ containers in place of pointers and reports every indexed pointer in C; Apple clang 21 no longer reports it for C |
+| `-Wcovered-switch-default` | clang | 0 | | Reports a `default` in a `switch` that names every enumerator. `-Wswitch-default`, which is taken, demands that `default`. One of the two has to go; MISRA C asks for the `default` ([goal 4](../../docs/ROADMAP.md#4-misra-and-coding-rules)) |
+| `-Wunsuffixed-float-constants` | GCC | 116 | 0 | Asks for a suffix on every floating constant. ISO C has none for `double`; the `d` that GCC offers is an extension that `-Wpedantic` rejects |
+| `-Wpadded` | both | 107 | 71 | Reports padding in a struct. A layout, not a defect |
+| `-Waggregate-return` | GCC | 134 | 32 | Reports functions that return a struct, which the code does on purpose and C allows |
+| `-Wsuggest-attribute=*`, `-Wmissing-noreturn`, `-Winline`, `-Wdisabled-optimization`, `-Wvector-operation-performance`, `-Wunsafe-loop-optimizations` | both | 11 | 21 | Advice to the optimiser, and they change with the optimisation level. In the radio loop a new attribute changes generated code |
+| `-Wstrict-overflow=5` | GCC | 2 | 12 | Depends on what the optimiser happened to assume; GCC's manual says the higher levels give false positives. The host tests run with the undefined-behaviour sanitizer |
+| `-Wstack-usage=`, `-Wframe-larger-than=`, `-Wlarger-than=` | GCC | 10 | 1 | Need a limit that nobody has chosen; the counts are for a trial limit of 1,024 bytes. A stack budget belongs to [goal 4](../../docs/ROADMAP.md#4-misra-and-coding-rules) |
+| `-Wsystem-headers` | both | | | Reports from inside other people's headers, which is the opposite of the scope above |
+| `-Wabi`, `-Wstack-protector`, `-Wtrailing-whitespace`, `-Wleading-whitespace`, `-Wfree-labels`, `-Wmissing-parameter-name`, `-Wc11-c23-compat` | GCC | 0 | 0 | About other ABIs, an option that is off, source formatting, or newer C standards |
+| `-Weffc++`, `-Wnamespaces`, `-Wtemplates`, `-Wmultiple-inheritance`, `-Wvirtual-inheritance`, `-Wsuggest-final-*`, `-Wabi-tag`, `-Wc++NN-compat` | GCC, C++ | | 7 | A style guide and bans on language features; GCC's manual says of `-Weffc++` that the standard library does not follow it |
+| the Fortran, Objective-C, D, Go and analyzer warnings in that listing | GCC | | | Other languages. The analyzer is [goal 5](../../docs/ROADMAP.md#5-static-analysis) |
+
+### Python
+
+The test suites run with warnings as errors: `python -W error -X dev -m pytest -W error`. Not switched on yet; M13 has the count.
+
+## Exceptions
+
+An exception is a place where a warning of the lists is switched off. There are three kinds, and every instance is listed here.
+
+**1. Headers that are not ours.** `zb_warnings()` makes the include directories of everything a target links that is not ours system
+directories for that target: the compiler then reports nothing from inside those headers, and reports as before what our code does with
+them. The directories are found by walking the target's link dependencies, so nothing is named by hand, and no directory is added that the
+target could not include before. Measured on the product and `firmware/bringup`: 192 warnings from inside ESP-IDF and driver headers
+without it, 0 with it.
+
+**2. Flags in the lists.**
+
+| Flag | Where | Why |
+|---|---|---|
+| `-Wno-unknown-warning-option` | `c-clang.flags` | clang versions name some warnings differently (`-Wpre-c11-compat` is unknown to clang 18). Without it a `-Wno-` for a name one version lacks is itself a warning. It is a statement about the command line, not about code |
+
+**3. Places in the source.** None yet.
+
+How to add one: a warning that is wrong for one place is switched off at that place, with `#pragma GCC diagnostic push`, `ignored` and
+`pop` around the smallest piece of code that needs it and a comment that says why, and gets a row in the table above. A warning that is
+wrong for the whole project goes into "Left out on purpose" with its count and its reason. Neither is done to get a build through: a
+warning that points at a defect is fixed with a test.
+
+## A new compiler version
+
+A new compiler brings new warnings, also inside `-Wall`, `-Wextra` and `-Weverything`. `zb_warnings.cmake` therefore keeps a list,
+`ZB_CHECKED_COMPILERS`, of the compilers the code has been made clean with, by name and major version.
+
+| `ZB_WERROR` | Compiler in the list | Compiler not in the list |
+|---|---|---|
+| `auto` (default) | warnings are errors | warnings are shown; the configuration says once that this compiler has not been checked |
+| `on` (the pipeline) | warnings are errors | the configuration stops and says which compiler it met and what to do |
+| `off` | warnings are shown | warnings are shown |
+
+`ZB_WERROR` is a CMake cache variable; the environment variable of the same name sets its default.
+
+- A release is built in the pinned ESP-IDF image, with the same compiler as the firmware job of the pull request before it. It cannot meet
+  a warning that the pipeline has not met.
+- A runner image that brings a new GCC stops the pipeline with that message, not with a list of warnings nobody can place.
+- Someone who builds from source with a newer compiler gets a working build, and the warnings.
+- To adopt a new version: build with `ZB_WERROR=off`, fix what it reports, look through its new warnings with `ZB_WARNINGS_EXTRA="-W..."`,
+  extend the lists, add the version to `ZB_CHECKED_COMPILERS`. One pull request.
+
+## Counting
+
+```sh
+ZB_WARNINGS_REPORT=1 cmake -S tests/host -B build/warn -G Ninja
+ZB_WARNINGS_REPORT=1 cmake --build build/warn -- -k 0 > build/warn.log 2>&1
+firmware/warnings/count.py --list clang=build/warn.log
+```
+
+`ZB_WARNINGS_REPORT=1` gives the targets that are still marked `BASELINE` the lists, without `-Werror`. The firmware projects take the same
+variable (`idf.py -B <a build directory of its own> build`). It goes away with the last `BASELINE` mark.

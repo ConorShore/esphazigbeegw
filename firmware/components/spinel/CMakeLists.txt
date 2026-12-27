@@ -3,6 +3,8 @@
 if(ESP_PLATFORM)
     idf_component_register(SRC_DIRS src INCLUDE_DIRS include REQUIRES zb_mac zb_phy)
     target_compile_options(${COMPONENT_LIB} PRIVATE -std=gnu11 -Wall -Wextra)
+    include(${CMAKE_CURRENT_LIST_DIR}/../../warnings/zb_warnings.cmake)
+    zb_warnings(${COMPONENT_LIB} BASELINE)
 else()
     file(GLOB srcs CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/*.c)
     add_library(spinel STATIC ${srcs})

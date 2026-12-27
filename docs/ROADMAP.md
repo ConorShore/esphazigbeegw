@@ -1,6 +1,7 @@
 # Roadmap
 
-Goals for after the proof of concept, each with a first plan. Nothing here had been started on 2026-12-26; goal 5 has been since. The plans are starting points,
+Goals for after the proof of concept, each with a first plan. Nothing here had been started on 2026-12-26; goal 5 has been since, and
+goal 8 was added and started the day after. The plans are starting points,
 not designs: most begin with a question that has to be answered before any code is written. Statements marked **to find out** have not been
 checked.
 
@@ -15,6 +16,7 @@ What exists today: [Status and known limits](STATUS.md). How the project got her
 | 5 | [Static analysis](#5-static-analysis) | Free analysers in the pipeline, report only |
 | 6 | [Security fuzzing](#6-security-fuzzing) | Fuzz the frame parser that listens to the air |
 | 7 | [A gateway over Wi-Fi](#7-a-gateway-over-wi-fi) | From the original plan; needs a second chip |
+| 8 | [All compiler warnings on, none left](#8-all-compiler-warnings-on-none-left) | Count the warnings with every flag on. Done: [M13](measurements/M13-compiler-warnings.md) |
 
 A possible order is at the [end](#a-possible-order).
 
@@ -202,6 +204,60 @@ From the original request: reach the gateway over the network in place of USB. M
 chip cannot do both, because Zigbee goes deaf for 8 to 21 ms at every Wi-Fi beacon. The plan in [PLAN.md](PLAN.md) is a second ESP that
 passes the serial link on over the network. Not started. The firmware update app cannot reach a board behind such a bridge today.
 
+## 8. All compiler warnings on, none left
+
+**Goal.** Rule 10 of the ten rules for safety-critical code that NASA's Jet Propulsion Laboratory published in 2006 ("The Power of Ten"):
+all code is compiled from the first day with every compiler warning switched on at the most pedantic setting there is, and compiles
+without a warning. The project is past its first day, so the goal is to get there and then to stay there.
+
+The same rule also asks for a static analyser, run daily, with no finding left. That half is [goal 5](#5-static-analysis). This goal is the
+compiler half. [Goal 4](#4-misra-and-coding-rules) is the neighbour on the other side: a rule set checked by a tool of its own.
+
+**Today (2026-12-27).** The firmware components are built with `-Wall -Wextra` and without `-Werror`; ESP-IDF adds `-Werror=all` and
+switches three warnings of `-Wextra` off again. The host tests are built with `-Wall -Wextra -Werror -Wshadow -Wvla
+-Wmissing-prototypes`. The Python tests do not treat warnings as errors. The count with everything on is in
+[M13](measurements/M13-compiler-warnings.md): 348 warnings in the firmware's own code, 268 of them in the two bring-up experiments; 119
+(GCC 13) and 427 (Apple clang 21) in the host build with the `sdr_radio` host test; one failing Python test of 1,123.
+
+**What it covers.**
+
+- All C and C++ of our own: the portable components, `sdr_radio`, `board`, `firmware/rcp`, the bring-up projects, `tests/host` with the
+  simulator, the `sdr_radio` host test and its stand-in headers.
+- Every compiler in use: the Xtensa GCC of ESP-IDF for the firmware; GCC on the pipeline's runner and Apple clang on the development
+  machine for the host build.
+- What "most pedantic" means for each of them is written down in one place, [`firmware/warnings`](../firmware/warnings/README.md), with
+  every warning that is deliberately not taken and the reason. Some contradict each other, and some ask for C90 or for C++.
+- Python: the test suites run with warnings as errors.
+
+**What stays outside, and why.**
+
+- ESP-IDF, the fetched radio driver and `third_party/`. They are not ours, they are not edited, and the driver is linked unmodified. Their
+  own files are compiled as before. Their headers are treated as system headers, for our targets only, so that our files stay strict.
+- Shell scripts and the workflow files: their linters are part of [goal 5](#5-static-analysis).
+- The JavaScript helpers in `host/z2m` and the simulator's driver test: Node has no warning level to raise. Syntax is checked by the lint.
+
+**Rules for the work.**
+
+- A fix does not change behaviour. A cast that hides a real truncation or a wrong sign is not a fix: where a warning points at a defect,
+  the defect is fixed and gets a test.
+- In `sdr_radio` and everything on the receive and transmit path, a change counts only if the disassembly of the object file is the same
+  before and after, or the difference is explained instruction by instruction. The timing of that code can only be measured on a board. A
+  warning there that cannot go without changing generated code stays, is listed, and waits for a board.
+- An exception is narrow, in one place, and written down with its reason.
+
+**Plan.**
+
+1. Write this goal down, choose the flags, count. Done: [M13](measurements/M13-compiler-warnings.md).
+2. Fix component by component, one pull request each. A component that is clean loses its `BASELINE` mark and is from then on built with
+   the full lists and with warnings as errors.
+3. Python: fix what the suites report, then run them with warnings as errors in the pipeline.
+4. When no `BASELINE` mark is left: the pipeline builds everything with warnings as errors, with the compilers it has been made clean
+   with, and a compiler it does not know stops it with a message that says so. Describe the rule in the
+   [development guide](DEVELOPMENT.md).
+
+**Done when** every target of the project builds with the stated lists and with warnings as errors, in the pipeline and on the
+development machine; the exceptions fit on one page; and the radio path is either shown to be unchanged or listed as waiting for a board.
+
 ## A possible order
 
 1. **Static analysis and fuzzing (5, 6)** first: they are independent of the rest, cheap to start, and make every later change safer.
@@ -209,3 +265,6 @@ passes the serial link on over the network. Not started. The firmware update app
 3. **The research for 2 and 3:** two notes, no code. They decide how large those goals are.
 4. **MISRA (4)** after the first analyser run has shown how far away the code is.
 5. **2 and 3** as their notes allow.
+
+**Compiler warnings (8)** were started on 2026-12-27, ahead of this order, at the owner's request: every other goal adds code, and code
+written under the rule does not have to be cleaned up later.
