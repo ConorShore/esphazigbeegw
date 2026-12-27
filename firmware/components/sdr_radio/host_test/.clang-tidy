@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The host test of sdr_radio: the checks of /.clang-tidy without these, for the reasons in tests/host/.clang-tidy.
+InheritParentConfig: true
+Checks: >-
+  -cert-err33-c,
+  -cert-err34-c,
+  -bugprone-unchecked-string-to-number-conversion

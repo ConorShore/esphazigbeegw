@@ -24,8 +24,16 @@
 #define CTRL 0x60033d5cu
 #define DACR 0x60033d64u
 #define USAGE SENSITIVE_INTERNAL_SRAM_USAGE_3_REG
-#define FAIL(...) (printf("FAIL line %d: ", __LINE__), printf("" __VA_ARGS__), printf("\n"), exit(1))
-#define CHECK(c, ...) do { if (!(c)) FAIL(#c " " __VA_ARGS__); } while (0)
+/* The condition is printed as text, not as a format: "n % AIR" holds a conversion. */
+#define FAIL_AT(what, ...) \
+    do { \
+        printf("FAIL line %d: %s", __LINE__, what); \
+        printf(" " __VA_ARGS__); \
+        puts(""); \
+        exit(1); \
+    } while (0)
+#define FAIL(...) FAIL_AT("", __VA_ARGS__)
+#define CHECK(c, ...) do { if (!(c)) FAIL_AT(#c, __VA_ARGS__); } while (0)
 
 /* ---- scheduler ------------------------------------------------------------------------------- */
 
@@ -141,7 +149,7 @@ uint32_t esp_cpu_get_cycle_count(void) { mock_spend(8); return (uint32_t)self->c
 void esp_rom_delay_us(uint32_t us) { mock_spend((uint32_t)(us * US)); }
 int64_t esp_timer_get_time(void) { mock_spend(40); return (int64_t)(self->clock / US); }
 uint32_t esp_random(void) { return 12345; }
-int esp_efuse_mac_get_default(uint8_t *m) { memcpy(m, "\x02\x11\x22\x33\x44\x55", 6); return 0; }
+int esp_efuse_mac_get_default(uint8_t *m) { memcpy(m, "\x02\x11\x22\x33\x44\x55", 6); return 0; } // NOLINT(bugprone-not-null-terminated-result): six octets, not a string
 void esp_restart(void) { FAIL("restart"); }
 
 /* ---- air ------------------------------------------------------------------------------------------- */
@@ -482,7 +490,7 @@ static void expect_ack(uint64_t end, uint8_t seq, bool fp, const char *what)
     CHECK(((s.psdu[0] >> 4) & 1) == fp, "%s: fp", what);
     CHECK(us > 191 && us < 193, "%s", what);
 }
-static uint64_t soon(void) { return self->clock + 2000 * US + (uint64_t)(rand() % 1024) * 15; }
+static uint64_t soon(void) { return self->clock + 2000 * US + (uint64_t)(rand() % 1024) * 15; } // NOLINT(cert-msc30-c,cert-msc50-cpp): repeatable on purpose
 
 #if CONFIG_SDR_RADIO_LINK_EXP
 #include "xp_cases.h"
@@ -830,10 +838,11 @@ static void host(void *arg)
 int main(void)
 {
     setvbuf(stdout, NULL, _IOLBF, 0);
-    if (getenv("DEMOD"))
-        demod_cost = (uint32_t)atoi(getenv("DEMOD"));
-    if (getenv("WAKE"))
-        wake_us = (uint32_t)atoi(getenv("WAKE"));
+    const char *demod = getenv("DEMOD"), *wake = getenv("WAKE");
+    if (demod)
+        demod_cost = (uint32_t)atoi(demod);
+    if (wake)
+        wake_us = (uint32_t)atoi(wake);
     played = calloc(PLAYED, sizeof *played);
     zb_mod_wave_init(&air_wave, 230, false, NULL);
     tasks[0] = (struct mock_task){.name = "host", .fn = host};
