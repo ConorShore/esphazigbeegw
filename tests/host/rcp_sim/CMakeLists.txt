@@ -30,7 +30,8 @@ set(ZB_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/../../..)
 set(ZB_VENV_PYTHON ${ZB_ROOT}/.venv/bin/python)
 if(EXISTS ${ZB_VENV_PYTHON})
     add_test(NAME rcp_sim_probe
-             COMMAND ${ZB_VENV_PYTHON} -m pytest -q -p no:cacheprovider ${CMAKE_CURRENT_SOURCE_DIR})
+             COMMAND ${ZB_VENV_PYTHON} -W error -m pytest -W error -q -p no:cacheprovider
+                     ${CMAKE_CURRENT_SOURCE_DIR})
     set_tests_properties(rcp_sim_probe PROPERTIES TIMEOUT 300
                          ENVIRONMENT "RCP_SIM=$<TARGET_FILE:rcp_sim>;PYTHONDONTWRITEBYTECODE=1")
 else()

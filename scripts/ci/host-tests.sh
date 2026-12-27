@@ -9,6 +9,7 @@
 #   sdr_radio  the real-time layer. Variants: product, retry-gap-3000 (RETRY_GAP_US=3000), xp0, xp1, xp3
 #              (link-experiment modes). Without a variant: all five, one after the other
 #   pytest     host/tools
+#   (every pytest run treats a Python warning as an error: firmware/warnings/README.md, "Python")
 #   app        tests/host/gateway_firmware, the update app, in a venv of its own (build/ci-host-app/venv)
 #              with the app's pinned and hashed requirements plus pytest. Builds rcp_sim for the tests
 #              that talk to it, so it needs cmake, Ninja and a C compiler; it does not need "setup".
@@ -76,10 +77,12 @@ do_sdr_radio() { # [variant...]
 }
 
 do_pytest() {
-    "$PY" -m pytest host/tools -p no:cacheprovider --junit-xml "$REPORT/pytest-junit.xml" 2>&1 |
-        tee "$REPORT/pytest.log"
-    # tee hides pytest's exit status in plain sh
-    grep -Eq '^=+ [0-9]+ passed(, [0-9]+ (skipped|deselected|xfailed|warnings?))* in ' "$REPORT/pytest.log"
+    # tee hides pytest's exit status in plain sh, and the summary line alone does not show a warning that
+    # is raised when the session ends: keep the status.
+    { "$PY" -W error -m pytest -W error host/tools -p no:cacheprovider --junit-xml "$REPORT/pytest-junit.xml" 2>&1
+      echo $? > "$REPORT/pytest.status"; } | tee "$REPORT/pytest.log"
+    [ "$(cat "$REPORT/pytest.status")" = 0 ] &&
+        grep -Eq '^=+ [0-9]+ passed(, [0-9]+ (skipped|deselected|xfailed))* in ' "$REPORT/pytest.log"
 }
 
 do_app() {
@@ -94,10 +97,13 @@ do_app() {
         cmake --build "$d/sim" --target rcp_sim >> "$REPORT/app-sim-build.log" ||
         { cat "$REPORT/app-sim-build.log"; echo "app: rcp_sim did not build" >&2; exit 1; }
     rm -f "$REPORT/app.log"
-    RCP_SIM=$d/sim/rcp_sim/rcp_sim "$d/venv/bin/python" -m pytest tests/host/gateway_firmware -p no:cacheprovider \
-        -rs --junit-xml "$REPORT/app-junit.xml" 2>&1 | tee "$REPORT/app.log"
-    # tee hides pytest's exit status in plain sh
-    grep -Eq '^=+ [0-9]+ passed(, [0-9]+ (skipped|deselected|xfailed|warnings?))* in ' "$REPORT/app.log"
+    # PYTHONWARNINGS: also in the processes the tests start.
+    { RCP_SIM=$d/sim/rcp_sim/rcp_sim PYTHONWARNINGS=error "$d/venv/bin/python" -W error -m pytest -W error \
+        tests/host/gateway_firmware -p no:cacheprovider \
+        -rs --junit-xml "$REPORT/app-junit.xml" 2>&1
+      echo $? > "$REPORT/app.status"; } | tee "$REPORT/app.log"
+    [ "$(cat "$REPORT/app.status")" = 0 ] &&
+        grep -Eq '^=+ [0-9]+ passed(, [0-9]+ (skipped|deselected|xfailed))* in ' "$REPORT/app.log"
 }
 
 do_summary() {
