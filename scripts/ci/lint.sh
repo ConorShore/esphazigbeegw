@@ -3,7 +3,8 @@
 # Cheap checks on every tracked file:  scripts/ci/lint.sh [shell|python|node|warnings|details|all]
 #   shell    sh -n on *.sh and on files that start with a sh or bash "#!" line
 #   python   compile every *.py, warnings as errors (nothing is written, nothing is imported or run); self-tests of
-#            scripts/ci/changed.py and of sbom.py and scan.py in scripts/ci/sbom
+#            scripts/ci/changed.py, pins.py, sbom/sbom.py and sbom/scan.py; pins that have to agree with each other,
+#            and a Dependabot entry for each (scripts/ci/pins.py --consistent)
 #   node     node --check on *.mjs and *.js
 #   warnings no build file or source of ours escapes the compiler warning rule (firmware/warnings/check.py),
 #            preceded by that script's self-test
@@ -54,6 +55,8 @@ for path in paths:
 print(f"python: {len(paths)} file(s) compiled with Python {sys.version.split()[0]}")
 sys.exit(1 if bad else 0)' || FAIL=1
     python3 scripts/ci/changed.py --self-test || FAIL=1
+    python3 scripts/ci/pins.py --self-test || FAIL=1
+    python3 scripts/ci/pins.py --consistent || FAIL=1
     python3 scripts/ci/sbom/sbom.py --self-test || FAIL=1
     python3 scripts/ci/sbom/scan.py --self-test || FAIL=1
 }

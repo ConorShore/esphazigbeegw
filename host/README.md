@@ -37,8 +37,8 @@ undoes the link, and the scripts here do not need it.
 Node 24 is required: Zigbee2MQTT 2.14.4 does not accept newer releases such as 26.8. The scripts
 use `/opt/homebrew/opt/node@24/bin`; set `NODE_DIR` to use another location.
 
-Pinned: zigbee2mqtt 2.14.4, zigbee-herdsman 11.3.0, zigbee-on-host 0.3.2, serialport
-bindings-cpp 13.0.1 / stream 13.0.0, aedes 2.2.1 (see `package-lock.json`).
+The packages are pinned in `package.json` and `package-lock.json`. Dependabot raises them, and the pipeline runs the test
+below with the new ones ([how](../docs/DEVELOPMENT.md#updates-of-what-the-project-pins)).
 
 ## Test without hardware
 

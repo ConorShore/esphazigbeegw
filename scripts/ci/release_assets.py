@@ -49,7 +49,8 @@ PROJECT = "esphazigbeegw"
 REPOSITORY = os.environ.get("GITHUB_REPOSITORY", "ConorShore/esphazigbeegw")
 URL = f"https://github.com/{REPOSITORY}"
 TAG_PREFIX = "fw-v"
-ESP_IDF = "v6.1.1"
+# The version in the image that the pipeline builds with; check() compares it with what the firmware says of itself.
+ESP_IDF = re.search(r"^FROM espressif/idf:(v[0-9.]+)@", (ROOT / "scripts/ci/images/esp-idf/Dockerfile").read_text(), re.M).group(1)
 CHIP, CHIP_ID = "esp32s3", 9
 BOARD = "waveshare-esp32-s3-lcd-1.28"
 FLASH_SIZES = {"16MB": 16 * 1024 * 1024}

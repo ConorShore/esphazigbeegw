@@ -17,7 +17,7 @@ What exists today: [Status and known limits](STATUS.md). How the project got her
 | 6 | [Security fuzzing](#6-security-fuzzing) | Fuzz the frame parser that listens to the air |
 | 7 | [A gateway over Wi-Fi](#7-a-gateway-over-wi-fi) | From the original plan; needs a second chip |
 | 8 | [All compiler warnings on, none left](#8-all-compiler-warnings-on-none-left) | Reached on 2026-12-27, except two places in the radio loop that wait for a board: [M13](measurements/M13-compiler-warnings.md#result-after-the-fixes) |
-| 9 | [Updates of everything the project pins](#9-updates-of-everything-the-project-pins) | List every pin and who raises it today |
+| 9 | [Updates of everything the project pins](#9-updates-of-everything-the-project-pins) | Built: [who raises what](DEVELOPMENT.md#updates-of-what-the-project-pins). Open: one real update of each kind |
 | 10 | [A bill of materials with every build](#10-a-bill-of-materials-with-every-build) | In every build since 2026-12-27; the next release will be the first to carry it: [how](DEVELOPMENT.md#bills-of-materials) |
 | 11 | [Known vulnerabilities in what the project uses](#11-known-vulnerabilities-in-what-the-project-uses) | Watched daily since 2026-12-27: [VULNERABILITIES.md](VULNERABILITIES.md) |
 | 12 | [Secure boot and flash encryption](#12-secure-boot-and-flash-encryption) | The update app checks a signature on what it downloads; no fuse is burned for that |
@@ -273,24 +273,17 @@ for a board. How the rule is kept: [development guide, section 17](DEVELOPMENT.m
 **Goal.** When anything the project depends on gets a new release, a pull request that raises the pin appears by itself, and the pipeline
 builds and tests the result before anybody reads it. That holds for the build tools as much as for the libraries.
 
-**Today.** Dependabot raises the pinned GitHub actions, the update app's Python packages and the analysers' Python packages, weekly
-(`.github/dependabot.yml`). Such a pull request runs the pipeline like any other. Nobody raises the rest, and that file lists some of it:
-the ESP-IDF image in the workflows, the radio driver fetched by `scripts/fetch-deps.sh`, the analysers downloaded as archives
-(`scripts/ci/analysis/downloads.txt`), the Ubuntu image of the analysis, the base image of the update app, the packages of `host/z2m`,
-the Python and Node versions named in the workflows, and the runner image itself.
+**Today (2026-12-27).** Every pin is on a [list](DEVELOPMENT.md#updates-of-what-the-project-pins) with the mechanism that raises it.
+Dependabot raises what it can read, weekly, and `scripts/ci/changed.py` has a test case for each kind of its pull requests. The container
+images of the pipeline were moved into `Dockerfile` lines for that. The rest is compared with upstream every Monday by `scripts/ci/pins.py`,
+which only reports: the radio driver, shellcheck, actionlint, syft, grype, and the versions of Ubuntu, Alpine, Python and Node. The list also says
+what may be merged on green checks alone and what needs a board.
 
-**First plan.**
+**Still open.** One real update of each mechanism. So far only Dependabot's for the update app's packages is real; the images, npm and the host
+tools were raised in a dry run of Dependabot on a branch with older pins.
 
-1. An inventory: every pin in the repository, where it is, and whether Dependabot can see it. **To find out:** which of the missing ones
-   Dependabot can raise once they are written in a form it knows (a `Dockerfile` line, a package file), and which never.
-2. Add what Dependabot can see. Check that the path rules of `scripts/ci/changed.py` send each such pull request through the jobs its
-   change can affect: a raised ESP-IDF must build the firmware, a raised package of the app must run the app's tests.
-3. For the rest, a scheduled job that compares each pin with the newest release and reports what is behind, as an issue or as a pull
-   request. No new permission without the owner's yes.
-4. A rule for merging, written down: what may be merged on green checks alone, and what needs a board (a new ESP-IDF changes the radio
-   path's timing).
-
-**To decide.** Whether any class of update may merge itself. How long a release has to be out before it is proposed.
+**To decide.** Whether any class of update may merge itself: not at present. Whether a week is the right age for a release to be proposed.
+Whether the weekly report may open issues or pull requests, which needs a write permission that no scheduled workflow has today.
 
 **Done when** every pin is on the inventory with the mechanism that raises it, and one update of each mechanism has gone through.
 

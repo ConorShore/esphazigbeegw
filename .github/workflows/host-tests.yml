@@ -61,7 +61,7 @@ jobs:
           cache-dependency-path: host/tools/requirements.txt
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24 # Zigbee2MQTT 2.14.4 accepts no other major version (host/README.md)
+          node-version: 24 # the one that Zigbee2MQTT is used with here (host/README.md)
           cache: npm
           cache-dependency-path: host/z2m/package-lock.json
       - name: Install Ninja
@@ -70,6 +70,9 @@ jobs:
         run: scripts/ci/host-tests.sh setup
       - name: Unit tests and simulator (address and undefined-behaviour sanitizers)
         run: scripts/ci/host-tests.sh ctest
+      - name: Zigbee2MQTT against a fake RCP
+        if: always()
+        run: scripts/ci/host-tests.sh z2m
       - name: Host tools (pytest)
         if: always()
         run: scripts/ci/host-tests.sh pytest

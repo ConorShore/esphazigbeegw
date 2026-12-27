@@ -36,6 +36,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       firmware: ${{ steps.changed.outputs.firmware }}
+      idf_image: ${{ steps.idf.outputs.image }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -53,6 +54,9 @@ jobs:
           else
             python3 scripts/ci/changed.py --all
           fi
+      - name: Which ESP-IDF image
+        id: idf
+        run: echo "image=$(sed -n 's/^FROM //p' scripts/ci/images/esp-idf/Dockerfile)" | tee -a "$GITHUB_OUTPUT"
 
   build:
     name: Build ${{ matrix.target }}
@@ -61,8 +65,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     container:
-      # The official ESP-IDF image at the version the radio driver targets, pinned by digest.
-      image: espressif/idf:v6.1.1@sha256:2b4f966c37eaedc19542b0637a5f850b2eff9478d8e858192aa0073d92c2dc91
+      # The official ESP-IDF image at the version the radio driver targets, pinned by digest in
+      # scripts/ci/images/esp-idf/Dockerfile, where Dependabot sees it.
+      image: ${{ needs.changes.outputs.idf_image }} # zizmor: ignore[unpinned-images] the lint fails if the file has no digest
     strategy:
       fail-fast: false
       matrix:
@@ -93,8 +98,8 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/ccache
-          key: ccache-v2-idf6.1.1-${{ matrix.target }}-${{ github.sha }}
-          restore-keys: ccache-v2-idf6.1.1-${{ matrix.target }}-
+          key: ccache-v3-${{ hashFiles('scripts/ci/images/esp-idf/Dockerfile') }}-${{ matrix.target }}-${{ github.sha }}
+          restore-keys: ccache-v3-${{ hashFiles('scripts/ci/images/esp-idf/Dockerfile') }}-${{ matrix.target }}-
       - name: Build and size report
         id: build
         env:
@@ -155,7 +160,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45 # four configurations, without a compiler cache
     container:
-      image: espressif/idf:v6.1.1@sha256:2b4f966c37eaedc19542b0637a5f850b2eff9478d8e858192aa0073d92c2dc91
+      image: ${{ needs.changes.outputs.idf_image }} # zizmor: ignore[unpinned-images] as above
     defaults:
       run:
         shell: bash

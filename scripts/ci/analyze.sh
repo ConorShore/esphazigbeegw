@@ -28,8 +28,7 @@ OUT=$ROOT/build/analysis
 TOOLS=$OUT/tools
 REPORT=$ROOT/build/ci-report/analysis
 GCC=${GCC:-gcc-14}
-# ubuntu:24.04. The packages apt installs into it are whatever the distribution has on the day.
-IMAGE=ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
+IMAGE=$(sed -n 's/^FROM //p' scripts/ci/images/analysis/Dockerfile)
 FAIL=0
 
 # ---- tools ---------------------------------------------------------------------------------------------

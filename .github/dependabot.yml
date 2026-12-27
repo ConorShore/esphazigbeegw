@@ -1,9 +1,12 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Weekly pull requests that raise what this project pins. Dependabot keeps the form of the pins: for an action it
-# replaces the commit and the version comment behind it, and where a requirements.in lies next to a requirements.txt
-# with hashes it runs pip-compile. What it does not know, and somebody has to raise by hand: the ESP-IDF image in the
-# workflows, scripts/ci/analysis/downloads.txt, the Ubuntu image in scripts/ci/analyze.sh, the radio driver.
-# host/tools/requirements.txt pins nothing and is left out.
+# replaces the commit and the version comment behind it, for an image in a Dockerfile the tag and the digest, and where
+# a requirements.in lies next to a requirements.txt with hashes it runs pip-compile.
+# It does not read the images that workflows and scripts name, so those are in a Dockerfile of their own under
+# scripts/ci/images. What it cannot see at all is compared every week by scripts/ci/pins.py (.github/workflows/pins.yml).
+# The list of all pins and who raises them: docs/DEVELOPMENT.md, "Updates of what the project pins".
+# scripts/ci/pins.py --consistent (part of the lint) fails if a Dockerfile, requirements file or package.json has no
+# entry here.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -34,3 +37,50 @@ updates:
     groups:
       analysers:
         patterns: ['*']
+  # The tools that make the bills of materials.
+  - package-ecosystem: pip
+    directory: /scripts/ci/sbom
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      sbom-tools:
+        patterns: ['*']
+  - package-ecosystem: pip
+    directory: /host/tools
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      host-tools:
+        patterns: ['*']
+  # Zigbee2MQTT and the packages that have to fit it, in one pull request.
+  - package-ecosystem: npm
+    directory: /host/z2m
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      zigbee2mqtt:
+        patterns: ['*']
+  # Container images, one pull request each: the base of the update app, ESP-IDF, and the system of the analysers.
+  - package-ecosystem: docker
+    directories:
+      - /host/gateway_firmware
+      - /scripts/ci/images/esp-idf
+      - /scripts/ci/images/analysis
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    ignore:
+      # Only new builds of the same Ubuntu release: it has to be the one of the runners.
+      - dependency-name: ubuntu
+        versions: ['> 24.04']
+      # Only new builds with the same Python. A new Python needs more than this line, and as long as its pull request
+      # waited, Dependabot would propose no new build of the present one.
+      - dependency-name: home-assistant/base-python
+        versions: ['> 3.14']

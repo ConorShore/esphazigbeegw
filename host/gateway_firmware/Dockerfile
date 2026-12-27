@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Built by the Supervisor on the Home Assistant machine, which also adds the io.hass labels.
-FROM ghcr.io/home-assistant/base-python:3.14-alpine3.24
+# The digest makes the image on that machine the one the pipeline has built and started. The tag moves about twice a
+# month; Dependabot raises the digest. host-tests.yml tests the app with the same Python (scripts/ci/pins.py compares).
+FROM ghcr.io/home-assistant/base-python:3.14-alpine3.24@sha256:46e6dcc59946421e1b6e3736cde545dab88d53f72654824230a38cbbaf0088ab
 
 COPY requirements.txt /tmp/
 RUN pip install --no-cache-dir --require-hashes -r /tmp/requirements.txt

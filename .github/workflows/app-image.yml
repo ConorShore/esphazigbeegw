@@ -2,7 +2,7 @@
 # Builds the container image of the update app on both architectures config.yaml names, natively, as the Home
 # Assistant Supervisor does on the machine that installs it. docs/DEVELOPMENT.md, "Continuous integration".
 # A workflow of its own, not a job of "Host tests": it tests no logic, and it depends on what the other jobs do
-# not, the base image at ghcr.io, whose tag moves. A failure here can appear without a commit in this repository.
+# not, the base image at ghcr.io.
 # Run the same locally (for your machine's architecture):  scripts/ci/app-image.sh
 name: App image
 

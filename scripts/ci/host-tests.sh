@@ -1,7 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # The host tests of docs/DEVELOPMENT.md section 9, as continuous integration runs them:
-#   scripts/ci/host-tests.sh [setup|ctest|tsan|clang|sdr_radio [variant...]|pytest|app|summary|all]
+#   scripts/ci/host-tests.sh [setup|ctest|tsan|clang|sdr_radio [variant...]|z2m|pytest|app|summary|all]
 #   setup      .venv with host/tools/requirements.txt, and npm ci in host/z2m
 #   ctest      tests/host with address and undefined-behaviour sanitizers; fails if a test that depends on
 #              .venv or on Node 24 was left out
@@ -11,6 +11,7 @@
 #              clean with, the one with -Weverything. Needs no "setup"
 #   sdr_radio  the real-time layer. Variants: product, retry-gap-3000 (RETRY_GAP_US=3000), xp0, xp1, xp3
 #              (link-experiment modes). Without a variant: all five, one after the other
+#   z2m        Zigbee2MQTT of host/z2m against a fake RCP: start-up, a network, shutdown, the sniffer (smoke.mjs)
 #   pytest     host/tools
 #   (every pytest run treats a Python warning as an error: firmware/warnings/README.md, "Python")
 #   app        tests/host/gateway_firmware, the update app, in a venv of its own (build/ci-host-app/venv)
@@ -82,6 +83,16 @@ do_sdr_radio() { # [variant...]
     done
 }
 
+do_z2m() {
+    if "$NODE" host/z2m/smoke.mjs > "$REPORT/z2m.log" 2>&1; then
+        tail -n 1 "$REPORT/z2m.log"
+    else
+        cat "$REPORT/z2m.log"
+        echo "z2m: Zigbee2MQTT does not run against the fake RCP" >&2
+        exit 1
+    fi
+}
+
 do_clang() {
     cc=${CLANG:-clang}
     b=$ROOT/build/ci-host-clang
@@ -113,7 +124,8 @@ do_app() {
     "$d/venv/bin/python" -m pip install --quiet --disable-pip-version-check --require-hashes \
         -r host/gateway_firmware/requirements.txt
     # Apart, because pip accepts no unpinned name in a --require-hashes installation.
-    "$d/venv/bin/python" -m pip install --quiet --disable-pip-version-check pytest
+    "$d/venv/bin/python" -m pip install --quiet --disable-pip-version-check pytest \
+        -c host/tools/requirements.txt
     # shellcheck disable=SC2015  # the log is wanted whichever of the two failed
     cmake -S tests/host -B "$d/sim" -G Ninja -DZB_SANITIZE=address,undefined -DZB_WERROR="$ZB_WERROR" \
         > "$REPORT/app-sim-build.log" &&
@@ -139,6 +151,7 @@ do_summary() {
     for f in "$REPORT"/sdr_radio-*.log; do
         [ -f "$f" ] && echo "$(basename "$f" .log): $(tail -n 1 "$f")"
     done
+    [ -f "$REPORT/z2m.log" ] && echo "zigbee2mqtt: $(tail -n 1 "$REPORT/z2m.log")"
     [ -f "$REPORT/pytest.log" ] && echo "pytest host/tools: $(tail -n 1 "$REPORT/pytest.log" | tr -d '=')"
     [ -f "$REPORT/app.log" ] &&
         echo "pytest update app${SHARD:+, part $SHARD}: $(tail -n 1 "$REPORT/app.log" | tr -d '=')"
@@ -151,6 +164,7 @@ ctest) run_ctest build/ci-host "address,undefined" ctest ;;
 tsan) run_ctest build/ci-host-tsan thread ctest-tsan ;;
 clang) do_clang ;;
 sdr_radio) shift; do_sdr_radio "$@" ;;
+z2m) do_z2m ;;
 pytest) do_pytest ;;
 app) do_app ;;
 summary) do_summary ;;
@@ -158,7 +172,8 @@ all)
     do_setup
     run_ctest build/ci-host "address,undefined" ctest
     do_sdr_radio
+    do_z2m
     do_pytest
     do_app ;;
-*) echo "usage: $0 [setup|ctest|tsan|clang|sdr_radio [variant...]|pytest|app|summary|all]" >&2; exit 2 ;;
+*) echo "usage: $0 [setup|ctest|tsan|clang|sdr_radio [variant...]|z2m|pytest|app|summary|all]" >&2; exit 2 ;;
 esac

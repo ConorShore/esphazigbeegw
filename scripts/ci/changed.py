@@ -13,7 +13,7 @@ The workflows start a job only if its area is true (docs/DEVELOPMENT.md, "Contin
     host       ctest, the thread sanitizer, clang and sdr_radio of host-tests.yml
     app        the update app's tests of host-tests.yml
     image      app-image.yml
-    analyze_*  the jobs of analysis.yml: c, python, shell, actions (ANALYSIS_RULES)
+    analyze_*  the jobs of analysis.yml: c, python, shell, actions, image (ANALYSIS_RULES)
 
 The rules err towards running: a path that no rule names affects everything, and so does a comparison that
 cannot be made. RULES decides, and the first rule that matches a path wins; ANALYSIS_RULES then adds the analysers
@@ -25,7 +25,7 @@ import subprocess
 import sys
 
 BUILDS = ("firmware", "host", "app", "image")
-ANALYSES = ("analyze_c", "analyze_python", "analyze_shell", "analyze_actions")
+ANALYSES = ("analyze_c", "analyze_python", "analyze_shell", "analyze_actions", "analyze_image")
 AREAS = BUILDS + ANALYSES
 ALL = frozenset(AREAS)
 NONE = frozenset()
@@ -47,21 +47,25 @@ RULES = [
     (".github/workflows/app-image.yml", {"image"}),
     (".github/workflows/lint.yml", NONE),
     (".github/workflows/release.yml", NONE),
+    (".github/workflows/pins.yml", NONE),  # starts itself for its own files
     (".github/workflows/vulnerabilities.yml", NONE),  # its own trigger, like release.yml
     # Static analysis: what these files affect is in ANALYSIS_RULES.
     (".github/workflows/analysis.yml", NONE),
     (".github/dependabot.yml", NONE),
     ("scripts/ci/analyze.sh", NONE),
     ("scripts/ci/analysis/*", NONE),
+    ("scripts/ci/images/analysis/*", NONE),
     ("scripts/ci/sbom/*", {"firmware", "image"}),  # the bills of materials, made by both builds
     ("*.clang-tidy", NONE),
     ("ruff.toml", NONE),
     (".shellcheckrc", NONE),
     ("scripts/ci/firmware-build.sh", {"firmware"}),
+    ("scripts/ci/images/esp-idf/*", {"firmware"}),  # release.yml names it too
     ("scripts/ci/firmware-options.sh", {"firmware"}),
     ("scripts/ci/app-image.sh", {"image"}),
     ("scripts/ci/host-tests.sh", {"host", "app"}),
     ("scripts/ci/lint.sh", NONE),
+    ("scripts/ci/pins*", NONE),  # the lint runs its offline part
     ("scripts/ci/check_local_details.py", NONE),
     ("scripts/ci/local-details.allow", NONE),
     # The firmware's sources are compiled into the host tests and the simulator, which the app's tests use;
@@ -69,6 +73,7 @@ RULES = [
     ("firmware/*", {"firmware", "host", "app"}),
     ("tests/host/target_check/*", {"firmware"}),  # an ESP-IDF project: built by firmware.yml only
     ("tests/host/*", {"host", "app"}),
+    ("host/tools/requirements.txt", {"host", "app"}),  # the pytest of both
     ("host/*", {"host"}),
     # Everything else (scripts, third_party, this file, new top-level files): all of it.
 ]
@@ -90,6 +95,7 @@ ANALYSIS_RULES = [
     (".github/workflows/analysis.yml", ANALYSES),
     ("scripts/ci/analyze.sh", ANALYSES),
     ("scripts/ci/analysis/*", ANALYSES),
+    ("scripts/ci/images/analysis/*", {"analyze_image"}),
 ]
 
 
@@ -146,9 +152,19 @@ def self_test():
         (["Makefile"], set(BUILDS)),
         (["docs/PLAN.md", "host/tools/serial_bridge.py"], {"host"}),
         ([], set()),
+        # What Dependabot changes, one line for each entry of .github/dependabot.yml and image. The actions of all
+        # workflows are raised in one pull request; a workflow that is not in it has not changed either.
+        ([f".github/workflows/{w}.yml" for w in ("analysis", "app-image", "firmware", "host-tests", "lint", "release")],
+         set(BUILDS)),
+        (["host/gateway_firmware/requirements.in", "host/gateway_firmware/requirements.txt"], {"app", "image"}),
+        (["host/gateway_firmware/Dockerfile"], {"app", "image"}),
+        (["host/tools/requirements.txt"], {"host", "app"}),
+        (["host/z2m/package.json", "host/z2m/package-lock.json"], {"host"}),
+        (["scripts/ci/images/esp-idf/Dockerfile"], {"firmware"}),
+        (["scripts/ci/sbom/requirements.in", "scripts/ci/sbom/requirements.txt"], {"firmware", "image"}),
     ]
     # The same for the analysers. Each case above and below looks at its own areas only.
-    c, python, shell, actions = ({a} for a in ANALYSES)
+    c, python, shell, actions, image = ({a} for a in ANALYSES)
     analysis_cases = [
         (["README.md", "LICENSE", "host/gateway_firmware/DOCS.md", "firmware/rcp/partitions.csv"], set()),
         (["firmware/components/zb_mac/src/zb_mac_rx.c"], c),
@@ -167,6 +183,8 @@ def self_test():
         ([".github/workflows/analysis.yml"], set(ANALYSES)),
         (["scripts/ci/analyze.sh"], set(ANALYSES)),
         (["scripts/ci/analysis/requirements.txt"], set(ANALYSES)),
+        (["scripts/ci/images/analysis/Dockerfile"], image),
+        (["scripts/ci/images/esp-idf/Dockerfile", "host/z2m/package-lock.json"], set()),
         (["Makefile"], set(ANALYSES)),
         (["docs/PLAN.md", "host/tools/serial_bridge.py", "scripts/ci/lint.sh"], python | shell),
         ([], set()),
@@ -175,7 +193,9 @@ def self_test():
     cases += [([path], set()) for path in (
         ".clang-tidy", "tests/host/.clang-tidy", "firmware/components/sdr_radio/host_test/.clang-tidy", "ruff.toml",
         ".shellcheckrc", ".github/dependabot.yml",
-        ".github/workflows/analysis.yml", "scripts/ci/analyze.sh", "scripts/ci/analysis/CMakeLists.txt")]
+        ".github/workflows/analysis.yml", "scripts/ci/analyze.sh", "scripts/ci/analysis/CMakeLists.txt",
+        "scripts/ci/analysis/requirements.txt", "scripts/ci/images/analysis/Dockerfile", "scripts/ci/pins.py",
+        "scripts/ci/pins-held.txt", ".github/workflows/pins.yml")]
     results = [(paths, affected(paths) & set(areas), want)
                for areas, group in ((BUILDS, cases), (ANALYSES, analysis_cases)) for paths, want in group]
     wrong = [(paths, sorted(got), sorted(want)) for paths, got, want in results if got != want]
