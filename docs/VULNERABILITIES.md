@@ -7,7 +7,7 @@ vulnerability in the project itself is the subject of the security policy (`SECU
 
 | What | GitHub's Dependabot alerts | The daily run, [`vulnerabilities.yml`](../.github/workflows/vulnerabilities.yml) |
 |---|---|---|
-| Python packages of the update app (`requirements.txt`) | yes, once switched on | yes |
+| Python packages of the update app (`requirements.txt`) | yes | yes |
 | Python tools of the pipeline (`scripts/ci/*/requirements.txt`) | yes | no: they are not shipped |
 | Node packages of `host/z2m` (`package-lock.json`) | yes | no: a test tool, not shipped |
 | GitHub actions | **no**: GitHub makes alerts only for actions named by a version, and ours are pinned by commit. The weekly version updates of `dependabot.yml` raise them | no |
@@ -18,7 +18,8 @@ vulnerability in the project itself is the subject of the security policy (`SECU
 
 Dependabot reads the package files in the repository. It has no idea of ESP-IDF, of a source fetched by a script, or of what is inside
 a container image. *Alerts* tell about a vulnerable package; *security updates* also open the pull request that raises it. Both look at `main`
-only, not at releases. Both are repository settings, and on 2026-12-27 both were off.
+only, not at releases. Both are repository settings and on since 2026-12-27, as is private
+vulnerability reporting, which lets somebody report a flaw in this project without a public issue. Alerts are under "Security" on GitHub.
 
 The daily run builds the firmware and the app's image from `main`, makes their [bills of materials](DEVELOPMENT.md#bills-of-materials) and compares
 them with the databases, and with them the lists of the latest firmware release, whose parts stay the same while new reports appear. For a
@@ -65,3 +66,7 @@ Alpine's `openssl` 3.3.0-r0):
 
 In every run the scanner first gets [`old-parts.cdx.json`](../scripts/ci/sbom/old-parts.cdx.json) and has to report each of its four parts. If it does not, or the
 database cannot be fetched or is out of date, the run fails and says that the check does not work.
+
+Dependabot cannot be tested in the same way: it makes alerts for `main` only, and an old package does not belong there. Its data were tested on
+2026-12-27 with a branch, since deleted, that pinned `cryptography` 41.0.0 for the update app: GitHub's comparison of the branch with `main` named 11
+advisories for it, and none for the version on `main`. An alert itself has not been seen.
