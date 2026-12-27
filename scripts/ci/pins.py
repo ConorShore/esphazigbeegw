@@ -37,6 +37,7 @@ IDF = "scripts/ci/images/esp-idf/Dockerfile"
 ANALYSIS = "scripts/ci/images/analysis/Dockerfile"
 APP = "host/gateway_firmware/Dockerfile"
 HOST_TESTS = ".github/workflows/host-tests.yml"
+DEPENDABOT_YML = ".github/dependabot.yml"
 COOLDOWN = datetime.timedelta(days=7)
 INDEX = "application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json"
 # The parts of the radio driver that the firmware is built from, and the files kept in third_party.
@@ -87,6 +88,11 @@ def app_base():
 
 def app_python():
     return find(r"python-version: '([\d.]+)' # the Python of host/gateway_firmware/Dockerfile", HOST_TESTS)
+
+
+def not_above(name):
+    """The version above which Dependabot leaves an image alone."""
+    return find(rf"dependency-name: {name}\n +versions: \['> ([\d.]+)'\]", DEPENDABOT_YML)
 
 
 def downloads():
@@ -191,7 +197,7 @@ def rows():
     phy = find(r"Commit: `([0-9a-f]{40})`", "third_party/esp32s3-zigbee-sdr/README.md")
     out = [
         ("esp-idf", IDF, DEPENDABOT, idf, lambda: (release("espressif/esp-idf"), rebuilt(IDF))),
-        ("app-python", APP, DEPENDABOT, python,
+        ("app-python", APP, HAND, python,
          lambda: (newest(p for p, a in app_base_tags() if a == alpine), rebuilt(APP))),
         ("app-alpine", APP, HAND, alpine, lambda: (newest(a for p, a in app_base_tags() if p == python), "")),
         ("ubuntu", f"runners in .github/workflows, {ANALYSIS}", HAND, ubuntu, lambda: (newest(
@@ -286,8 +292,8 @@ def consistent():
     same("ESP-IDF (after a new one has run on a board: docs/DEVELOPMENT.md, \"Updates of what the project pins\")",
          (IDF, image(IDF)[2]), ("scripts/env.sh", find(r"esp-idf-(v[\d.]+)\}", "scripts/env.sh")))
     same("Python of the update app (requirements.txt has to be made again with the new one)",
-         (APP, app_base()[0]), (HOST_TESTS, app_python()))
-    same("Ubuntu", (ANALYSIS, image(ANALYSIS)[2]),
+         (APP, app_base()[0]), (HOST_TESTS, app_python()), (DEPENDABOT_YML, not_above("home-assistant/base-python")))
+    same("Ubuntu", (ANALYSIS, image(ANALYSIS)[2]), (DEPENDABOT_YML, not_above("ubuntu")),
          *((f, v) for f, text in workflows.items() for v in re.findall(r"\bubuntu-(\d\d\.\d\d)\b", text)))
     same("Node", ("host/z2m/package.json", find(r'"node": "\^(\d+)"', "host/z2m/package.json")),
          *((f, v) for f, text in workflows.items() for v in re.findall(r"node-version: '?(\d+)", text)))
@@ -298,7 +304,7 @@ def consistent():
     for f, text in workflows.items():
         for ref in re.findall(r"^\s*(?:image|container):[ \t]+([^\s$#]\S*)", text, re.M):
             wrong.append(f"{f} names the image {ref}: Dependabot does not see it there. Use a Dockerfile in scripts/ci/images")
-    covered = set(re.findall(r"^\s+(?:directory:|-) (/\S*)$", read(".github/dependabot.yml"), re.M))
+    covered = set(re.findall(r"^\s+(?:directory:|-) (/\S*)$", read(DEPENDABOT_YML), re.M))
     for f in files:
         folder, _, name = f.rpartition("/")
         if re.fullmatch(r"(Dockerfile|Containerfile).*|requirements.*\.txt|package\.json", name) and f"/{folder}" not in covered:

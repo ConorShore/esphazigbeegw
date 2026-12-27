@@ -486,7 +486,7 @@ with the result in the job summary (locally in `build/release`), and nothing pub
 
 ### Updates of what the project pins
 
-Dependabot opens pull requests on GitHub, weekly, for releases that are at least seven days old
+Dependabot opens pull requests on GitHub, weekly, for releases that are at least seven days old where the registry states a date
 ([`dependabot.yml`](../.github/dependabot.yml)). What it cannot see, [`pins.py`](../scripts/ci/pins.py) compares with upstream every Monday
 ([`pins.yml`](../.github/workflows/pins.yml)): the table is in the job summary, and the run fails if something is behind. It changes nothing.
 
@@ -494,8 +494,8 @@ Dependabot opens pull requests on GitHub, weekly, for releases that are at least
 |---|---|---|---|
 | GitHub actions, by commit | `.github/workflows/*.yml` | Dependabot, all in one pull request | Every workflow that changed. Not `download-artifact`: only a real release uses it |
 | ESP-IDF, tag and digest | `scripts/ci/images/esp-idf/Dockerfile` | Dependabot | All firmware builds and the release dry run. **Needs a board**, see below |
-| Base image of the update app, digest and Python version | `host/gateway_firmware/Dockerfile` | Dependabot | The app's tests and image |
-| Alpine version of that image | the same line | By hand; `pins.py` reports | The same |
+| Base image of the update app, digest | `host/gateway_firmware/Dockerfile` | Dependabot, new builds of the same versions only | The app's tests and image |
+| Python and Alpine version of that image | the same line | By hand; `pins.py` reports | The same |
 | Python packages of the update app, with hashes | `host/gateway_firmware/requirements.in`, `.txt` | Dependabot | The app's tests and image |
 | Analysers from PyPI, with hashes | `scripts/ci/analysis/requirements.in`, `.txt` | Dependabot | All analysers |
 | pyserial and pytest of the host tools | `host/tools/requirements.txt` | Dependabot | Host tests, the app's tests |
@@ -513,13 +513,14 @@ version hardly changes within an Ubuntu release); the packages that pytest needs
 - **One place for each image.** Dependabot reads neither the `container:` line of a workflow nor a script. The images are therefore in a
   `Dockerfile` that nothing is built from, and `firmware.yml`, `release.yml`, `release_assets.py` and `analyze.sh` read its `FROM` line.
 - **The lint checks the pins** (`pins.py --consistent`, offline). It fails if a workflow names an image itself, if a `Dockerfile`,
-  requirements file or `package.json` has no entry in `dependabot.yml`, or if two places that must agree do not. Two of
-  Dependabot's proposals fail it on purpose, because they are not complete:
-  - A new ESP-IDF: raise the version in `scripts/env.sh` and sections 1 and 2 as well, after the board check.
-  - A new Python in the app's base image: raise it in `host-tests.yml` and make `requirements.txt` again ([section 16](#rules-for-the-app)).
+  requirements file or `package.json` has no entry in `dependabot.yml`, or if two places that must agree do not.
+- **A new ESP-IDF fails the lint on purpose**, because Dependabot's pull request is not complete: after the board check, raise the version in
+  `scripts/env.sh` and sections 1 and 2 as well.
+- **A new Python for the update app** is raised in its `Dockerfile`, in `host-tests.yml` and in `dependabot.yml`, and `requirements.txt` is
+  made again ([section 16](#rules-for-the-app)).
 - **What may be merged on green checks alone:** actions, analysers, host tools, the analysers' container, `host/z2m`, and new builds of the
   app's base image. Read the release notes of an action that `release.yml` uses. The app's Python packages too, except
-  `esptool`, `pyserial` and a new Python: they write the flash of a real board, so run `rehearse` and `update` on a spare one first.
+  `esptool` and `pyserial`, which write the flash of a real board: run `rehearse` and `update` on a spare one first, also for a new Python.
   Users get none of the app's changes until its version is raised.
 - **What needs a board:** ESP-IDF, the radio driver and the PHY sources. The radio path depends on timing and on private functions of the
   PHY library, and a build proves neither. Measure as [section 12](#12-measurements) says, and compare with the numbers before the change.

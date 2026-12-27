@@ -1,6 +1,7 @@
 # Pins that stay behind on purpose: name in the table of scripts/ci/pins.py, newest upstream version that was looked at,
 # reason. The weekly run (.github/workflows/pins.yml) is green for them until upstream has something newer than that.
 # Take a line out when the pin is raised.
+app-python 3.15 not tried yet. requirements.txt has to be made again with it, and the app's tests run
 ubuntu 26.04 not tried yet. The analysers name gcc-14, and results of cppcheck and GCC change with the distribution
 host-python 3.15 3.12 is the Python of the ESP-IDF image and of Ubuntu 24.04, which run the same scripts
 node 26 Zigbee2MQTT 2.14.4 accepts Node 24, and of 26 nothing after 26.2

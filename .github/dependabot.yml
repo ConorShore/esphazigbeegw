@@ -70,3 +70,7 @@ updates:
       # Only new builds of the same Ubuntu release: it has to be the one of the runners.
       - dependency-name: ubuntu
         versions: ['> 24.04']
+      # Only new builds with the same Python. A new Python needs more than this line, and as long as its pull request
+      # waited, Dependabot would propose no new build of the present one.
+      - dependency-name: home-assistant/base-python
+        versions: ['> 3.14']
