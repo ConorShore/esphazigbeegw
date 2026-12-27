@@ -145,7 +145,7 @@ def self_test():
         (["firmware/bringup/main/main.cpp"], c),
         (["tests/host/CMakeLists.txt"], c),
         ([".clang-tidy"], c),
-        (["tests/host/.clang-tidy"], c),
+        (["tests/host/.clang-tidy", "firmware/components/sdr_radio/host_test/.clang-tidy"], c),
         (["host/gateway_firmware/gateway_firmware/port.py"], python),
         (["ruff.toml"], python),
         (["host/z2m/env.sh"], shell),
@@ -162,7 +162,8 @@ def self_test():
     ]
     # An analyser's own files start no build and no test.
     cases += [([path], set()) for path in (
-        ".clang-tidy", "tests/host/.clang-tidy", "ruff.toml", ".shellcheckrc", ".github/dependabot.yml",
+        ".clang-tidy", "tests/host/.clang-tidy", "firmware/components/sdr_radio/host_test/.clang-tidy", "ruff.toml",
+        ".shellcheckrc", ".github/dependabot.yml",
         ".github/workflows/analysis.yml", "scripts/ci/analyze.sh", "scripts/ci/analysis/CMakeLists.txt")]
     results = [(paths, affected(paths) & set(areas), want)
                for areas, group in ((BUILDS, cases), (ANALYSES, analysis_cases)) for paths, want in group]

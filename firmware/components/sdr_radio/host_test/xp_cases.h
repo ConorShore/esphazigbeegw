@@ -218,7 +218,7 @@ static const char *xp_send(const rcp_tx_request_t *q, const char *answer, unsign
     carrier_amplitude = 0;
     const char *r = xp_find("XD", 0);
     CHECK(r && xp_hex(r, 'a') == 0x3412 && xp_num(r, 'q') == q->psdu[2] && xp_num(r, 'l') == q->len &&
-          xp_num(r, 'r') == 1, "%s", r);
+          xp_num(r, 'r') == 1, "%s", r ? r : "no XD line");
     CHECK(labs(xp_num(r, 't') - (long)(uint32_t)(played[0].start / US + (q->len + 6u) * 32u)) <= 2, "%s", r);
     CHECK(xp_num(r, 'm') < (long)XP_ARMS);
     bool known = false;
@@ -236,12 +236,13 @@ static void xp_data(void)
     q.psdu[5] = 0x12, q.psdu[6] = 0x34;
     q.max_retries = 0;
     for (unsigned k = 0; k < 24; k++) { /* 1.5 us steps */
-        keep = q;
+        memcpy(&keep, &q, sizeof q);
         const char *r = xp_send(&q, "020071", 192 + k, false);
         CHECK(*xp_str(r, 'y') == 'k', "%s", r);
         CHECK(labs(xp_num(r, 'u') - 16 * (192 + (long)k)) <= 8, "ACK after %u us: %s", 192 + k, r);
         CHECK(xp_num(r, 'j') < 200 && xp_num(r, 'i') > -85 && xp_num(r, 'i') < -70 && xp_num(r, 'v') > 200, "%s", r);
         CHECK(tx_step == sdr_exp_arms[xp_num(r, 'm')].step);
+        // NOLINTNEXTLINE(bugprone-suspicious-memory-comparison,cert-exp42-c,cert-flp37-c): memcpy() took the padding along
         CHECK(!memcmp(&keep, &q, sizeof q));
     }
     const char *r = xp_send(&q, "020072", 192, false);
@@ -252,7 +253,7 @@ static void xp_data(void)
     CHECK(*xp_str(r, 'y') == 'b' && xp_find("XB", 0) && xp_num(r, 'u') == 0);
     char lng[260] = "41885d62100700341201";
     while (strlen(lng) < 240)
-        strcat(lng, "55");
+        strcat(lng, "55"); // NOLINT(clang-analyzer-security.insecureAPI.strcpy): ends at 240 of 260
     r = xp_send(&q, lng, 400, false);
     CHECK(*xp_str(r, 'y') == 's');
     r = xp_send(&q, NULL, 200, false);
