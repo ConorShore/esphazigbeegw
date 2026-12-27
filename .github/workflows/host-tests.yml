@@ -124,11 +124,19 @@ jobs:
           retention-days: 14
 
   app:
-    name: Update app (pytest)
+    name: Update app (pytest, part ${{ matrix.part }} of ${{ strategy.job-total }})
     needs: changes
     if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 35 # about 16 minutes on the hosted runner
+    timeout-minutes: 15 # a part is two to four minutes on the hosted runner; all in one job were 8 to 16
+    strategy:
+      fail-fast: false
+      matrix:
+        # One runner each. The tests are dealt out over the parts in tests/host/gateway_firmware/conftest.py, and
+        # the number of parts is the length of this list: a longer list needs no other change.
+        part: [1, 2, 3, 4]
+    env:
+      SHARD: ${{ matrix.part }}/${{ strategy.job-total }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -149,7 +157,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: host-test-logs-app
+          name: host-test-logs-app-${{ matrix.part }}
           path: build/ci-report/host/
           if-no-files-found: ignore
           retention-days: 14
