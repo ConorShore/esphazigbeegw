@@ -348,6 +348,7 @@ Results go in [`docs/measurements/`](measurements), one document per milestone o
 | [M8](measurements/M8-missed-acks.md) | why a plug repeats frames we acknowledged |
 | [M9](measurements/M9-on-the-pi.md) | the board on the Home Assistant host, without the bridge |
 | [M10](measurements/M10-firmware-update.md) | the firmware update tool: a spare board from a Mac, and one update on the Home Assistant host |
+| [M11](measurements/M11-static-analysis.md) | static analysis: the first findings and what was decided about each |
 
 Before committing logs, remove network keys, hardware addresses, LAN addresses and other people's traffic.
 
@@ -393,8 +394,8 @@ python scripts/uart_rxtest.py                # is your host affected by the CH34
 
 ## 15. Continuous integration
 
-GitHub Actions runs four workflows ([`.github/workflows`](../.github/workflows)) on every pull request and every push to `main`.
-A fifth one makes firmware releases ([below](#firmware-releases)).
+GitHub Actions runs five workflows ([`.github/workflows`](../.github/workflows)) on every pull request and every push to `main`.
+A sixth one makes firmware releases ([below](#firmware-releases)).
 Each step is a script in [`scripts/ci`](../scripts/ci), so the same checks run on your machine:
 
 | Workflow | Checks | Locally |
@@ -403,18 +404,26 @@ Each step is a script in [`scripts/ci`](../scripts/ci), so the same checks run o
 | Host tests | Section 9 on Linux with GCC: `ctest` with the address and undefined-behaviour sanitizers and again with the thread sanitizer; the `sdr_radio` host test as product, with `RETRY_GAP_US=3000` and in link-experiment modes 0, 1 and 3; `pytest` on the host tools; `pytest` on the update app with Python 3.14, its hashed requirements and `rcp_sim` (tests that need an ESP-IDF build are skipped) | `scripts/ci/host-tests.sh`; the app alone: `scripts/ci/host-tests.sh app` |
 | Firmware | In the `espressif/idf:v6.1.1` image: `firmware/rcp`, the link-experiment images 0, 1 and 3 through `scripts/build-xp.sh` with its limit of 3,000 bytes, both bring-up projects and `tests/host/target_check`. Each job puts image size and the bytes free below `0x3FCB0000` in its summary | `. scripts/env.sh && scripts/ci/firmware-build.sh rcp` |
 | App image | The update app's container image, built from its `Dockerfile` with the build arguments of the Home Assistant Supervisor, natively for aarch64 and amd64; then the program is started in it without network or board | `scripts/ci/app-image.sh` (needs Docker; your machine's architecture only) |
+| Analysis | Tools that read the code without running it: cppcheck, clang-tidy and GCC's `-fanalyzer` on the C code that compiles without ESP-IDF; ruff with its security rules on Python; shellcheck; actionlint and zizmor on the workflows. CodeQL for C and Python, as a second opinion | `scripts/ci/analyze.sh docker` (needs Docker), or on Linux `scripts/ci/analyze.sh`. `python`, `shell` and `actions` alone also run on a Mac without Docker |
 
 - **A pull request runs only what it can affect.** The first job of a workflow compares the pull request with its base, and
   [`changed.py`](../scripts/ci/changed.py) decides from the paths which jobs start: a change to documentation alone starts none of the
   builds and tests, a change to the app starts the app's tests and image only. A path that no rule names starts everything, and so does
   every push to `main` and every manual run, so a rule that is too narrow shows up there. When a job starts to depend on a new file, add
   the file to `RULES` in that script; `scripts/ci/changed.py --self-test` runs with the lint.
-- **Branch protection requires one check per workflow:** `Firmware: result`, `Host tests: result`, `App image: result`, and the lint job
+- **Branch protection requires one check per workflow:** `Firmware: result`, `Host tests: result`, `App image: result`, `Analysis: result`, and the lint job
   `Syntax and local details`. A result job fails if a job of its workflow failed or was cancelled; a skipped job counts as passed. Jobs
   can therefore be renamed or added without touching the protection.
+- **Every finding of an analyser fails, except CodeQL's**, which are listed under "Security", "Code scanning" on GitHub. Correct the finding
+  or suppress it as narrowly as possible, with the reason: a comment on the line, or an entry in `.clang-tidy`, `tests/host/.clang-tidy`,
+  `ruff.toml`, `.shellcheckrc` or [`scripts/ci/analysis`](../scripts/ci/analysis). The first findings and decisions:
+  [M11](measurements/M11-static-analysis.md). clang-tidy, ruff, zizmor, shellcheck and actionlint are pinned with hashes. Not pinned:
+  cppcheck and GCC 14 come from Ubuntu 24.04, which changes their packages but hardly their versions. CodeQL's version is the one that
+  belongs to the pinned action. [`dependabot.yml`](../.github/dependabot.yml) proposes new versions of the actions and the hashed
+  requirements every week, and says what it does not cover.
 - **There is no board in it.** Nothing is flashed and nothing is measured. A green run means that the code builds and the logic
   tests pass on Linux; a radio change still needs the measurement that [CONTRIBUTING.md](../CONTRIBUTING.md) asks for.
-- **These four upload no firmware image.** They upload reports only: sizes, an excerpt of the link map, build and test logs.
+- **These five upload no firmware image.** They upload reports only: sizes, an excerpt of the link map, build, test and analysis logs.
   `UPLOAD_FIRMWARE_BINARIES` at the top of [`firmware.yml`](../.github/workflows/firmware.yml) is `'false'`: an image may be handed out
   only together with its source ([Licensing](LICENSING.md)), and a release does that.
 - **Link-experiment mode 2 is not built**, here or anywhere else without `XP_ALLOW_HIGH_POWER=1` (`scripts/build-xp.sh`).

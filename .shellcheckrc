@@ -1,0 +1,3 @@
+# shellcheck for all shell scripts, run by scripts/ci/analyze.sh shell. Exceptions are comments in the scripts.
+external-sources=true
+source-path=SCRIPTDIR

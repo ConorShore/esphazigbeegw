@@ -1,6 +1,6 @@
 # Roadmap
 
-Goals for after the proof of concept, each with a first plan. Nothing here has been started (2026-12-26). The plans are starting points,
+Goals for after the proof of concept, each with a first plan. Nothing here had been started on 2026-12-26; goal 5 has been since. The plans are starting points,
 not designs: most begin with a question that has to be answered before any code is written. Statements marked **to find out** have not been
 checked.
 
@@ -146,6 +146,9 @@ ever been run.
 ## 5. Static analysis
 
 **Goal.** Analysers that look for real defects (memory errors, undefined behaviour, injection, unsafe file handling) run on every change.
+
+**Since 2026-12-27** the first plan is in the pipeline and its findings block, except CodeQL's
+([M11](measurements/M11-static-analysis.md)). The text below is the plan as it was.
 
 **Today.** The lint job checks syntax only. The host tests run with the address, undefined-behaviour and thread sanitizers, which find
 defects only on the paths the tests take.
