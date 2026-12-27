@@ -35,14 +35,14 @@ static void init() { // the parts of zrx::init() that receive needs; no TX table
     zrx::dcRemove = zrx::seamFix = true; // M1's settings; without them the ZB mode hears next to nothing
     esp_sdr_turn_retune = false;
     esp_sdr_turn_settle_us = 25;
-    for (int k = 0; k < 256; k++) zrx::pop[k] = __builtin_popcount(k);
+    for (int k = 0; k < 256; k++) zrx::pop[k] = uint8_t(__builtin_popcount(unsigned(k)));
     for (int k = 0; k < 16; k++) zrx::code[k] = phy::transitions(k);
     for (int i = 0; i < 4096; i++) {
-        int d = __builtin_popcount((i ^ zrx::code[0]) & 4095);
+        int d = __builtin_popcount((uint32_t(i) ^ zrx::code[0]) & 4095);
         zrx::prefix[i] = (d <= 2 || d >= 10);
     }
     for (int k = 0; k < 256; k++) {
-        uint32_t c = k;
+        uint32_t c = uint32_t(k);
         for (int b = 0; b < 8; b++) c = (c & 1) ? (c >> 1) ^ 0xDA6000 : c >> 1;
         crcTab[k] = c;
     }
@@ -55,7 +55,7 @@ static void whitening(int ch) {
     memset(white, 0, sizeof white);
     for (int b = 0; b < 48 * 8; b++) {
         int o = r[6];
-        white[b / 8] |= o << (b & 7);
+        white[b / 8] |= uint8_t(o << (b & 7));
         int n[7] = {o, r[0], r[1], r[2], r[3] ^ o, r[4], r[5]};
         memcpy(r, n, sizeof r);
     }
@@ -73,7 +73,7 @@ struct Ble {
         uint32_t v = (byte ^ white[n]) & 255;
         if (n == 1) {
             if (v > 37) { ++s.badLen; phase = -1; return; }
-            need = v + 5;
+            need = int(v + 5);
         }
         if (n >= need - 3) { // CRC-24, LSB first: compare byte by byte
             if (v != (crc & 255)) { ++s.badCrc; phase = -1; return; }
@@ -144,7 +144,7 @@ static inline __attribute__((always_inline)) void dispatch(Mode m, const uint32_
     uint32_t pw = 0;
     for (int k = 8; k < zrx::block; k += 32) {
         int i = esp_sdr_rx_i(d[k]), q = esp_sdr_rx_q(d[k]);
-        si += i, sq += q, pw += i * i + q * q;
+        si += i, sq += q, pw += uint32_t(i * i + q * q);
     }
     pw >>= 5;
     unsigned g = (d[512] >> 20) & 127;
@@ -184,7 +184,7 @@ static IRAM_ATTR __attribute__((noinline)) void run(Mode m, int us) {
         uint32_t late = (REG_READ(idx) - from - block) & 16383;
         if (late > s.lag) s.lag = late;
         if (late > block / 2) { ++s.misses; break; }
-        carried = seam(bank(active), from, carried, late, i >= 2);
+        carried = seam(bank(active), from, carried, int(late), i >= 2);
         dispatch(m, bank(active) + from);
         uint32_t cost = esp_cpu_get_cycle_count() - now;
         if (cost > s.costMax) s.costMax = cost;

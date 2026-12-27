@@ -29,7 +29,7 @@ static IRAM_ATTR bool on_event(void *ctx, const zb_demod_event_t *ev)
     zdem_on_frame(ev->psdu, ev->len, ev->fcs_ok, ev->chip_err_x16, ev->sample);
     return true;
 }
-void zdem_init(void) { zb_demod_init(&demod, on_event, 0); zdem_clear(); }
+void zdem_init(void) { zb_demod_init(&demod, on_event, NULL); zdem_clear(); }
 IRAM_ATTR void zdem_reset(void) { zb_demod_reset(&demod); training = false; }
 void zdem_clear(void)
 {
