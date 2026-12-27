@@ -79,6 +79,7 @@ once, at `-O2`) took 44 s in place of 7 s, gave no other finding, and 4,703 such
 - Nothing here ran on the chip or looked at ESP-IDF, the radio driver, `firmware/rcp`, `board` or the bring-up projects. Only CodeQL will
   read the latter three, without compiling them.
 - `sdr_radio` was read with the headers of its simulated hardware, not with those of the chip.
-- The analysers ran on aarch64 only. The pipeline runs them on x86-64.
+- The first run and the triage were made on aarch64. The corrected code also passed once in an emulated x86-64 container, the pipeline's
+  architecture. The workflow itself has not run on GitHub.
 - The JavaScript files have no analyser.
 - That the analysers are quiet does not mean that there are no defects. Sanitizers and tests stay as they are.
