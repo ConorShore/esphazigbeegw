@@ -147,8 +147,9 @@ ever been run.
 
 **Goal.** Analysers that look for real defects (memory errors, undefined behaviour, injection, unsafe file handling) run on every change.
 
-**Since 2026-12-27** the first plan is in the pipeline and its findings block, except CodeQL's
-([M11](measurements/M11-static-analysis.md)). The text below is the plan as it was.
+**Since 2026-12-27** the first plan is in the pipeline: findings fail its check, except CodeQL's
+([M11](measurements/M11-static-analysis.md)). They block a merge once `Analysis: result` is a required check. The text below is the plan as
+it was.
 
 **Today.** The lint job checks syntax only. The host tests run with the address, undefined-behaviour and thread sanitizers, which find
 defects only on the paths the tests take.
