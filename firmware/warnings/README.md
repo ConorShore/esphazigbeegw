@@ -86,6 +86,9 @@ without it, 0 with it.
 |---|---|---|
 | `-Wno-unknown-warning-option` | `c-clang.flags` | clang versions name some warnings differently (`-Wpre-c11-compat` is unknown to clang 18). Without it a `-Wno-` for a name one version lacks is itself a warning. It is a statement about the command line, not about code |
 
+| `-Wno-poison-system-directories` | `c-clang.flags` | Apple clang reports its own default include directory `/usr/local/include` for every compilation. About the installation, not about code |
+| `-Wno-missing-include-dirs` | `zb_warnings.cmake`, ESP-IDF builds only | ESP-IDF v6.1.1 puts a directory on the include path that does not exist (`esp_hw_support/mspi/mspi_timing_tuning/port/esp32s3/include`). The report has no file, so it cannot be limited to our directories. The host build keeps the warning |
+
 **3. Places in the source.** None yet.
 
 How to add one: a warning that is wrong for one place is switched off at that place, with `#pragma GCC diagnostic push`, `ignored` and
