@@ -4,3 +4,6 @@
 #   docs/research/*.md <that version number>
 # Keep this list short, and never put a real address, name or serial number here: use a placeholder in
 # the file instead.
+# GitHub's own address, in the "Signed-off-by" line of every commit that Dependabot makes; and this file, which names it.
+commit?messages* support@github.com
+scripts/ci/local-details.allow support@github.com
