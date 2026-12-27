@@ -15,7 +15,8 @@ Contents: [1 Host](#1-what-you-need) · [2 Toolchain](#2-install-the-toolchain) 
 [11 Radio loop rules](#11-rules-for-the-radio-loop) · [12 Measurements](#12-measurements) ·
 [13 Bring-up firmware](#13-bring-up-firmware) · [14 Pitfalls](#14-known-pitfalls) ·
 [15 Continuous integration](#15-continuous-integration) ·
-[16 Firmware updates](#16-firmware-updates)
+[16 Firmware updates](#16-firmware-updates) ·
+[17 Compiler warnings](#17-compiler-warnings)
 
 ## 1. What you need
 
@@ -220,6 +221,7 @@ generated (synthetic) bursts, not a recording from the air.
 - `-DZB_SANITIZE=thread` checks the lock-free code. Use a separate build directory.
 - A new `tests/host/<component>/test_*.c` is picked up automatically.
 - `source_rules` enforces the rules for the pure C components (section 10).
+- A compiler warning or a Python warning fails the build or the test ([section 17](#17-compiler-warnings)).
 
 **Real-time layer** against simulated hardware:
 
@@ -404,9 +406,9 @@ Each step is a script in [`scripts/ci`](../scripts/ci), so the same checks run o
 
 | Workflow | Checks | Locally |
 |---|---|---|
-| Lint | `sh -n` on shell scripts, Python compiled without running it, `node --check`, and the guard below | `scripts/ci/lint.sh` |
-| Host tests | Section 9 on Linux with GCC: `ctest` with the address and undefined-behaviour sanitizers and again with the thread sanitizer; the `sdr_radio` host test as product, with `RETRY_GAP_US=3000` and in link-experiment modes 0, 1 and 3; Zigbee2MQTT of `host/z2m` against a fake RCP; `pytest` on the host tools; `pytest` on the update app with Python 3.14, its hashed requirements and `rcp_sim` (tests that need an ESP-IDF build are skipped; they are dealt out over four parts that run side by side, each on its own runner, see `SHARD` in `tests/host/gateway_firmware/conftest.py`) | `scripts/ci/host-tests.sh`; the app alone: `scripts/ci/host-tests.sh app` |
-| Firmware | In the `espressif/idf:v6.1.1` image: `firmware/rcp`, the link-experiment images 0, 1 and 3 through `scripts/build-xp.sh` with its limit of 3,000 bytes, both bring-up projects and `tests/host/target_check`. Each job puts image size and the bytes free below `0x3FCB0000` in its summary | `. scripts/env.sh && scripts/ci/firmware-build.sh rcp` |
+| Lint | `sh -n` on shell scripts, Python compiled without running it and with warnings as errors, `node --check`, the check that no build file or source escapes the warning rule ([section 17](#17-compiler-warnings)), and the guard below | `scripts/ci/lint.sh` |
+| Host tests | Section 9 on Linux with GCC: `ctest` with the address and undefined-behaviour sanitizers and again with the thread sanitizer; the `sdr_radio` host test as product, with `RETRY_GAP_US=3000` and in link-experiment modes 0, 1 and 3; the unit tests, the simulator and the `sdr_radio` host test (product and link-experiment mode 1) built and run with clang 18 and `-Weverything`; Zigbee2MQTT of `host/z2m` against a fake RCP; `pytest` on the host tools; `pytest` on the update app with Python 3.14, its hashed requirements and `rcp_sim` (tests that need an ESP-IDF build are skipped; they are dealt out over four parts that run side by side, each on its own runner, see `SHARD` in `tests/host/gateway_firmware/conftest.py`) | `scripts/ci/host-tests.sh`; the thread sanitizer, clang and the app are steps of their own: `scripts/ci/host-tests.sh tsan`, `... clang`, `... app` |
+| Firmware | In the `espressif/idf:v6.1.1` image: `firmware/rcp`, the link-experiment images 0, 1 and 3 through `scripts/build-xp.sh` with its limit of 3,000 bytes, both bring-up projects and `tests/host/target_check`; and our components once more with the build options that are off in all of those (`scripts/ci/firmware-options.sh`, compiled and not linked). Each build job puts image size and the bytes free below `0x3FCB0000` in its summary | `. scripts/env.sh && scripts/ci/firmware-build.sh rcp` |
 | App image | The update app's container image, built from its `Dockerfile` with the build arguments of the Home Assistant Supervisor, natively for aarch64 and amd64; then the program is started in it without network or board | `scripts/ci/app-image.sh` (needs Docker; your machine's architecture only) |
 | Analysis | Tools that read the code without running it: cppcheck, clang-tidy and GCC's `-fanalyzer` on the C code that compiles without ESP-IDF; ruff with its security rules on Python; shellcheck; actionlint and zizmor on the workflows. CodeQL for C and Python, as a second opinion. If the container image of `analyze.sh docker` or the script changes, all but CodeQL once more in that container | `scripts/ci/analyze.sh docker` (needs Docker), or on Linux `scripts/ci/analyze.sh`. `python`, `shell` and `actions` alone also run on a Mac without Docker |
 
@@ -507,7 +509,7 @@ Dependabot opens pull requests on GitHub, weekly, for releases that are at least
 | Reference sources of the PHY, by commit | `third_party/esp32s3-zigbee-sdr` | By hand; `pins.py` reports | Everything. **Needs a board** |
 | Python 3.12 and Node 24 of the jobs | `host-tests.yml`, `lint.yml`, `host/z2m/package.json` | By hand; `pins.py` reports | The host tests |
 
-Not pinned, so a change comes without a commit here: what the runners have installed; what `apt` installs (Ninja, cppcheck, GCC 14: the
+Not pinned, so a change comes without a commit here: what the runners have installed (among it clang 18); what `apt` installs (Ninja, cppcheck, GCC 14: the
 version hardly changes within an Ubuntu release); the packages that pytest needs; pip itself. CodeQL's version belongs to the pinned action.
 
 - **One place for each image.** Dependabot reads neither the `container:` line of a workflow nor a script. The images are therefore in a
@@ -592,3 +594,55 @@ How a release is made, and what it contains: [Firmware releases](#firmware-relea
 3. Afterwards, set the default `PROJECT_VER` in `firmware/rcp/CMakeLists.txt` to the next `-dev` version.
 
 Whoever controls the GitHub account can install firmware on every gateway that follows it. Use two-factor login and immutable releases.
+
+## 17. Compiler warnings
+
+**The rule.** All code of our own is compiled with every warning its compiler has that can apply to it, and compiles without one. A
+warning is an error. This is rule 10 of the "Power of Ten" rules ([roadmap, goal 8](ROADMAP.md#8-all-compiler-warnings-on-none-left)).
+It holds for the firmware (Xtensa GCC of ESP-IDF), for `tests/host` and the `sdr_radio` host test (GCC and clang), and for Python:
+every `pytest` run and the lint treat a Python warning as an error.
+
+**Where it is defined.** [`firmware/warnings`](../firmware/warnings/README.md) and nowhere else: the flag lists per compiler, the
+warnings that are deliberately not taken with the reason for each, and every exception. No `CMakeLists.txt` of ours names a warning flag, and the
+one script that compiles C, the `sdr_radio` host test's, reads the same lists.
+
+**What you have to do**
+
+- A new target of ours (an `idf_component_register`, `add_executable` or `add_library`) calls `zb_warnings(<target>)`. The lint fails
+  if one does not ([`check.py`](../firmware/warnings/check.py)).
+- Before a pull request, build what you touched. Section 9 and `scripts/ci/firmware-build.sh <target>` do it with warnings as errors;
+  `scripts/ci/host-tests.sh clang` is the build with clang's `-Weverything`, and `scripts/ci/firmware-options.sh` compiles the code behind
+  build options that are off everywhere else.
+- Fix a warning by saying what the code means: the cast that was implied, the type that was meant, the prototype that was missing. A cast
+  that hides a truncation or a wrong sign is not a fix. If the warning points at a defect, fix the defect and add a test.
+- In `sdr_radio` and on the receive and transmit path ([section 11](#11-rules-for-the-radio-loop)), compare the object file before
+  and after (`xtensa-esp32s3-elf-objdump -dr` of both builds, made in the same directory). A fix that changes generated code there needs
+  a measurement on a board like any other change to that code; without one it waits, as two `switch` statements in `sdr_rt.c`
+  do.
+
+**A legitimate exception.** Sometimes the warning is wrong for one place, or the code is right as it is and cannot say so.
+
+1. Switch the warning off at that place only: `#pragma GCC diagnostic push`, `ignored "-W..."` and `pop` around the smallest piece of
+   code, with a comment that says why.
+2. Add a row to the table "Places in the source" in the [README](../firmware/warnings/README.md#exceptions). The lint fails for a pragma
+   in a file that the table does not name.
+3. Say so in the pull request. An exception is reviewed like code.
+
+A warning that is wrong for the whole project goes into the README's table "Left out on purpose", with its count and its reason, and out
+of the lists. A `-Wno-` in a `CMakeLists.txt` is neither: the lint rejects it.
+
+**Code that is not ours** (ESP-IDF, the radio driver, `third_party/`) is compiled as before. Its headers are system headers for our
+targets, so nothing is reported from inside them; what our code does with them is still checked.
+
+**A new compiler.** A new version brings new warnings, also inside `-Wall`. [`zb_warnings.cmake`](../firmware/warnings/zb_warnings.cmake)
+lists the compilers the code has been made clean with (`ZB_CHECKED_COMPILERS`: GCC 13 and 15, clang 18, Apple clang 21).
+
+- With one of them, warnings are errors. That is every pipeline job and every release: the release is built in the same pinned ESP-IDF
+  image as the firmware job of the pull request before it, so it cannot meet a warning the pipeline has not met.
+- With another one, a plain build shows the warnings, does not fail, and says once that this compiler has not been checked. The
+  scripts in `scripts/ci` set `ZB_WERROR=on` and stop instead, with a message that names the compiler: a runner image that brings a new
+  GCC fails with that sentence and not with a list of warnings nobody can place.
+- To adopt it: `ZB_WERROR=off`, fix what it reports, look at what is new in it (`ZB_WARNINGS_EXTRA="-W..."` tries a flag), extend the
+  lists, add the version to `ZB_CHECKED_COMPILERS`. One pull request, with nothing else in it.
+
+Updating the macOS command line tools changes Apple clang; the first build afterwards tells you if it is a version the list does not have.

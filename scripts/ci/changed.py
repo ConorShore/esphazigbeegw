@@ -10,7 +10,7 @@ Prints one line "area=true" or "area=false" for each area, and appends them to $
 The workflows start a job only if its area is true (docs/DEVELOPMENT.md, "Continuous integration").
 
     firmware   the builds of firmware.yml
-    host       ctest, the thread sanitizer and sdr_radio of host-tests.yml
+    host       ctest, the thread sanitizer, clang and sdr_radio of host-tests.yml
     app        the update app's tests of host-tests.yml
     image      app-image.yml
     analyze_*  the jobs of analysis.yml: c, python, shell, actions, image (ANALYSIS_RULES)
@@ -59,6 +59,7 @@ RULES = [
     (".shellcheckrc", NONE),
     ("scripts/ci/firmware-build.sh", {"firmware"}),
     ("scripts/ci/images/esp-idf/*", {"firmware"}),  # release.yml names it too
+    ("scripts/ci/firmware-options.sh", {"firmware"}),
     ("scripts/ci/app-image.sh", {"image"}),
     ("scripts/ci/host-tests.sh", {"host", "app"}),
     ("scripts/ci/lint.sh", NONE),
@@ -68,6 +69,7 @@ RULES = [
     # The firmware's sources are compiled into the host tests and the simulator, which the app's tests use;
     # the app's tests also read the partition table and the sdkconfig defaults.
     ("firmware/*", {"firmware", "host", "app"}),
+    ("tests/host/target_check/*", {"firmware"}),  # an ESP-IDF project: built by firmware.yml only
     ("tests/host/*", {"host", "app"}),
     ("host/tools/requirements.txt", {"host", "app"}),  # the pytest of both
     ("host/*", {"host"}),
@@ -80,6 +82,8 @@ ANALYSIS_RULES = [
     ("*.cpp", {"analyze_c"}),  # the bring-up projects, read by CodeQL only
     ("*CMakeLists.txt", {"analyze_c"}),
     ("*.clang-tidy", {"analyze_c"}),
+    ("firmware/warnings/*.flags", {"analyze_c"}),  # the flags the analysers compile with
+    ("firmware/warnings/*.cmake", {"analyze_c"}),
     ("*.py", {"analyze_python"}),
     ("ruff.toml", {"analyze_python"}),
     ("*.sh", {"analyze_shell"}),
@@ -132,8 +136,12 @@ def self_test():
         (["firmware/rcp/main/main.c"], {"firmware", "host", "app"}),
         (["firmware/rcp/partitions.csv"], {"firmware", "host", "app"}),
         (["tests/host/zb_mac/test_mac_rx.c"], {"host", "app"}),
+        (["tests/host/target_check/main/main.c"], {"firmware"}),
         (["host/tools/spinel_probe.py"], {"host"}),
         ([".github/workflows/firmware.yml"], {"firmware"}),
+        (["scripts/ci/firmware-options.sh"], {"firmware"}),
+        (["firmware/warnings/c-gcc.flags"], {"firmware", "host", "app"}),
+        (["firmware/warnings/README.md"], set()),
         ([".github/workflows/release.yml", "scripts/ci/lint.sh"], set()),
         (["scripts/fetch-deps.sh"], set(BUILDS)),
         (["scripts/ci/changed.py"], set(BUILDS)),

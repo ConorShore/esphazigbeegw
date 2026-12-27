@@ -10,7 +10,9 @@ Start with [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): it covers setup, tests, s
 3. Run the host tests ([DEVELOPMENT.md, section 9](docs/DEVELOPMENT.md#9-tests)) and add one for what you changed.
    [Continuous integration](docs/DEVELOPMENT.md#15-continuous-integration) repeats them and builds the firmware and the update app's image, but it has no board, so
    say in the pull request what you ran on hardware and what you did not.
-4. Update the documents your change makes wrong.
+4. The code compiles without a compiler warning, with every warning on: [DEVELOPMENT.md, section 17](docs/DEVELOPMENT.md#17-compiler-warnings)
+   says what that means and how an exception is recorded.
+5. Update the documents your change makes wrong.
 
 Reports from other hosts are useful too, especially whether the
 [CH343P corruption](docs/research/08-ch343-macos-corruption.md) occurs on Linux.

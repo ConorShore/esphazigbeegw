@@ -4,14 +4,9 @@ The rule ([roadmap, goal 8](../../docs/ROADMAP.md#8-all-compiler-warnings-on-non
 warning its compilers offer that can apply to it, and compiles without one. This directory is the one place that says what "every warning"
 means, what is left out, and why.
 
-**State.** A target marked `BASELINE` in its `CMakeLists.txt` is not clean yet and is built with the flags it had before. A target
-without the mark is built with the lists, and with warnings as errors.
-
-| Target | State |
-|---|---|
-| every target | lists, warnings are errors |
-
-The count before any fix: [M13](../../docs/measurements/M13-compiler-warnings.md).
+**State.** Every target of ours is built with the lists and with warnings as errors; none is exempt. How to work with the rule:
+[development guide, section 17](../../docs/DEVELOPMENT.md#17-compiler-warnings). What the code looked like before, and what the warnings
+found: [M13](../../docs/measurements/M13-compiler-warnings.md).
 
 ## Files
 
@@ -24,6 +19,7 @@ The count before any fix: [M13](../../docs/measurements/M13-compiler-warnings.md
 | `cxx-gcc.flags` | C++ warnings of GCC. Only the bring-up projects have C++ |
 | `zb_warnings.cmake` | `zb_warnings(<target>)`: gives a target the lists that fit its compiler |
 | `count.py` | counts the warnings in build logs per flag and per part of the tree |
+| `check.py` | run by the lint: every target of ours calls `zb_warnings()`, no build file of ours switches a warning off, every pragma that does is in the table below |
 
 A list has one flag per line; `#` starts a comment. CMake reads the lists through `zb_warnings.cmake`; the `sdr_radio` host test, which is
 a shell script, reads the same files.
@@ -35,7 +31,16 @@ a shell script, reads the same files.
 | `firmware/components`, `firmware/rcp`, `tests/host/target_check` | Xtensa GCC 15.2 of ESP-IDF v6.1.1 | `c-common`, `c-gcc`, `c-gcc14`, `c-gcc15` |
 | `firmware/bringup`, `firmware/bringup_coex` | the same, C and C++ | those and `cxx-gcc` |
 | `tests/host` with the simulator, the `sdr_radio` host test | GCC 13 on the pipeline's Linux runner | `c-common`, `c-gcc` |
+| the same, without sanitizers | clang 18 on the pipeline's Linux runner | `c-common`, `c-clang` |
 | the same | Apple clang 21 on the development Mac | `c-common`, `c-clang` |
+
+One C file is compiled by neither: `tests/host/zb_phy/bench/xtensa/harness.c`, which `lx7sim.py` beside it builds for its cycle
+estimate when someone runs it. That script passes the same lists, with `-Werror`.
+
+Code behind a build option that is off in every firmware target (the ACK self-test, the slower serial rate, the deliberate faults) is
+compiled by `scripts/ci/firmware-options.sh`. Two configurations are compiled by nothing: link-experiment mode 2, which `scripts/build-xp.sh`
+refuses without the owner's agreement and which differs from mode 1 only in the three lines that set its power steps; and
+`firmware/bringup` with `-DHOT_IN_FLASH=1`, which only empties one macro.
 
 Not ours, and outside: ESP-IDF, the fetched radio driver (`third_party/_fetched`), and the reference sources in `third_party`. Their own
 files are compiled exactly as before. See "Exceptions" for their headers.
@@ -142,10 +147,12 @@ configured for the first time. An existing one takes `-DZB_WERROR=off`.
 ## Counting
 
 ```sh
-ZB_WARNINGS_REPORT=1 cmake -S tests/host -B build/warn -G Ninja
-ZB_WARNINGS_REPORT=1 cmake --build build/warn -- -k 0 > build/warn.log 2>&1
+ZB_WERROR=off cmake -S tests/host -B build/warn -G Ninja
+cmake --build build/warn -- -k 0 > build/warn.log 2>&1
 firmware/warnings/count.py --list clang=build/warn.log
 ```
 
-`ZB_WARNINGS_REPORT=1` gives the targets that are still marked `BASELINE` the lists, without `-Werror`. The firmware projects take the same
-variable (`idf.py -B <a build directory of its own> build`). It goes away with the last `BASELINE` mark.
+With `ZB_WERROR=off` a build goes on after a warning, so that all of them can be seen at once; `count.py` counts them per flag and per
+part of the tree. The firmware projects take `-DZB_WERROR=off` (`idf.py -C firmware/rcp -DZB_WERROR=off build`), the `sdr_radio` host
+test the environment variable. `ZB_WARNINGS_EXTRA="-Wpadded"` adds flags that are not in the lists, for a look at what a new one would
+report.

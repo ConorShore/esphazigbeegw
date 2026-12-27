@@ -37,6 +37,9 @@ jobs:
       - name: JavaScript (node --check)
         if: always()
         run: scripts/ci/lint.sh node
+      - name: No code escapes the compiler warning rule
+        if: always()
+        run: scripts/ci/lint.sh warnings
       - name: No local details in the tree
         if: always()
         run: scripts/ci/lint.sh details

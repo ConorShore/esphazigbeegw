@@ -1,7 +1,9 @@
-# M13: compiler warnings with every flag on, before any fix (2026-12-27)
+# M13: compiler warnings with every flag on, before any fix and after (2026-12-27)
 
 The baseline for [roadmap goal 8](../ROADMAP.md#8-all-compiler-warnings-on-none-left). **Nothing here ran on a board.** Everything is a
 count of what compilers print.
+
+The first part is the count before anything was fixed, as it was written then. [The result](#result-after-the-fixes) is at the end.
 
 ## Summary
 
@@ -42,6 +44,9 @@ Not the normal flags in two places: the bring-up projects kept their `-Wno-missi
 was run without sanitizers, because the image has no sanitizer runtime for it; that does not change what it reports.
 
 ## Reproduce
+
+These commands are for the commits of the first step (up to `11acf88`). `ZB_WARNINGS_REPORT` went away when the last target was
+clean; on the tree as it is now, count with `ZB_WERROR=off` ([README, "Counting"](../../firmware/warnings/README.md#counting)).
 
 ```sh
 # host, one compiler
@@ -276,3 +281,100 @@ simulator and the `sdr_radio` host test.
   add.
 - The count depends on the build configuration. Options that are off in all seven targets (`SDR_RADIO_ACK_SELFTEST`, the test faults of
   `firmware/rcp`, link-experiment mode 2) hide the code behind them from the compiler.
+
+## Result after the fixes
+
+Written when the last target lost its `BASELINE` mark, the same day. Still nothing ran on a board.
+
+**Every target of the project builds with the lists and with warnings as errors:** the seven firmware targets, the code behind the
+build options that are off in all seven (`scripts/ci/firmware-options.sh`), `tests/host` with GCC 13, clang 18 and Apple clang 21, the
+`sdr_radio` host test in its five variants, and the Python suites.
+
+### What the warnings found
+
+| | Count | |
+|---|---:|---|
+| Reports removed | all of the baseline | The 348 of the firmware and the 119 (GCC 13) and 427 (Apple clang 21) of the host build, and five that the baseline could not see: three behind the bring-up projects' `-Wno-unused-function`, one in the ACK self-test, which no target compiles, and one from a GCC 15 warning that joined the lists later |
+| Defects in the product firmware | 0 | Every warning in `zb_phy`, `zb_mac`, `spinel`, `sdr_radio`, `board` and `firmware/rcp` was a conversion that already happened as written, a preprocessor test of an undefined option that meant 0, or a `switch` whose fallback stood after it |
+| Defects elsewhere | 3 | below; one of them was found by the static analysis as well, and fixed there first |
+
+1. **`firmware/bringup`, command `self <frames> <length>`** (`-Wsign-conversion`): the length was used unchecked. Below 2 the number
+   of random octets to write went negative and became about four thousand million; above 127 the frame check, and from 130 also the random
+   octets, were written past the buffer. Typing `self 20 1` or `self 20 200` on the console overwrote memory. The default length was not affected. Now refused
+   outside 2 to 127. Bring-up firmware only; the product has no such command.
+2. **The `sdr_radio` host test's `CHECK()`** (`-Wformat-insufficient-args`, `-Wformat`): the macro pasted the text of the condition
+   into the `printf` format. One condition contains `% AIR`, which was then a conversion without an argument: a failure of that check
+   would have printed garbage, and with a message the arguments shifted and the report crashed inside `strlen`. Only the failure path
+   was affected; no passing run was wrong. Tried with that check inverted: it printed garbage; with a message added to it for the
+   trial, the report crashed inside `strlen`. No check in the tree had both a `%` and a message. The static analysis of
+   [M11](M11-static-analysis.md) found the same defect and its fix reached `main` first; the fix in the tree is that one.
+3. **A test of the host tools** (`ResourceWarning`, Python): the fixture of the serial bridge's tap tests never closed its two tap
+   files. Closed now, as the program itself does.
+
+Seen on the way and **not** fixed, because no warning points at them: `scan N passive COND` in `firmware/bringup_coex` uses `COND` as
+an index into arrays of five without a check, and `self 0` in `firmware/bringup` divides by a block count of zero in its last line.
+
+The independent review of the first step found one fault of this work itself, which no warning would have shown: making ESP-IDF's
+headers system headers moved them in the search order, and ESP-IDF's wrappers for `assert.h`, `stdio.h` and `sys/lock.h` were then
+skipped. The objects were the same all the same, but the headers read were not. Corrected before any target used it, and the set of
+headers each file reads is now compared as well as its object.
+
+### The radio path
+
+Compared for every object of our code, before any change and after all of them, built in the same directory: disassembly with
+relocations, and the contents of every loaded section; debug sections left out. And for every file, the list of headers the compiler
+reads.
+
+| Target | Objects of ours | The same | |
+|---|---:|---:|---|
+| `rcp` (the product) | 16 | 16 | |
+| `xp0`, `xp1`, `xp3` | 17 each | 17 each | |
+| `target_check` | 11 | 10 | its `main.c` was rewritten (the table of function pointers) |
+| `bringup` | 6 | 5 | `main.cpp`: one line number in `app_main`, and the new length check with the function it is inlined into |
+| `bringup_coex` | 1 | 0 | `main.cpp`: three line numbers passed to `ESP_ERROR_CHECK` |
+
+Every file reads the headers it read before, and in addition the two small headers of `firmware/warnings/idf_libc` where it includes
+`stdio.h` or `stdatomic.h`.
+
+So `sdr_rt.c`, `sdr_render.c`, `sdr_ops.c`, `zb_demod.c`, `zb_mod.c`, `zb_mac_rx.c` and the rest of the product are, instruction for
+instruction, what they were. Two fixes were tried and taken back because the comparison showed a difference:
+
+- a cast placed before a shift in `symbol_at()` (`zb_mod.c`) turned three arithmetic shifts in `zb_mod_render` into logical ones. Same
+  size and same result; the cast now follows the shift, and the object is identical;
+- `default: break;` in the three `switch` statements of `sdr_rt.c` moved the common exit of `on_event` and the branches to it, and
+  changed `command`. In `tx_drive` it changes nothing, as the review of this step showed, and that one is in.
+
+### Waiting for a board
+
+Both are in `firmware/components/sdr_radio/src/sdr_rt.c`, both are switched off by a pragma at the place, and both are in the README's
+table. Neither is a defect.
+
+| Warning | Where | What it needs |
+|---|---|---|
+| `-Wswitch-default` | `on_event`, `command` | A `default` label in each. It changes the code of the radio loop, so it needs the timing checks of [the development guide, section 11](../DEVELOPMENT.md#11-rules-for-the-radio-loop) |
+| `-Wconditional-uninitialized` (clang only; a false report) | the energy sum in `rx_block` | Initialising the sum in every block, also inside a frame. Costs stores where every cycle counts for the ACK; the same checks |
+
+### Excluded
+
+All of it is on one page, [`firmware/warnings/README.md`](../../firmware/warnings/README.md): the warnings that are not taken, with
+count and reason; three flags that switch off a report about the installation; the two wrapper headers; and seven places in the source,
+of which the two above wait for a board, one is the test framework's registration, one the link experiment's status line, and three are
+in the bring-up projects.
+
+### The optimisation level matters
+
+Some warnings come from the optimiser's knowledge of values, so a file that is clean at one level need not be at another. The firmware
+and the tests are built at the levels they are shipped and run with (`-O2`, `-O3` for `zb_demod.c`, CMake's `RelWithDebInfo` on the
+host). The analysis job of [M11](M11-static-analysis.md) compiles the host code again with GCC 14 at `-O0` and at `-O2`, with the same
+lists and `-Werror`: at `-O0` it reported one conversion in the `sdr_radio` host test that `-O2` sees through, written out since.
+A Release build of the bench (`-O3`) had shown one `-Wnonnull` in the simulator's script reader.
+
+### Not shown
+
+- No measurement on a board. For the product the claim is identical object files, which is stronger than a timing measurement for "nothing
+  changed" and says nothing about the two places that wait.
+- Link-experiment mode 2 was not compiled; `scripts/build-xp.sh` refuses it.
+- The pipeline's GCC 13 and clang 18 run on x86-64; the local runs of the same compilers were on arm64 in a container. In that container
+  one unit test, `zb_mac_test_mac_rx`, runs for about seven minutes with GCC's address sanitizer and hits its limit of 120 s, on `main`
+  as well. On the pipeline's runners it passes.
+- Python warnings were looked for in the three test suites and in the lint's compile step, not in the scripts that have no tests.
