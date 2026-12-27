@@ -22,6 +22,13 @@ void sdr_exp_start(const char *ver)
     announce_at = 0;
 }
 
+/* The line is cut at the end of the buffer on purpose: n counts what would have been written, so the
+ * first piece that does not fit ends the line. GCC reports every such piece
+ * (firmware/warnings/README.md, "Exceptions"). */
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wformat-truncation"
+#endif
 static void announce(char *dst, size_t cap, int64_t now)
 {
     size_t n = (size_t)snprintf(dst, cap, "XP mode=%d trim=%d arms=", CONFIG_SDR_RADIO_LINK_EXP_MODE,
@@ -35,6 +42,9 @@ static void announce(char *dst, size_t cap, int64_t now)
         (void)snprintf(dst + n, cap - n, " ver=%s up=%" PRIu32 " refused=%" PRIu32, version,
                        (uint32_t)(now / 1000000), sdr_exp.refused);
 }
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic pop
+#endif
 
 bool sdr_exp_line(char *dst, size_t cap)
 {

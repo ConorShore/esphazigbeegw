@@ -17,7 +17,7 @@
 
 #include "esp_cpu.h"
 #include "sdkconfig.h"
-#if CONFIG_SDR_RADIO_ACK_SELFTEST
+#ifdef CONFIG_SDR_RADIO_ACK_SELFTEST
 #include "esp_heap_caps.h"
 #endif
 #include "esp_random.h"
@@ -54,7 +54,7 @@ _Static_assert(CONFIG_SDR_RADIO_RETRY_GAP_US <= ZB_RETRY_GAP_MAX_US, "retry gap"
 #define CONFIG 0x60033d90u /* lane selectors */
 #define CONFIG_IQ 0xc2040u
 #define USAGE SENSITIVE_INTERNAL_SRAM_USAGE_3_REG
-#define USAGE_M SENSITIVE_INTERNAL_SRAM_MAC_DUMP_USAGE_M
+#define USAGE_M ((uint32_t)SENSITIVE_INTERNAL_SRAM_MAC_DUMP_USAGE_M)
 #define USAGE_S SENSITIVE_INTERNAL_SRAM_MAC_DUMP_USAGE_S
 #define CAPTURE_RUN (BIT(31) | BIT(17) | BIT(16) | BIT(14))
 
@@ -204,7 +204,7 @@ int sdr_tx_step(int dbm)
     return step;
 }
 
-#if CONFIG_SDR_RADIO_LINK_EXP
+#ifdef CONFIG_SDR_RADIO_LINK_EXP
 /* ---- link experiment: state and records ------------------------------------------------------
  *
  * Between the end of a frame and the arming of the DAC only frame_end() and send_ack() store a few words
@@ -216,8 +216,10 @@ int sdr_tx_step(int dbm)
 #define STEP_9 12
 #else
 #define STEP(s) ((s) < CONFIG_SDR_RADIO_TX_STEP_MAX ? (s) : CONFIG_SDR_RADIO_TX_STEP_MAX)
+#if CONFIG_SDR_RADIO_LINK_EXP_MODE == 1 /* modes 0 and 3 have base arms only */
 #define STEP_8 5
 #define STEP_9 3
+#endif
 #endif
 #define BASE {0, STEP(7), 0}
 
@@ -380,7 +382,7 @@ static void xp_listened(uint8_t y, int8_t rssi)
                   .len = q->len, .done = xp.seam, .rssi = rssi, .energy = XP_NONE, .delay_us = xp.best_us,
                   .fcs = sdr.tx.retry_gap_us};
     /* Destination, or the low half of an extended one; it follows FCF, sequence and PAN. */
-    r.addr = q->psdu[1] & 0x0Cu ? (uint16_t)(q->psdu[5] | q->psdu[6] << 8) : 0xFFFFu;
+    r.addr = (uint16_t)(q->psdu[1] & 0x0Cu ? q->psdu[5] | q->psdu[6] << 8 : 0xFFFF);
     if (xp.best.n)
         r.energy = zb_energy_dbm(&xp.best, &sdr_cal);
     if (y == 'k') {
@@ -605,7 +607,7 @@ static inline bool dac_wait(uint32_t since, uint32_t limit)
     return true;
 }
 
-#if !CONFIG_SDR_RADIO_LINK_EXP /* there the arm says which step */
+#ifndef CONFIG_SDR_RADIO_LINK_EXP /* there the arm says which step */
 static int current_step(int8_t dbm)
 {
     return sdr_tx_step(dbm == RCP_TX_POWER_DEFAULT
@@ -623,7 +625,7 @@ static bool send_ack(uint8_t seq, bool fp, uint32_t end)
 {
     const uint32_t due = cycle_of(end) + ZB_TURNAROUND_US * CYC_US - CONFIG_SDR_RADIO_ACK_TRIM_CYCLES;
     const uint32_t last = due + ACK_MAX_LATE_US * CYC_US;
-#if CONFIG_SDR_RADIO_LINK_EXP
+#ifdef CONFIG_SDR_RADIO_LINK_EXP
     if (g.tuned == 13u) {
         rx_stop();
         sdr_exp.refused++;
@@ -635,7 +637,7 @@ static bool send_ack(uint8_t seq, bool fp, uint32_t end)
     const uint32_t fire = due + (uint32_t)(arm.off_us * (int32_t)CYC_US);
 #endif
     want_ack(seq, fp); /* normally a no-op: ordered while the frame was arriving */
-#if CONFIG_SDR_RADIO_LINK_EXP
+#ifdef CONFIG_SDR_RADIO_LINK_EXP
     if (arm.flags & XP_SHORT_LEAD)
         while ((int32_t)(fire - XP_LEAD_US * CYC_US - cycles()) > 0) {
         }
@@ -690,7 +692,7 @@ static bool send_frame(const rcp_tx_request_t *q, bool timed, uint32_t *end_us)
 {
     const uint32_t banks = zb_mod_bank_count(&g.tx_mod, SDR_SYMS_PER_BANK);
     zb_mod_bank_t b = zb_mod_bank(&g.tx_mod, SDR_SYMS_PER_BANK, SDR_DAC_SEAM, 0);
-#if CONFIG_SDR_RADIO_LINK_EXP
+#ifdef CONFIG_SDR_RADIO_LINK_EXP
     if (g.tuned == 13u) {
         sdr_exp.refused++;
         *end_us = now_us();
@@ -764,7 +766,7 @@ static bool send_frame(const rcp_tx_request_t *q, bool timed, uint32_t *end_us)
     return ok;
 }
 
-#if CONFIG_SDR_RADIO_ACK_SELFTEST
+#ifdef CONFIG_SDR_RADIO_ACK_SELFTEST
 /*
  * Bench test, one board: replaces received samples by a synthetic frame to our own address that asks for an
  * ACK. Demodulation, staging, front-end switch and the ACK on air are real; what the antenna picks up is not
@@ -834,7 +836,7 @@ static const uint32_t *fake_input(const uint32_t *w, uint32_t first, uint32_t *n
     }
     if (*n > 256u - t)
         *n = 256u - t;
-    return fake.sym[fake.ppdu[s / 2u] >> (s & 1u) * 4u & 15u] + t;
+    return fake.sym[(unsigned)(fake.ppdu[s / 2u] >> (s & 1u) * 4u) & 15u] + t;
 }
 #endif
 
@@ -843,6 +845,10 @@ static const uint32_t *fake_input(const uint32_t *w, uint32_t first, uint32_t *n
 static bool on_event(void *ctx, const zb_demod_event_t *ev)
 {
     (void)ctx;
+/* No default: one more label moves the branches of this function (compared in the object file), and its
+ * timing can only be measured on a board. firmware/warnings/README.md, "Exceptions". */
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wswitch-default"
     switch (ev->kind) {
     case ZB_DEMOD_EV_SFD:
         g.sfd_sample = ev->sample;
@@ -872,6 +878,7 @@ static bool on_event(void *ctx, const zb_demod_event_t *ev)
         sdr.diag.aborted++;
         break;
     }
+#pragma GCC diagnostic pop
     return true;
 }
 
@@ -1051,8 +1058,10 @@ static void rx_block(bool demodulate)
             n++;
         if (n > late + 1u || n + 3u < late)
             sdr.diag.seam_bad++;
-        else
-            extra = n, gap = 0;
+        else {
+            extra = n;
+            gap = 0;
+        }
     }
     /* The short block after a cut at a frame end is late by design; count full ones only. */
     if (want > BLOCK * 3u / 4u) {
@@ -1086,7 +1095,7 @@ static void rx_block(bool demodulate)
         const uint32_t at = (first + k) & (RING - 1u);
         uint32_t n = count - k < RING - at ? count - k : RING - at;
         const uint32_t *w = words + at;
-#if CONFIG_SDR_RADIO_ACK_SELFTEST
+#ifdef CONFIG_SDR_RADIO_ACK_SELFTEST
         if (demodulate)
             w = fake_input(w, first + k, &n);
 #endif
@@ -1110,7 +1119,17 @@ static void rx_block(bool demodulate)
     if (measure) {
         for (unsigned k = HIST - 1u; k; k--)
             g.hist[k] = g.hist[k - 1u];
+/* clang cannot see that measure only ever goes from true to false after e was reset. Initialising e
+ * always would add stores to every block inside a frame: not without a measurement on a board
+ * (firmware/warnings/README.md, "Exceptions"). */
+#if defined(__clang__)
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wconditional-uninitialized"
+#endif
         g.hist[0] = e;
+#if defined(__clang__)
+#pragma clang diagnostic pop
+#endif
         if (g.nhist < HIST)
             g.nhist++;
         publish_energy();
@@ -1250,7 +1269,7 @@ static void tx_begin(void)
         g.job = JOB_NONE; /* an earlier frame */
     g.report = (rcp_tx_result_t){0};
     g.tx_active = true;
-#if CONFIG_SDR_RADIO_LINK_EXP && CONFIG_SDR_RADIO_LINK_EXP_MODE == 3
+#if defined(CONFIG_SDR_RADIO_LINK_EXP) && CONFIG_SDR_RADIO_LINK_EXP_MODE == 3
     if (q->psdu[0] & 0x20u) /* asks for an ACK: one gap for all its attempts */
         sdr.tx.retry_gap_us = sdr_exp_gaps[xp_draw(XP_GAPS)];
 #endif
@@ -1314,6 +1333,8 @@ static void tx_drive(void)
         case ZB_TX_DO_COMPLETE:
             tx_complete();
             return;
+        default: /* an action that does not exist: ask again */
+            break;
         }
     }
 }
@@ -1359,6 +1380,10 @@ static void command(void)
         return;
     rcp_err_t r = RCP_OK;
     bool pause = false;
+/* No default: one more label changes the code of this function (compared in the object file), and it
+ * runs in the radio task. firmware/warnings/README.md, "Exceptions". */
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wswitch-default"
     switch (sdr.cmd.kind) {
     case SDR_CMD_ENABLE:
         if ((arg != 0) == g.enabled)
@@ -1392,6 +1417,7 @@ static void command(void)
         pause = true;
         break;
     }
+#pragma GCC diagnostic pop
     sdr.cmd.result = r;
     const uint32_t n = atomic_load_explicit(&sdr.cmd.posted, memory_order_relaxed);
     atomic_store_explicit(&sdr.cmd.done, n, memory_order_release);
@@ -1441,7 +1467,7 @@ void sdr_radio_task(void *arg)
     zb_mod_wave_init(&sdr.wave, ZB_MOD_AMPLITUDE_DEFAULT, false, &lut);
     defaults();
     g.rnd = esp_random() | 1u;
-#if CONFIG_SDR_RADIO_LINK_EXP
+#ifdef CONFIG_SDR_RADIO_LINK_EXP
     xp.rnd = esp_random() | 1u;
     xp.arm = xp_draw(XP_ARMS);
     zb_spsc_init(&sdr_exp.ring, XP_SLOTS);
@@ -1452,7 +1478,7 @@ void sdr_radio_task(void *arg)
      * turnaround only count, and stay out of the scheduler. */
     sdr_mutex_lock(&esp_sdr_lock);
     int err = esp_sdr_init();
-#if CONFIG_SDR_RADIO_ACK_SELFTEST
+#ifdef CONFIG_SDR_RADIO_ACK_SELFTEST
     fake_init();
 #endif
     if (!err) {
@@ -1488,7 +1514,7 @@ void sdr_radio_task(void *arg)
         }
         if (g.cfg.rx_on || g.tx_active) {
             rx_start();
-#if CONFIG_SDR_RADIO_ACK_SELFTEST
+#ifdef CONFIG_SDR_RADIO_ACK_SELFTEST
             fake_next();
 #endif
             rx_block(true);

@@ -22,7 +22,8 @@ function(sdr_objects name)
     set_target_properties(${name} PROPERTIES C_STANDARD 11 C_EXTENSIONS ON)
     target_include_directories(${name} PRIVATE ${SDR}/host_test/mock ${SDR}/include ${SDR}/src
                                ${SDR}/../zb_mac/include ${SDR}/../zb_phy/include)
-    target_compile_options(${name} PRIVATE -Wall -Wextra -include ${SDR}/host_test/mock/mock.h)
+    target_compile_options(${name} PRIVATE -include ${SDR}/host_test/mock/mock.h)
+    zb_warnings(${name}) # the lists that run.sh reads (firmware/warnings)
     target_compile_definitions(${name} PRIVATE ${ARGN})
 endfunction()
 sdr_objects(sdr_product)
@@ -31,7 +32,7 @@ target_sources(sdr_link_experiment PRIVATE ${SDR}/src/sdr_exp.c)
 add_library(sdr_carrier_test OBJECT ${SDR}/host_test/carrier_test.c)
 set_target_properties(sdr_carrier_test PROPERTIES C_STANDARD 11 C_EXTENSIONS ON)
 target_include_directories(sdr_carrier_test PRIVATE ${ZB_ROOT}/tests/host/zb_phy ${ZB_ROOT}/tests/host ${SDR}/../zb_phy/include)
-target_compile_options(sdr_carrier_test PRIVATE -Wall -Wextra)
+zb_warnings(sdr_carrier_test)
 target_compile_definitions(sdr_carrier_test PRIVATE CONFIG_SDR_RADIO_LINK_EXP=1 CONFIG_SDR_RADIO_LINK_EXP_MODE=1 ZB_DEMOD_CARRIER=1)
 
 # GCC's analyser sees no second thread: a loop that waits for the other end of the queue looks endless to it.

@@ -43,8 +43,7 @@ static constexpr uint32_t usage = SENSITIVE_INTERNAL_SRAM_USAGE_3_REG;
 static constexpr uint32_t mask = SENSITIVE_INTERNAL_SRAM_MAC_DUMP_USAGE_M;
 static constexpr int shift = SENSITIVE_INTERNAL_SRAM_MAC_DUMP_USAGE_S;
 static constexpr int block = 1024;
-static constexpr uint32_t budget = block * 15;
-static inline uint32_t *bank(int n) { return (uint32_t *)(0x3fcb0000U + n * 65536); }
+static inline uint32_t *bank(int n) { return reinterpret_cast<uint32_t *>(0x3fcb0000U + unsigned(n * 65536)); }
 
 struct Rx {
     int64_t us;
@@ -86,22 +85,22 @@ static inline void dcReset() { memset(dcSeen, 0, sizeof dcSeen); }
 
 inline void init() {
     for (int k = 0; k < 40; k++)
-        pulse[k] = lround(230 * sin(M_PI * k / 40));
+        pulse[k] = int16_t(lround(230 * sin(M_PI * k / 40)));
     esp_sdr_turn_retune = false;
     esp_sdr_turn_settle_us = 25;
     for (int k = 0; k < 256; k++)
-        pop[k] = __builtin_popcount(k);
+        pop[k] = uint8_t(__builtin_popcount(unsigned(k)));
     for (int s = 0; s < 16; s++) {
         code[s] = phy::transitions(s);
         auto sign = [&](int c) { return (phy::chips(s) & (0x80000000U >> c)) ? 1 : -1; };
         for (int k = 0; k < 640; k++) {
             int i = sign(k / 40 * 2) * pulse[k % 40];
             int q = k < 20 ? 0 : sign((k - 20) / 40 * 2 + 1) * pulse[(k - 20) % 40];
-            lut[s][k] = esp_sdr_tx_word(i, q);
+            lut[s][k] = esp_sdr_tx_word(int16_t(i), int16_t(q));
         }
     }
     for (int i = 0; i < 4096; i++) {
-        int d = __builtin_popcount((i ^ code[0]) & 4095);
+        int d = __builtin_popcount((uint32_t(i) ^ code[0]) & 4095);
         prefix[i] = (d <= 2 || d >= 10);
     }
 }
@@ -134,10 +133,10 @@ struct Stream {
         }
         Rx &r = ring[h % ringSize];
         r.us = esp_timer_get_time();
-        r.len = len;
+        r.len = uint8_t(len);
         r.crcOk = ok;
         r.coherent = false;
-        r.quality = quality;
+        r.quality = int16_t(quality);
         r.channel = channel;
         r.polarity = polarity & 1;
         const uint32_t *p = cur - 64 < base ? base : cur - 64;
@@ -146,7 +145,7 @@ struct Stream {
         int oi = dcSeen[r.gain] ? dcI[r.gain] >> 8 : 0, oq = dcSeen[r.gain] ? dcQ[r.gain] >> 8 : 0;
         for (int k = 0; k < 64; k++) {
             int i = esp_sdr_rx_i(p[k]) - oi, q = esp_sdr_rx_q(p[k]) - oq;
-            sum += i * i + q * q;
+            sum += uint32_t(i * i + q * q);
         }
         r.power = sum >> 6;
         for (int k = 0; k < len; k++)
@@ -194,8 +193,8 @@ struct Stream {
         if (nibble == -3)
             ++st.headers;
         if ((nibble & 1) == 0)
-            lo = best;
-        uint8_t byte = lo + (best << 4);
+            lo = uint8_t(best);
+        uint8_t byte = uint8_t(lo + (best << 4));
         if (nibble == -1) {
             len = byte;
             if (len < 5 || len > 127) {
@@ -333,7 +332,7 @@ static DRAM_ATTR uint32_t carry[block / 2];
 static unsigned seamWords, seamBad;
 static inline __attribute__((always_inline)) int seam(uint32_t *b, uint32_t from, int carried, int late, bool marked) {
     for (int k = 0; k < carried; k++)
-        b[from + k] = carry[k];
+        b[from + uint32_t(k)] = carry[k];
     uint32_t *end = b + ((from + block) & 16383);
     int n = late;
     if (marked && late < seamMark) {
@@ -347,7 +346,7 @@ static inline __attribute__((always_inline)) int seam(uint32_t *b, uint32_t from
     end = b + ((from + 3 * block) & 16383);
     for (int k = 0; k < seamMark; k++)
         end[k] = sentinel;
-    seamWords += n;
+    seamWords += unsigned(n);
     return n;
 }
 static IRAM_ATTR bool listen(int us) {
@@ -379,7 +378,7 @@ static IRAM_ATTR bool listen(int us) {
             break;
         }
         if (seamFix)
-            carried = seam(bank(active), from, carried, late, i >= 2);
+            carried = seam(bank(active), from, carried, int(late), i >= 2);
         found = tap ? tapBlock(bank(active) + from) : stream.feed(bank(active) + from);
         uint32_t cost = esp_cpu_get_cycle_count() - now;
         if (cost > st.peak)
@@ -414,6 +413,7 @@ static DRAM_ATTR const uint32_t *zBank;
 static DRAM_ATTR Rx *zSelf; // self-test: keep the frame here instead of printing it
 static DRAM_ATTR unsigned zSelfCount;
 static IRAM_ATTR uint32_t zNow() { return zPos + ((REG_READ(idx) - zPos) & 16383); }
+extern "C" void zdem_on_frame(const uint8_t *psdu, unsigned len, bool ok, unsigned err, uint32_t end); // zdem.h
 extern "C" IRAM_ATTR void zdem_on_frame(const uint8_t *psdu, unsigned len, bool ok, unsigned err, uint32_t end) {
     Rx *r = zSelf;
     unsigned h = 0;
@@ -429,10 +429,10 @@ extern "C" IRAM_ATTR void zdem_on_frame(const uint8_t *psdu, unsigned len, bool 
     } else
         ++zSelfCount;
     r->us = esp_timer_get_time();
-    r->len = len;
+    r->len = uint8_t(len);
     r->crcOk = ok;
     r->coherent = true;
-    r->quality = err;
+    r->quality = int16_t(err);
     r->channel = channel;
     r->polarity = 0;
     r->power = 0;
@@ -445,13 +445,13 @@ extern "C" IRAM_ATTR void zdem_on_frame(const uint8_t *psdu, unsigned len, bool 
     if (int32_t(end - 80 - zPos) >= 0) {
         int sum = 0, si = 0, sq = 0;
         for (int k = 0; k < 64; k++) {
-            uint32_t w = zBank[(end - 80 + k) & 16383];
+            uint32_t w = zBank[(end - 80 + uint32_t(k)) & 16383];
             int i = esp_sdr_rx_i(w), q = esp_sdr_rx_q(w);
             sum += i * i + q * q, si += i, sq += q;
             r->gain = (w >> 20) & 127;
         }
         int p = (sum >> 6) - ((si / 64) * (si / 64) + (sq / 64) * (sq / 64));
-        r->power = p > 0 ? p : 0;
+        r->power = uint32_t(p > 0 ? p : 0);
     }
     zHead.store(h + 1, std::memory_order_release);
 }
@@ -497,7 +497,7 @@ static IRAM_ATTR void pairWindow() {
         }
     }
 }
-static void pairTask(void *) {
+[[maybe_unused]] static void pairTask(void *) {
     for (;;) {
         ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
         pairState = 2;
@@ -527,7 +527,7 @@ static IRAM_ATTR void listenCoherent(int us) {
     while (esp_cpu_get_cycle_count() - t < uint32_t(us) * 240) {
         uint32_t target = grid, end;
         if (cutAtEnd && zdem_frame_end(&end)) {
-            int32_t rest = end + 32 - zPos;
+            int32_t rest = int32_t(end + 32 - zPos);
             if (rest > 0 && int32_t(end + 32 - grid) < 0)
                 target = end + 32, ++cuts;
             if (cutAtEnd == 2 && rest > 384 && int32_t(zPos + 256 - grid) < 0)
@@ -563,7 +563,7 @@ static IRAM_ATTR void listenCoherent(int us) {
             grid += 1024;
         markedAt[active] = grid + 1024; // where this bank's next turn should end
         for (int k = 0; k < seamMark; k++)
-            b[(grid + 1024 + k) & 16383] = sentinel;
+            b[(grid + 1024 + uint32_t(k)) & 16383] = sentinel;
         zBank = b;
         uint32_t n = split - zPos, at = zPos & 16383, first = 16384 - at;
         if (paired) {
@@ -591,7 +591,7 @@ static IRAM_ATTR void listenCoherent(int us) {
 }
 static uint32_t lastEnd;
 static bool lastValid;
-static bool receive(int us, bool stopOnFrame) {
+[[maybe_unused]] static bool receive(int us, bool stopOnFrame) {
     esp_sdr_rx_gain_refresh();
     stream = Stream{};
     stream.stopOnFrame = stopOnFrame;
@@ -636,21 +636,21 @@ static void fill(int k, int symbols) {
     int end = 24 * k + 24 < symbols ? 24 * k + 24 : symbols;
     for (int j = 24 * k; j < end; j++) {
         int s = symbol(j);
-        memcpy(dst, lut[s] + gap, (640 - gap) * 4);
+        memcpy(dst, lut[s] + gap, size_t((640 - gap) * 4));
         for (int t = gap; t < 20; t++)
-            dst[t - gap] |= esp_sdr_tx_word(0, sign * pulse[t + 20]);
+            dst[t - gap] |= esp_sdr_tx_word(0, int16_t(sign * pulse[t + 20]));
         sign = (phy::chips(s) & 1) ? 1 : -1;
         dst += 640 - gap;
         gap = 0;
     }
     if (k == nr - 1) {
         for (int t = 0; t < 20; t++)
-            dst[t] = esp_sdr_tx_word(0, sign * pulse[t + 20]);
+            dst[t] = esp_sdr_tx_word(0, int16_t(sign * pulse[t + 20]));
         memset(dst + 20, 0, 80);
     }
 }
 // Beacon Request (IEEE 802.15.4 MAC command 7), the only frame this firmware can send.
-static IRAM_ATTR bool sendBeaconRequest(uint8_t seq, int gain) {
+[[maybe_unused]] static IRAM_ATTR bool sendBeaconRequest(uint8_t seq, int gain) {
     const uint8_t body[8] = {0x03, 0x08, seq, 0xff, 0xff, 0xff, 0xff, 0x07};
     constexpr int len = sizeof(body), symbols = 2 * (len + 8);
     memset(packet, 0, 4);
@@ -658,12 +658,12 @@ static IRAM_ATTR bool sendBeaconRequest(uint8_t seq, int gain) {
     packet[5] = len + 2;
     memcpy(packet + 6, body, len);
     uint16_t crc = phy::fcs(body, len);
-    packet[len + 6] = crc;
-    packet[len + 7] = crc >> 8;
+    packet[len + 6] = uint8_t(crc);
+    packet[len + 7] = uint8_t(crc >> 8);
     nr = (symbols + 23) / 24; // 2 banks, so no refill while playing
     for (int k = 0; k < nr; k++) {
-        lengths[k] = (symbols - 24 * k < 24 ? symbols - 24 * k : 24) * 640 -
-                     (k ? ESP_SDR_SEAM_CYCLES / 6 : 0) + (k == nr - 1 ? 40 : 0);
+        lengths[k] = int(unsigned((symbols - 24 * k < 24 ? symbols - 24 * k : 24) * 640) -
+                         (k ? ESP_SDR_SEAM_CYCLES / 6 : 0) + (k == nr - 1 ? 40 : 0));
         prev[k] = k ? ((phy::chips(symbol(24 * k - 1)) & 1) ? 1 : -1) : 0;
         fill(k, symbols);
     }
@@ -675,7 +675,7 @@ static IRAM_ATTR bool sendBeaconRequest(uint8_t seq, int gain) {
     uint32_t base = REG_READ(usage) & ~mask;
     auto irq = XTOS_SET_INTLEVEL(XCHAL_EXCM_LEVEL);
     bool ok = true;
-    uint32_t mode = BIT(31) | lengths[0];
+    uint32_t mode = BIT(31) | uint32_t(lengths[0]);
     REG_WRITE(usage, base | (4u << shift));
     REG_WRITE(dac, 0);
     REG_WRITE(dac, mode);
@@ -685,7 +685,7 @@ static IRAM_ATTR bool sendBeaconRequest(uint8_t seq, int gain) {
         REG_WRITE(dac, mode | BIT(19));
         REG_WRITE(dac, mode);
         uint32_t next = base | (1u << (shift + 2 - (k + 1) % 3));
-        mode = BIT(31) | lengths[k + 1];
+        mode = BIT(31) | uint32_t(lengths[k + 1]);
         while (!(REG_READ(dac) & BIT(18))) {
             if (esp_cpu_get_cycle_count() - started > 130000) {
                 ok = false;

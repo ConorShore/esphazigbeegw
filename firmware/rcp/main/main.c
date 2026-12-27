@@ -92,6 +92,10 @@ static rcp_reset_reason_t reason(bool *unexpected)
     case ESP_RST_EXT:
     case ESP_RST_USB:
     case ESP_RST_JTAG: *unexpected = false; return RCP_RESET_EXTERNAL;
+    case ESP_RST_UNKNOWN:
+    case ESP_RST_DEEPSLEEP:
+    case ESP_RST_SDIO:
+    case ESP_RST_EFUSE:
     default: *unexpected = false; return RCP_RESET_UNKNOWN;
     }
 }
@@ -134,12 +138,12 @@ static void diagnose(void)
 
 /* ---- deliberate faults (RCP_TEST_FAULT), never in a product build ---------------------------- */
 
-#if CONFIG_RCP_TEST_FAULT_CRASH || CONFIG_RCP_TEST_FAULT_HANG
+#if defined(CONFIG_RCP_TEST_FAULT_CRASH) || defined(CONFIG_RCP_TEST_FAULT_HANG)
 /* volatile: the rest of the firmware must stay in the image, or the update tool refuses the file */
 static volatile bool faulty = true;
 #endif
 
-#if CONFIG_RCP_TEST_FAULT_RADIO
+#ifdef CONFIG_RCP_TEST_FAULT_RADIO
 static rcp_err_t endless_scan(void *radio, uint8_t channel, uint16_t ms)
 {
     (void)radio, (void)channel, (void)ms;
@@ -149,9 +153,11 @@ static rcp_err_t endless_scan(void *radio, uint8_t channel, uint16_t ms)
 
 /* ---- main ---------------------------------------------------------------------------------------- */
 
+void app_main(void); /* ESP-IDF declares it only where it calls it */
+
 void app_main(void)
 {
-#if CONFIG_RCP_TEST_FAULT_CRASH
+#ifdef CONFIG_RCP_TEST_FAULT_CRASH
     if (faulty) /* before anything that counts restarts, so it never stops */
         abort();
 #endif
@@ -164,7 +170,7 @@ void app_main(void)
     const spinel_rcp_config_t old = saved.cfg;
     saved.magic = 0; /* a crash while restoring must not repeat for ever */
 
-#if CONFIG_RCP_TEST_FAULT_HANG
+#ifdef CONFIG_RCP_TEST_FAULT_HANG
     while (faulty) /* the idle task runs on and feeds the watchdog */
         vTaskDelay(pdMS_TO_TICKS(1000));
 #endif
@@ -176,7 +182,7 @@ void app_main(void)
         esp_restart();
     }
     sdr_radio_on_platform_reset(platform_reset);
-#if CONFIG_RCP_TEST_FAULT_RADIO
+#ifdef CONFIG_RCP_TEST_FAULT_RADIO
     static rcp_radio_ops_t ops;
     ops = *radio.ops;
     ops.energy_scan = endless_scan;
@@ -186,7 +192,7 @@ void app_main(void)
     char version[SPINEL_VERSION_MAX];
     const esp_app_desc_t *app = esp_app_get_description();
     snprintf(version, sizeof version, "ESPHAZIGBEEGW/%.16s; ESP32S3; %.16s", app->version, app->date);
-#if CONFIG_RCP_TEST_FAULT_VERSION
+#ifdef CONFIG_RCP_TEST_FAULT_VERSION
     snprintf(version, sizeof version, "ESPHAZIGBEEGW/0.0.0-fault; ESP32S3; %.16s", app->date);
 #endif
     spinel_rcp_init(&rcp, &radio, board_uart_write, NULL, version);
@@ -204,7 +210,7 @@ void app_main(void)
     int64_t beat_at = esp_timer_get_time(), diag_at = beat_at;
     static uint8_t chunk[256];
     static char line[200];
-#if CONFIG_SDR_RADIO_LINK_EXP
+#ifdef CONFIG_SDR_RADIO_LINK_EXP
     static char image[48]; /* one word that tells which image wrote a recording */
     snprintf(image, sizeof image, "%.31s/%.9s", app->version, esp_app_get_elf_sha256_str());
     sdr_exp_start(image);
@@ -227,7 +233,7 @@ void app_main(void)
         }
         if (board_log_line(line, sizeof line) && line[0])
             spinel_rcp_debug(&rcp, line);
-#if CONFIG_SDR_RADIO_LINK_EXP
+#ifdef CONFIG_SDR_RADIO_LINK_EXP
         if (sdr_exp_line(line, sizeof line)) /* one per pass; not through the log, whose ring is small */
             spinel_rcp_debug(&rcp, line);
 #endif
