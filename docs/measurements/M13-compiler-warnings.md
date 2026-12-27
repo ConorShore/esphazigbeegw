@@ -211,6 +211,18 @@ hides nothing of ours.
 - Two that look like more than noise, both to be read when their code is done: `-Wformat-insufficient-args` in the `sdr_radio` host
   test (a format with more directives than arguments), and `-Wconditional-uninitialized` in `sdr_radio`.
 
+## Two warnings without a file
+
+Both are about the installation, not about code, and are printed without a file and line. The first version of the counter skipped
+such lines, so the tables above do not have them; they were found when the first target was built with warnings as errors.
+
+| Warning | Compiler | Text | What was done |
+|---|---|---|---|
+| `-Wmissing-include-dirs` | Xtensa GCC 15.2 | ESP-IDF v6.1.1 puts `components/esp_hw_support/mspi/mspi_timing_tuning/port/esp32s3/include` on the include path, and that directory does not exist. Printed for 83 compilations in the seven targets | Switched off for ESP-IDF builds only, in `zb_warnings.cmake`. The host build keeps it |
+| `-Wpoison-system-directories` | Apple clang 21 | "include location '/usr/local/include' is unsafe for cross-compilation": the compiler's own default search path on macOS. Printed for every compilation | Switched off in `c-clang.flags` |
+
+`count.py` now counts such lines under "command line".
+
 ## Python
 
 Python 3.14.6 on macOS, each suite as `python -W error -X dev -m pytest -W error`; the update app also with `PYTHONWARNINGS=error` in the

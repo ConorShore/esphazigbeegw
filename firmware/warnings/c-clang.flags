@@ -14,3 +14,5 @@
 # reports a layout or suggests an optimisation, not a defect
 -Wno-padded
 -Wno-missing-noreturn
+# reports the compiler's own default include directory on macOS, not code
+-Wno-poison-system-directories

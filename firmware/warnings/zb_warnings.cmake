@@ -153,6 +153,11 @@ function(zb_warnings target)
                 list(APPEND flags -Werror)
             endif()
         endif()
+        if(ESP_PLATFORM)
+            # ESP-IDF v6.1.1 puts a directory on the include path that does not exist
+            # (esp_hw_support/mspi/mspi_timing_tuning/port/esp32s3/include). The report has no location.
+            list(APPEND flags -Wno-missing-include-dirs)
+        endif()
         # For trying flags that are not in the lists: ZB_WARNINGS_EXTRA="-Wpadded -Winline" with ZB_WERROR=off.
         separate_arguments(extra UNIX_COMMAND "$ENV{ZB_WARNINGS_EXTRA}")
         list(APPEND flags ${extra})

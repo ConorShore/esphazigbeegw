@@ -6,7 +6,8 @@
 
 LABEL names a compiler ("gcc15", "clang"); several logs may share one. DIR is the directory that relative
 paths in the log start from, default the repository. A warning is counted once per
-label however many translation units or builds report it: the key is file, line, column and flag.
+label however many translation units or builds report it: the key is file, line, column and flag. A
+warning without a file (about the command line or the installation) is counted under "command line".
 Prints Markdown. --list also prints every warning, for working through them. Standard library only.
 """
 import collections
@@ -18,6 +19,8 @@ import sys
 ROOT = os.path.realpath(os.path.join(os.path.dirname(__file__), "..", ".."))
 LINE = re.compile(r"^(?:In file included from )?(?P<file>[^\s:][^:]*):(?P<line>\d+):(?:(?P<col>\d+):)? "
                   r"warning: (?P<text>.*?)(?: \[(?P<flag>-W[^\]]*)\])?$")
+# A warning about the command line or the installation has no file: "cc1: warning: ... [-Wflag]".
+NOWHERE = re.compile(r"^(?:[\w.+-]+: )?warning: (?P<text>.*?) \[(?P<flag>-W[^\]]*)\]$")
 # First match wins.
 AREAS = [
     ("third_party/_fetched/", "radio driver"),
@@ -56,6 +59,9 @@ def read(label, log, seen):
         for raw in f:
             m = LINE.match(raw.rstrip("\n"))
             if not m or raw.startswith("In file included"):
+                m = NOWHERE.match(raw.rstrip("\n"))
+                if m:
+                    seen.setdefault((label, "(no file) " + m["text"], 0, 0, m["flag"]), ("command line", m["text"]))
                 continue
             path = m["file"]
             if not os.path.isabs(path):
