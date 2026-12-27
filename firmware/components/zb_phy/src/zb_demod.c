@@ -151,7 +151,7 @@ ZB_ALWAYS_INLINE int32_t unpack_re(uint32_t w)
 /** v if bit 31 of sign is set, else -v. */
 ZB_ALWAYS_INLINE uint32_t with_sign(uint32_t v, uint32_t sign)
 {
-    const uint32_t m = (uint32_t)((int32_t)~sign >> 31);
+    const uint32_t m = (uint32_t)((int32_t)~sign >> 31); /* cppcheck-suppress[shiftNegativeLHS,shiftTooManyBitsSigned] ; right shift */
     return (v ^ m) - m;
 }
 ZB_ALWAYS_INLINE uint32_t square(cplx_t v) { return (uint32_t)(v.re * v.re) + (uint32_t)(v.im * v.im); }
@@ -541,7 +541,7 @@ static HOT void track(rx_t *s, uint32_t chips, cplx_t sum, uint32_t power)
         error = (error + 1) >> 1;
     s->timing += e < 0 ? -error : error;
     if (s->timing > 5 || s->timing < -5) {
-        s->step = (s->timing + 4) >> 3;
+        s->step = (s->timing + 4) >> 3; /* cppcheck-suppress shiftNegativeLHS ; right shift */
         s->timing -= s->step * 8;
     }
 }

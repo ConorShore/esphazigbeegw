@@ -1,9 +1,0 @@
-// Findings of cppcheck that stay, one "id:file" per line. The triage: docs/measurements/M11-static-analysis.md.
-// A finding on a single line of a test is suppressed there, with "cppcheck-suppress".
-
-// Right shift of a negative number: implementation-defined in C11, not undefined (cppcheck does not tell it from a
-// left shift, which is). GCC and Clang document an arithmetic shift for every target, and the unit tests check it.
-shiftNegativeLHS:*/zb_phy/src/zb_demod.c
-shiftNegativeLHS:*/sdr_radio/src/sdr_rt.c
-// The same shift, by 31 bits: with_sign() makes a mask of the sign bit.
-shiftTooManyBitsSigned:*/zb_phy/src/zb_demod.c

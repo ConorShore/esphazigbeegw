@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Decode the 802.15.4 MAC header of 'F ...' lines in a bring-up log:  decode_frames.py LOG..."""
-import collections, pathlib, re, sys
+import collections, re, sys
 
 TYPE = ["beacon", "data", "ack", "mac-cmd", "rsv4", "multipurpose", "fragment", "extended"]
 CMD = {1: "assoc-req", 2: "assoc-rsp", 3: "disassoc", 4: "data-req", 5: "panid-conflict",
@@ -27,7 +27,9 @@ def decode(m):
 
 seen = collections.Counter()
 for path in sys.argv[1:]:
-    for line in pathlib.Path(path).read_text(errors="replace").splitlines():
+    with open(path, errors="replace") as f:
+        lines = f.readlines()  # not splitlines(): that also splits at control characters
+    for line in lines:
         r = re.match(r"F t=(\d+) ch=(\d+) .*?q=(\d+) pol=(\d) pwr=([-\d.]+)dB gain=(\d+) crc=(\w+) ([0-9a-f]+)$", line.strip())
         if not r: continue
         t, ch, q, pol, pwr, gain, crc, h = r.groups()

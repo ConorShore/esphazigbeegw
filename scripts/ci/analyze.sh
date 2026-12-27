@@ -90,7 +90,7 @@ check() { # <tool> <command...>: log it, print the log only if it fails
 # shellcheck disable=SC2329  # called through check and planted
 run_cppcheck() { # <arguments that name what to read...>
     cppcheck --quiet --std=c11 --enable=warning,performance,portability --check-level=exhaustive --inline-suppr \
-        --suppressions-list="$CONF/cppcheck-suppressions.txt" --error-exitcode=1 \
+        --error-exitcode=1 \
         --template='{file}:{line}: {severity}: {message} [{id}]' "$@"
 }
 
