@@ -1,0 +1,50 @@
+# C warnings that GCC (13 and later) and clang both know. One flag per line; "#" starts a comment.
+# Read by zb_warnings.cmake and by firmware/components/sdr_radio/host_test/run.sh.
+# What each list means and what is left out on purpose: README.md in this directory.
+-Wall
+-Wextra
+-Wpedantic
+# IDF switches these three off for every component; a specific -Wno- beats -Wextra, so they are named.
+-Wsign-compare
+-Wunused-parameter
+-Wenum-conversion
+# conversions
+-Wconversion
+-Wsign-conversion
+-Wfloat-conversion
+-Wdouble-promotion
+-Wfloat-equal
+# casts, qualifiers, pointers
+-Wcast-qual
+-Wcast-align
+-Wbad-function-cast
+-Wwrite-strings
+-Wpointer-arith
+-Wnull-dereference
+# declarations
+-Wshadow
+-Wmissing-prototypes
+-Wmissing-declarations
+-Wstrict-prototypes
+-Wold-style-definition
+-Wredundant-decls
+-Wnested-externs
+# preprocessor
+-Wundef
+-Wunused-macros
+-Wdate-time
+-Wmissing-include-dirs
+# control flow
+-Wswitch-enum
+-Wswitch-default
+-Wimplicit-fallthrough
+-Wshift-negative-value
+# formats
+-Wformat=2
+# storage
+-Wvla
+-Walloca
+-Winit-self
+-Wuninitialized
+-Wpacked
+-Wunused-const-variable

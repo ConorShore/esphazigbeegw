@@ -1,0 +1,16 @@
+# C warnings of clang, added to c-common.flags: everything the compiler has, less the warnings below.
+# Each one that is switched off has its reason in README.md in this directory.
+-Weverything
+# clang versions name some warnings differently; a name one of them lacks is not an error
+-Wno-unknown-warning-option
+# asks for C90 or for C before C11; the project is written in C11
+-Wno-declaration-after-statement
+-Wno-pre-c11-compat
+# asks for C that is also C++
+-Wno-c++-compat
+-Wno-unsafe-buffer-usage
+# contradicts -Wswitch-default, which is taken
+-Wno-covered-switch-default
+# reports a layout or suggests an optimisation, not a defect
+-Wno-padded
+-Wno-missing-noreturn

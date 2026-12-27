@@ -21,7 +21,16 @@ case $X in
 esac
 mkdir -p "$B"
 INC="-I mock -I ../include -I ../src -I $C/zb_mac/include -I $C/zb_phy/include"
-F="-std=gnu11 -O2 -g -Wall -Wextra -fsanitize=undefined -fno-sanitize-recover=undefined $XP ${RETRY_GAP_US:+-DCONFIG_SDR_RADIO_RETRY_GAP_US=$RETRY_GAP_US}"
+# Warnings: the lists of firmware/warnings once this test is clean; until then only with ZB_WARNINGS_REPORT=1.
+WARN="-Wall -Wextra"
+if [ "${ZB_WARNINGS_REPORT:-}" = 1 ]; then
+    case $(${CC:-cc} --version) in
+    *clang*) LISTS="c-common c-clang" ;;
+    *) LISTS="c-common c-gcc"; [ "$(${CC:-cc} -dumpversion | cut -d. -f1)" -lt 14 ] || LISTS="$LISTS c-gcc14" ;;
+    esac
+    WARN=$(for l in $LISTS; do grep '^-' "../../../warnings/$l.flags"; done | tr '\n' ' ')
+fi
+F="-std=gnu11 -O2 -g $WARN -fsanitize=undefined -fno-sanitize-recover=undefined $XP ${RETRY_GAP_US:+-DCONFIG_SDR_RADIO_RETRY_GAP_US=$RETRY_GAP_US}"
 SIM="-include mock/mock.h -Dzb_demod_feed=cost_demod_feed -Dzb_mod_patch=cost_mod_patch -Dzb_mod_render=cost_mod_render"
 OBJ=
 for s in ../src/sdr_rt.c ../src/sdr_render.c ../src/sdr_ops.c $XPSRC; do

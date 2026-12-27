@@ -4,6 +4,7 @@ option(RCP_SIM_WAVEFORM "Build rcp_sim's waveform-level PHY (--wave) on zb_mod a
 add_executable(rcp_sim main.c core.c air.c radio.c peer.c script.c transport.c)
 set_target_properties(rcp_sim PROPERTIES C_EXTENSIONS ON) # POSIX: sockets, pty, getopt_long
 target_link_libraries(rcp_sim PRIVATE spinel zb_mac zb_phy m)
+zb_warnings(rcp_sim BASELINE)
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     target_compile_definitions(rcp_sim PRIVATE _GNU_SOURCE)
 endif()

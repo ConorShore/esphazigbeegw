@@ -349,6 +349,7 @@ Results go in [`docs/measurements/`](measurements), one document per milestone o
 | [M9](measurements/M9-on-the-pi.md) | the board on the Home Assistant host, without the bridge |
 | [M10](measurements/M10-firmware-update.md) | the firmware update tool: a spare board from a Mac, and one update on the Home Assistant host |
 | [M11](measurements/M11-static-analysis.md) | static analysis: the first findings and what was decided about each |
+| [M13](measurements/M13-compiler-warnings.md) | compiler warnings with every flag on, counted before any fix |
 
 Before committing logs, remove network keys, hardware addresses, LAN addresses and other people's traffic.
 

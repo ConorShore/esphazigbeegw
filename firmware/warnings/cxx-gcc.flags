@@ -1,0 +1,71 @@
+# C++ warnings of GCC (13 and later). Only the bring-up projects have C++ sources.
+-Wall
+-Wextra
+-Wpedantic
+# IDF switches these off for every component; a specific -Wno- beats -Wextra, so they are named.
+-Wsign-compare
+-Wunused-parameter
+-Wenum-conversion
+# conversions
+-Wconversion
+-Wsign-conversion
+-Warith-conversion
+-Wdouble-promotion
+-Wfloat-equal
+-Wsign-promo
+-Wuseless-cast
+# casts, qualifiers, pointers
+-Wold-style-cast
+-Wcast-qual
+-Wcast-align=strict
+-Wwrite-strings
+-Wpointer-arith
+-Wnull-dereference
+-Wzero-as-null-pointer-constant
+-Wstrict-null-sentinel
+# declarations
+-Wshadow
+-Wmissing-declarations
+-Wredundant-decls
+-Wredundant-tags
+-Wmismatched-tags
+-Wextra-semi
+-Wctor-dtor-privacy
+-Wnon-virtual-dtor
+-Woverloaded-virtual=2
+-Wsuggest-override
+-Wdeprecated-copy-dtor
+-Wnoexcept
+-Wvolatile
+-Wcomma-subscript
+-Wcatch-value=3
+-Wplacement-new=2
+-Wconditionally-supported
+# preprocessor
+-Wundef
+-Wunused-macros
+-Wdate-time
+# control flow
+-Wswitch-enum
+-Wswitch-default
+-Wimplicit-fallthrough=5
+-Wlogical-op
+-Wduplicated-cond
+-Wduplicated-branches
+-Wshift-overflow=2
+# formats
+-Wformat=2
+-Wformat-signedness
+-Wformat-overflow=2
+-Wformat-truncation=2
+# storage
+-Wvla
+-Walloca
+-Winit-self
+-Wunused-const-variable=2
+-Warray-bounds=2
+-Wstringop-overflow=4
+-Wuse-after-free=3
+-Wbidi-chars=any
+-Wnormalized=nfkc
+-Winvalid-utf8

@@ -9,3 +9,5 @@ target_compile_options(${COMPONENT_LIB} PRIVATE -O3 -Wno-missing-field-initializ
 if(HOT_IN_FLASH)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE HOT_IN_FLASH)
 endif()
+include(${CMAKE_CURRENT_LIST_DIR}/../../warnings/zb_warnings.cmake)
+zb_warnings(${COMPONENT_LIB} BASELINE)

@@ -20,9 +20,13 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 # "address,undefined" (default), "thread" (for the lock-free code) or empty (for speed).
 set(ZB_SANITIZE "address,undefined" CACHE STRING "Sanitizers for -fsanitize=")
 
+# Warnings: firmware/warnings. A target marked BASELINE there still has the flags below.
+include(${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/warnings/zb_warnings.cmake)
 add_library(zb_host_flags INTERFACE)
-target_compile_options(zb_host_flags INTERFACE -Wall -Wextra -Werror -Wshadow -Wvla
-                       -Wmissing-prototypes -UNDEBUG)
+target_compile_options(zb_host_flags INTERFACE -Wall -Wextra -Wshadow -Wvla -Wmissing-prototypes -UNDEBUG)
+if(NOT "$ENV{ZB_WARNINGS_REPORT}" STREQUAL "1")
+    target_compile_options(zb_host_flags INTERFACE -Werror)
+endif()
 if(ZB_SANITIZE)
     target_compile_options(zb_host_flags INTERFACE -fsanitize=${ZB_SANITIZE}
                            -fno-sanitize-recover=all -fno-omit-frame-pointer)
@@ -32,6 +36,7 @@ endif()
 set(ZB_COMPONENT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/components)
 foreach(c zb_phy zb_mac spinel)
     add_subdirectory(${ZB_COMPONENT_DIR}/${c} ${CMAKE_BINARY_DIR}/components/${c})
+    zb_warnings(${c} BASELINE)
 endforeach()
 
 # Every public header must compile on its own.
@@ -46,6 +51,7 @@ foreach(c zb_phy zb_mac spinel)
     endforeach()
     add_library(header_check_${c} OBJECT ${tus})
     target_link_libraries(header_check_${c} PRIVATE ${c})
+    zb_warnings(header_check_${c} BASELINE)
 endforeach()
 
 function(zb_add_tests dir)
@@ -60,6 +66,7 @@ function(zb_add_tests dir)
         target_include_directories(${t} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
                                    ${CMAKE_CURRENT_SOURCE_DIR}/${dir})
         target_link_libraries(${t} PRIVATE ${ARGN})
+        zb_warnings(${t} BASELINE)
         find_library(ZB_LIBM m)
         if(ZB_LIBM)
             target_link_libraries(${t} PRIVATE ${ZB_LIBM}) # tests may use libm, components not
