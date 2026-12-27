@@ -174,9 +174,11 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
                     peer_join(peer, 0x80);
                 }
                 break;
-            default:
-                (void)air_send(SRC_NOISE, 15, (int8_t)(fuzz_u8(&in) | 0x80u), NULL, 0, 64u * fuzz_u8(&in));
+            default: { /* not read inside the call: compilers differ in the order of the arguments */
+                const uint8_t rssi = fuzz_u8(&in) | 0x80u, duration = fuzz_u8(&in);
+                (void)air_send(SRC_NOISE, 15, (int8_t)rssi, NULL, 0, 64u * duration);
                 break;
+            }
             }
         }
         spinel_rcp_poll(rcp);
