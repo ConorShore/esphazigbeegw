@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 name: Zigbee Gateway Firmware
-version: "0.1.1" # the same as __version__ in gateway_firmware/__init__.py
+version: "0.1.2" # the same as __version__ in gateway_firmware/__init__.py
 slug: gateway_firmware
 description: Updates the ESP32-S3 Zigbee gateway while it stays plugged in
 url: https://github.com/ConorShore/esphazigbeegw

@@ -321,6 +321,31 @@ def test_ready_does_not_wait_for_the_broker(app):
     assert a.client and a.client.log[0] == ("connect", "broker", 1883)
 
 
+@pytest.mark.parametrize("wrong", [{"port": "\u00b2"}, {"port": 0}, {"port": 65536}, {"port": "9" * 5000}, {"port": None},
+                                   {"host": ""}, {"host": "\ud800"}, {"username": "\ud800"}, {"password": "\ud800"}])
+def test_broker_that_makes_no_sense(app, wrong):
+    """Not used, and asked for again every 5 seconds as if there were none."""
+    a = app()
+    good, asked = a.supervisor.broker, []
+    a.supervisor.mqtt = lambda: asked.append(a.clock.now) or a.supervisor.broker
+    a.supervisor.broker = {**good, **wrong}
+    a.begin()
+    a.steps(20)
+    assert a.client is None and 4 <= len(asked) <= 6
+    a.supervisor.broker = good
+    a.steps(6)
+    assert a.client.log[0] == ("connect", "broker", 1883)
+
+
+@pytest.mark.parametrize("was", ["started", "stopped"])
+def test_baud_rate_that_makes_no_sense(app, was):
+    """JSON's 1e999 is infinity in Python. The usual speed is used instead, at the start, too."""
+    a = app(was=was, options={"baudrate": float("inf")}).begin()
+    a.press("read")
+    a.until_idle()
+    assert a.state["installed_version"] == "0.1.0" and set(a.board.bauds) == {921600}
+
+
 def test_ready_comes_in_time_even_if_the_start_hangs(app, monkeypatch):
     a = app(was="stopped")
     monkeypatch.setattr(service, "READY_LIMIT", 0.05)

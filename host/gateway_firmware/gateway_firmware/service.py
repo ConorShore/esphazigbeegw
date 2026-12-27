@@ -221,7 +221,7 @@ class Service:
         def ask():
             try:
                 login = self.supervisor.mqtt()
-                if login.get("host") and str(login.get("port", "")).isdigit():
+                if mqtt.is_usable(login):
                     self._login = login
             except SupervisorError as e:
                 log.info("no MQTT broker yet: %s", e)
