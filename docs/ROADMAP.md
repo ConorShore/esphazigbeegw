@@ -1,6 +1,6 @@
 # Roadmap
 
-Goals for after the proof of concept, each with a first plan. Nothing here had been started on 2026-12-26; goal 5 has been since, and
+Goals for after the proof of concept, each with a first plan. Nothing here had been started on 2026-12-26; goals 5 and 6 have been since, and
 goal 8 was added and started the day after, and goals 9 to 12 were added then. The plans are starting points,
 not designs: most begin with a question that has to be answered before any code is written. Statements marked **to find out** have not been
 checked.
@@ -185,7 +185,9 @@ defects only on the paths the tests take.
 | Release list, manifest, firmware image | GitHub, over the network | the update app: `feed`, `image`, the OTA data parser |
 | MQTT commands, Supervisor answers | The local Home Assistant | the update app's service |
 
-**Today.** Unit tests and a simulated board, with sanitizers. No fuzzing.
+**Today.** All four inputs have targets, which run in the pipeline and as regression tests
+([DEVELOPMENT, section 9](DEVELOPMENT.md#9-tests)); a first run of 15 minutes per C target found no crash, and one defect in the update app was fixed
+([M12](measurements/M12-fuzzing.md)). Left: a long run on GitHub, and `sdr_radio`, which no target covers.
 
 **First plan.**
 

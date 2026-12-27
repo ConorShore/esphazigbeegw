@@ -60,6 +60,18 @@ bool sim_step(void)
     return true;
 }
 
+void sim_reset(void)
+{
+    while (events) {
+        event_t *e = events;
+        events = e->next;
+        e->next = spare;
+        spare = e;
+    }
+    sim_now = 0;
+    rng = 1;
+}
+
 void sim_seed(uint32_t seed) { rng = seed ? seed : 1; }
 
 uint32_t sim_rand(void)

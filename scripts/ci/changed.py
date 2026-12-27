@@ -13,6 +13,8 @@ The workflows start a job only if its area is true (docs/DEVELOPMENT.md, "Contin
     host       ctest, the thread sanitizer, clang and sdr_radio of host-tests.yml
     app        the update app's tests of host-tests.yml
     image      app-image.yml
+    fuzz       the C targets of fuzz.yml
+    fuzz_app   the fuzzing of the update app's parsers in fuzz.yml
     analyze_*  the jobs of analysis.yml: c, python, shell, actions, image (ANALYSIS_RULES)
 
 The rules err towards running: a path that no rule names affects everything, and so does a comparison that
@@ -24,7 +26,7 @@ import os
 import subprocess
 import sys
 
-BUILDS = ("firmware", "host", "app", "image")
+BUILDS = ("firmware", "host", "app", "image", "fuzz", "fuzz_app")
 ANALYSES = ("analyze_c", "analyze_python", "analyze_shell", "analyze_actions", "analyze_image")
 AREAS = BUILDS + ANALYSES
 ALL = frozenset(AREAS)
@@ -33,8 +35,8 @@ NONE = frozenset()
 # (pattern, areas). "*" also matches "/". Order matters.
 RULES = [
     # The app: its documentation and changelog are read by its tests, so they come before the rule for *.md.
-    ("host/gateway_firmware/*", {"app", "image"}),
-    ("tests/host/gateway_firmware/*", {"app"}),
+    ("host/gateway_firmware/*", {"app", "image", "fuzz_app"}),
+    ("tests/host/gateway_firmware/*", {"app", "fuzz_app"}),
     ("repository.yaml", {"app", "image"}),
     # Text that nothing builds or tests. Lint always runs and reads it for local details.
     ("docs/*", NONE),
@@ -68,11 +70,17 @@ RULES = [
     ("scripts/ci/pins*", NONE),  # the lint runs its offline part
     ("scripts/ci/check_local_details.py", NONE),
     ("scripts/ci/local-details.allow", NONE),
+    # Fuzzing: the fuzzed components, and the tests that the targets and their seeds are made from.
+    (".github/workflows/fuzz.yml", {"fuzz", "fuzz_app"}),
+    ("scripts/ci/fuzz.sh", {"fuzz", "fuzz_app"}),
+    ("firmware/components/zb_*", {"firmware", "host", "app", "fuzz"}),
+    ("firmware/components/spinel/*", {"firmware", "host", "app", "fuzz"}),
+    ("firmware/warnings/*", {"firmware", "host", "app", "fuzz"}),  # the fuzz targets are built with these flags
+    ("tests/host/target_check/*", {"firmware"}),  # an ESP-IDF project: built by firmware.yml only
+    ("tests/host/*", {"host", "app", "fuzz"}),
     # The firmware's sources are compiled into the host tests and the simulator, which the app's tests use;
     # the app's tests also read the partition table and the sdkconfig defaults.
     ("firmware/*", {"firmware", "host", "app"}),
-    ("tests/host/target_check/*", {"firmware"}),  # an ESP-IDF project: built by firmware.yml only
-    ("tests/host/*", {"host", "app"}),
     ("host/tools/requirements.txt", {"host", "app"}),  # the pytest of both
     ("host/*", {"host"}),
     # Everything else (scripts, third_party, this file, new top-level files): all of it.
@@ -132,17 +140,24 @@ def self_test():
     cases = [
         (["README.md", "docs/HOME-ASSISTANT.md", "docs/measurements/M1-bringup.md", "LICENSE"], set()),
         (["host/ziggurat/README.md", "firmware/components/README.md"], set()),
-        (["host/gateway_firmware/DOCS.md"], {"app", "image"}),
-        (["host/gateway_firmware/gateway_firmware/port.py"], {"app", "image"}),
-        (["tests/host/gateway_firmware/test_port.py"], {"app"}),
+        (["host/gateway_firmware/DOCS.md"], {"app", "image", "fuzz_app"}),
+        (["host/gateway_firmware/gateway_firmware/port.py"], {"app", "image", "fuzz_app"}),
+        (["tests/host/gateway_firmware/test_port.py"], {"app", "fuzz_app"}),
         (["firmware/rcp/main/main.c"], {"firmware", "host", "app"}),
         (["firmware/rcp/partitions.csv"], {"firmware", "host", "app"}),
-        (["tests/host/zb_mac/test_mac_rx.c"], {"host", "app"}),
+        (["tests/host/zb_mac/test_mac_rx.c"], {"host", "app", "fuzz"}),
+        (["firmware/components/zb_mac/src/zb_mac_rx.c"], {"firmware", "host", "app", "fuzz"}),
+        (["firmware/components/zb_phy/src/zb_demod.c"], {"firmware", "host", "app", "fuzz"}),
+        (["firmware/components/spinel/include/spinel_rcp.h"], {"firmware", "host", "app", "fuzz"}),
+        (["firmware/components/sdr_radio/src/sdr_rt.c"], {"firmware", "host", "app"}),
+        (["tests/host/fuzz/corpus/spinel/seed-rx-vector"], {"host", "app", "fuzz"}),
+        ([".github/workflows/fuzz.yml"], {"fuzz", "fuzz_app"}),
+        (["scripts/ci/fuzz.sh"], {"fuzz", "fuzz_app"}),
         (["tests/host/target_check/main/main.c"], {"firmware"}),
         (["host/tools/spinel_probe.py"], {"host"}),
         ([".github/workflows/firmware.yml"], {"firmware"}),
         (["scripts/ci/firmware-options.sh"], {"firmware"}),
-        (["firmware/warnings/c-gcc.flags"], {"firmware", "host", "app"}),
+        (["firmware/warnings/c-gcc.flags"], {"firmware", "host", "app", "fuzz"}),
         (["firmware/warnings/README.md"], set()),
         ([".github/workflows/release.yml", "scripts/ci/lint.sh"], set()),
         (["scripts/fetch-deps.sh"], set(BUILDS)),
@@ -154,10 +169,10 @@ def self_test():
         ([], set()),
         # What Dependabot changes, one line for each entry of .github/dependabot.yml and image. The actions of all
         # workflows are raised in one pull request; a workflow that is not in it has not changed either.
-        ([f".github/workflows/{w}.yml" for w in ("analysis", "app-image", "firmware", "host-tests", "lint", "release")],
+        ([f".github/workflows/{w}.yml" for w in ("analysis", "app-image", "firmware", "fuzz", "host-tests", "lint", "release")],
          set(BUILDS)),
-        (["host/gateway_firmware/requirements.in", "host/gateway_firmware/requirements.txt"], {"app", "image"}),
-        (["host/gateway_firmware/Dockerfile"], {"app", "image"}),
+        (["host/gateway_firmware/requirements.in", "host/gateway_firmware/requirements.txt"], {"app", "image", "fuzz_app"}),
+        (["host/gateway_firmware/Dockerfile"], {"app", "image", "fuzz_app"}),
         (["host/tools/requirements.txt"], {"host", "app"}),
         (["host/z2m/package.json", "host/z2m/package-lock.json"], {"host"}),
         (["scripts/ci/images/esp-idf/Dockerfile"], {"firmware"}),
@@ -175,6 +190,11 @@ def self_test():
         (["tests/host/.clang-tidy", "firmware/components/sdr_radio/host_test/.clang-tidy"], c),
         (["host/gateway_firmware/gateway_firmware/port.py"], python),
         (["ruff.toml"], python),
+        (["tests/host/fuzz/fuzz_spinel.c", "tests/host/fuzz/fuzz.h", "tests/host/fuzz/CMakeLists.txt"], c),
+        (["tests/host/fuzz/make_seeds.py", "tests/host/gateway_firmware/test_fuzz.py"], python),
+        (["scripts/ci/fuzz.sh"], shell),
+        ([".github/workflows/fuzz.yml"], actions),
+        (["tests/host/fuzz/corpus/spinel/seed-rx-vector", "tests/host/fuzz/dict/spinel.dict"], set()),
         (["host/z2m/env.sh"], shell),
         (["host/gateway_firmware/rootfs/etc/s6-overlay/s6-rc.d/updater/run"], shell),
         ([".shellcheckrc"], shell | actions),

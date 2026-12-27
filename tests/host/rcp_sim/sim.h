@@ -32,6 +32,7 @@ extern unsigned sim_failures; /* expectations not met; makes the exit code 1 */
 void sim_at(uint64_t at_us, sim_fn_t fn, void *ctx, uint64_t arg);
 bool sim_next(uint64_t *at_us); /* time of the next event */
 bool sim_step(void);            /* run the next event; false if there is none */
+void sim_reset(void); /* time 0, no events, first seed: for a process that simulates many times (fuzz/) */
 void sim_seed(uint32_t seed);
 uint32_t sim_rand(void);
 double sim_gauss(void);
@@ -79,6 +80,7 @@ extern air_tx_t *air_list; /* on air now or during the last 10 ms */
 /* Put a frame on air now (len 0: noise for duration_us). Returns its end time. */
 uint64_t air_send(int src, uint8_t channel, double dbm, const uint8_t *psdu, uint8_t len,
                   uint64_t duration_us);
+void air_reset(void); /* forget all; only after sim_reset(), because events refer to what is on air */
 double air_level(const air_tx_t *tx, int receiver); /* dBm at a peer or SRC_RCP */
 int air_last_peer(uint64_t end_us); /* peer whose frame ended closest to a time, or -1 */
 
@@ -106,6 +108,7 @@ typedef struct {
 } peer_cfg_t;
 
 int peer_add(const peer_cfg_t *cfg); /* index, or -1 */
+void peers_reset(void); /* no peers; only after sim_reset() */
 int peer_find(const char *name);
 peer_cfg_t *peer_cfg(int peer);
 void peer_send(int peer, const uint8_t *psdu_no_fcs, uint8_t len, unsigned retries);
