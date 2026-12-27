@@ -79,30 +79,37 @@ static inline bool match_model_has(const match_model_t *m, uint64_t x)
     return false;
 }
 
+/** Address i of the list that is there. */
+static inline uint64_t match_listed(const uint16_t *shorts, const uint64_t *exts, size_t i)
+{
+    if (shorts)
+        return shorts[i];
+    FUZZ_CHECK(exts);
+    return exts[i];
+}
+
 /** What the update has to return. shorts or exts is the list, the other one NULL. */
 static inline rcp_err_t match_model_update(match_model_t *m, rcp_src_match_op_t op, const uint16_t *shorts,
                                            const uint64_t *exts, size_t n)
 {
-#define LISTED(i) (shorts ? (uint64_t)shorts[i] : exts[i])
     match_model_t new = *m;
     if (op == RCP_SRC_MATCH_REPLACE)
         new.count = 0;
     for (size_t i = 0; i < n; i++) {
         if (op == RCP_SRC_MATCH_REMOVE) {
-            if (!match_model_has(m, LISTED(i)))
+            if (!match_model_has(m, match_listed(shorts, exts, i)))
                 return RCP_ERR_NOT_FOUND;
             for (size_t k = 0; k < new.count; k++)
-                if (new.addr[k] == LISTED(i))
+                if (new.addr[k] == match_listed(shorts, exts, i))
                     new.addr[k] = new.addr[--new.count];
-        } else if (!match_model_has(&new, LISTED(i))) {
+        } else if (!match_model_has(&new, match_listed(shorts, exts, i))) {
             if (new.count == RCP_SRC_MATCH_MAX)
                 return RCP_ERR_NO_MEM;
-            new.addr[new.count++] = LISTED(i);
+            new.addr[new.count++] = match_listed(shorts, exts, i);
         }
     }
     *m = new;
     return RCP_OK;
-#undef LISTED
 }
 
 #endif /* ZB_FUZZ_HOST_H */

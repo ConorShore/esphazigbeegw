@@ -41,7 +41,7 @@ do_regress() {
 
 do_build() {
     cmake -S tests/host -B build/ci-fuzz -G Ninja -DCMAKE_C_COMPILER="$CC" -DZB_FUZZ=ON > "$REPORT/build.log"
-    # shellcheck disable=SC2046
+    # shellcheck disable=SC2046  # one word per option
     cmake --build build/ci-fuzz $(programs) >> "$REPORT/build.log" || { cat "$REPORT/build.log"; exit 1; }
 }
 
@@ -76,6 +76,7 @@ do_run() { # <seconds> [target...]
     seconds=$1
     shift
     case $seconds in '' | *[!0-9]* | 0) echo "fuzz.sh run: seconds?" >&2; exit 2 ;; esac
+    # shellcheck disable=SC2086  # a list of words
     [ $# -gt 0 ] || set -- $ALL
     for t in "$@"; do
         case " $ALL " in *" $t "*) ;; *) echo "fuzz.sh: unknown target $t" >&2; exit 2 ;; esac
@@ -87,6 +88,7 @@ do_run() { # <seconds> [target...]
 }
 
 do_reduce() { # [target...]
+    # shellcheck disable=SC2086  # a list of words
     [ $# -gt 0 ] || set -- $ALL
     for t in "$@"; do
         [ -d "$FOUND/$t" ] || continue
@@ -118,6 +120,7 @@ do_python() { # <seconds>
 }
 
 llvm() { # the tool, also under its name with a version, as Debian and Ubuntu install it
+    # shellcheck disable=SC2012  # the names are those of Ubuntu's packages
     command -v "$1" || ls /usr/bin/"$1"-[0-9]* /usr/lib/llvm-*/bin/"$1" 2> /dev/null | tail -n 1
 }
 
@@ -128,7 +131,7 @@ do_coverage() {
     [ -n "$profdata" ] && [ -n "$cov" ] || { echo "coverage: no llvm-profdata or llvm-cov" >&2; exit 1; }
     cmake -S tests/host -B "$b" -G Ninja -DCMAKE_C_COMPILER="$CC" -DZB_SANITIZE= \
         -DCMAKE_C_FLAGS="-fprofile-instr-generate -fcoverage-mapping" > "$REPORT/coverage-build.log"
-    # shellcheck disable=SC2046
+    # shellcheck disable=SC2046  # one word per option
     cmake --build "$b" $(programs) >> "$REPORT/coverage-build.log" || { cat "$REPORT/coverage-build.log"; exit 1; }
     : > "$REPORT/coverage.txt"
     for t in $ALL; do
