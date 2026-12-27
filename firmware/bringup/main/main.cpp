@@ -33,6 +33,12 @@ static void improved(bool on) {
     zrx::dcReset();
 }
 static int mhzOf(int ch) { return 2405 + 5 * (ch - 11); }
+// Exact comparison, for values that are set and not computed: a table entry never written, a typed number.
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wfloat-equal"
+static inline bool same(float a, float b) { return a == b; }
+#pragma GCC diagnostic pop
+static inline bool on(float v) { return !same(v, 0); } // a typed switch: anything but 0
 
 static void info() {
     esp_chip_info_t c;
@@ -43,28 +49,34 @@ static void info() {
     uint8_t mac[6];
     esp_efuse_mac_get_default(mac);
     printf("hello: ESP32-S3 rev v%d.%d, %d cores, flash id 0x%06lx %lu MB, mac %02x:%02x:%02x:%02x:%02x:%02x\n",
-           c.revision / 100, c.revision % 100, c.cores, (unsigned long)id, (unsigned long)(size >> 20),
+           c.revision / 100, c.revision % 100, c.cores, static_cast<unsigned long>(id), size >> 20,
            mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
     printf("idf %s, app elf %s, reset reason %d\n", esp_get_idf_version(), esp_app_get_elf_sha256_str(),
            esp_reset_reason());
 }
 static void mem() {
     printf("heap free=%u min=%u largest=%u (internal 8-bit)\n",
-           (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
-           (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
-           (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
+           heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
+           heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
+           heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
     zrx::Stream *s = &zrx::stream;
     auto feed = &zrx::Stream::feed;
     auto consume = &zrx::Stream::consume;
-    printf("feed=%p consume=%p listen=%p stream=%p\n", (void *)(s->*feed), (void *)(s->*consume),
-           (void *)zrx::listen, s);
+#pragma GCC diagnostic push
+// A member function's address as a plain pointer is a GCC extension ("Bound member functions"). It is wanted
+// here: the line shows where the linker put the decoder.
+#pragma GCC diagnostic ignored "-Wpedantic"
+    printf("feed=%p consume=%p listen=%p stream=%p\n", reinterpret_cast<void *>(s->*feed),
+           reinterpret_cast<void *>(s->*consume),
+           reinterpret_cast<void *>(reinterpret_cast<uintptr_t>(zrx::listen)), static_cast<void *>(s));
+#pragma GCC diagnostic pop
 }
 static int tune(int ch, bool print) {
     int64_t t = esp_timer_get_time();
-    int err = esp_sdr_set_freq(mhzOf(ch));
+    int err = esp_sdr_set_freq(uint32_t(mhzOf(ch)));
     t = esp_timer_get_time() - t;
     if (!err || err == -ERANGE)
-        channel = zrx::channel = ch, zrx::dcReset();
+        channel = zrx::channel = uint8_t(ch), zrx::dcReset();
     if (print || err)
         printf("tune ch=%d %d MHz err=%d time=%lld us\n", ch, mhzOf(ch), err, t);
     return err;
@@ -104,25 +116,25 @@ static bool measure(int bursts, Burst &o) {
                 blk += int64_t(ai) * ai + int64_t(aq) * aq;
                 ai = aq = 0;
                 if (++nn == 256) {
-                    float p = blk / (256.0f * 64);
+                    float p = float(blk) / (256.0f * 64);
                     if (p > o.peakBlock) o.peakBlock = p;
-                    sn += blk;
+                    sn += double(blk);
                     blk = nn = 0;
                 }
             }
         }
-        sn += blk;
-        o.n += r.count;
+        sn += double(blk);
+        o.n = int(size_t(o.n) + r.count);
         if (bursts > 1)
             vTaskDelay(pdMS_TO_TICKS(7)); // decorrelate from periodic traffic
     }
-    o.i = float(si) / o.n;
-    o.q = float(sq) / o.n;
+    o.i = float(si) / float(o.n);
+    o.q = float(sq) / float(o.n);
     float dc = o.i * o.i + o.q * o.q;
-    o.wide = float(sw) / o.n - dc;
-    o.narrow = sn / (o.n / 8) / 64 - dc;
+    o.wide = float(sw) / float(o.n) - dc;
+    o.narrow = float(sn / (o.n / 8) / 64 - double(dc));
     o.peakBlock -= dc;
-    o.gain = float(sg) / o.n;
+    o.gain = float(sg) / float(o.n);
     return true;
 }
 static float db(float p) { return 10 * log10f(p > 1e-3f ? p : 1e-3f); }
@@ -137,8 +149,8 @@ static void scan(int bursts) {
         if (!measure(bursts, b)) break;
         printf("E ch=%d mhz=%d err=%d tune=%lldus dc=%.1f,%.1f wide=%.1fdB narrow=%.1fdB max128us=%.1fdB "
                "peak=%d clip=%d gain=%.1f[%d..%d]\n",
-               ch, mhzOf(ch), err, t, b.i, b.q, db(b.wide), db(b.narrow), db(b.peakBlock), b.peak, b.clip,
-               b.gain, b.gmin, b.gmax);
+               ch, mhzOf(ch), err, t, double(b.i), double(b.q), double(db(b.wide)), double(db(b.narrow)), double(db(b.peakBlock)), b.peak, b.clip,
+               double(b.gain), b.gmin, b.gmax);
     }
     tune(back, false);
 }
@@ -149,7 +161,7 @@ static void gains(int bursts) {
         Burst b;
         if (!measure(bursts, b)) break;
         printf("G index=%d wide=%.1fdB narrow=%.1fdB dc=%.1f,%.1f peak=%d clip=%d word_gain=%d..%d\n", g,
-               db(b.wide), db(b.narrow), b.i, b.q, b.peak, b.clip, b.gmin, b.gmax);
+               double(db(b.wide)), double(db(b.narrow)), double(b.i), double(b.q), b.peak, b.clip, b.gmin, b.gmax);
     }
     esp_sdr_rx_set_gain(gainIndex);
 }
@@ -175,10 +187,10 @@ static void report(const char *tag) {
     printf("rx=%s ", zrx::coherent ? "zb_demod" : "bringup");
     printf("%s ch=%d gain=%d windows=%u blocks=%u lag=%u cost_max=%lu cost_avg=%lu/15360 misses=%u sync=%u "
            "sfd=%u badlen=%u badcrc=%u valid=%u acks=%u dropped=%u gap_avg=%luus gap_max=%luus seam=%u/%u\n",
-           tag, channel, gainIndex, s.windows, s.blocks, s.lag, (unsigned long)s.peak,
-           (unsigned long)(s.blocks ? s.cycles / s.blocks : 0), s.misses, s.syncs, s.headers, s.badLen,
+           tag, channel, gainIndex, s.windows, s.blocks, s.lag, static_cast<unsigned long>(s.peak),
+           static_cast<unsigned long>(s.blocks ? s.cycles / s.blocks : 0), s.misses, s.syncs, s.headers, s.badLen,
            s.badCrc, s.valid, s.acks, zrx::ringDropped,
-           (unsigned long)(s.windows > 1 ? s.gapSum / (s.windows - 1) / 240 : 0), (unsigned long)s.gapPeak / 240, zrx::seamWords, zrx::seamBad);
+           static_cast<unsigned long>(s.windows > 1 ? s.gapSum / (s.windows - 1) / 240 : 0), static_cast<unsigned long>(s.gapPeak) / 240, zrx::seamWords, zrx::seamBad);
 }
 static void hist() {
     printf("cost histogram (1024-cycle bins):");
@@ -192,16 +204,16 @@ static void zcost() {
     for (int k = 0; k < ZDEM_KINDS; k++) {
         auto &c = zdem_cost[k];
         printf("ZC %s taps=%d phases=%d n=%lu avg=%lu avg1024=%lu max=%lu over=%lu hist512:", names[k], taps, phases,
-               (unsigned long)c.n, (unsigned long)(c.n ? c.cycles / c.n : 0),
-               (unsigned long)(c.samples ? c.cycles * 1024 / c.samples : 0), (unsigned long)c.max, (unsigned long)c.over);
+               static_cast<unsigned long>(c.n), static_cast<unsigned long>(c.n ? c.cycles / c.n : 0),
+               static_cast<unsigned long>(c.samples ? c.cycles * 1024 / c.samples : 0), static_cast<unsigned long>(c.max), static_cast<unsigned long>(c.over));
         for (int b = 0; b < ZDEM_BINS; b++)
-            if (c.hist[b]) printf(" %d:%lu", b * 512, (unsigned long)c.hist[b]);
+            if (c.hist[b]) printf(" %d:%lu", b * 512, static_cast<unsigned long>(c.hist[b]));
         printf("\n");
     }
     zdem_stats_t z;
     zdem_stats(&z);
-    printf("ZL ends=%lu end_to_callback samples min=%lu avg=%lu max=%lu (16 per us) cuts=%u unmarked=%u split:", (unsigned long)z.ends,
-           (unsigned long)(z.ends ? z.late_min : 0), (unsigned long)(z.ends ? z.late_sum / z.ends : 0), (unsigned long)z.late_max, zrx::cuts, zrx::unmarked);
+    printf("ZL ends=%lu end_to_callback samples min=%lu avg=%lu max=%lu (16 per us) cuts=%u unmarked=%u split:", static_cast<unsigned long>(z.ends),
+           z.ends ? z.late_min : 0, static_cast<unsigned long>(z.ends ? z.late_sum / z.ends : 0), static_cast<unsigned long>(z.late_max), zrx::cuts, zrx::unmarked);
     for (unsigned v : zrx::splitHist) printf(" %u", v);
     printf(" behind128:");
     for (unsigned v : zrx::behind) printf(" %u", v);
@@ -240,7 +252,7 @@ static void ab(int ms, int slots) {
 // Decoder self-test with synthetic samples: no radio involved. Shows that the ported decoder works
 // on target and what a block costs while it is decoding.
 static float gauss() {
-    float u = (esp_random() + 1.0f) / 4294967297.0f, v = esp_random() / 4294967296.0f;
+    float u = (float(esp_random()) + 1.0f) / 4294967297.0f, v = float(esp_random()) / 4294967296.0f;
     return sqrtf(-2 * logf(u)) * cosf(6.2831853f * v);
 }
 static int8_t noiseTab[8192]; // unit variance = 32
@@ -248,13 +260,14 @@ static float sinTab[1024];
 static inline float tsin(float turns) { return sinTab[int(turns * 1024) & 1023]; }
 static zrx::Rx zselfFrame;
 static void self(int frames, int len, float snr, float khz, int amp, int dc) {
+    if (len < 2 || len > 127) { printf("self: length 2..127 only\n"); return; } // the frame buffer holds no more
     int64_t t0 = esp_timer_get_time();
-    if (sinTab[256] == 0) {
-        for (int k = 0; k < 1024; k++) sinTab[k] = sinf(6.2831853f * k / 1024);
-        for (auto &x : noiseTab) { float g = gauss() * 32; x = g > 127 ? 127 : g < -127 ? -127 : g; }
+    if (same(sinTab[256], 0)) {
+        for (int k = 0; k < 1024; k++) sinTab[k] = sinf(6.2831853f * float(k) / 1024);
+        for (auto &x : noiseTab) { float g = gauss() * 32; x = int8_t(g > 127 ? 127 : g < -127 ? -127 : g); }
     }
     static float half[16];
-    for (int k = 0; k < 16; k++) half[k] = sinf(3.14159265f * k / 16);
+    for (int k = 0; k < 16; k++) half[k] = sinf(3.14159265f * float(k) / 16);
     zrx::dcReset();
     zdem_clear();
     static uint32_t zAt;
@@ -263,16 +276,16 @@ static void self(int frames, int len, float snr, float khz, int amp, int dc) {
     memset(&zrx::st, 0, sizeof zrx::st);
     uint32_t *buf = zrx::bank(1);
     // SNR is defined in a 2 MHz bandwidth; the simulated noise is white over 16 MHz.
-    float sigma = amp * powf(10, -snr / 20) * sqrtf(8) / sqrtf(2);
+    float sigma = float(amp) * powf(10, -snr / 20) * sqrtf(8) / sqrtf(2);
     unsigned match = 0;
     for (int f = 0; f < frames; f++) {
         uint8_t pkt[133] = {0, 0, 0, 0, 0xa7, uint8_t(len)};
-        esp_fill_random(pkt + 6, len - 2);
+        esp_fill_random(pkt + 6, size_t(len - 2));
         pkt[6] = 0x41;
         uint16_t crc = phy::fcs(pkt + 6, len - 2);
-        pkt[len + 4] = crc;
-        pkt[len + 5] = crc >> 8;
-        int nchips = (len + 6) * 64, lead = 200 + esp_random() % 1024;
+        pkt[len + 4] = uint8_t(crc);
+        pkt[len + 5] = uint8_t(crc >> 8);
+        int nchips = (len + 6) * 64, lead = int(200 + esp_random() % 1024);
         int total = nchips * 8 + 8 + lead;
         zrx::stream = zrx::Stream{};
         zrx::stream.emit = false;
@@ -284,19 +297,19 @@ static void self(int frames, int len, float snr, float khz, int amp, int dc) {
             int s = (pkt[j / 64] >> ((j & 32) ? 4 : 0)) & 15;
             return int((phy::chips(s) >> (31 - j % 32)) & 1) * 2 - 1;
         };
-        float dphi = khz / 16000, phi = (esp_random() & 1023) / 1024.0f;
+        float dphi = khz / 16000, phi = float(esp_random() & 1023) / 1024.0f;
         uint32_t seed = esp_random();
         for (int at = 0; at < total + zrx::block; at += zrx::block) {
             for (int k = 0; k < zrx::block; k++, phi += dphi) {
                 if (phi >= 1) phi -= 1;
                 if (phi < 0) phi += 1;
                 int t = at + k - lead;
-                float i = t >= 0 ? chip(t / 16 * 2) * half[t % 16] : 0;
-                float q = t >= 8 ? chip((t - 8) / 16 * 2 + 1) * half[(t - 8) % 16] : 0;
+                float i = t >= 0 ? float(chip(t / 16 * 2)) * half[t % 16] : 0;
+                float q = t >= 8 ? float(chip((t - 8) / 16 * 2 + 1)) * half[(t - 8) % 16] : 0;
                 float c = tsin(phi + .25f), s = tsin(phi);
                 seed = seed * 1664525 + 1013904223;
-                int a = lroundf(amp * (i * c - q * s) + sigma / 32 * noiseTab[seed >> 19]) + dc;
-                int b = lroundf(amp * (i * s + q * c) + sigma / 32 * noiseTab[(seed >> 6) & 8191]) + dc;
+                int a = lroundf(float(amp) * (i * c - q * s) + sigma / 32 * noiseTab[seed >> 19]) + dc;
+                int b = lroundf(float(amp) * (i * s + q * c) + sigma / 32 * noiseTab[(seed >> 6) & 8191]) + dc;
                 a = a < -512 ? -512 : a > 511 ? 511 : a;
                 b = b < -512 ? -512 : b > 511 ? 511 : b;
                 buf[k] = (uint32_t(a & 1023) << 10) | (b & 1023);
@@ -316,18 +329,18 @@ static void self(int frames, int len, float snr, float khz, int amp, int dc) {
             if (c0 > zrx::st.peak) zrx::st.peak = c0;
             if (zrx::coherent) {
                 if (!zrx::zSelfCount) continue;
-                if (zselfFrame.crcOk && zselfFrame.len == len && !memcmp(zselfFrame.data, pkt + 6, len)) match++;
+                if (zselfFrame.crcOk && zselfFrame.len == len && !memcmp(zselfFrame.data, pkt + 6, size_t(len))) match++;
                 break;
             }
             if (found) {
-                if (zrx::stream.len == len && !memcmp(zrx::stream.buf, pkt + 6, len)) match++;
+                if (zrx::stream.len == len && !memcmp(zrx::stream.buf, pkt + 6, size_t(len))) match++;
                 break;
             }
         }
     }
     printf("SELF step=%d dcrm=%d dc=%d t=%lldms frames=%d len=%d snr=%.1f khz=%.0f amp=%d -> match=%u sfd=%u badcrc=%u cost_max=%lu cost_avg=%lu\n",
-           zrx::step, zrx::dcRemove, dc, (esp_timer_get_time() - t0) / 1000, frames, len, snr, khz, amp, match, zrx::st.headers, zrx::st.badCrc, (unsigned long)zrx::st.peak,
-           (unsigned long)(zrx::st.cycles / zrx::st.blocks));
+           zrx::step, zrx::dcRemove, dc, (esp_timer_get_time() - t0) / 1000, frames, len, double(snr), double(khz), amp, match, zrx::st.headers, zrx::st.badCrc, static_cast<unsigned long>(zrx::st.peak),
+           static_cast<unsigned long>(zrx::st.cycles / zrx::st.blocks));
     zrx::zSelf = nullptr;
     if (zrx::coherent) zcost();
     zdem_clear();
@@ -342,7 +355,7 @@ static void dump(int count, float threshold) {
     if (count < 2048 || count > 16380) count = 16380;
     int64_t until = esp_timer_get_time() + 5000000;
     for (;;) {
-        int err = esp_sdr_rx_capture_at(ESP_SDR_RATE_16MSPS, count, &r, 0, 0, &t0);
+        int err = esp_sdr_rx_capture_at(ESP_SDR_RATE_16MSPS, size_t(count), &r, 0, 0, &t0);
         if (err) { printf("capture err=%d\n", err); return; }
         if (threshold <= 0) break;
         auto power = [&](int from, int n) {
@@ -352,8 +365,8 @@ static void dump(int count, float threshold) {
                 for (int j = k; j < k + 8; j++) i += esp_sdr_rx_i(r.words[j]), q += esp_sdr_rx_q(r.words[j]);
                 e += i * i + q * q, si += i, sq += q;
             }
-            float m = n / 8;
-            return db((e / m - (si / m) * (si / m) - (sq / m) * (sq / m)) / 64);
+            float m = float(n / 8);
+            return db((float(e) / m - (float(si) / m) * (float(si) / m) - (float(sq) / m) * (float(sq) / m)) / 64);
         };
         float best = -99;
         for (int k = 0; k + 2048 <= count; k += 1024) best = MAX(best, power(k, 2048));
@@ -362,16 +375,16 @@ static void dump(int count, float threshold) {
     }
     printf("DUMP ch=%d count=%d gain=%d\n", channel, count, gainIndex);
     for (int k = 0; k < count; k += 16) {
-        for (int j = k; j < k + 16 && j < count; j++) printf("%07lx", (unsigned long)(r.words[j] & 0xfffffff));
+        for (int j = k; j < k + 16 && j < count; j++) printf("%07lx", r.words[j] & 0xfffffff);
         printf("\n");
     }
     printf("DUMP end\n");
 }
 static void liveDump(float threshold, bool sfd, int seconds) {
     zrx::tapSfd = sfd;
-    zrx::tap = (uint32_t *)heap_caps_malloc(zrx::tapBlocks * zrx::block * 4, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    zrx::tap = static_cast<uint32_t *>(heap_caps_malloc(zrx::tapBlocks * zrx::block * 4, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
     if (!zrx::tap) { printf("tap: no memory\n"); return; }
-    zrx::tapThreshold = powf(10, threshold / 10);
+    zrx::tapThreshold = uint32_t(powf(10, threshold / 10));
     bool ok = false;
     for (int n = 0; n < seconds * 10 && !ok; n++) {
         zrx::tapNext = 0, zrx::tapLeft = -1;
@@ -381,7 +394,7 @@ static void liveDump(float threshold, bool sfd, int seconds) {
     if (ok) {
         printf("DUMP ch=%d count=%d gain=%d live lag=%u seam=%d %u/%u\n", channel, n, gainIndex, zrx::st.lag, zrx::seamFix, zrx::seamWords, zrx::seamBad);
         for (int k = 0; k < n; k++)
-            printf(k % 16 == 15 ? "%07lx\n" : "%07lx", (unsigned long)(zrx::tap[(at + k) % n] & 0xfffffff));
+            printf(k % 16 == 15 ? "%07lx\n" : "%07lx", zrx::tap[(at + k) % n] & 0xfffffff);
         printf("DUMP end\n");
     } else
         printf("tap: no trigger\n");
@@ -391,7 +404,7 @@ static void liveDump(float threshold, bool sfd, int seconds) {
 // Beacon requests: capped at 20 per channel per boot and at the reference's gain step 7.
 static uint8_t sentOn[27];
 static void beaconRequest(int gain, int count, int listenMs) {
-    static uint8_t seq = esp_random();
+    static uint8_t seq = uint8_t(esp_random());
     if (gain < 0 || gain > 7) { printf("br: gain step 0..7 only\n"); return; }
     for (int n = 0; n < count; n++) {
         if (sentOn[channel] >= 20) { printf("br: limit of 20 reached on ch %d\n", channel); return; }
@@ -404,7 +417,7 @@ static void beaconRequest(int gain, int count, int listenMs) {
         while (esp_timer_get_time() < end)
             zrx::receive(windowUs, false);
         printf("BR ch=%d seq=%u gain=%d ok=%d total=%lldus to_tx=%luus to_rx=%luus\n", channel, seq, gain, ok, t,
-               (unsigned long)zrx::txBegin / 240, (unsigned long)zrx::txEnd / 240);
+               static_cast<unsigned long>(zrx::txBegin) / 240, static_cast<unsigned long>(zrx::txEnd) / 240);
         report("BRX");
     }
 }
@@ -415,40 +428,40 @@ static void execute(char *line) {
     auto is = [&](const char *s) { return !strcmp(cmd, s); };
     auto arg = [&](int k, float d) { return n > k ? a[k] : d; };
     if (is("info")) info(), mem();
-    else if (is("ch")) { if (n > 0 && a[0] >= 11 && a[0] <= 26) tune(a[0], true); clearStats(); }
+    else if (is("ch")) { if (n > 0 && a[0] >= 11 && a[0] <= 26) tune(int(a[0]), true); clearStats(); }
     else if (is("tunes")) { int b = channel; for (int c = 11; c <= 26; c++) tune(c, true); tune(b, false); }
     else if (is("gain")) {
-        int err = esp_sdr_rx_set_gain(arg(0, -1));
-        if (!err) gainIndex = arg(0, -1);
+        int err = esp_sdr_rx_set_gain(int(arg(0, -1)));
+        if (!err) gainIndex = int(arg(0, -1));
         zrx::dcReset();
         printf("gain=%d err=%d\n", gainIndex, err);
     }
-    else if (is("lpf")) { lpf = arg(0, -1); printf("lpf=%d err=%d\n", lpf, esp_sdr_rx_set_lpf(lpf)); }
-    else if (is("win")) { int w = arg(0, 11520); windowUs = w < 640 ? 640 : w > 200000 ? 200000 : w; printf("window=%d us\n", windowUs); }
-    else if (is("cont")) { continuous = arg(0, 1); printf("continuous=%d\n", continuous); }
-    else if (is("dc")) { zrx::dcRemove = arg(0, 1); zrx::dcReset(); printf("dc removal=%d\n", zrx::dcRemove); }
-    else if (is("seam")) { zrx::seamFix = arg(0, 1); printf("seam fix=%d\n", zrx::seamFix); }
-    else if (is("improved")) { improved(arg(0, 1)); printf("improved=%d\n", (int)arg(0, 1)); }
-    else if (is("step")) { zrx::step = arg(0, 2) == 1 ? 1 : 2; printf("step=%d\n", zrx::step); }
-    else if (is("bad")) { zrx::keepBad = arg(0, 1); printf("log bad crc=%d\n", zrx::keepBad); }
-    else if (is("run")) { running = arg(0, 1); clearStats(); printf("run=%d\n", running); }
+    else if (is("lpf")) { lpf = int(arg(0, -1)); printf("lpf=%d err=%d\n", lpf, esp_sdr_rx_set_lpf(lpf)); }
+    else if (is("win")) { int w = int(arg(0, 11520)); windowUs = w < 640 ? 640 : w > 200000 ? 200000 : w; printf("window=%d us\n", windowUs); }
+    else if (is("cont")) { continuous = on(arg(0, 1)); printf("continuous=%d\n", continuous); }
+    else if (is("dc")) { zrx::dcRemove = on(arg(0, 1)); zrx::dcReset(); printf("dc removal=%d\n", zrx::dcRemove); }
+    else if (is("seam")) { zrx::seamFix = on(arg(0, 1)); printf("seam fix=%d\n", zrx::seamFix); }
+    else if (is("improved")) { improved(on(arg(0, 1))); printf("improved=%d\n", int(arg(0, 1))); }
+    else if (is("step")) { zrx::step = same(arg(0, 2), 1) ? 1 : 2; printf("step=%d\n", zrx::step); }
+    else if (is("bad")) { zrx::keepBad = on(arg(0, 1)); printf("log bad crc=%d\n", zrx::keepBad); }
+    else if (is("run")) { running = on(arg(0, 1)); clearStats(); printf("run=%d\n", running); }
     else if (is("stats")) { report("STAT"); hist(); if (zrx::coherent) zcost(); if (n > 0) clearStats(); }
-    else if (is("scan")) scan(arg(0, 8));
-    else if (is("gains")) gains(arg(0, 4));
-    else if (is("rx")) { zrx::coherent = arg(0, 1); clearStats(); printf("receiver=%s\n", zrx::coherent ? "zb_demod" : "bringup"); }
-    else if (is("cut")) { zrx::cutAtEnd = arg(0, 1); printf("cut at frame end=%d\n", zrx::cutAtEnd); }
-    else if (is("pair")) { zrx::paired = arg(0, 1);
-        if (zrx::paired && !zrx::copyRing) zrx::copyRing = (uint32_t *)heap_caps_malloc(zrx::copySize * 4, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    else if (is("scan")) scan(int(arg(0, 8)));
+    else if (is("gains")) gains(int(arg(0, 4)));
+    else if (is("rx")) { zrx::coherent = on(arg(0, 1)); clearStats(); printf("receiver=%s\n", zrx::coherent ? "zb_demod" : "bringup"); }
+    else if (is("cut")) { zrx::cutAtEnd = int(arg(0, 1)); printf("cut at frame end=%d\n", zrx::cutAtEnd); }
+    else if (is("pair")) { zrx::paired = on(arg(0, 1));
+        if (zrx::paired && !zrx::copyRing) zrx::copyRing = static_cast<uint32_t *>(heap_caps_malloc(zrx::copySize * 4, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
         if (!zrx::copyRing) zrx::paired = false;
         if (zrx::paired) zrx::coherent = true;
         clearStats(); printf("paired=%d\n", zrx::paired); }
-    else if (is("ab")) ab(arg(0, 2000), arg(1, 8));
-    else if (is("sweep")) sweep(arg(0, 3000), arg(1, 1));
-    else if (is("self")) self(arg(0, 20), arg(1, 127), arg(2, 30), arg(3, 0), arg(4, 100), arg(5, 0));
-    else if (is("dump")) dump(arg(0, 16380), arg(1, 0));
+    else if (is("ab")) ab(int(arg(0, 2000)), int(arg(1, 8)));
+    else if (is("sweep")) sweep(int(arg(0, 3000)), int(arg(1, 1)));
+    else if (is("self")) self(int(arg(0, 20)), int(arg(1, 127)), arg(2, 30), arg(3, 0), int(arg(4, 100)), int(arg(5, 0)));
+    else if (is("dump")) dump(int(arg(0, 16380)), arg(1, 0));
     else if (is("ldump")) liveDump(arg(0, 25), false, 6);
-    else if (is("sdump")) liveDump(0, true, arg(0, 60));
-    else if (is("br")) beaconRequest(arg(0, 7), arg(1, 1), arg(2, 200));
+    else if (is("sdump")) liveDump(0, true, int(arg(0, 60)));
+    else if (is("br")) beaconRequest(int(arg(0, 7)), int(arg(1, 1)), int(arg(2, 200)));
     else if (is("reboot")) esp_restart();
     else printf("? info ch tunes gain lpf improved win cont dc seam step bad run stats scan gains rx pair cut ab sweep self dump ldump sdump br reboot\n");
     printf("ok %s\n", cmd);
@@ -481,7 +494,7 @@ static void printRing(zrx::Rx *ring, std::atomic<unsigned> &head, std::atomic<un
         for (int k = 0; k < r.len; k++) sprintf(hex + 2 * k, "%02x", r.data[k]);
         hex[2 * r.len] = 0;
         printf("F t=%lld ch=%u len=%u rx=%c q=%d pol=%u pwr=%.1fdB gain=%u crc=%s %s\n", r.us, r.channel, r.len, r.coherent ? 'Z' : 'B', r.quality,
-               r.polarity, db(r.power), r.gain, r.crcOk ? "ok" : "BAD", hex);
+               r.polarity, double(db(float(r.power))), r.gain, r.crcOk ? "ok" : "BAD", hex);
         tail.store(++t, std::memory_order_release);
     }
 }
@@ -496,7 +509,7 @@ static void rxTest(int bytes, int baud) {
     printf("rxtest go %d %d\n", bytes, baud);
     fflush(stdout);
     uart_wait_tx_done(UART_NUM_0, portMAX_DELAY);
-    uart_set_baudrate(UART_NUM_0, baud);
+    uart_set_baudrate(UART_NUM_0, uint32_t(baud));
     vTaskDelay(pdMS_TO_TICKS(20));
     uart_flush_input(UART_NUM_0);
     int got = 0, bad = 0, first = -1;
@@ -507,6 +520,7 @@ static void rxTest(int bytes, int baud) {
     vTaskDelay(pdMS_TO_TICKS(200));
     printf("rxtest baud=%d sent=%d got=%d bad=%d first_bad=%d\n", baud, bytes, got, bad, first);
 }
+extern "C" void app_main(); // called by ESP-IDF; no header declares it for C++
 extern "C" void app_main() {
     // Installed from core 0, so the UART interrupt stays off the radio core.
     ESP_ERROR_CHECK(uart_driver_install(UART_NUM_0, 4096, 8192, 0, nullptr, 0));

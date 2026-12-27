@@ -153,10 +153,13 @@ def test_immediate_reconnect(rig):
 @pytest.fixture
 def tapped(tmp_path):
     paths = tmp_path / "rx.tap", tmp_path / "tx.tap"
-    r = Rig(*(serial_bridge.Tap(p) for p in paths))
+    taps = [serial_bridge.Tap(p) for p in paths]
+    r = Rig(*taps)
     r.paths = paths
     yield r
     r.close()
+    for tap in taps:                          # as main() does: the bridge does not own its taps
+        tap.close()
 
 
 def test_taps_record_both_directions_and_leave_the_streams_alone(tapped):

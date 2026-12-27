@@ -70,7 +70,7 @@ static void parse_field(zb_mac_rx_t *rx, uint8_t p, uint8_t octet)
         h->seq = octet;
         h->have |= ZB_HAVE_SEQ;
     } else if (p < rx->dst_at) {
-        h->dst_pan = p == rx->dst_pan_at ? octet : (uint16_t)(h->dst_pan | octet << 8);
+        h->dst_pan = (uint16_t)(p == rx->dst_pan_at ? octet : h->dst_pan | octet << 8);
         if (!h->src_pan_present)
             h->src_pan = h->dst_pan;
     } else if (p < rx->src_pan_at) {
@@ -79,7 +79,7 @@ static void parse_field(zb_mac_rx_t *rx, uint8_t p, uint8_t octet)
         else
             h->dst_ext |= (uint64_t)octet << (8 * (p - rx->dst_at));
     } else if (p < rx->src_at) {
-        h->src_pan = p == rx->src_pan_at ? octet : (uint16_t)(h->src_pan | octet << 8);
+        h->src_pan = (uint16_t)(p == rx->src_pan_at ? octet : h->src_pan | octet << 8);
     } else if (h->src_mode == ZB_MAC_ADDR_SHORT) {
         h->src_short |= (uint16_t)(octet << (8 * (p - rx->src_at)));
     } else {
@@ -241,7 +241,7 @@ static void judge_address(zb_mac_rx_t *rx, uint8_t p, uint8_t octet)
     if (p < rx->dst_pan_at || p >= rx->src_at)
         return;
     if (p < rx->dst_at) {
-        if (octet != octet_of(cfg->pan_id, p - rx->dst_pan_at))
+        if (octet != octet_of(cfg->pan_id, (unsigned)(p - rx->dst_pan_at)))
             rx->match &= (uint8_t)~MATCH_PAN_OWN;
         if (octet != 0xFFu)
             rx->match &= (uint8_t)~MATCH_PAN_ALL;
@@ -249,7 +249,7 @@ static void judge_address(zb_mac_rx_t *rx, uint8_t p, uint8_t octet)
             reject(v);
     } else if (p < rx->src_pan_at) {
         const uint64_t own = h->dst_mode == ZB_MAC_ADDR_SHORT ? cfg->short_addr : cfg->ext_addr;
-        if (octet != octet_of(own, p - rx->dst_at))
+        if (octet != octet_of(own, (unsigned)(p - rx->dst_at)))
             rx->match &= (uint8_t)~MATCH_DST_OWN;
         if (octet != 0xFFu)
             rx->match &= (uint8_t)~MATCH_DST_ALL;
@@ -264,7 +264,7 @@ static void judge_address(zb_mac_rx_t *rx, uint8_t p, uint8_t octet)
                 v->ack = ZB_DECISION_YES;
         }
     } else if (h->dst_mode == ZB_MAC_ADDR_NONE) {
-        if (octet != octet_of(cfg->pan_id, p - rx->src_pan_at))
+        if (octet != octet_of(cfg->pan_id, (unsigned)(p - rx->src_pan_at)))
             reject(v);
         else if (p + 1 == rx->src_at)
             v->accept = ZB_DECISION_YES;

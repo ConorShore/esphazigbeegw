@@ -16,7 +16,7 @@ static uint32_t wanted;   /* job id of mod */
 
 static inline unsigned symbol(const zb_mod_t *m, unsigned s)
 {
-    return (m->ppdu[s / 2u] >> ((s & 1u) * 4u)) & 15u;
+    return (unsigned)(m->ppdu[s / 2u] >> ((s & 1u) * 4u)) & 15u;
 }
 
 static inline unsigned in_bank(const zb_mod_t *m)

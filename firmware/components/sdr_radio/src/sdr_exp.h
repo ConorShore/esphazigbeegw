@@ -11,7 +11,7 @@
 
 #include "sdkconfig.h"
 
-#if CONFIG_SDR_RADIO_LINK_EXP
+#ifdef CONFIG_SDR_RADIO_LINK_EXP
 
 #include <stdint.h>
 

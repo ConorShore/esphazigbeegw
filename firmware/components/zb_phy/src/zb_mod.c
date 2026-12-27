@@ -26,7 +26,7 @@ ZB_ALWAYS_INLINE int32_t chip_sign(uint32_t chips, uint32_t k)
 /** Data symbol number n of the frame. */
 ZB_ALWAYS_INLINE unsigned symbol_at(const zb_mod_t *mod, uint32_t n)
 {
-    return (mod->ppdu[n >> 1] >> ((n & 1u) * 4u)) & 15u;
+    return (unsigned)(mod->ppdu[n >> 1] >> ((n & 1u) * 4u)) & 15u;
 }
 
 /** Word t (0..639) of symbol s in isolation, i.e. without the previous symbol's Q tail. */

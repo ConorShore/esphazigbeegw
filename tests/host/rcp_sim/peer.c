@@ -16,7 +16,6 @@
 #define BEACON_WAIT_US 100000u
 #define ASSOC_POLL_US 100000u
 #define ASSOC_POLLS 10u
-#define PEER_POWER_DBM 5.0
 
 typedef enum { ORDER_FRAME, ORDER_POLL } order_kind_t;
 typedef struct {
@@ -406,7 +405,7 @@ static void peer_receive(int p, const air_tx_t *t)
     d->got_data = true;
     event(p, "data");
     if (h.type == ZB_MAC_TYPE_COMMAND && t->psdu[h.hdr_len] == 0x02)
-        on_assoc_response(p, t->psdu + h.hdr_len, t->len - h.hdr_len - ZB_FCS_LEN);
+        on_assoc_response(p, t->psdu + h.hdr_len, (unsigned)t->len - h.hdr_len - ZB_FCS_LEN);
     if (d->listen_until > sim_now) { /* one answer per poll; go on after our ACK */
         d->listen_until = sim_now;
         sim_at(sim_now + 1000u, next_order, NULL, (uint64_t)p);

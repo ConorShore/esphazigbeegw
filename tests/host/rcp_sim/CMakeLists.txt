@@ -4,7 +4,7 @@ option(RCP_SIM_WAVEFORM "Build rcp_sim's waveform-level PHY (--wave) on zb_mod a
 add_executable(rcp_sim main.c core.c air.c radio.c peer.c script.c transport.c)
 set_target_properties(rcp_sim PROPERTIES C_EXTENSIONS ON) # POSIX: sockets, pty, getopt_long
 target_link_libraries(rcp_sim PRIVATE spinel zb_mac zb_phy m)
-zb_warnings(rcp_sim BASELINE)
+zb_warnings(rcp_sim)
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     target_compile_definitions(rcp_sim PRIVATE _GNU_SOURCE)
 endif()
@@ -30,7 +30,8 @@ set(ZB_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/../../..)
 set(ZB_VENV_PYTHON ${ZB_ROOT}/.venv/bin/python)
 if(EXISTS ${ZB_VENV_PYTHON})
     add_test(NAME rcp_sim_probe
-             COMMAND ${ZB_VENV_PYTHON} -m pytest -q -p no:cacheprovider ${CMAKE_CURRENT_SOURCE_DIR})
+             COMMAND ${ZB_VENV_PYTHON} -W error -m pytest -W error -q -p no:cacheprovider
+                     ${CMAKE_CURRENT_SOURCE_DIR})
     set_tests_properties(rcp_sim_probe PROPERTIES TIMEOUT 300
                          ENVIRONMENT "RCP_SIM=$<TARGET_FILE:rcp_sim>;PYTHONDONTWRITEBYTECODE=1")
 else()

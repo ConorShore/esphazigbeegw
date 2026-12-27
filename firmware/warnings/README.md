@@ -9,7 +9,7 @@ without the mark is built with the lists, and with warnings as errors.
 
 | Target | State |
 |---|---|
-| every target | `BASELINE` |
+| every target | lists, warnings are errors |
 
 The count before any fix: [M13](../../docs/measurements/M13-compiler-warnings.md).
 
@@ -75,7 +75,8 @@ GCC 15). "0" means the warning was tried and did not fire.
 
 ### Python
 
-The test suites run with warnings as errors: `python -W error -X dev -m pytest -W error`. Not switched on yet; M13 has the count.
+The test suites run with warnings as errors, `python -W error -m pytest -W error`, the update app's also with `PYTHONWARNINGS=error` for
+the processes it starts; the lint compiles every Python file with warnings as errors. No exception so far.
 
 ## Exceptions
 
@@ -100,7 +101,17 @@ warnings; [`idf_libc/`](idf_libc/README.md) has a header in front of each that s
 | `-Wno-poison-system-directories` | `c-clang.flags` | Apple clang reports its own default include directory `/usr/local/include` for every compilation. About the installation, not about code |
 | `-Wno-missing-include-dirs` | `zb_warnings.cmake`, ESP-IDF builds only | ESP-IDF v6.1.1 puts a directory on the include path that does not exist (`esp_hw_support/mspi/mspi_timing_tuning/port/esp32s3/include`). The report has no file, so it cannot be limited to our directories. The host build keeps the warning |
 
-**3. Places in the source.** None yet.
+**3. Places in the source.**
+
+| Where | Warning | Why |
+|---|---|---|
+| `tests/host/zbtest.h`, `TEST()` | `-Wglobal-constructors` (clang) | The macro registers each test through a constructor function, so that a test needs no entry in a list. Switched off for that one function; GCC has no such warning |
+| `firmware/components/sdr_radio/src/sdr_rt.c`, two `switch` statements (`on_event`, `command`) | `-Wswitch-default` | **Waiting for a board.** Each names every enumerator. A `default: break;` changes the generated code of both functions: in `on_event` it moved the common exit and the branches to it (object files compared). Both run in the radio task, whose timing can only be measured on a board, so the labels are not added. The third `switch` of the file, in `tx_drive`, has its `default`: there the code stays the same |
+| `firmware/components/sdr_radio/src/sdr_rt.c`, the energy history in `rx_block()` | `-Wconditional-uninitialized` (clang) | **Waiting for a board.** The variable is reset when `measure` is set and read only while it still is; clang does not follow that. Initialising it always adds stores to every block inside a frame, where every cycle counts for the ACK. The Xtensa compiler does not report it |
+| `firmware/components/sdr_radio/src/sdr_exp.c`, `announce()` | `-Wformat-truncation` (GCC) | Link experiment only. The status line is built in pieces and is cut at the end of the buffer on purpose; every piece is guarded. GCC at level 2 reports each piece that could be cut |
+| `firmware/bringup/main/main.cpp` and `firmware/bringup_coex/main/main.cpp`, `same()` | `-Wfloat-equal` | One helper each that compares floats exactly, for values that are set and not computed: a table entry never written, a typed 0 or 1. An interval would change what the commands do |
+| `firmware/bringup/main/main.cpp`, `mem()` | `-Wpedantic` | One `printf` shows the addresses of two member functions, to see where the linker put the decoder. That conversion is a GCC extension |
+| `firmware/bringup_coex/main/main.cpp`, `bleRow()` | `-Wformat-truncation` | One `snprintf` of a table row. GCC assumes that `%.1f` may print some 300 digits; the values are levels in dB of a few characters |
 
 How to add one: a warning that is wrong for one place is switched off at that place, with `#pragma GCC diagnostic push`, `ignored` and
 `pop` around the smallest piece of code that needs it and a comment that says why, and gets a row in the table above. A warning that is

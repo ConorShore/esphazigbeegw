@@ -2,8 +2,9 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Cheap checks on every tracked file:  scripts/ci/lint.sh [shell|python|node|details|all]
 #   shell    sh -n on *.sh and on files that start with a sh or bash "#!" line
-#   python   compile every *.py (nothing is written, nothing is imported or run); self-test of scripts/ci/changed.py;
-#            pins that have to agree with each other, and a Dependabot entry for each (scripts/ci/pins.py --consistent)
+#   python   compile every *.py, warnings as errors (nothing is written, nothing is imported or run); self-test of
+#            scripts/ci/changed.py; pins that have to agree with each other, and a Dependabot entry for each
+#            (scripts/ci/pins.py --consistent)
 #   node     node --check on *.mjs and *.js
 #   details  no home directories, LAN addresses, USB serial numbers, scratch paths or e-mail addresses
 #            in the tree (scripts/ci/check_local_details.py), preceded by that script's self-test
@@ -38,13 +39,15 @@ lint_shell() {
 lint_python() {
     git ls-files -z '*.py' | python3 -c '
 import sys
+import warnings
+warnings.simplefilter("error")  # a SyntaxWarning (an invalid escape, "is" with a literal) fails too
 paths = [p for p in sys.stdin.buffer.read().decode().split("\0") if p]
 bad = 0
 for path in paths:
     try:
         with open(path, "rb") as f:
             compile(f.read(), path, "exec", dont_inherit=True)
-    except (SyntaxError, ValueError) as e:
+    except (SyntaxError, ValueError, Warning) as e:
         print(f"python: {path}: {e}", file=sys.stderr)
         bad += 1
 print(f"python: {len(paths)} file(s) compiled with Python {sys.version.split()[0]}")

@@ -24,16 +24,28 @@
 #define CTRL 0x60033d5cu
 #define DACR 0x60033d64u
 #define USAGE SENSITIVE_INTERNAL_SRAM_USAGE_3_REG
-/* The condition is printed as text, not as a format: "n % AIR" holds a conversion. */
-#define FAIL_AT(what, ...) \
+#define FAIL(...) \
     do { \
-        printf("FAIL line %d: %s", __LINE__, what); \
-        printf(" " __VA_ARGS__); \
+        printf("FAIL line %d: ", __LINE__); \
+        printf(__VA_ARGS__); \
         puts(""); \
         exit(1); \
     } while (0)
-#define FAIL(...) FAIL_AT("", __VA_ARGS__)
-#define CHECK(c, ...) do { if (!(c)) FAIL_AT(#c, __VA_ARGS__); } while (0)
+/* The text of a condition is an argument, never the format: it may contain a '%'. */
+#define CHECK(c) do { if (!(c)) FAIL("%s ", #c); } while (0)
+#define CHECK_MSG(c, ...) do { if (!(c)) { printf("FAIL line %d: %s ", __LINE__, #c); printf(__VA_ARGS__); \
+                               printf("\n"); exit(1); } } while (0)
+
+/* Stand-ins defined below. sdr_rt.c declares those of esp_sdr itself, so mock.h, which it includes, must not. */
+extern bool esp_sdr_turn_retune;
+extern uint32_t esp_sdr_turn_settle_us;
+extern sdr_mutex_t esp_sdr_lock;
+int esp_sdr_dac_begin(enum esp_sdr_rate r);
+void esp_sdr_dac_end(void);
+bool esp_sdr_rx_gain_refresh_after(uint32_t ms);
+uint32_t cost_demod_feed(zb_demod_t *d, const uint32_t *w, uint32_t n, uint32_t first);
+void cost_mod_patch(const zb_mod_t *m, uint32_t s, uint32_t n, uint32_t *b);
+void cost_mod_render(const zb_mod_t *m, uint32_t pos, uint32_t *b, uint32_t n);
 
 /* ---- scheduler ------------------------------------------------------------------------------- */
 
@@ -185,7 +197,7 @@ static uint64_t air_at(uint64_t start, const char *hex, int channel)
     a->cfo_hz = 0;
     zb_mod_init(&a->mod, &air_wave, p, (uint8_t)n);
     last_len = (uint32_t)n;
-    return start + a->mod.symbols * 16 * US; /* frame end */
+    return start + a->mod.symbols * 16u * US; /* frame end */
 }
 
 static uint32_t noise_state = 1;
@@ -213,10 +225,11 @@ static uint32_t air_sample(uint64_t t)
         zb_mod_render(&a->mod, (uint32_t)pos, &w, 1);
         int x = ((int32_t)(w << 22) >> 22) * a->amplitude / 230;
         int y = ((int32_t)(w << 12) >> 22) * a->amplitude / 230;
-        if (a->cfo_hz != 0) {
+        if (fpclassify(a->cfo_hz) != FP_ZERO) {
             const double turn = 2 * 3.14159265358979 * a->cfo_hz * (double)(t - a->start) / 240e6;
             const double re = x * cos(turn) - y * sin(turn), im = x * sin(turn) + y * cos(turn);
-            x = (int)lround(re), y = (int)lround(im);
+            x = (int)lround(re);
+            y = (int)lround(im);
         }
         i += x;
         q += y;
@@ -255,11 +268,13 @@ static void engine_run(void)
 {
     const uint64_t now = self->clock;
     while (capturing && cap_next <= now) {
-        if (usage_at && cap_next >= usage_at)
-            usage_eff = usage_reg, usage_at = 0;
+        if (usage_at && cap_next >= usage_at) {
+            usage_eff = usage_reg;
+            usage_at = 0;
+        }
         const int b = bank_of(usage_eff);
-        CHECK(b == 1 || b == 2, "capture into bank %d", b);
-        mock_banks[b * 16384 + cap_pos] = truth[cap_pos] = air_sample(cap_next);
+        CHECK_MSG(b == 1 || b == 2, "capture into bank %d", b);
+        mock_banks[(uint32_t)b * 16384u + cap_pos] = truth[cap_pos] = air_sample(cap_next);
         cap_pos = (cap_pos + 1) & 16383;
         cap_next += 15;
     }
@@ -289,31 +304,35 @@ void mock_reg_write(uint32_t reg, uint32_t v)
     if (reg == USAGE) {
         usage_reg = v;
         usage_at = now + 38; /* the switch lands a few samples later */
-        if (!capturing)
-            usage_eff = v, usage_at = 0;
+        if (!capturing) {
+            usage_eff = v;
+            usage_at = 0;
+        }
     } else if (reg == CTRL) {
-        CHECK(!v || !dac_session, "capture while transmitting");
-        if (v && !capturing)
-            cap_next = now + 30, cap_pos = (cap_pos + 77) & 16383;
+        CHECK_MSG(!v || !dac_session, "capture while transmitting");
+        if (v && !capturing) {
+            cap_next = now + 30;
+            cap_pos = (cap_pos + 77) & 16383;
+        }
         capturing = v != 0;
     } else if (reg == DACR) {
         if (!v) {
             dac_on = dac_done = false;
             dac_triggered = 0;
         } else if (!dac_on) {
-            CHECK(dac_session, "DAC without front end");
-            CHECK(level == 3, "interrupts on");
+            CHECK_MSG(dac_session, "DAC without front end");
+            CHECK_MSG(level == 3, "interrupts on");
             dac_on = true;
             dac_start = now;
             dac_count = v & 16383;
             dac_read = 0;
             dac_bank = (uint32_t)bank_of(usage_reg);
             played_t *p = &played[played_n++ % PLAYED];
-            CHECK(played_n <= PLAYED, "too many banks");
+            CHECK_MSG(played_n <= PLAYED, "too many banks");
             p->start = now;
             p->n = 0;
         } else if (v & BIT(19)) {
-            CHECK(now - dac_start >= 20 * US, "trigger too early");
+            CHECK_MSG(now - dac_start >= 20 * US, "trigger too early");
             dac_triggered = now;
         }
         dac_mode = v & ~BIT(19);
@@ -329,7 +348,7 @@ static int tunes;
 int esp_sdr_init(void) { mock_spend(1000); return 0; }
 int esp_sdr_set_freq(uint32_t mhz)
 {
-    CHECK(!capturing && !level, "retune while capturing or masked");
+    CHECK_MSG(!capturing && !level, "retune while capturing or masked");
     mock_spend(4000 * US);
     channel_now = (int)(mhz - 2405) / 5 + 11;
     tunes++;
@@ -337,7 +356,7 @@ int esp_sdr_set_freq(uint32_t mhz)
 }
 int esp_sdr_rx_set_gain(int v) { return v == 64 ? 0 : -1; }
 static int tx_step = -1;
-int esp_sdr_tx_set_gain(int v) { CHECK(v <= 7, "step %d", v); tx_step = v; return 0; }
+int esp_sdr_tx_set_gain(int v) { CHECK_MSG(v <= 7, "step %d", v); tx_step = v; return 0; }
 bool esp_sdr_rx_gain_refresh_after(uint32_t ms) { (void)ms; mock_spend(2000); return false; }
 static uint32_t front_end_us = 80;
 int esp_sdr_dac_begin(enum esp_sdr_rate r)
@@ -475,24 +494,24 @@ static rcp_tx_request_t request(const char *hex, uint8_t tid)
         sscanf(hex + 2 * q.len, "%2x", &v);
         q.psdu[q.len] = (uint8_t)v;
     }
-    q.len += 2;
+    q.len = (uint8_t)(q.len + 2);
     return q;
 }
 /* A peer that acknowledges: watch our transmissions and answer 192 us after they end. */
 static void expect_ack(uint64_t end, uint8_t seq, bool fp, const char *what)
 {
     sent_t s;
-    CHECK(next_sent(&s), "%s: nothing sent", what);
+    CHECK_MSG(next_sent(&s), "%s: nothing sent", what);
     const double us = ((double)s.start - (double)end) / (double)US;
     if (*what)
         printf("  %-28s ACK at frame end + %.2f us\n", what, us);
-    CHECK(s.ok && s.len == 5 && s.psdu[2] == seq, "%s: ok %d len %d seq %d", what, s.ok, s.len, s.psdu[2]);
-    CHECK(((s.psdu[0] >> 4) & 1) == fp, "%s: fp", what);
-    CHECK(us > 191 && us < 193, "%s", what);
+    CHECK_MSG(s.ok && s.len == 5 && s.psdu[2] == seq, "%s: ok %d len %d seq %d", what, s.ok, s.len, s.psdu[2]);
+    CHECK_MSG(((s.psdu[0] >> 4) & 1) == fp, "%s: fp", what);
+    CHECK_MSG(us > 191 && us < 193, "%s", what);
 }
 static uint64_t soon(void) { return self->clock + 2000 * US + (uint64_t)(rand() % 1024) * 15; } // NOLINT(cert-msc30-c,cert-msc50-cpp): repeatable on purpose
 
-#if CONFIG_SDR_RADIO_LINK_EXP
+#ifdef CONFIG_SDR_RADIO_LINK_EXP
 #include "xp_cases.h"
 #else
 /* Until our first attempt of q has gone unanswered and the retry gap has begun; returns its start. */
@@ -500,11 +519,15 @@ static uint64_t into_gap(const rcp_tx_request_t *q)
 {
     start_over();
     CHECK(!R->submit_tx(radio.ctx, q));
-    while (!played_n)
-        ulTaskNotifyTake(1, 0), mock_spend(20 * US);
+    while (!played_n) {
+        ulTaskNotifyTake(1, 0);
+        mock_spend(20 * US);
+    }
     const uint64_t until = played[0].start + ((q->len + 6u) * 32u + 864u + 300u) * US;
-    while (self->clock < until)
-        ulTaskNotifyTake(1, 0), mock_spend(20 * US);
+    while (self->clock < until) {
+        ulTaskNotifyTake(1, 0);
+        mock_spend(20 * US);
+    }
     return played[0].start;
 }
 
@@ -515,7 +538,7 @@ static void retry_gap(void)
     puts("retry gap");
     const uint32_t gap = 3000;
     sent_t s;
-    sdr.tx.retry_gap_us = gap; /* core 1 has nothing to send now */
+    sdr.tx.retry_gap_us = (uint16_t)gap; /* core 1 has nothing to send now */
     rcp_tx_request_t q = request("61887162103412000001020304", 4);
 
     const uint64_t first = into_gap(&q);
@@ -528,7 +551,7 @@ static void retry_gap(void)
     for (int k = 1; k < 4; k++) {
         CHECK(next_sent(&s) && s.ok && s.psdu[2] == 0x71 && s.len == q.len);
         const double more = (double)(s.start - before) / (double)US - (q.len + 6) * 32 - 864 - gap;
-        CHECK(more >= 0 && more < 7 * 320 + 400, "attempt %d: %.1f us after the gap", k + 1, more);
+        CHECK_MSG(more >= 0 && more < 7 * 320 + 400, "attempt %d: %.1f us after the gap", k + 1, more);
         before = s.start;
     }
     CHECK(!next_sent(&s));
@@ -570,7 +593,7 @@ static void host(void *arg)
     CHECK(!R->get_rssi(radio.ctx, &dbm));
     printf("noise reads %d dBm\n", dbm);
     CHECK(sdr.tx.retry_gap_us == CONFIG_SDR_RADIO_RETRY_GAP_US);
-#if CONFIG_SDR_RADIO_LINK_EXP
+#ifdef CONFIG_SDR_RADIO_LINK_EXP
     xp_cases();
     if (CONFIG_SDR_RADIO_LINK_EXP_MODE == 1) { /* the cases below expect every ACK at 192 us */
         puts("PASS");
@@ -594,18 +617,18 @@ static void host(void *arg)
             start_over();
             end = air_at(soon(), in[k].hex, 15);
             run_ms(6);
-            CHECK(rx_n == in[k].deliver, "%s: %u frames", in[k].what, rx_n);
+            CHECK_MSG(rx_n == in[k].deliver, "%s: %u frames", in[k].what, rx_n);
             if (in[k].deliver) {
                 CHECK(rx[0].len == last_len && !memcmp(rx[0].psdu, air[(air_n - 1) % AIR].mod.ppdu + 6, last_len));
                 const double off = (double)rx[0].timestamp_us -
                                    (double)(end - (uint64_t)(last_len + 1) * 32 * US) / (double)US;
-                CHECK(off > -2 && off < 2, "timestamp off by %.1f", off);
-                CHECK((rx[0].flags == RCP_RX_FLAG_ACKED_FP) == (in[k].ack && in[k].fp), "flags");
-                CHECK(rx[0].rssi_dbm > -85 && rx[0].rssi_dbm < -70, "rssi %d", rx[0].rssi_dbm);
+                CHECK_MSG(off > -2 && off < 2, "timestamp off by %.1f", off);
+                CHECK_MSG((rx[0].flags == RCP_RX_FLAG_ACKED_FP) == (in[k].ack && in[k].fp), "flags");
+                CHECK_MSG(rx[0].rssi_dbm > -85 && rx[0].rssi_dbm < -70, "rssi %d", rx[0].rssi_dbm);
             }
             if (in[k].ack)
                 expect_ack(end, in[k].seq, in[k].fp, round ? "" : in[k].what);
-            CHECK(!next_sent(&s), "%s: extra transmission", in[k].what);
+            CHECK_MSG(!next_sent(&s), "%s: extra transmission", in[k].what);
         }
 
     puts("source match");
@@ -628,17 +651,19 @@ static void host(void *arg)
         strcpy(hex, "4188706210ffff0000");
         for (unsigned k = 9; k < n - 2; k++)
             sprintf(hex + 2 * k, "%02x", (k * 37 + n) & 255);
-        if (n < 11)
-            strcpy(hex, "010070"), sprintf(hex + 6, "%.*s", (int)(2 * (n - 5)), "aabbccddeeff");
+        if (n < 11) {
+            strcpy(hex, "010070");
+            sprintf(hex + 6, "%.*s", (int)(2 * (n - 5)), "aabbccddeeff");
+        }
         start_over();
         rcp_tx_request_t q = request(hex, 3);
-        CHECK(q.len == n, "%u %u", q.len, n);
+        CHECK_MSG(q.len == n, "%u %u", q.len, n);
         CHECK(!R->submit_tx(radio.ctx, &q));
         run_ms(20);
-        CHECK(res_n == 1 && res[0].status == RCP_TX_OK && res[0].tid == 3 && res[0].attempts == 1, "%u octets: n %u status %d", n, res_n, res_n ? (int)res[0].status : -1);
-        CHECK(next_sent(&s) && s.ok && s.len == n && !memcmp(s.psdu, q.psdu, n - 2), "%u octets not decoded (ok %d len %d)", n, s.ok, s.len);
+        CHECK_MSG(res_n == 1 && res[0].status == RCP_TX_OK && res[0].tid == 3 && res[0].attempts == 1, "%u octets: n %u status %d", n, res_n, res_n ? (int)res[0].status : -1);
+        CHECK_MSG(next_sent(&s) && s.ok && s.len == n && !memcmp(s.psdu, q.psdu, n - 2), "%u octets not decoded (ok %d len %d)", n, s.ok, s.len);
         const double off = (double)res[0].timestamp_us - ((double)s.start / (double)US + 160);
-        CHECK(off > -2 && off < 2, "timestamp %.1f", off);
+        CHECK_MSG(off > -2 && off < 2, "timestamp %.1f", off);
         CHECK(!next_sent(&s));
     }
 
@@ -647,38 +672,40 @@ static void host(void *arg)
     rcp_tx_request_t q = request("61887162103412000001020304", 4);
     CHECK(!R->submit_tx(radio.ctx, &q));
     run_ms(60);
-    CHECK(res_n == 1 && res[0].status == RCP_TX_NO_ACK && res[0].attempts == 4, "n %u st %d att %d", res_n, res[0].status, res[0].attempts);
+    CHECK_MSG(res_n == 1 && res[0].status == RCP_TX_NO_ACK && res[0].attempts == 4, "n %u st %d att %d", res_n, (int)res[0].status, res[0].attempts);
     for (int k = 0; k < 4; k++) {
-        const uint64_t before = s.start;
+        const uint64_t previous = s.start;
         CHECK(next_sent(&s) && s.ok && s.psdu[2] == 0x71);
-        const double more = (double)(s.start - before) / (double)US - (q.len + 6) * 32 - 864 - sdr.tx.retry_gap_us;
-        CHECK(!k || (more >= 0 && more < 7 * 320 + 400), "attempt %d: %.1f us", k + 1, more);
+        const double more = (double)(s.start - previous) / (double)US - (q.len + 6) * 32 - 864 - sdr.tx.retry_gap_us;
+        CHECK_MSG(!k || (more >= 0 && more < 7 * 320 + 400), "attempt %d: %.1f us", k + 1, more);
     }
 
     puts("transmit, acknowledged");
-    for (int k = 0; k < 20; k++) {
+    for (unsigned k = 0; k < 20; k++) {
         start_over();
         q.psdu[2] = (uint8_t)(0x80 + k);
         CHECK(!R->submit_tx(radio.ctx, &q));
-        while (!played_n)
-            ulTaskNotifyTake(1, 0), mock_spend(20 * US);
+        while (!played_n) {
+            ulTaskNotifyTake(1, 0);
+            mock_spend(20 * US);
+        }
         char ack[8];
-        sprintf(ack, "%02x00%02x", k & 1 ? 0x12 : 0x02, 0x80 + k);
-        air_at(played[0].start + (13 + 2 + 6) * 32 * US + (uint64_t)(192 + k % 12) * US, ack, 15);
+        sprintf(ack, "%02x00%02x", k & 1 ? 0x12u : 0x02u, 0x80 + k);
+        air_at(played[0].start + (13 + 2 + 6) * 32 * US + (192 + k % 12) * US, ack, 15);
         run_ms(8);
-        CHECK(res_n == 1 && res[0].status == RCP_TX_OK && res[0].acked && res[0].attempts == 1 &&
-              res[0].ack_fp == (k & 1) && res[0].ack_seq == 0x80 + k, "n %u st %d att %d", res_n, res[0].status, res[0].attempts);
+        CHECK_MSG(res_n == 1 && res[0].status == RCP_TX_OK && res[0].acked && res[0].attempts == 1 &&
+              res[0].ack_fp == (k & 1) && res[0].ack_seq == 0x80 + k, "n %u st %d att %d", res_n, (int)res[0].status, res[0].attempts);
         CHECK(!rx_n);
     }
 
     puts("polls while frames are queued");
     unsigned acks = 0, ours = 0, polls = 0;
     CHECK(!R->src_match_enable(radio.ctx, false));
-    for (int k = 0; k < 40; k++) {
+    for (unsigned k = 0; k < 40; k++) {
         start_over();
-        end = air_at(self->clock + (uint64_t)(200 + 97 * k) * US, "63889962100000341204", 15);
+        end = air_at(self->clock + (200 + 97 * k) * US, "63889962100000341204", 15);
         if (getenv("VERBOSE"))
-            printf("  poll %d ends at %.1f us\n", k, (double)end / (double)US);
+            printf("  poll %u ends at %.1f us\n", k, (double)end / (double)US);
         rcp_tx_request_t b = request("4188726210ffff00000102030405060708090a0b0c0d0e0f", 5);
         CHECK(!R->submit_tx(radio.ctx, &b));
         run_ms(12);
@@ -687,18 +714,18 @@ static void host(void *arg)
         run_ms(12);
         CHECK(res_n == 2);
         if (getenv("VERBOSE"))
-            printf("  poll %d: sfd %u windows %u\n", k, sdr.diag.sfd, sdr.diag.windows);
+            printf("  poll %u: sfd %u windows %u\n", k, sdr.diag.sfd, sdr.diag.windows);
         bool overlap = false, acked = false;
         while (next_sent(&s)) {
             CHECK(s.ok);
             if (getenv("VERBOSE"))
-                printf("  poll %d: sent %d octets at poll end %+.1f us\n", k, s.len,
+                printf("  poll %u: sent %d octets at poll end %+.1f us\n", k, s.len,
                        ((double)s.start - (double)end) / (double)US);
             if (s.len == 5) {
                 acks++;
                 acked = true;
                 const double us = ((double)s.start - (double)end) / (double)US;
-                CHECK(us > 191 && us < 293, "ACK at %.1f", us);
+                CHECK_MSG(us > 191 && us < 293, "ACK at %.1f", us);
                 CHECK(s.psdu[0] == 0x12);
             } else {
                 ours++;
@@ -709,7 +736,7 @@ static void host(void *arg)
         polls++;
         if (!acked && !overlap)
             printf("  windows %u sfd %u good %u bad %u supp %u aborted %u rx %u\n", sdr.diag.windows, sdr.diag.sfd, sdr.stats.rx_good, sdr.stats.rx_bad_fcs, sdr.stats.ack_suppressed, sdr.diag.aborted, rx_n);
-        CHECK(acked || overlap, "poll %d neither acknowledged nor hidden by our own frame", k);
+        CHECK_MSG(acked || overlap, "poll %u neither acknowledged nor hidden by our own frame", k);
     }
     printf("  %u polls, %u acknowledged, %u frames sent\n", polls, acks, ours);
 
@@ -721,7 +748,7 @@ static void host(void *arg)
     printf("  carrier reads %d dBm\n", dbm);
     CHECK(!R->submit_tx(radio.ctx, &q));
     run_ms(200);
-    CHECK(res_n == 1 && res[0].status == RCP_TX_CCA_FAILURE && res[0].attempts == 0, "n %u st %d", res_n, res[0].status);
+    CHECK_MSG(res_n == 1 && res[0].status == RCP_TX_CCA_FAILURE && res[0].attempts == 0, "n %u st %d", res_n, (int)res[0].status);
     CHECK(!played_n);
     carrier_amplitude = 0;
 
@@ -755,7 +782,7 @@ static void host(void *arg)
     run_ms(5);
     CHECK(!R->set_enabled(radio.ctx, false));
     run_ms(2);
-    CHECK(res_n == 14, "%u", res_n);
+    CHECK_MSG(res_n == 14, "%u", res_n);
     for (uint8_t k = 0; k < 14; k++)
         CHECK(res[k].tid == k);
     CHECK(res[13].status == RCP_TX_ABORTED);
@@ -811,13 +838,13 @@ static void host(void *arg)
     run_ms(6);
     CHECK(rx_n == 1);
     expect_ack(end, 0xa4, false, "after 19 s");
-#if !CONFIG_SDR_RADIO_LINK_EXP
+#ifndef CONFIG_SDR_RADIO_LINK_EXP
     retry_gap();
 #endif
 
     sdr_radio_diag_t d;
     sdr_radio_get_diag(&d);
-#if CONFIG_SDR_RADIO_LINK_EXP
+#ifdef CONFIG_SDR_RADIO_LINK_EXP
     CHECK(before.tx_dac_fault == 0 && before.ack_not_staged == 0);
 #endif
     printf("stale or misplaced words fed: %u\n", wrong_words);

@@ -52,6 +52,9 @@ static bool on_event(void *ctx, const zb_demod_event_t *ev)
         rec.state = 0;
         rec.abort++;
         break;
+    default: /* there are no others */
+        rec.order_ok = false;
+        break;
     }
     return !rec.stop;
 }
@@ -75,7 +78,8 @@ static void add(const uint8_t *psdu, uint8_t len, double start, double amp, doub
     uint8_t ppdu[133];
     const size_t octets = refmod_ppdu(ppdu, psdu, len);
     const double stop = start + (double)octets * 512 + 30;
-    for (int k = start > 0 ? (int)ceil(start) : 0; k < MAX && k < stop; k++) {
+    const double first = ceil(start);
+    for (int k = start > 0 ? (int)first : 0; k < MAX && k < stop; k++) {
         double i, q;
         refmod_iq(ppdu, octets, (k - start) * (1 + ppm * 1e-6) / 8, &i, &q);
         const double p = 0.7 + 6.283185307 * cfo / 16e6 * k;

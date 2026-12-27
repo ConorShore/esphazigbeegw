@@ -53,6 +53,9 @@ typedef struct {
     bool noisy;
 } setup_t;
 
+/* Room for a label with any double: %.0f alone may write 310 characters. */
+enum { LABEL = 352 };
+
 /* Packet error rate in percent for both variants on the same samples. */
 static void per(const setup_t *setup, uint8_t len, int count, double out[2])
 {
@@ -78,7 +81,7 @@ static void per(const setup_t *setup, uint8_t len, int count, double out[2])
         memset(re, 0, total * sizeof *re);
         memset(im, 0, total * sizeof *im);
         /* Random start: any sample phase, any fraction of a sample. */
-        const double start = LEAD - 1024 * refmod_uniform(&seed);
+        const double start = (double)LEAD - 1024 * refmod_uniform(&seed);
         for (int b = 0; b < burst; b++) {
             refmod_random_psdu(psdu[b], len, &seed);
             refmod_ppdu(ppdu, psdu[b], len);
@@ -148,7 +151,7 @@ static setup_t base(double snr)
 
 static void table_snr(void)
 {
-    char label[64];
+    char label[LABEL];
     static const double offsets[3] = {0, 100e3, -200e3};
     for (int o = 0; o < 3; o++) {
         snprintf(label, sizeof label, "SNR, carrier offset %+.0f kHz", offsets[o] / 1e3);
@@ -172,7 +175,7 @@ static void table_cfo(void)
                 setup_t s = base(k ? 0 : 10);
                 s.ch.cfo_hz = khz[c] * 1e3;
                 s.ch.invert = inv;
-                char label[64];
+                char label[LABEL];
                 snprintf(label, sizeof label, "%+.0f kHz%s", khz[c], inv ? ", inverted" : "");
                 row(label, &s);
             }
@@ -202,7 +205,7 @@ static void table_dc(void)
         s.ch.dc_i = 150 * dc[k];
         s.ch.dc_q = -150 * dc[k];
         s.ch.cfo_hz = 60e3;
-        char label[64];
+        char label[LABEL];
         snprintf(label, sizeof label, "%.1f", dc[k]);
         row(label, &s);
     }
@@ -242,7 +245,7 @@ static void table_interferer(void)
             s.ch.cfo_hz = -60e3;
             s.ch.interferer = 20 * pow(10, db / 20.0);
             s.ch.interferer_hz = c == 0 ? 0.03e6 : c == 1 ? 5e6 : -5e6;
-            char label[64];
+            char label[LABEL];
             snprintf(label, sizeof label, "%+d dB at %+.0f MHz", db, s.ch.interferer_hz / 1e6);
             row(label, &s);
         }
@@ -400,7 +403,7 @@ static void table_speed(void)
                 best = d < best ? d : best;
             }
             printf("| zb_demod_feed, %s, %s | %.2f |\n", variants[v].name,
-                   f ? "95 % in a frame" : "noise", best / N);
+                   f ? "95 % in a frame" : "noise", best / (double)N);
         }
     static zb_mod_lut_t lut;
     static uint32_t bank[24 * 640];

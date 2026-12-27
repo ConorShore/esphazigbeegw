@@ -40,7 +40,8 @@ int main(void)
             good = 0;
             (void)zb_demod_feed(&rx, words, (uint32_t)m, 0);
             zb_demod_reset(&rx); /* as before an ACK: the value must survive */
-            const double got = (double)zb_demod_carrier(&rx) * 2000.0 / 4294967296.0, off = fabs(got - khz[k]);
+            const int32_t carrier = zb_demod_carrier(&rx);
+            const double got = (double)carrier * 2000.0 / 4294967296.0, off = fabs(got - khz[k]);
             if (off > worst)
                 worst = off;
             if (good != 1 || off > 5) {

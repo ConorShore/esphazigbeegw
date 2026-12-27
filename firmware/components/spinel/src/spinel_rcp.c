@@ -78,7 +78,8 @@ static uint32_t status_of(rcp_err_t err)
     case RCP_ERR_NOT_FOUND: return SPINEL_STATUS_ITEM_NOT_FOUND;
     case RCP_ERR_UNSUPPORTED: return SPINEL_STATUS_UNIMPLEMENTED;
     case RCP_ERR_TIMEOUT:
-    case RCP_ERR_FAILED: break;
+    case RCP_ERR_FAILED:
+    default: break;
     }
     return SPINEL_STATUS_FAILURE;
 }
@@ -90,7 +91,8 @@ static uint32_t status_of_tx(rcp_tx_status_t s)
     case RCP_TX_NO_ACK: return SPINEL_STATUS_NO_ACK;
     case RCP_TX_CCA_FAILURE: return SPINEL_STATUS_CCA_FAILURE;
     case RCP_TX_ABORTED: return SPINEL_STATUS_DROPPED;
-    case RCP_TX_FAILED: break;
+    case RCP_TX_FAILED:
+    default: break;
     }
     return SPINEL_STATUS_FAILURE;
 }
@@ -608,7 +610,7 @@ static uint32_t submit_stream_raw(spinel_rcp_t *rcp, uint8_t tid, spinel_reader_
         return status_of(e);
     /* With MAC security OpenThread's host expects a key index and frame counter after a true
      * "header updated". We never write those, so say false (FCF bit 3 = security enabled). */
-    rcp->tx_header_updated[(rcp->tx_head + rcp->tx_count) % TX_FLAGS] =
+    rcp->tx_header_updated[((unsigned)rcp->tx_head + rcp->tx_count) % TX_FLAGS] =
         header_updated && !(req.psdu[0] & 0x08u);
     rcp->tx_count++;
     return SPINEL_STATUS_OK;

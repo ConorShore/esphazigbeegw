@@ -4,6 +4,17 @@
 #include "zb_energy.h"
 #include "zb_mod.h"
 
+/* What lx7sim.py finds by name in the ELF file: nothing here is called from C. */
+extern uint32_t words[1024];
+extern uint32_t events[8];
+void h_init(void);
+void h_callback(void);
+void h_feed(uint32_t n, uint32_t first);
+void h_render(void);
+void h_patch(void);
+void h_slice(void);
+void h_energy(void);
+
 static zb_demod_t rx;
 static zb_mod_lut_t lut;
 static zb_mod_wave_t wave;
@@ -23,7 +34,7 @@ static bool on_event(void *ctx, const zb_demod_event_t *ev)
 
 void h_init(void)
 {
-    zb_demod_init(&rx, on_event, 0);
+    zb_demod_init(&rx, on_event, NULL);
     zb_mod_wave_init(&wave, 230, false, &lut);
     uint8_t psdu[127];
     for (unsigned k = 0; k < 127u; k++)
@@ -34,7 +45,7 @@ void h_init(void)
 void h_callback(void)
 {
     static const zb_demod_event_t ev = {.kind = ZB_DEMOD_EV_ABORT};
-    (void)on_event(0, &ev);
+    (void)on_event(NULL, &ev);
 }
 void h_feed(uint32_t n, uint32_t first) { (void)zb_demod_feed(&rx, words, n, first); }
 void h_render(void) { zb_mod_render(&mod, 24 * 640, bank, 24 * 640); }
