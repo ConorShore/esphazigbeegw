@@ -82,7 +82,7 @@ static void synthesize(uint32_t *out, uint64_t from, uint32_t n, uint8_t channel
                 i = (ia + ib) * 0.5 * level / ZB_MOD_AMPLITUDE_DEFAULT;
                 q = (qa + qb) * 0.5 * level / ZB_MOD_AMPLITUDE_DEFAULT;
             }
-            const double ph = TAU * cfo * (double)(m - start) / ZB_RX_SAMPLE_HZ + t->start_us % 7u;
+            const double ph = TAU * cfo * (double)(m - start) / ZB_RX_SAMPLE_HZ + (double)(t->start_us % 7u);
             const double x = i * cos(ph) - q * sin(ph), y = i * sin(ph) + q * cos(ph);
             re[k] += x;
             im[k] += peer && w.invert ? -y : y;

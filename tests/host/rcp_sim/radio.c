@@ -560,7 +560,7 @@ static rcp_err_t op_set_channel(void *p, uint8_t channel)
 static rcp_err_t op_set_tx_power(void *p, int8_t dbm, int8_t *actual)
 {
     (void)p;
-    s.power = dbm > MAX_POWER ? MAX_POWER : dbm < MIN_POWER ? MIN_POWER : dbm;
+    s.power = (int8_t)(dbm > MAX_POWER ? MAX_POWER : dbm < MIN_POWER ? MIN_POWER : dbm);
     *actual = s.power;
     return RCP_OK;
 }

@@ -9,6 +9,7 @@
 set -eu
 umask 077 # the data folder holds the network key (zoh.save, database, logs)
 HERE=$(cd "$(dirname "$0")" && pwd)
+# shellcheck source=env.sh
 . "$HERE/env.sh"
 [ -d "$HERE/node_modules/zigbee2mqtt" ] || { echo "Run first: cd $HERE && PATH=$NODE_DIR:\$PATH npm ci" >&2; exit 1; }
 

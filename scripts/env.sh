@@ -4,6 +4,7 @@
 # SSL_CERT_FILE: the python.org Python for macOS ships without a configured CA bundle.
 export SSL_CERT_FILE="${SSL_CERT_FILE:-/etc/ssl/cert.pem}"
 export IDF_PATH="${IDF_PATH:-$HOME/esp/esp-idf-v6.1.1}"
+# shellcheck source=/dev/null
 . "$IDF_PATH/export.sh" >/dev/null
 # ESPPORT: kept if set, otherwise the only USB device with the ID of the board's CH343P bridge. Building
 # needs no board, so a failed search is only reported. Same rule as host/tools/find_port.py, repeated

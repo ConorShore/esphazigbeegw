@@ -20,11 +20,11 @@ lint_shell() {
     while IFS= read -r f; do
         [ -f "$f" ] || continue
         case $f in
-        *.sh) sh=sh ;;
+        *.sh) sh='sh' ;;
         *)
             case $(head -c 64 "$f" 2>/dev/null | head -n 1 | tr -d '\0') in
-            '#!'*bash*) sh=bash ;;
-            '#!'*/sh* | '#!'*' sh'*) sh=sh ;;
+            '#!'*bash*) sh='bash' ;;
+            '#!'*/sh* | '#!'*' sh'*) sh='sh' ;;
             *) continue ;;
             esac ;;
         esac

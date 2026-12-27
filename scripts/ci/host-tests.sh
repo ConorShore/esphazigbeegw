@@ -87,6 +87,7 @@ do_app() {
         -r host/gateway_firmware/requirements.txt
     # Apart, because pip accepts no unpinned name in a --require-hashes installation.
     "$d/venv/bin/python" -m pip install --quiet --disable-pip-version-check pytest
+    # shellcheck disable=SC2015  # the log is wanted whichever of the two failed
     cmake -S tests/host -B "$d/sim" -G Ninja -DZB_SANITIZE=address,undefined > "$REPORT/app-sim-build.log" &&
         cmake --build "$d/sim" --target rcp_sim >> "$REPORT/app-sim-build.log" ||
         { cat "$REPORT/app-sim-build.log"; echo "app: rcp_sim did not build" >&2; exit 1; }

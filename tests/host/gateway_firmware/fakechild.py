@@ -12,7 +12,7 @@ from fwfakes import FakeFlash  # noqa: E402
 from gateway_firmware import flashproc  # noqa: E402
 
 path = pathlib.Path(sys.argv[1])
-log = open(sys.argv[2], "a") if len(sys.argv) > 2 else None
+log = open(sys.argv[2], "a") if len(sys.argv) > 2 else None  # noqa: SIM115  open until the process ends
 delay = float(sys.argv[3]) if len(sys.argv) > 3 else 0
 
 

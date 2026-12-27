@@ -53,6 +53,7 @@ static uint32_t acquire(_Atomic uint32_t *active, _Atomic uint32_t *reading)
  * buffer; returning early therefore changes nothing. REMOVE looks for missing entries in the
  * published table, so that an address listed twice is not an error.
  */
+/* NOLINTBEGIN(bugprone-macro-parentheses): the arguments are types and part of a name */
 #define DEFINE_TABLE(kind, table_t, entry_t)                                                       \
     static size_t find_##kind(const entry_t *addr, size_t count, entry_t x)                        \
     {                                                                                              \
@@ -100,6 +101,7 @@ static uint32_t acquire(_Atomic uint32_t *active, _Atomic uint32_t *reading)
         return hit;                                                                                \
     }
 
+/* NOLINTEND(bugprone-macro-parentheses) */
 DEFINE_TABLE(short, zb_srcmatch_short_t, uint16_t)
 DEFINE_TABLE(ext, zb_srcmatch_ext_t, uint64_t)
 

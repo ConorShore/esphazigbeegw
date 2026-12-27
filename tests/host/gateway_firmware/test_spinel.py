@@ -11,7 +11,7 @@ from conftest import ROOT
 from gateway_firmware import job, port, spinel
 
 sys.path.insert(0, str(ROOT / "host/tools"))
-import spinel_probe  # noqa: E402
+import spinel_probe
 
 SIM = os.environ.get("RCP_SIM") or str(ROOT / "build/host/rcp_sim/rcp_sim")
 SIM_VERSION = "ESPHAZIGBEEGW-SIM/0.1.0; HOST"

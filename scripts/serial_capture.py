@@ -35,7 +35,7 @@ if o.reset:
     s.rts = True    # EN low
     time.sleep(0.1)
     s.rts = False   # run
-f = open(o.out, "wb") if o.out else None
+f = open(o.out, "wb") if o.out else None  # noqa: SIM115  open for the whole run
 start = time.time()
 sends = []
 for c in o.send:

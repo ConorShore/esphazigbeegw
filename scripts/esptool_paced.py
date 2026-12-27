@@ -10,7 +10,7 @@ port's timeout for every packet, pyserial then sets the line parameters again, a
 baud rate for a moment while data arrives. So a new timeout is only stored, which is all read() needs.
 Usage: same arguments as esptool. Details: docs/measurements/M1-bringup.md
 """
-import os, sys, time
+import os, time
 import serial
 
 CHUNK = int(os.environ.get("PACE_CHUNK", "192"))
@@ -31,5 +31,5 @@ def store_timeout(self, seconds):
 
 serial.Serial.write = paced
 serial.Serial.timeout = property(lambda self: self._timeout, store_timeout)
-import esptool
+import esptool  # noqa: E402  after the patch above
 esptool._main()

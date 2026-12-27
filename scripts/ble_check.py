@@ -6,7 +6,7 @@ Reads "DUMP" blocks from a bring-up log, demodulates LE 1M and reports CRC-24 re
 Addresses and payloads are deliberately not printed.
   ble_check.py LOG [BLE_CHANNEL]
 """
-import re, sys, math
+import math, pathlib, re, sys
 
 ch = int(sys.argv[2]) if len(sys.argv) > 2 else 39
 AA = 0x8E89BED6
@@ -14,8 +14,8 @@ pre = [(AA >> k) & 1 for k in range(32)]
 
 def words(path):
     cur = None
-    for line in open(path, errors="replace"):
-        line = line.strip()
+    for line in pathlib.Path(path).read_text(errors="replace").splitlines():
+        line = line.strip()  # noqa: PLW2901
         if line.startswith("DUMP ch"): cur = []
         elif line.startswith("DUMP end"):
             if cur: yield cur

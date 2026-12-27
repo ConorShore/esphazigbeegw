@@ -77,7 +77,7 @@ class Call:
     def run(self, function):
         try:
             function()
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001  the caller reads .error
             self.error = e
         self.done = True
 
@@ -445,7 +445,7 @@ class Guard:
             except Cancelled:
                 log.info("told to stop: the job is given up")
                 self.recover()
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001  the Zigbee app must be started again
                 log.error("the job failed: %s", redact(f"{type(e).__name__}: {e}"))
                 self.recover()
             self.finish()
@@ -637,7 +637,7 @@ class Guard:
         for attempt in range(2):
             try:
                 return self._finish(attempts)
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001  tried once more, then later
                 log.error("the end of the job failed: %s", redact(f"{type(e).__name__}: {e}"))
 
     def _finish(self, attempts):
@@ -1163,7 +1163,7 @@ class Guard:
         for attempt in range(2):
             try:
                 return self._recover()
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001  never raises, see above
                 log.error("the recovery failed: %s", redact(f"{type(e).__name__}: {e}"))
         journal = self.journal
         unverified = self._unverified() if journal.get("stage") in SWITCHED and journal.get("switch") else None

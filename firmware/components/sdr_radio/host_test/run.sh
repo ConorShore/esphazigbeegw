@@ -3,6 +3,7 @@
 # Build and run the host test of sdr_radio:  firmware/components/sdr_radio/host_test/run.sh [builddir [mode]]
 # RETRY_GAP_US=3000 run.sh ... builds with that CONFIG_SDR_RADIO_RETRY_GAP_US (default 0).
 # mode 0, 1 or 3: with the link experiment (CONFIG_SDR_RADIO_LINK_EXP) in that mode. Without it: the product.
+# shellcheck disable=SC2086  # $F, $INC, $SIM, $OBJ and $XPSRC are lists of words
 set -eu
 cd "$(dirname "$0")"
 C=../..

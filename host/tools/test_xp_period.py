@@ -8,9 +8,9 @@ import sys
 import pytest
 
 sys.path.insert(0, os.path.dirname(__file__))
-import xp_analyze as xp  # noqa: E402
-import xp_period as per  # noqa: E402
-from test_xp_analyze import XP, Builder, psdu  # noqa: E402
+import xp_analyze as xp
+import xp_period as per
+from test_xp_analyze import XP, Builder, psdu
 
 PERIOD = 103_950.0
 LENGTH = 45                  # PSDU of our frames

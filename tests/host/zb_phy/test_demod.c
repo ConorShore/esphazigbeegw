@@ -151,6 +151,7 @@ TEST(loopback_noiseless)
                         bad++;
                     check_positions(start);
                     late = rec.late > late ? rec.late : late;
+                    REQUIRE(rec.n > 0);
                     CHECK_EQ(rec.ev[rec.n - 1].kind, ZB_DEMOD_EV_END);
                     CHECK_EQ(rec.ev[rec.n - 1].chip_err_x16, 0);
                     CHECK_EQ(rec.ev[rec.n - 1].lqi, 255);
@@ -304,7 +305,7 @@ TEST(stop_and_resume)
             const uint32_t m = n - pos < 1024 ? (uint32_t)n - pos : 1024;
             const uint32_t used = feed(words + pos, m, pos);
             if (used < m) {
-                CHECK(rec.n > last);
+                REQUIRE(rec.n > last);
                 CHECK_EQ(rec.ev[rec.n - 1].kind, kind);
             }
             last = rec.n;

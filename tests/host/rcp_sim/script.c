@@ -109,6 +109,7 @@ static void saw(expect_kind_t kind, int from, int to, int fp, const uint8_t *d, 
     for (expect_t *e = open_expects; e; e = e->next) {
         if (e->kind != kind || (e->from != ANY && e->from != from) ||
             (e->to != ANY && e->to != to) || (e->fp != ANY && e->fp != fp) ||
+            /* cppcheck-suppress nullPointer ; d is NULL only with n == 0, which the test before rules out */
             e->match_len > n || (e->match_len && memcmp(e->match, d, e->match_len) != 0) ||
             (event && strcmp(e->event, event) != 0))
             continue;

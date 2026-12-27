@@ -203,7 +203,8 @@ def load(data, chip_revision=None, block_revision=None):
     if d[0] != DESCRIPTOR_MAGIC:
         raise ImageError("wrong", "no application descriptor")
     body = data[:size]
-    return Image(size=size, sha256=hashlib.sha256(body).hexdigest(), md5=hashlib.md5(body).hexdigest(),
+    # MD5 because the ROM loader and esptool compare flash with it; the check against tampering is SHA-256.
+    return Image(size=size, sha256=hashlib.sha256(body).hexdigest(), md5=hashlib.md5(body).hexdigest(),  # noqa: S324
                  hash_appended=bool(header[12]), version=_text(d[3]), project_name=_text(d[4]),
                  time=_text(d[5]), date=_text(d[6]), idf_version=_text(d[7]), elf_sha256=d[8].hex(),
                  has_marker=MARKER in body)

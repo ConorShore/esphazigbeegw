@@ -293,7 +293,7 @@ def test_return_while_every_test_is_too_slow(world):  # noqa: F811
 @pytest.mark.parametrize("failure", ["lost_requests", "slow", "no_answer"])
 def test_sigterm_and_one_failure_do_not_bring_the_faulty_one_back(world, op, running, failure):  # noqa: F811
     w = world(faults={"0.1.0": running, "0.2.0": "scan"}, stored=STORED)
-    fail_at_the_other(w, [failure], lambda: w.guard.terminate())
+    fail_at_the_other(w, [failure], w.guard.terminate)
     text = w.run(op)
     assert "did not start" not in text and w.board.version == "0.0.9" and w.store.get("unverified")
     w.come_back()
@@ -307,7 +307,7 @@ def test_sigterm_and_one_failure_blame_nobody(world, op, killed):  # noqa: F811
     """The old firmware passed, so it comes back; also if the process dies during the switch back."""
     from svcfakes import Death
     w = world(stored=STORED)
-    fail_at_the_other(w, ["lost_requests"], lambda: w.guard.terminate())
+    fail_at_the_other(w, ["lost_requests"], w.guard.terminate)
     if killed:
         real = w.board.flash
 
@@ -406,7 +406,7 @@ def test_sigterm_and_one_question_that_fails(world, op, stage, how):  # noqa: F8
             fail_questions(w, how)
             w.guard.terminate()
 
-    class Everywhere:
+    class Everywhere:  # noqa: PLW1641  never hashed
         def __eq__(self, _):
             return True
     points.at, points.act = Everywhere(), act

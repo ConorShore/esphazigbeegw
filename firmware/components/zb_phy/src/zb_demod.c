@@ -632,7 +632,8 @@ static void rotate_window(rx_t *s, uint32_t n)
 {
     const window_t *const w = s->window + 1 + n;
     const int32_t *const ph = s->phasor + 2u * n;
-    s->chip[n] = rotate(w->on_i, w->on_q, ph, s->upper);
+    /* n < 32: collect() starts at s->k, which every completed symbol sets back to 0. */
+    s->chip[n] = rotate(w->on_i, w->on_q, ph, s->upper); /* NOLINT(clang-analyzer-security.ArrayBound) */
     if (n & 1u)
         s->chip[32u + n] = rotate(w->mid_i, w->mid_q, ph, s->upper);
 }
