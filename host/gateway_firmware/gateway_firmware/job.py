@@ -602,7 +602,7 @@ class Guard:
             raise Stop("no_answer") from None
         try:
             baud = int(options.get("baudrate") or spinel.BAUD)
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):
             baud = spinel.BAUD
         return baud, info.get("state") in RUNNING
 
@@ -1214,7 +1214,7 @@ class Guard:
             options = info.get("options")
             try:
                 baud = int(options["baudrate"])
-            except (KeyError, TypeError, ValueError):
+            except (KeyError, TypeError, ValueError, OverflowError):
                 pass
         try:
             with self.hw.link(baud) as link:

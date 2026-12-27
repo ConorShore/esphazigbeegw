@@ -17,6 +17,7 @@ import functools
 import hashlib
 import io
 import json
+import logging
 import os
 import pathlib
 import random
@@ -30,13 +31,13 @@ import bootmodel
 import pytest
 from fwfakes import make_flash, make_image
 from gateway_firmware import feed, image, mqtt, otadata, supervisor
-from svcfakes import START
+from svcfakes import START, FakeSupervisor
 from test_feed import DOWNLOAD, LIST, SERVER, Answer, Setup, manifest
 from test_service import App
 
 SEED = int(os.environ.get("FUZZ_SEED", "1"))
 SECONDS = float(os.environ.get("FUZZ_SECONDS", "0"))
-SHARES = {"manifest": 2, "image": 3, "feed": 3, "otadata": 1, "supervisor": 1, "commands": 1, "install": 4}
+SHARES = {"manifest": 2, "image": 3, "feed": 3, "otadata": 1, "supervisor": 1, "broker": 2, "commands": 1, "install": 4}
 GOOD = make_image("0.2.0")
 ONLY_CASE = os.environ.get("FUZZ_CASE")
 
@@ -427,6 +428,78 @@ def test_supervisor(monkeypatch):
         assert isinstance(data, dict)
         return "answer"
     campaign("supervisor", 1000, one)
+
+
+class DamagedSupervisor(FakeSupervisor):
+    """The fake one, but what it says goes through the real client, half of the time damaged."""
+
+    def __init__(self, clock, rng, monkeypatch, **options):
+        super().__init__(clock, **options)
+        self.rng, self.damaged = rng, 0
+        self.client = supervisor.Supervisor("core_x", "token", "http://127.0.0.1:1")
+        monkeypatch.setattr(self.client, "_opener", self)
+        self.broker["ssl"] = False
+
+    def open(self, _request, timeout):
+        body = {"result": "ok", "data": self.data}
+        damage = self.rng.random() < 0.5
+        self.damaged += damage
+        answer = io.BytesIO(mutate_json(self.rng, body, 4) if damage else json.dumps(body).encode())
+        answer.status = 200
+        return answer
+
+    def info(self):
+        self.data = super().info()
+        return self.client.info()
+
+    def self_info(self):
+        self.data = super().self_info()
+        return self.client.self_info()
+
+    def mqtt(self):
+        self.data = super().mqtt()
+        return self.client.mqtt()
+
+
+def test_broker(tmp_path, monkeypatch, caplog):
+    """The app with a damaged Supervisor and the real MQTT client, which connects to nothing: starting, looking for the
+    broker and reading the version raise nothing, not in the background either, and write nothing to the board."""
+    caplog.set_level(logging.ERROR)
+
+    def one(rng):
+        caplog.clear()
+        for old in tmp_path.glob("*.json"):
+            old.unlink()
+        a, clients = App(tmp_path, releases=()), []
+        try:
+            a.supervisor = a.board.supervisor = DamagedSupervisor(
+                a.clock, rng, monkeypatch, state=rng.choice(["started", "stopped"]))
+            a.new_process()
+
+            def make_client(login):
+                clients.append(mqtt.make_client(login))
+                clients[-1].loop_start = lambda: None  # no thread, no network
+                return clients[-1]
+            a.service._make_client = make_client
+            before = bytes(a.board.flash_data)
+            a.service.start()
+            a.steps(12)
+            a.service._event("command", "esphazigbeegw/button/read/command", "PRESS")
+            a.service.step()
+            a.until_idle()
+            for call in (a.service._mqtt_call, a.service._watchdog_call, a.service._check_call):
+                assert call.error is None, repr(call.error)
+            unexpected = [r.getMessage() for r in caplog.records if "job failed" in r.getMessage()]
+            assert not unexpected, unexpected
+            assert bytes(a.board.flash_data) == before and a.service.view().status
+            for client in clients:
+                assert 0 < client._port < 65536
+                (client._host + (client._username or b"").decode()).encode()
+        finally:
+            a.clock.close()
+        return f"{'a' if clients else 'no'} broker used"
+    seen = campaign("broker", 150, one)
+    assert ONLY_CASE or seen["a broker used"] and seen["no broker used"]
 
 
 @pytest.fixture

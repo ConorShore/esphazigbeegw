@@ -148,6 +148,18 @@ class Connection:
         return changed
 
 
+def is_usable(login):
+    """Whether the client can be given what Supervisor.mqtt() returned. Port 0 and a user name that is not valid
+    Unicode raise a ValueError in it; such a host name ends its thread."""
+    port = str(login.get("port", ""))
+    try:
+        for name in ("host", "username", "password"):
+            str(login.get(name)).encode()
+        return bool(login.get("host")) and port.isascii() and port.isdigit() and 0 < int(port) < 65536
+    except ValueError:
+        return False
+
+
 def make_client(login):
     """paho client for what Supervisor.mqtt() returned."""
     import paho.mqtt.client as paho

@@ -3,6 +3,12 @@
 These are versions of the app. The firmware has its own versions and
 [releases](https://github.com/ConorShore/esphazigbeegw/releases).
 
+## 0.1.2
+
+- An absurdly large waiting time in an answer from GitHub no longer makes the app ask again without a pause.
+- A broker or a baud rate from the Supervisor that makes no sense no longer causes an internal error, or ends the app
+  at its start.
+
 ## 0.1.1
 
 - Gives up its exclusive use of the serial port when it closes it. On Linux the port could otherwise stay closed to
