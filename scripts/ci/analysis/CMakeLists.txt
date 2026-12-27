@@ -9,6 +9,9 @@ get_filename_component(ZB_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/../../.. ABSOLUTE)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(RCP_SIM_WAVEFORM ON CACHE BOOL "" FORCE)
 set(ZB_SANITIZE "" CACHE STRING "" FORCE) # sanitizer checks in the code would be analysed too
+# The analysers judge for themselves: no -Werror from firmware/warnings in the command lines they read.
+# clang-tidy reads GCC's, and a GCC warning flag that it does not know must not be an error there.
+set(ZB_WERROR off CACHE STRING "" FORCE)
 add_subdirectory(${ZB_ROOT}/tests/host host)
 
 # The flags and include paths of firmware/components/sdr_radio/host_test/run.sh, copied by hand: a new source, path or

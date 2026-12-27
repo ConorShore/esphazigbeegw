@@ -4,17 +4,22 @@ The rule ([roadmap, goal 8](../../docs/ROADMAP.md#8-all-compiler-warnings-on-non
 warning its compilers offer that can apply to it, and compiles without one. This directory is the one place that says what "every warning"
 means, what is left out, and why.
 
-**State on 2026-12-27: the lists exist and are measured, no target uses them yet.** Every target is still marked `BASELINE` in its
-`CMakeLists.txt` and is built with the flags it had. The count with the lists:
-[M13](../../docs/measurements/M13-compiler-warnings.md). The sections "Exceptions" and "A new compiler version" describe the mechanism as
-it is built; they bind a target from the moment its `BASELINE` mark is removed.
+**State.** A target marked `BASELINE` in its `CMakeLists.txt` is not clean yet and is built with the flags it had before. A target
+without the mark is built with the lists, and with warnings as errors.
+
+| Target | State |
+|---|---|
+| every target | `BASELINE` |
+
+The count before any fix: [M13](../../docs/measurements/M13-compiler-warnings.md).
 
 ## Files
 
 | File | Content |
 |---|---|
 | `c-common.flags` | C warnings that GCC and clang both have |
-| `c-gcc.flags`, `c-gcc14.flags` | C warnings of GCC only; the second list needs GCC 14 or later |
+| `c-gcc.flags`, `c-gcc14.flags`, `c-gcc15.flags` | C warnings of GCC only; the second and third list need GCC 14 and 15 |
+| `idf_libc/` | two headers in front of ESP-IDF's C library wrappers, see "Exceptions" |
 | `c-clang.flags` | clang: `-Weverything` and the warnings taken out of it again |
 | `cxx-gcc.flags` | C++ warnings of GCC. Only the bring-up projects have C++ |
 | `zb_warnings.cmake` | `zb_warnings(<target>)`: gives a target the lists that fit its compiler |
@@ -27,7 +32,7 @@ a shell script, reads the same files.
 
 | Code | Compiler | Lists |
 |---|---|---|
-| `firmware/components`, `firmware/rcp`, `tests/host/target_check` | Xtensa GCC 15.2 of ESP-IDF v6.1.1 | `c-common`, `c-gcc`, `c-gcc14` |
+| `firmware/components`, `firmware/rcp`, `tests/host/target_check` | Xtensa GCC 15.2 of ESP-IDF v6.1.1 | `c-common`, `c-gcc`, `c-gcc14`, `c-gcc15` |
 | `firmware/bringup`, `firmware/bringup_coex` | the same, C and C++ | those and `cxx-gcc` |
 | `tests/host` with the simulator, the `sdr_radio` host test | GCC 13 on the pipeline's Linux runner | `c-common`, `c-gcc` |
 | the same | Apple clang 21 on the development Mac | `c-common`, `c-clang` |
@@ -53,16 +58,18 @@ GCC 15). "0" means the warning was tried and did not fire.
 | `-Wc90-c99-compat`, `-Wc99-c11-compat`, `-Wlong-long`, `-Wdeclaration-after-statement` | GCC | 1,658 | 502 | They report use of C99 and C11. The project is written in C11 |
 | `-Wdeclaration-after-statement`, `-Wpre-c11-compat` | clang | 310 | | The same |
 | `-Wc++-compat` | GCC | 88 | 12 | Reports C that is not also C++: `void *` without a cast, the identifiers `new` and `or`. The code is C. The headers that C++ includes are compiled by the C++ compiler in the bring-up projects |
-| `-Wc++-compat` (with `-Wimplicit-void-ptr-cast`, `-Wc++-keyword`, `-Wdefault-const-init-var`), `-Wunsafe-buffer-usage` | clang | 86, and 1,004 with clang 18 | | The same. `-Wunsafe-buffer-usage` asks for C++ containers in place of pointers and reports every indexed pointer in C; Apple clang 21 no longer reports it for C |
+| `-Wc++-compat` (with `-Wimplicit-void-ptr-cast`, `-Wc++-keyword`, `-Wdefault-const-init-var`), `-Wunsafe-buffer-usage` | clang | 86, and 1,004 with clang 18 | | The same. `-Wunsafe-buffer-usage` asks for C++ containers in place of pointers and reports every indexed pointer in C. With Apple clang 21 `-Weverything` no longer switches it on for C |
 | `-Wcovered-switch-default` | clang | 0 | | Reports a `default` in a `switch` that names every enumerator. `-Wswitch-default`, which is taken, demands that `default`. One of the two has to go; MISRA C asks for the `default` ([goal 4](../../docs/ROADMAP.md#4-misra-and-coding-rules)) |
 | `-Wunsuffixed-float-constants` | GCC | 116 | 0 | Asks for a suffix on every floating constant. ISO C has none for `double`; the `d` that GCC offers is an extension that `-Wpedantic` rejects |
 | `-Wpadded` | both | 107 | 71 | Reports padding in a struct. A layout, not a defect |
 | `-Waggregate-return` | GCC | 134 | 32 | Reports functions that return a struct, which the code does on purpose and C allows |
 | `-Wsuggest-attribute=*`, `-Wmissing-noreturn`, `-Winline`, `-Wdisabled-optimization`, `-Wvector-operation-performance`, `-Wunsafe-loop-optimizations` | both | 11 | 21 | Advice to the optimiser, and they change with the optimisation level. In the radio loop a new attribute changes generated code |
 | `-Wstrict-overflow=5` | GCC | 2 | 12 | Depends on what the optimiser happened to assume; GCC's manual says the higher levels give false positives. The host tests run with the undefined-behaviour sanitizer |
-| `-Wstack-usage=`, `-Wframe-larger-than=`, `-Wlarger-than=` | GCC | 10 | 1 | Need a limit that nobody has chosen; the counts are for a trial limit of 1,024 bytes. A stack budget belongs to [goal 4](../../docs/ROADMAP.md#4-misra-and-coding-rules) |
+| `-Wstack-usage=`, `-Wframe-larger-than=`, `-Wlarger-than=` | GCC | 10 | 1 | Need a limit that nobody has chosen; the counts are for `-Wstack-usage=1024`, the only one tried. A stack budget belongs to [goal 4](../../docs/ROADMAP.md#4-misra-and-coding-rules) |
 | `-Wsystem-headers` | both | | | Reports from inside other people's headers, which is the opposite of the scope above |
-| `-Wabi`, `-Wstack-protector`, `-Wtrailing-whitespace`, `-Wleading-whitespace`, `-Wfree-labels`, `-Wmissing-parameter-name`, `-Wc11-c23-compat` | GCC | 0 | 0 | About other ABIs, an option that is off, source formatting, or newer C standards |
+| `-Wabi`, `-Wstack-protector`, `-Wc11-c23-compat` | GCC | 0 | 0 | About other ABIs, an option that is off, or a newer C standard |
+| `-Wtrailing-whitespace`, `-Wleading-whitespace`, `-Wfree-labels`, `-Wmissing-parameter-name` | GCC 15 | | 0 | Source formatting, and C23 |
+| `-Wuseless-cast` in C | GCC 14 and 15 | 21 | 8 | Reports a cast to the type the operand already has. `uint32_t` is `unsigned long` for the chip and `unsigned int` on the host, so a cast that one of them needs is useless for the other, and the same source is compiled for both. The C++ list has it: the bring-up projects are built for the chip only |
 | `-Weffc++`, `-Wnamespaces`, `-Wtemplates`, `-Wmultiple-inheritance`, `-Wvirtual-inheritance`, `-Wsuggest-final-*`, `-Wabi-tag`, `-Wc++NN-compat` | GCC, C++ | | 7 | A style guide and bans on language features; GCC's manual says of `-Weffc++` that the standard library does not follow it |
 | the Fortran, Objective-C, D, Go and analyzer warnings in that listing | GCC | | | Other languages. The analyzer is [goal 5](../../docs/ROADMAP.md#5-static-analysis) |
 
@@ -77,15 +84,19 @@ An exception is a place where a warning of the lists is switched off. There are 
 **1. Headers that are not ours.** `zb_warnings()` makes the include directories of everything a target links that is not ours system
 directories for that target: the compiler then reports nothing from inside those headers, and reports as before what our code does with
 them. The directories are found by walking the target's link dependencies, so nothing is named by hand, and no directory is added that the
-target could not include before. Measured on the product and `firmware/bringup`: 192 warnings from inside ESP-IDF and driver headers
-without it, 0 with it.
+target could not include before, and none changes its place in the search order. Measured on the product and `firmware/bringup`: 190
+warnings from inside ESP-IDF and driver headers and 1 from the generated `sdkconfig.h` without it, 0 with it.
+
+One directory of ESP-IDF cannot be a system directory: `esp_libc/platform_include`, its wrappers for C library headers. The toolchain
+names the C library's own directory with `-isystem` already and in front of ours, so as a system directory the wrappers would never be
+read (found by comparing, for every file of ours, the headers the compiler reads before and after). Two of the wrappers report
+warnings; [`idf_libc/`](idf_libc/README.md) has a header in front of each that switches exactly those off around its `#include_next`.
 
 **2. Flags in the lists.**
 
 | Flag | Where | Why |
 |---|---|---|
 | `-Wno-unknown-warning-option` | `c-clang.flags` | clang versions name some warnings differently (`-Wpre-c11-compat` is unknown to clang 18). Without it a `-Wno-` for a name one version lacks is itself a warning. It is a statement about the command line, not about code |
-
 | `-Wno-poison-system-directories` | `c-clang.flags` | Apple clang reports its own default include directory `/usr/local/include` for every compilation. About the installation, not about code |
 | `-Wno-missing-include-dirs` | `zb_warnings.cmake`, ESP-IDF builds only | ESP-IDF v6.1.1 puts a directory on the include path that does not exist (`esp_hw_support/mspi/mspi_timing_tuning/port/esp32s3/include`). The report has no file, so it cannot be limited to our directories. The host build keeps the warning |
 
@@ -107,7 +118,8 @@ A new compiler brings new warnings, also inside `-Wall`, `-Wextra` and `-Weveryt
 | `on` (the pipeline) | warnings are errors | the configuration stops and says which compiler it met and what to do |
 | `off` | warnings are shown | warnings are shown |
 
-`ZB_WERROR` is a CMake cache variable; the environment variable of the same name sets its default.
+`ZB_WERROR` is a CMake cache variable; the environment variable of the same name sets its default, so it counts when a build directory is
+configured for the first time. An existing one takes `-DZB_WERROR=off`.
 
 - A release is built in the pinned ESP-IDF image, with the same compiler as the firmware job of the pull request before it. It cannot meet
   a warning that the pipeline has not met.

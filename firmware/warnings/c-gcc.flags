@@ -1,4 +1,6 @@
 # C warnings of GCC only (13 and later), added to c-common.flags.
+# ESP-IDF switches this one of -Wextra off for every C file; a specific -Wno- beats -Wextra, so it is named.
+-Wold-style-declaration
 -Wshadow=global
 -Wcast-align=strict
 -Warith-conversion

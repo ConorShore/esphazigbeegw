@@ -8,18 +8,18 @@ count of what compilers print.
 - The source is commit `7d57638`. No source file was changed for this count; the build files got a switch that turns the new flag lists on
   for a measurement and leaves every normal build as it was.
 - With the lists of [`firmware/warnings`](../../firmware/warnings/README.md), the firmware's own code has **348 warnings** over all seven
-  firmware targets. 268 are in the two bring-up experiments, 35 in one array of the compile check, 26 in `sdr_radio`, 11 in the product's
+  firmware targets. 268 are in the two bring-up experiments, 35 in the compile check (34 of them one array), 26 in `sdr_radio`, 11 in the product's
   `main.c`, 8 in the three portable components and none in `board`.
 - The host build with the simulator and the `sdr_radio` host test has **119 warnings with GCC 13** and **427 with Apple clang
   21**. 317 of clang's are two patterns: the way the unit tests register themselves (190) and a variadic macro of the `sdr_radio` host
   test called without arguments (127).
 - No warning comes from a header of ESP-IDF or of the radio driver once those are system headers for our targets. Without that, the
-  product and one bring-up project alone report 192 from inside them.
+  product and one bring-up project alone report 190 from inside them, and one from the generated `sdkconfig.h`.
 - The Python suites with warnings as errors: 1 of 1,123 tests fails, on four files that a test of the host tools leaves open. The update
   app's 1,042 tests and the simulator's 24 pass unchanged.
-- Read by hand so far: the warnings outside the bring-up projects and outside the tests. **None of those was found to be a defect in the
-  firmware**; three in the link-experiment code need a closer look ([below](#what-the-warnings-are)). The 268 in the bring-up projects
-  and the test code have been counted, not read.
+- Read by hand so far: what the Xtensa compiler reports outside the bring-up projects, 80 warnings. **None of those was found to be a
+  defect in the firmware** ([below](#what-the-warnings-are)). Counted and not read: the 268 in the bring-up projects, the test code, and
+  nine warnings in component code that only the host compilers report.
 
 ## Setup
 
@@ -56,7 +56,8 @@ ZB_WARNINGS_REPORT=1 idf.py -C firmware/rcp -B "$PWD/build/warn-rcp" -DSDKCONFIG
 firmware/warnings/count.py gcc15=build/warn-rcp.log
 ```
 
-Flags that are not in the lists are tried with `ZB_WARNINGS_EXTRA="-Wpadded -Winline"` in the environment of the same commands.
+Flags that are not in the lists are tried with `ZB_WARNINGS_EXTRA="-Wpadded -Winline"` in the environment of the same commands. For
+this note that was done for `tests/host` and the firmware, not for the `sdr_radio` host test.
 
 ## Firmware: Xtensa GCC 15.2
 
@@ -101,7 +102,7 @@ Flags that are not in the lists are tried with `ZB_WARNINGS_EXTRA="-Wpadded -Win
 | without the step | 201 | 189 | 1 | 1 | 1 |
 | with it | 201 | 0 | 0 | 0 | 1 |
 
-120 of the 189 are `-Wundef` (`#if CONFIG_...` on an option that is off). The count in our code is the same in both builds, so the step
+120 of the 189 are `-Wundef`, about half of them `#if CONFIG_...` on an option that is off. The count in our code is the same in both builds, so the step
 hides nothing of ours.
 
 ## Host: GCC 13, GCC 14, clang 18, Apple clang 21
@@ -203,9 +204,10 @@ hides nothing of ours.
 | **all** | 1 | 1 | 2 | 165 | 21 | 3 | 234 | 427 |
 
 - GCC 14 adds `-Wmissing-variable-declarations` to what GCC 13 reports (3, in the `sdr_radio` host test) and nothing else.
-- The two clangs differ in one warning that fires here: Apple clang 21 reports the unit tests' registration functions
-  (`__attribute__((constructor))` in `tests/host/zbtest.h`, `-Wglobal-constructors`, 190), clang 18 does not. They name the 127 calls of
-  a variadic macro without arguments in the `sdr_radio` host test differently.
+- Apple clang 21 reports 213 that clang 18 does not: the unit tests' registration functions (`__attribute__((constructor))` in
+  `tests/host/zbtest.h`, `-Wglobal-constructors`, 190), 20 `-Wformat`, 2 `-Wenum-float-conversion` and 1 `-Wbad-function-cast`. Clang 18
+  reports nothing that Apple clang does not. They name the 127 calls of a variadic macro without arguments in the `sdr_radio` host
+  test differently.
 - `sdr_radio` shows 24 (GCC) and 21 (clang) here against 26 from the Xtensa compiler. The compilers do not report the same lines; the
   lists per compiler are what `count.py --list` prints.
 - Two that look like more than noise, both to be read when their code is done: `-Wformat-insufficient-args` in the `sdr_radio` host
@@ -238,26 +240,30 @@ Not covered: the scripts in `scripts/` and `host/` that have no tests are only c
 
 ## Discovery: what the lists leave out
 
-Run once with every remaining C and C++ warning of the compilers switched on in addition: GCC 14 on the host build, GCC 15 on `rcp`,
+Run once with every remaining C and C++ warning of the compilers switched on in addition: GCC 14 on `tests/host` (without the `sdr_radio` host test), GCC 15 on `rcp`,
 `bringup` and `bringup_coex`, and clang with `-Weverything` before anything was removed from it. The counts and the reason for each
 warning that is not taken are in the table ["Left out on purpose"](../../firmware/warnings/README.md#left-out-on-purpose). In total the
-left-out warnings would add about 5,300 on the host and 1,800 in the firmware, nearly all of them `-Wtraditional` and the warnings that
+left-out warnings would add about 5,400 on the host and 1,800 in the firmware, nearly all of them `-Wtraditional` and the warnings that
 ask for C90.
 
 ## What the warnings are
 
-Outside the bring-up projects and the tests, read one by one:
+What the Xtensa compiler reports outside the bring-up projects, read one by one:
 
 | Kind | Count | Where | Assessment |
 |---|---:|---|---|
 | `#if CONFIG_X` on an option that is off (`-Wundef`) | 23 | `sdr_rt.c` 12, `sdr_radio.h` 1, `sdr_exp.h` 1, `rcp/main/main.c` 9 | Noise. Kconfig leaves an option that is off undefined, and `#if` then reads 0, which is what is meant. The fix is in the preprocessor only |
 | `switch` without `default` (`-Wswitch-default`) | 6 | `sdr_rt.c` 3, `spinel_rcp.c` 2, `zb_mac_tx.c` 1 | Each names every enumerator and has its fallback after the `switch`. No defect; a `default` is still what MISRA asks for |
-| sign of an operand changes in an expression (`-Warith-conversion`, `-Wsign-conversion`) | 10 | `zb_mac_rx.c` 3, `sdr_rt.c` 3, `zb_mod.c`, `spinel_rcp.c`, `sdr_render.c`, 1 each | Read: all are index or mask arithmetic on values that cannot be negative (`p - rx->dst_at` after `p >= rx->dst_at`; `~15` as a mask). No defect found |
-| `snprintf` output may be truncated (`-Wformat-truncation=2`) | 3 | `sdr_exp.c`, link experiment only | The function builds one status line in pieces and stops at the end of the buffer on purpose. **To look at in the `sdr_radio` change:** whether the length it returns is right when a piece is cut |
+| sign of an operand changes in an expression (`-Warith-conversion`, `-Wsign-conversion`) | 9 | `zb_mac_rx.c` 3, `sdr_rt.c` 3, `zb_mod.c`, `spinel_rcp.c`, `sdr_render.c`, 1 each | Read: all are index or mask arithmetic on values that cannot be negative (`p - rx->dst_at` after `p >= rx->dst_at`; `~15` as a mask). No defect found |
+| `snprintf` output may be truncated (`-Wformat-truncation=2`) | 3 | `sdr_exp.c`, link experiment only | The function builds one status line in pieces and stops at the end of the buffer on purpose; every later piece is guarded by a comparison with the end. No defect. GCC reports every bounded write whose arguments could be long |
 | unused macro | 2 | `sdr_rt.c` (`STEP_8`, `STEP_9`) | Noise |
-| enumerator not named in a `switch` (`-Wswitch-enum`) | 1 | `rcp/main/main.c`, reset reason | The `default` handles it. Noise |
+| enumerator not named in a `switch` (`-Wswitch-enum`) | 1 place, 4 enumerators | `rcp/main/main.c`, reset reason | The `default` handles it. Noise |
 | `app_main` has no prototype | 2 | `rcp/main/main.c`, `target_check` | ESP-IDF declares it only where it calls it. Noise |
 | function pointers stored as `void *` (`-Wpedantic`) | 34 | `target_check` | Not ISO C, harmless on this chip, one array |
+
+Nine more in the same code come from the host compilers only and were not read for this note: `sdr_render.c:19`, `zb_mod.c:29`,
+`zb_phy.h:36`, `sdr_rt.c:383`, `zb_mac_rx.c:73` and `:82` (GCC 13 and 14, conversions), and `sdr_rt.c:1055` (`-Wcomma`),
+`sdr_rt.c:1113` (`-Wconditional-uninitialized`) and `zb_demod.c:277` (`-Wunreachable-code`) from both clangs.
 
 Not read yet, only counted: the bring-up projects (268: floating-point conversions, C-style casts, sign changes), the unit tests, the
 simulator and the `sdr_radio` host test.
