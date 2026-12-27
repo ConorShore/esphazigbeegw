@@ -59,20 +59,21 @@ static void run_path(const char *path)
         if (e->d_name[0] == '.')
             continue;
         const size_t len = strlen(path) + strlen(e->d_name) + 2;
-        names = realloc(names, (n + 1) * sizeof *names);
-        if (!names)
+        char **more = (char **)realloc((void *)names, (n + 1) * sizeof *names);
+        if (!more)
             abort();
+        names = more;
         names[n] = fuzz_alloc(len);
         snprintf(names[n++], len, "%s/%s", path, e->d_name);
     }
     closedir(d);
     if (n)
-        qsort(names, n, sizeof *names, by_name);
+        qsort((void *)names, n, sizeof *names, by_name);
     for (size_t i = 0; i < n; i++) {
         run_path(names[i]);
         free(names[i]);
     }
-    free(names);
+    free((void *)names);
 }
 
 int main(int argc, char **argv)

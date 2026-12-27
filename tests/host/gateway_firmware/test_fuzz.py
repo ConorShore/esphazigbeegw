@@ -13,9 +13,9 @@ An input that once failed becomes an ordinary test at the end of this file.
 """
 import copy
 import dataclasses
-import functools
 import hashlib
 import io
+import itertools
 import json
 import logging
 import os
@@ -46,12 +46,10 @@ def campaign(name, cases, one):
     """one(rng) -> a word for what happened. The number of each is printed."""
     seen, count, begin = {}, 0, time.monotonic()
     limit = SECONDS * SHARES[name] / sum(SHARES.values())
-    numbers = [int(ONLY_CASE)] if ONLY_CASE else iter(int, 1) if SECONDS else range(cases)
+    numbers = [int(ONLY_CASE)] if ONLY_CASE else itertools.count() if SECONDS else range(cases)
     for number in numbers:
-        if not ONLY_CASE and SECONDS:
-            if time.monotonic() - begin > limit:
-                break
-            number = count
+        if not ONLY_CASE and SECONDS and time.monotonic() - begin > limit:
+            break
         try:
             what = one(random.Random(f"{SEED}/{name}/{number}"))
         except Exception as e:

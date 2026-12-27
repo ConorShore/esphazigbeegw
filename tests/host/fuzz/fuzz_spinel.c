@@ -51,7 +51,10 @@ static struct {
 
 static bool failing(rcp_err_t *e)
 {
-    if (f.fail_in == 0 || --f.fail_in != 0)
+    if (f.fail_in == 0)
+        return false;
+    f.fail_in--;
+    if (f.fail_in != 0)
         return false;
     *e = f.fail;
     return true;
@@ -146,7 +149,7 @@ static rcp_err_t op_set_promisc(void *p, rcp_promisc_t m)
 static rcp_err_t op_set_tx_power(void *p, int8_t dbm, int8_t *actual)
 {
     MAY_FAIL();
-    *actual = dbm > 8 ? 8 : dbm < -10 ? -10 : dbm;
+    *actual = (int8_t)(dbm > 8 ? 8 : dbm < -10 ? -10 : dbm);
     return RCP_OK;
 }
 static rcp_err_t op_set_cca(void *p, int8_t dbm)
