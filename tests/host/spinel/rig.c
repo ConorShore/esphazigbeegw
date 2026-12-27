@@ -10,6 +10,7 @@
 
 unsigned rig_failures;
 
+__attribute__((format(printf, 3, 4)))
 static rcp_err_t called(rig_t *r, const char *op, const char *fmt, ...)
 {
     size_t n = strlen(r->calls);

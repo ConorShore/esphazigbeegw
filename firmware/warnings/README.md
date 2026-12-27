@@ -9,8 +9,8 @@ without the mark is built with the lists, and with warnings as errors.
 
 | Target | State |
 |---|---|
-| `zb_phy`, `zb_mac`, `spinel`, in the firmware and in the host build | lists, warnings are errors |
-| `sdr_radio`, `board`, `firmware/rcp`, the bring-up projects, `tests/host`, the `sdr_radio` host test | `BASELINE` |
+| `zb_phy`, `zb_mac`, `spinel`, in the firmware and in the host build; `tests/host` with the simulator and the bench | lists, warnings are errors |
+| `sdr_radio`, `board`, `firmware/rcp`, the bring-up projects, the compile check, the `sdr_radio` host test | `BASELINE` |
 
 The count before any fix: [M13](../../docs/measurements/M13-compiler-warnings.md).
 
@@ -101,7 +101,11 @@ warnings; [`idf_libc/`](idf_libc/README.md) has a header in front of each that s
 | `-Wno-poison-system-directories` | `c-clang.flags` | Apple clang reports its own default include directory `/usr/local/include` for every compilation. About the installation, not about code |
 | `-Wno-missing-include-dirs` | `zb_warnings.cmake`, ESP-IDF builds only | ESP-IDF v6.1.1 puts a directory on the include path that does not exist (`esp_hw_support/mspi/mspi_timing_tuning/port/esp32s3/include`). The report has no file, so it cannot be limited to our directories. The host build keeps the warning |
 
-**3. Places in the source.** None yet.
+**3. Places in the source.**
+
+| Where | Warning | Why |
+|---|---|---|
+| `tests/host/zbtest.h`, `TEST()` | `-Wglobal-constructors` (clang) | The macro registers each test through a constructor function, so that a test needs no entry in a list. Switched off for that one function; GCC has no such warning |
 
 How to add one: a warning that is wrong for one place is switched off at that place, with `#pragma GCC diagnostic push`, `ignored` and
 `pop` around the smallest piece of code that needs it and a comment that says why, and gets a row in the table above. A warning that is

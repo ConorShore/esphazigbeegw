@@ -39,7 +39,8 @@ void refmod_iq(const uint8_t *ppdu, size_t octets, double t, double *i, double *
 {
     const long count = (long)octets * 64;
     /* Chip c is sin(pi/2 * (t - c)) on c <= t < c + 2; even chips on I, odd on Q. */
-    const long e = 2 * (long)floor(t / 2), o = 2 * (long)floor((t - 1) / 2) + 1;
+    const double even = floor(t / 2), odd = floor((t - 1) / 2);
+    const long e = 2 * (long)even, o = 2 * (long)odd + 1;
     *i = chip(ppdu, count, e) * sin(PI / 2 * (t - (double)e));
     *q = chip(ppdu, count, o) * sin(PI / 2 * (t - (double)o));
 }
@@ -88,7 +89,7 @@ void refmod_random_psdu(uint8_t *psdu, uint8_t len, uint64_t *state)
     for (int k = 0; k < len - 2; k++) {
         psdu[k] = (uint8_t)(next(state) >> 32);
         for (int b = 0; b < 8; b++) {
-            const unsigned bit = ((psdu[k] >> b) ^ crc) & 1u;
+            const unsigned bit = (((unsigned)psdu[k] >> b) ^ crc) & 1u;
             crc = (crc >> 1) ^ (bit ? 0x8408u : 0u);
         }
     }
@@ -134,8 +135,8 @@ size_t refmod_receive(const refmod_channel_t *ch, const float *re, const float *
             block = 0;
         if (block++ < (size_t)ch->seam_drop && k >= 1024)
             continue;
-        double i = ch->amplitude * (re[k] * c0 - im[k] * s0);
-        double q = ch->amplitude * (re[k] * s0 + im[k] * c0);
+        double i = ch->amplitude * ((double)re[k] * c0 - (double)im[k] * s0);
+        double q = ch->amplitude * ((double)re[k] * s0 + (double)im[k] * c0);
         if (ch->interferer > 0) {
             double a, b;
             refmod_iq(other, 64, fmod((double)k + shift, 32768 - 64) / 8 + 4, &a, &b);

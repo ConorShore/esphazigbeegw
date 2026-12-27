@@ -45,8 +45,10 @@ TEST(pulse_is_rounded_sine)
     zb_mod_wave_t wave;
     for (int amp = 1; amp <= 511; amp++) {
         zb_mod_wave_init(&wave, amp, false, NULL);
-        for (int t = 0; t < 40; t++)
-            CHECK_EQ(wave.pulse[t], (int)floor(amp * sin(3.14159265358979323846 * t / 40) + 0.5));
+        for (int t = 0; t < 40; t++) {
+            const double want = floor(amp * sin(3.14159265358979323846 * t / 40) + 0.5);
+            CHECK_EQ(wave.pulse[t], (int)want);
+        }
     }
     zb_mod_wave_init(&wave, 0, false, NULL);
     CHECK_EQ(wave.pulse[20], 1);
@@ -195,7 +197,7 @@ TEST(bank_plan)
             zb_mod_t m;
             REQUIRE(zb_mod_init(&m, &wave, psdu, (uint8_t)len));
             const uint32_t banks = zb_mod_bank_count(&m, 24);
-            CHECK_EQ(banks, (ZB_PPDU_SYMBOLS(len) + 23u) / 24u);
+            CHECK_EQ(banks, (ZB_PPDU_SYMBOLS((unsigned)len) + 23u) / 24u);
             uint32_t at = 0;
             for (uint32_t k = 0; k < banks; k++) {
                 const zb_mod_bank_t b = zb_mod_bank(&m, 24, seam, k);

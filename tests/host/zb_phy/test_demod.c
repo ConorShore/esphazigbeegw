@@ -60,6 +60,9 @@ static bool on_event(void *ctx, const zb_demod_event_t *ev)
         rec.state = 0;
         rec.abort++;
         break;
+    default: /* there are no others */
+        rec.order_ok = false;
+        break;
     }
     /* No event may be held back: delivered by the call that supplies sample + LOOKAHEAD - 1. */
     if (ev->kind != ZB_DEMOD_EV_ABORT) {

@@ -246,6 +246,7 @@ void radio_rx_event(const zb_demod_event_t *ev)
         break;
     case ZB_DEMOD_EV_END: rx_end(ev, t); break;
     case ZB_DEMOD_EV_ABORT: s.rx_active = false; break;
+    default: break;
     }
 }
 
@@ -368,6 +369,7 @@ static void tx_do(zb_mac_tx_action_t act)
     }
     case ZB_TX_DO_LISTEN_ACK: sim_at(sim_now + TICK_US, tx_tick, NULL, epoch); break;
     case ZB_TX_DO_COMPLETE: tx_complete(&act); break;
+    default: break;
     }
 }
 

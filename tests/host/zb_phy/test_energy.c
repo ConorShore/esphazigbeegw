@@ -12,8 +12,8 @@ static void tone(double amp, double dc_i, double dc_q, uint32_t n, uint32_t gain
 {
     for (uint32_t k = 0; k < n; k++) {
         const double p = 0.7312 * k;
-        words[k] = zb_port_rx_word((int)floor(amp * cos(p) + dc_i + 0.5),
-                                   (int)floor(amp * sin(p) + dc_q + 0.5), gain);
+        const double i = floor(amp * cos(p) + dc_i + 0.5), q = floor(amp * sin(p) + dc_q + 0.5);
+        words[k] = zb_port_rx_word((int)i, (int)q, gain);
     }
 }
 

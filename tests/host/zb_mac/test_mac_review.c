@@ -250,8 +250,8 @@ TEST(transmitter_equals_nested_loops)
                             want.attempts == got.attempts && a.now == b.now && a.seed == b.seed &&
                             strcmp(a.log, b.log) == 0;
             if (!ok)
-                printf("round %u\n  want %d %u %s\n  got  %d %u %s\n", round, want.status,
-                       want.attempts, a.log, got.status, got.attempts, b.log);
+                printf("round %u\n  want %d %u %s\n  got  %d %u %s\n", round, (int)want.status,
+                       want.attempts, a.log, (int)got.status, got.attempts, b.log);
             REQUIRE(ok);
             seen[got.status]++;
             a.now = b.now = a.now + zbtest_rand(&seed) % 700; /* often inside the IFS */

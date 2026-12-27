@@ -215,8 +215,8 @@ TEST(lookup_while_tables_are_swapped)
     REQUIRE(pthread_create(&t, NULL, swap_tables, NULL) == 0);
     unsigned long lookups = 0, wrong = 0;
     while (!atomic_load(&done)) {
-        wrong += !has_s(0xABCD) + !has_e(0xABCD); /* always listed */
-        wrong += has_s(0x7777) + has_e(0x7777);   /* never listed */
+        wrong += (has_s(0xABCD) ? 0u : 1u) + (has_e(0xABCD) ? 0u : 1u); /* always listed */
+        wrong += (has_s(0x7777) ? 1u : 0u) + (has_e(0x7777) ? 1u : 0u); /* never listed */
         lookups += 4;
     }
     pthread_join(t, NULL);

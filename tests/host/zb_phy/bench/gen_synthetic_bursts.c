@@ -50,8 +50,8 @@ int main(void)
             const double gain = pow(10, 14 / 20.0);
             for (int k = 0; k < SAMPLES; k++) { /* its carrier is 50 kHz away from the wanted one */
                 const double p = 6.283185307179586 * -50e3 / 16e6 * k + 1;
-                re[k] += (float)(gain * (re2[k] * cos(p) - im2[k] * sin(p)));
-                im[k] += (float)(gain * (re2[k] * sin(p) + im2[k] * cos(p)));
+                re[k] += (float)(gain * ((double)re2[k] * cos(p) - (double)im2[k] * sin(p)));
+                im[k] += (float)(gain * ((double)re2[k] * sin(p) + (double)im2[k] * cos(p)));
             }
         }
         const refmod_channel_t ch = {

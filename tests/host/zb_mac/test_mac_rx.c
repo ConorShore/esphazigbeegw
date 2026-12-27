@@ -288,8 +288,8 @@ TEST(every_addressing_mode)
                     for (unsigned noseq = 0; noseq < 2; noseq++) {
                         /* Bit 8 suppresses the sequence number in version 2 only. */
                         const uint16_t fcf =
-                            (uint16_t)(3u | comp << 6 | noseq << 8 | modes[dm] << 10 | ver << 12 |
-                                       modes[sm] << 14);
+                            (uint16_t)(3u | comp << 6 | noseq << 8 | (unsigned)modes[dm] << 10 |
+                                       ver << 12 | (unsigned)modes[sm] << 14);
                         uint8_t psdu[40] = {0};
                         unsigned n = mac_build(psdu, fcf, 0x77, &addrs);
                         const uint8_t hdr_len = (uint8_t)n;
@@ -458,7 +458,8 @@ static zb_mac_verdict_t send(const zb_mac_rx_cfg_t *cfg, unsigned type, uint16_t
                            .dst_ext = to == TO_EXT ? EXT : EXT ^ UINT64_C(1) << 63,
                            .src_short = 0x1234};
     uint8_t psdu[40] = {0};
-    unsigned n = mac_build(psdu, (uint16_t)(type | ar << 5 | mode[to] << 10 | 2u << 14), 0x42, &a);
+    unsigned n = mac_build(
+        psdu, (uint16_t)(type | (unsigned)ar << 5 | (unsigned)mode[to] << 10 | 2u << 14), 0x42, &a);
     psdu[n++] = 0x04;
     return receive(cfg, psdu, (uint8_t)(n + 2));
 }
@@ -608,7 +609,7 @@ TEST(pending_bit_matrix)
                                            .src_ext = t[i].listed ? CHILD : CHILD + 1};
                     uint8_t psdu[40] = {0};
                     const uint16_t lay = (uint16_t)(0x20u | (2u + to_ext) << 10 | ver << 12 |
-                                                    t[i].src_mode << 14);
+                                                    (unsigned)t[i].src_mode << 14);
                     const unsigned n = mac_build(psdu, lay | 3u, 9, &a);
                     psdu[n] = t[i].cmd;
                     zb_mac_verdict_t v = receive(&cfg, psdu, (uint8_t)(n + 3));
@@ -658,8 +659,8 @@ static void check_against_model(const zb_mac_rx_cfg_t *cfg, const uint8_t *psdu,
                     !(rx.hdr.have & ZB_HAVE_ERROR) == m.well_formed &&
                     !!(rx.hdr.have & ZB_HAVE_CMD) == m.has_cmd;
     if (!ok)
-        printf("fcf %02x%02x len %u: got %d %d %d %d, model %d %d %d %d\n", len > 1 ? psdu[1] : 0, len ? psdu[0] : 0, len,
-               v.accept, v.ack, v.fp, v.is_ack, m.accept, m.ack, m.fp, m.is_ack);
+        printf("fcf %02x%02x len %u: got %d %d %d %d, model %d %d %d %d\n", len > 1 ? psdu[1] : 0u, len ? psdu[0] : 0u, len,
+               (int)v.accept, (int)v.ack, v.fp, v.is_ack, m.accept, m.ack, m.fp, m.is_ack);
     CHECK(ok);
     if (m.well_formed)
         check_fields(&rx.hdr, rx.hdr.have, &m);
@@ -746,7 +747,7 @@ TEST(decisions_settle_at_the_earliest_octet)
                     if (rx.v.accept != want_acc || rx.v.ack != want_ack) {
                         if (wrong++ < 5)
                             printf("fcf %04x octet %u: accept %d/%d ack %d/%d\n", fcf, p,
-                                   rx.v.accept, want_acc, rx.v.ack, want_ack);
+                                   (int)rx.v.accept, (int)want_acc, (int)rx.v.ack, (int)want_ack);
                     }
                 }
             }

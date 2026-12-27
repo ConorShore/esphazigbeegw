@@ -87,7 +87,10 @@ static bool known_options(const statement_t *s, int from, const char *keys)
         char key[24];
         if (!eq || eq - s->word[i] > 20)
             return fail(s->line, "expected key=value", s->word[i]);
-        snprintf(key, sizeof key, " %.*s ", (int)(eq - s->word[i]), s->word[i]);
+        const size_t n = (size_t)(eq - s->word[i]);
+        key[0] = ' ';
+        memcpy(key + 1, s->word[i], n);
+        memcpy(key + 1 + n, " ", 2);
         if (!strstr(keys, key))
             return fail(s->line, "unknown option", s->word[i]);
     }
@@ -109,8 +112,8 @@ static void saw(expect_kind_t kind, int from, int to, int fp, const uint8_t *d, 
     for (expect_t *e = open_expects; e; e = e->next) {
         if (e->kind != kind || (e->from != ANY && e->from != from) ||
             (e->to != ANY && e->to != to) || (e->fp != ANY && e->fp != fp) ||
-            /* cppcheck-suppress nullPointer ; d is NULL only with n == 0, which the test before rules out */
-            e->match_len > n || (e->match_len && memcmp(e->match, d, e->match_len) != 0) ||
+            e->match_len > n ||
+            (d && e->match_len && memcmp(e->match, d, e->match_len) != 0) ||
             (event && strcmp(e->event, event) != 0))
             continue;
         e->seen++;
