@@ -220,11 +220,13 @@ class Feed:
                 raise FeedError(f"no connection to GitHub ({type(e).__name__})") from None
 
     def _limit_end(self, headers):
-        """End of the rate limit, None if the answer names none."""
+        """End of the rate limit, None if the answer names none. Bounded, because a number of more than 308 digits
+        cannot be added to a time."""
+        now = self._clock.time()
         try:
             if headers.get("Retry-After"):
-                return self._clock.time() + int(headers.get("Retry-After"))
-            return int(headers.get("x-ratelimit-reset") or "")
+                return now + max(0, min(int(headers.get("Retry-After")), LONGEST_WAIT))
+            return max(0, min(int(headers.get("x-ratelimit-reset") or ""), now + LONGEST_WAIT))
         except ValueError:
             return None
 

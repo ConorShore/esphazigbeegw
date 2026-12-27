@@ -210,7 +210,10 @@ def test_rate_limit(s, status):
 
 
 @pytest.mark.parametrize("headers, wait", [({}, 300), ({"x-ratelimit-reset": "soon"}, 300), ({"Retry-After": "90"}, 90),
-                                           ({"x-ratelimit-reset": "0"}, 60), ({"x-ratelimit-reset": "9" * 12}, 86400)])
+                                           ({"x-ratelimit-reset": "0"}, 60), ({"x-ratelimit-reset": "9" * 12}, 86400),
+                                           # found by test_fuzz.py: too large for a float
+                                           ({"Retry-After": "9" * 400}, 86400), ({"x-ratelimit-reset": "9" * 400}, 86400),
+                                           ({"Retry-After": "-" + "9" * 400}, 60)])
 def test_odd_rate_limits(s, headers, wait):
     s.github.pages[LIST] = Answer(403, headers=headers)
     with pytest.raises(feed.FeedError):
