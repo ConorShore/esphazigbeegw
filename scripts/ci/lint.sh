@@ -1,10 +1,12 @@
 #!/bin/sh
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Cheap checks on every tracked file:  scripts/ci/lint.sh [shell|python|node|details|all]
+# Cheap checks on every tracked file:  scripts/ci/lint.sh [shell|python|node|warnings|details|all]
 #   shell    sh -n on *.sh and on files that start with a sh or bash "#!" line
 #   python   compile every *.py, warnings as errors (nothing is written, nothing is imported or run); self-test of
 #            scripts/ci/changed.py
 #   node     node --check on *.mjs and *.js
+#   warnings no build file or source of ours escapes the compiler warning rule (firmware/warnings/check.py),
+#            preceded by that script's self-test
 #   details  no home directories, LAN addresses, USB serial numbers, scratch paths or e-mail addresses
 #            in the tree (scripts/ci/check_local_details.py), preceded by that script's self-test
 # Needs git, python3 and, for "node", node. Prints every failure before it exits with 1.
@@ -64,6 +66,11 @@ lint_node() {
     echo "node: $n file(s) checked with Node $(node --version)"
 }
 
+lint_warnings() {
+    python3 firmware/warnings/check.py --self-test || FAIL=1
+    python3 firmware/warnings/check.py || FAIL=1
+}
+
 lint_details() {
     python3 scripts/ci/check_local_details.py --self-test || FAIL=1
     python3 scripts/ci/check_local_details.py || FAIL=1
@@ -73,8 +80,9 @@ case $WHAT in
 shell) lint_shell ;;
 python) lint_python ;;
 node) lint_node ;;
+warnings) lint_warnings ;;
 details) lint_details ;;
-all) lint_shell; lint_python; lint_node; lint_details ;;
-*) echo "usage: $0 [shell|python|node|details|all]" >&2; exit 2 ;;
+all) lint_shell; lint_python; lint_node; lint_warnings; lint_details ;;
+*) echo "usage: $0 [shell|python|node|warnings|details|all]" >&2; exit 2 ;;
 esac
 exit $FAIL

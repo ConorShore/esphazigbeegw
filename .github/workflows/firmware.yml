@@ -138,12 +138,43 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # The code that no target above compiles, because its build option is off in all of them: the ACK self-test,
+  # the slower serial rate and the four deliberate faults. Our components only, compiled and not linked.
+  options:
+    name: Compile the options that are off
+    needs: changes
+    if: needs.changes.outputs.firmware == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45 # four configurations, without a compiler cache
+    container:
+      image: espressif/idf:v6.1.1@sha256:2b4f966c37eaedc19542b0637a5f850b2eff9478d8e858192aa0073d92c2dc91
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compile with warnings as errors
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          . "$IDF_PATH/export.sh" > /dev/null
+          scripts/ci/firmware-options.sh
+      - name: Upload the logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: firmware-report-options
+          path: build/ci-report/firmware/options/
+          if-no-files-found: ignore
+          retention-days: 30
+
   # The one check that branch protection requires of this workflow. A job that was skipped because the change
   # cannot affect it counts as passed; a failed or cancelled one does not.
   result:
     name: 'Firmware: result'
     if: always()
-    needs: [changes, build]
+    needs: [changes, build, options]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
