@@ -33,7 +33,7 @@ programs() { # the --target options for all fuzz programs
 
 do_regress() {
     cmake -S tests/host -B build/ci-fuzz-replay -G Ninja > "$REPORT/regress-build.log"
-    # shellcheck disable=SC2046  # one word per option
+    # shellcheck disable=SC2046  # a list of words
     cmake --build build/ci-fuzz-replay $(programs) >> "$REPORT/regress-build.log" ||
         { cat "$REPORT/regress-build.log"; exit 1; }
     ctest --test-dir build/ci-fuzz-replay -R '^fuzz_' --no-tests=error --output-on-failure
@@ -41,7 +41,7 @@ do_regress() {
 
 do_build() {
     cmake -S tests/host -B build/ci-fuzz -G Ninja -DCMAKE_C_COMPILER="$CC" -DZB_FUZZ=ON > "$REPORT/build.log"
-    # shellcheck disable=SC2046  # one word per option
+    # shellcheck disable=SC2046  # a list of words
     cmake --build build/ci-fuzz $(programs) >> "$REPORT/build.log" || { cat "$REPORT/build.log"; exit 1; }
 }
 
@@ -131,7 +131,7 @@ do_coverage() {
     [ -n "$profdata" ] && [ -n "$cov" ] || { echo "coverage: no llvm-profdata or llvm-cov" >&2; exit 1; }
     cmake -S tests/host -B "$b" -G Ninja -DCMAKE_C_COMPILER="$CC" -DZB_SANITIZE= \
         -DCMAKE_C_FLAGS="-fprofile-instr-generate -fcoverage-mapping" > "$REPORT/coverage-build.log"
-    # shellcheck disable=SC2046  # one word per option
+    # shellcheck disable=SC2046  # a list of words
     cmake --build "$b" $(programs) >> "$REPORT/coverage-build.log" || { cat "$REPORT/coverage-build.log"; exit 1; }
     : > "$REPORT/coverage.txt"
     for t in $ALL; do
