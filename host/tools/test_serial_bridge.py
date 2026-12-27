@@ -15,7 +15,7 @@ import tty
 import pytest
 
 sys.path.insert(0, os.path.dirname(__file__))
-import serial_bridge  # noqa: E402
+import serial_bridge
 
 BAUD = 115200  # macOS rejects custom rates such as 921600 on a PTY
 

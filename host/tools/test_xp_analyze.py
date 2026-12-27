@@ -9,8 +9,8 @@ import sys
 import pytest
 
 sys.path.insert(0, os.path.dirname(__file__))
-import xp_analyze as xp  # noqa: E402
-from spinel_probe import RxFrame, add_fcs, hdlc_encode, pack_uint  # noqa: E402
+import xp_analyze as xp
+from spinel_probe import RxFrame, add_fcs, hdlc_encode, pack_uint
 
 PLUG, PLUG_EUI = 0x1A2B, 0x00124B0011223344
 ARMS = "0:7:0,0:7:0,0:7:0,-30:7:0,-10:7:0,10:7:0,30:7:0,100:7:0,0:5:0,0:3:0,0:7:1,0:7:2"
@@ -493,7 +493,7 @@ def test_outage_is_not_a_restart(tmp_path, capsys):
             b.text(XP + f" up={up} refused=0")
         return plain(5, b, raw=raw)
 
-    minute, wrap = 60_000_000, 2**32
+    minute = 60_000_000
     # 5 records, 500 lost in 70 s, 5 records: the received frames show that the clock went on
     first = part(0, minute, True)
     for second in (part(505, first.t + 70_000_000, True),

@@ -29,6 +29,7 @@ static void host_bytes(const uint8_t *d, size_t n)
         sim_log("host  input overflow, %zu octets lost", n);
         return;
     }
+    /* cppcheck-suppress uninitvar ; host_inject(): hdlc_encode() fills the n octets first */
     memcpy(in_buf + in_len, d, n);
     in_len += n;
 }

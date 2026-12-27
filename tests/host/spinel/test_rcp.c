@@ -1102,7 +1102,7 @@ TEST(fuzz)
     rig_init(&r);
     unsigned replies = 0;
     for (unsigned k = 0; k < 100000; k++) {
-        uint8_t p[64], wire[200];
+        uint8_t p[64] = {0}, wire[200]; /* a frame made longer below must not end in stack garbage */
         size_t n = 1 + zbtest_rand(&fuzz_seed) % 48;
         for (size_t i = 0; i < n; i++)
             p[i] = (uint8_t)zbtest_rand(&fuzz_seed);

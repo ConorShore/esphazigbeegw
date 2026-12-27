@@ -66,7 +66,7 @@ def test_check_missing_file(tmp_path, capsys):
 
 def test_check_as_a_process(tmp_path):
     done = subprocess.run([sys.executable, "-m", "gateway_firmware", *release(tmp_path)], env=ENVIRONMENT,
-                          capture_output=True, text=True, timeout=30)
+                          capture_output=True, text=True, timeout=30, check=False)
     assert done.returncode == 0 and done.stdout.startswith("ok: 0.2.0")
 
 

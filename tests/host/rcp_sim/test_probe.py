@@ -60,7 +60,8 @@ def start(tmp_path):
 
 
 def probe(sim, *args, code=0, timeout=60):
-    r = subprocess.run([sys.executable, PROBE, sim.port, *args], capture_output=True, timeout=timeout)
+    r = subprocess.run([sys.executable, PROBE, sim.port, *args], capture_output=True, timeout=timeout,
+                       check=False)
     out, err = r.stdout, r.stderr.decode()
     assert r.returncode == code, (out, err)
     return out if "-w" in args and args[args.index("-w") + 1] == "-" else out.decode(), err
@@ -168,7 +169,8 @@ def test_no_rcp():
         s.bind(("127.0.0.1", 0))
         s.listen()
         r = subprocess.run([sys.executable, PROBE, f"tcp://127.0.0.1:{s.getsockname()[1]}",
-                            "--timeout", "0.3", "info"], capture_output=True, text=True, timeout=20)
+                            "--timeout", "0.3", "info"], capture_output=True, text=True, timeout=20,
+                           check=False)
     assert r.returncode == 1 and "no answer from the RCP" in r.stderr
 
 
@@ -316,7 +318,7 @@ def test_script_errors(tmp_path, text, message):
     path = tmp_path / "bad.sim"
     path.write_text(text)
     r = subprocess.run([os.environ["RCP_SIM"], "--fast", "--script", path], capture_output=True,
-                       text=True, timeout=10)
+                       text=True, timeout=10, check=False)
     assert r.returncode == 2 and message in r.stderr
 
 
@@ -326,7 +328,8 @@ def test_failed_expectation_and_determinism(tmp_path):
     logs = []
     for i in range(2):
         r = subprocess.run([os.environ["RCP_SIM"], "--fast", "--seed", "5", "--script", path,
-                            "--log", tmp_path / str(i)], capture_output=True, text=True, timeout=10)
+                            "--log", tmp_path / str(i)], capture_output=True, text=True, timeout=10,
+                           check=False)
         assert r.returncode == 1 and "line 6: expectation failed" in r.stderr
         logs.append((tmp_path / str(i)).read_text())
     assert logs[0] == logs[1]

@@ -1,4 +1,5 @@
 #!/command/with-contenv sh
+# shellcheck shell=sh
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # with-contenv passes on the container's environment, which holds SUPERVISOR_TOKEN. s6 starts this again if it ends.
 cd /opt/app || exit 1

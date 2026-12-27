@@ -54,7 +54,8 @@ class Http:
 
     def get(self, url, headers, timeout):
         try:
-            return self._opener.open(urllib.request.Request(url, headers=headers), timeout=timeout)
+            # Only https URLs get here: _get() starts at the configured repository and checks every redirect.
+            return self._opener.open(urllib.request.Request(url, headers=headers), timeout=timeout)  # noqa: S310
         except urllib.error.HTTPError as e:
             return e
 

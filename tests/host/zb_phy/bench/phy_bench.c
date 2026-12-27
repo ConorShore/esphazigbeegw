@@ -62,6 +62,8 @@ static void per(const setup_t *setup, uint8_t len, int count, double out[2])
     const size_t air = (6u + len) * 512u, total = LEAD + air * (size_t)burst + TAIL;
     float *const re = malloc(total * sizeof *re), *const im = malloc(total * sizeof *im);
     uint32_t *const words = malloc(total * sizeof *words);
+    if (!re || !im || !words)
+        abort();
     int lost[2] = {0, 0}, sent = 0;
     uint64_t seed = 0x123456789abcdefull;
     refmod_channel_t ch = setup->ch;

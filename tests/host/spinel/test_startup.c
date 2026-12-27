@@ -23,7 +23,7 @@ static void play(const step_t *s, size_t n)
         EXPECT_NONE();
     }
 }
-#define PLAY(s) play(s, sizeof s / sizeof s[0])
+#define PLAY(s) play((s), sizeof (s) / sizeof (s)[0])
 
 static const step_t zoh_start[] = {
     {"82 02 01", "82 06 01 04 03", ""},                         /* PROTOCOL_VERSION */

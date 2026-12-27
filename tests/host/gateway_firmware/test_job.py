@@ -112,7 +112,7 @@ def test_the_journal_is_written_before_every_step(world):
         seen.append((name, (stored.get("journal") or {}).get("stage"), stored.get("start_zigbee")))
     for target, names in ((w.supervisor, ("stop", "start")), (w.board, ("flash",))):
         for name in names:
-            def wrapped(*args, _real=getattr(target, name), _name=name, **options):
+            def wrapped(*args, _real=getattr(target, name), _name=name, **options):  # noqa: B008  bound now on purpose
                 look(_name)
                 if _name == "flash":
                     options["on_switch"] = lambda record, real=options["on_switch"]: (real(record), look("go"))[0]

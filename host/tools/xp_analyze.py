@@ -54,7 +54,7 @@ import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from spinel_probe import (IS, LAST_STATUS, STREAM_DEBUG, STREAM_RAW, HdlcDecoder,  # noqa: E402
+from spinel_probe import (IS, LAST_STATUS, STREAM_DEBUG, STREAM_RAW, HdlcDecoder,
                           ProbeError, RxFrame, unpack_uint)
 
 Z95 = 1.959963984540054

@@ -124,6 +124,8 @@ TEST(truncation_everywhere)
     for (unsigned kind = 0; kind < sizeof size; kind++) {
         for (size_t len = 0; len <= size[kind]; len++) {
             uint8_t *mem = malloc(len ? len : 1); /* exact size: ASan sees any overrun */
+            if (!mem)
+                abort();
             memset(mem, 0xFF, len ? len : 1);
             spinel_reader_t r;
             spinel_reader_init(&r, mem, len);

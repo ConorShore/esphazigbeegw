@@ -307,7 +307,7 @@ class FakeBoard:
                     else:
                         board.points(f"child {line['stage']}")
                         on_progress(line)
-                except BaseException as e:
+                except BaseException as e:  # noqa: BLE001  raised again, now or below
                     if not result.go_sent:
                         raise _Kill(e) from None
                     late.append(e)

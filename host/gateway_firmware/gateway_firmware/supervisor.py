@@ -30,7 +30,7 @@ class Supervisor:
         self._opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
     def _request(self, method, path, timeout):
-        request = urllib.request.Request(self._url + path, method=method,
+        request = urllib.request.Request(self._url + path, method=method,  # noqa: S310  the fixed http:// URL above
                                          headers={"Authorization": f"Bearer {self._token}"})
         try:
             try:

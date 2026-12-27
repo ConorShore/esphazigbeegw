@@ -164,7 +164,7 @@ def serve(stdin, stdout, stderr=sys.stderr, open_device=None):
         final.update(code=e.code, message=redact(e))
     except Cancelled:
         final.update(code="cancelled", message="the parent process is gone")
-    except Exception as e:  # report every failure of ours in the one final line
+    except Exception as e:  # noqa: BLE001  report every failure of ours in the one final line
         final.update(code="internal", message=redact(f"{type(e).__name__}: {e}"))
     if board:
         if not board.reset_done and open_device is None:

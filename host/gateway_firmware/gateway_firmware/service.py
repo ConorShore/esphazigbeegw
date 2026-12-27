@@ -90,7 +90,7 @@ class Service:
                 self.guard.terminate()
             try:
                 self.step()
-            except Exception as e:  # must not end the process under a job
+            except Exception as e:  # noqa: BLE001  must not end the process under a job
                 log.error("internal error: %s", redact(f"{type(e).__name__}: {e}"))
             self._wake.wait(TICK)
             self._wake.clear()

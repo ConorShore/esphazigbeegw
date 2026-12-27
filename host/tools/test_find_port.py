@@ -8,7 +8,7 @@ import pytest
 from serial.tools import list_ports
 
 sys.path.insert(0, os.path.dirname(__file__))
-import find_port  # noqa: E402
+import find_port
 
 BOARD = SimpleNamespace(device="/dev/board", vid=0x1A86, pid=0x55D3)
 OTHER = SimpleNamespace(device="/dev/other", vid=0x303A, pid=0x1001)

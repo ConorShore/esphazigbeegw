@@ -658,7 +658,7 @@ static void check_against_model(const zb_mac_rx_cfg_t *cfg, const uint8_t *psdu,
                     !(rx.hdr.have & ZB_HAVE_ERROR) == m.well_formed &&
                     !!(rx.hdr.have & ZB_HAVE_CMD) == m.has_cmd;
     if (!ok)
-        printf("fcf %02x%02x len %u: got %d %d %d %d, model %d %d %d %d\n", psdu[1], psdu[0], len,
+        printf("fcf %02x%02x len %u: got %d %d %d %d, model %d %d %d %d\n", len > 1 ? psdu[1] : 0, len ? psdu[0] : 0, len,
                v.accept, v.ack, v.fp, v.is_ack, m.accept, m.ack, m.fp, m.is_ack);
     CHECK(ok);
     if (m.well_formed)
@@ -765,6 +765,8 @@ TEST(fuzz_arbitrary_octets)
         const uint32_t r = zbtest_rand(&seed);
         const uint8_t len = (uint8_t)(r % 3 ? r >> 8 & 31 : r >> 8 & 127);
         uint8_t *const psdu = malloc(len ? len : 1); /* exact size: ASan guards the end */
+        if (!psdu)
+            abort();
         for (unsigned i = 0; i < len; i++)
             psdu[i] = (uint8_t)(zbtest_rand(&seed) >> 11);
         if (len >= 7 && r & 0x10000) { /* often enough make it ours */

@@ -50,6 +50,7 @@ static void op_get_stats(void *p, rcp_radio_stats_t *out)
     uint32_t w[RCP_RADIO_STATS_WORDS];
     for (unsigned i = 0; i < RCP_RADIO_STATS_WORDS; i++)
         w[i] = 0x100u + i;
+    /* cppcheck-suppress uninitvar ; the loop fills every word */
     memcpy(out, w, sizeof w);
 }
 static rcp_err_t op_set_enabled(void *p, bool on) { return called(p, "set_enabled", "%d", on); }

@@ -2,11 +2,11 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Offline analysis of SFD-triggered I/Q dumps (bring-up command "sdump"): amplitude, carrier offset,
 noise and chip errors for several chip filters. Needs numpy.  iq_analyze.py LOG (uncompressed)"""
-import re,sys,numpy as np
+import pathlib,re,sys,numpy as np
 def bursts(p):
     cur=None
-    for l in open(p,errors='replace'):
-        l=l.strip()
+    for l in pathlib.Path(p).read_text(errors='replace').splitlines():
+        l=l.strip()  # noqa: PLW2901
         if l.startswith('DUMP ch'):cur=[]
         elif l.startswith('DUMP end'):
             yield np.array(cur,dtype=np.uint32);cur=None

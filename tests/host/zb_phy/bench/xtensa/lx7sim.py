@@ -14,7 +14,6 @@ SAMPLES: little-endian receive words written by `phy_bench --dump FILE`.
 """
 import pathlib
 import re
-import struct
 import subprocess
 import sys
 
@@ -215,7 +214,7 @@ class Cpu:
 
 def main():
     samples = pathlib.Path(sys.argv[1]).read_bytes()
-    out = pathlib.Path(sys.argv[2] if len(sys.argv) > 2 else "/tmp")
+    out = pathlib.Path(sys.argv[2] if len(sys.argv) > 2 else "/tmp")  # noqa: S108  a developer's tool; the folder is an argument
     out.mkdir(parents=True, exist_ok=True)
     elf = str(out / "lx7.elf")
     srcs = [str(COMPONENT / "src" / f) for f in ("zb_demod.c", "zb_demod_ref.c", "zb_mod.c", "zb_energy.c")]

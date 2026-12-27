@@ -169,7 +169,7 @@ class SerialTransport:
         try:
             import serial
         except ImportError:
-            raise ProbeError("pyserial is missing: pip install -r host/tools/requirements.txt")
+            raise ProbeError("pyserial is missing: pip install -r host/tools/requirements.txt") from None
         # No rtscts/dsrdtr, and dtr/rts are not mentioned at all: pyserial then asserts both.
         self.port = serial.Serial(path, baud, timeout=0, write_timeout=5, rtscts=False,
                                   dsrdtr=False, xonxoff=False)
@@ -201,7 +201,7 @@ def open_transport(port, baud):
             return TcpTransport(port[6:].rstrip("/"))
         return SerialTransport(port, baud)
     except OSError as e:  # includes serial.SerialException
-        raise ProbeError(f"{port}: {e}")
+        raise ProbeError(f"{port}: {e}") from e
 
 
 # ---- Spinel ------------------------------------------------------------------------------------
@@ -216,7 +216,7 @@ class RxFrame:
             self.rssi, _, self.flags = struct.unpack_from("<bbH", value, 2 + n)
             self.channel, self.lqi, self.timestamp = struct.unpack_from("<BBQ", value, 8 + n)
         except struct.error:
-            raise ProbeError(f"malformed received frame: {value.hex()}")
+            raise ProbeError(f"malformed received frame: {value.hex()}") from None
 
 
 class Rcp:
@@ -465,7 +465,7 @@ def cmd_sniff(rcp, args):
     if args.write == "-":
         out = os.fdopen(os.dup(sys.stdout.fileno()), "wb")
     elif args.write:
-        out = open(args.write, "wb")
+        out = open(args.write, "wb")  # noqa: SIM115  closed below
     count, offset = 0, None
     end = time.monotonic() + args.time if args.time else None
     try:

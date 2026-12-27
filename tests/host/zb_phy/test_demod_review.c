@@ -262,7 +262,7 @@ TEST(clock_error)
             receive(n, refmod_noise_for(100, 6), 0, &seed);
             begin();
             feed_all(n, 0);
-            if (rec.good != 1 || memcmp(rec.psdu, psdu, 127))
+            if (rec.good != 1 || memcmp(rec.psdu, psdu, 127) != 0)
                 bad++;
             else
                 CHECK_NEAR(rec.end_sample, start + 133 * 512 / (1 + ppm * 1e-6), 8);

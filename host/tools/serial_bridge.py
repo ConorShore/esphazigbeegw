@@ -33,7 +33,7 @@ import time
 import serial
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from find_port import find_port  # noqa: E402
+from find_port import find_port
 
 MAX_CHUNK = 192
 MARGIN = 0.001          # seconds added per chunk, as in scripts/esptool_paced.py
