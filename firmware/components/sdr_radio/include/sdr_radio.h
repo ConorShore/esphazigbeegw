@@ -81,7 +81,7 @@ void sdr_radio_get_diag(sdr_radio_diag_t *out);
 /** Called by ops->platform_reset before esp_restart(). Optional; host task. */
 void sdr_radio_on_platform_reset(void (*fn)(void));
 
-#if CONFIG_SDR_RADIO_LINK_EXP
+#ifdef CONFIG_SDR_RADIO_LINK_EXP
 /** Link experiment. ver (no spaces, must stay valid) identifies the image in the XP lines. */
 void sdr_exp_start(const char *ver);
 /** Next record as text, if there is one. The first line and one every 30 s is XP. Host task only. */

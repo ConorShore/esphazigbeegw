@@ -9,8 +9,8 @@ without the mark is built with the lists, and with warnings as errors.
 
 | Target | State |
 |---|---|
-| `zb_phy`, `zb_mac`, `spinel`, in the firmware and in the host build; `tests/host` with the simulator and the bench | lists, warnings are errors |
-| `sdr_radio`, `board`, `firmware/rcp`, the bring-up projects, the compile check, the `sdr_radio` host test | `BASELINE` |
+| `zb_phy`, `zb_mac`, `spinel`, `sdr_radio`; `tests/host` with the simulator and the bench; the `sdr_radio` host test | lists, warnings are errors |
+| `board`, `firmware/rcp`, the bring-up projects, the compile check | `BASELINE` |
 
 The count before any fix: [M13](../../docs/measurements/M13-compiler-warnings.md).
 
@@ -106,6 +106,9 @@ warnings; [`idf_libc/`](idf_libc/README.md) has a header in front of each that s
 | Where | Warning | Why |
 |---|---|---|
 | `tests/host/zbtest.h`, `TEST()` | `-Wglobal-constructors` (clang) | The macro registers each test through a constructor function, so that a test needs no entry in a list. Switched off for that one function; GCC has no such warning |
+| `firmware/components/sdr_radio/src/sdr_rt.c`, two `switch` statements (`on_event`, `command`) | `-Wswitch-default` | **Waiting for a board.** Each names every enumerator. A `default: break;` changes the generated code of both functions: in `on_event` it moved the common exit and the branches to it (object files compared). Both run in the radio task, whose timing can only be measured on a board, so the labels are not added. The third `switch` of the file, in `tx_drive`, has its `default`: there the code stays the same |
+| `firmware/components/sdr_radio/src/sdr_rt.c`, the energy history in `rx_block()` | `-Wconditional-uninitialized` (clang) | **Waiting for a board.** The variable is reset when `measure` is set and read only while it still is; clang does not follow that. Initialising it always adds stores to every block inside a frame, where every cycle counts for the ACK. The Xtensa compiler does not report it |
+| `firmware/components/sdr_radio/src/sdr_exp.c`, `announce()` | `-Wformat-truncation` (GCC) | Link experiment only. The status line is built in pieces and is cut at the end of the buffer on purpose; every piece is guarded. GCC at level 2 reports each piece that could be cut |
 
 How to add one: a warning that is wrong for one place is switched off at that place, with `#pragma GCC diagnostic push`, `ignored` and
 `pop` around the smallest piece of code that needs it and a comment that says why, and gets a row in the table above. A warning that is
