@@ -3,7 +3,8 @@
 """Turn a finished build of firmware/rcp into the files of a firmware release, and check them.
 
     scripts/ci/release_assets.py --check-version VERSION [--tag TAG]
-    scripts/ci/release_assets.py --version VERSION [--tag TAG] --build-dir DIR --sdkconfig FILE --out DIR
+    scripts/ci/release_assets.py --version VERSION [--tag TAG] --build-dir DIR --sdkconfig FILE
+                                 --sbom FILE --app-sboms DIR --out DIR
 
 Called by scripts/ci/release-build.sh. This file is the one place that defines what a release contains;
 the Home Assistant app reads exactly this layout, so change both together.
@@ -15,6 +16,8 @@ the Home Assistant app reads exactly this layout, so change both together.
       esphazigbeegw-source-<v>.tar.gz  this repository at the commit, the radio driver at its pinned commit,
                                        the generated sdkconfig, build instructions
       esphazigbeegw-<v>.elf.gz         for decoding crashes
+      esphazigbeegw-rcp-<v>.cdx.json   bill of materials of the firmware, CycloneDX (scripts/ci/sbom/sbom.py)
+      esphazigbeegw-update-app-<arch>.cdx.json   the same for the update app's image, for aarch64 and amd64
       sdkconfig  LICENSE  THIRD-PARTY-NOTICES.txt  SHA256SUMS
   DIR/report/   release-notes.md (the text of the release), summary.md (for the job summary)
 
@@ -58,6 +61,7 @@ ABOVE = "0.1.0"                     # every release is above the version of a de
 # The partition table every board in the field has. An update over the serial link cannot change it, so a
 # release with another table must say Requires-cable-flash: yes.
 PARTITION_TABLE_SHA256 = "76765979e8593645be428978883e4eca2c09b98043abd86f0c7282897838cebc"
+APP_ARCHITECTURES = ("aarch64", "amd64")    # as in host/gateway_firmware/config.yaml
 NOMODEM_URL = "https://github.com/jonathanmuller/NoModem"
 NOMODEM_DIR = ROOT / "third_party/_fetched/NoModem"
 # The parts of the driver's repository that the image is built from, and their licence files.
@@ -314,6 +318,27 @@ build records its time and some of its paths. Setup and flashing: `docs/DEVELOPM
     return out.getvalue()
 
 
+def bills_of_materials(args, manifest):
+    """The CycloneDX lists by file name. They were compared with the builds and with the schema when they were made."""
+    data = pathlib.Path(args.sbom).read_bytes()
+    about = json.loads(data)["metadata"]["component"]
+    need(about["version"] == manifest["version"] and
+         about["hashes"] == [{"alg": "SHA-256", "content": manifest["application"]["sha256"]}],
+         "the bill of materials is not that of this firmware image")
+    lists = {f"{PROJECT}-{APP_NAME}-{manifest['version']}.cdx.json": data}
+    for arch in APP_ARCHITECTURES:
+        path = pathlib.Path(args.app_sboms) / f"{PROJECT}-update-app-{arch}.cdx.json"
+        if path.is_file():
+            data = path.read_bytes()
+            need(manifest["source"]["commit"] in json.loads(data)["metadata"]["component"]["purl"],
+                 f"{path.name} was made from another commit")
+            lists[path.name] = data
+        else:
+            need(args.tag is None, f"{path} is missing: a release has a bill of materials for every architecture of the app")
+            print(f"dry run without {path.name}: scripts/ci/app-image.sh makes it on a machine of that architecture")
+    return lists
+
+
 def release_notes(manifest, changed, dry_run):
     readme = (ROOT / "README.md").read_text()
     found = re.search(r"^## Safety and legal\n(.*?)(?=^## )", readme, re.M | re.S)
@@ -343,6 +368,8 @@ def release_notes(manifest, changed, dry_run):
 - `{PROJECT}-source-{version}.tar.gz` holds this repository, the parts of the driver that the image is built from and
   the `sdkconfig`, with build instructions. The image
   contains GPL-3.0-or-later and AGPL-3.0-or-later code; notices are in `LICENSE` and `THIRD-PARTY-NOTICES.txt`.
+- The `.cdx.json` files list the parts of the firmware and of the update app for programs that check for known
+  vulnerabilities (CycloneDX). What they cannot know is in `docs/LICENSING.md`.
 """
 
 
@@ -402,6 +429,7 @@ def assemble(args):
         "sdkconfig": sdkconfig,
         "LICENSE": (ROOT / "LICENSE").read_bytes(),
         "THIRD-PARTY-NOTICES.txt": notices(driver),
+        **bills_of_materials(args, manifest),
     }
     assets["SHA256SUMS"] = "".join(f"{sha256(data)}  {name}\n" for name, data in sorted(assets.items())).encode()
     dist, report = out / "dist", out / "report"
@@ -457,15 +485,17 @@ def main():
     parser.add_argument("--tag")
     parser.add_argument("--build-dir")
     parser.add_argument("--sdkconfig")
+    parser.add_argument("--sbom")
+    parser.add_argument("--app-sboms")
     parser.add_argument("--out")
     args = parser.parse_args()
     try:
         if args.check_version:
             check_version(args.check_version, args.tag)
-        elif args.version and args.build_dir and args.sdkconfig and args.out:
+        elif args.version and args.build_dir and args.sdkconfig and args.sbom and args.app_sboms and args.out:
             assemble(args)
         else:
-            parser.error("give --check-version, or --version with --build-dir, --sdkconfig and --out")
+            parser.error("give --check-version, or --version with --build-dir, --sdkconfig, --sbom, --app-sboms and --out")
     except Refused as refused:
         sys.exit(f"release refused: {refused}")
 

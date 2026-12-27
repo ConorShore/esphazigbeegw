@@ -37,6 +37,16 @@ updates:
     groups:
       analysers:
         patterns: ['*']
+  # The tools that make the bills of materials.
+  - package-ecosystem: pip
+    directory: /scripts/ci/sbom
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      sbom-tools:
+        patterns: ['*']
   - package-ecosystem: pip
     directory: /host/tools
     schedule:

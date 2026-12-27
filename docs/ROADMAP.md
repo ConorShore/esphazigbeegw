@@ -1,7 +1,7 @@
 # Roadmap
 
 Goals for after the proof of concept, each with a first plan. Nothing here had been started on 2026-12-26; goal 5 has been since, and
-goal 8 was added and started the day after. The plans are starting points,
+goal 8 was added and started the day after, and goals 9 to 11 were added then. The plans are starting points,
 not designs: most begin with a question that has to be answered before any code is written. Statements marked **to find out** have not been
 checked.
 
@@ -17,6 +17,9 @@ What exists today: [Status and known limits](STATUS.md). How the project got her
 | 6 | [Security fuzzing](#6-security-fuzzing) | Fuzz the frame parser that listens to the air |
 | 7 | [A gateway over Wi-Fi](#7-a-gateway-over-wi-fi) | From the original plan; needs a second chip |
 | 8 | [All compiler warnings on, none left](#8-all-compiler-warnings-on-none-left) | Reached on 2026-12-27, except two places in the radio loop that wait for a board: [M13](measurements/M13-compiler-warnings.md#result-after-the-fixes) |
+| 9 | [Updates of everything the project pins](#9-updates-of-everything-the-project-pins) | Built: [who raises what](DEVELOPMENT.md#updates-of-what-the-project-pins). Open: one real update of each kind |
+| 10 | [A bill of materials with every build](#10-a-bill-of-materials-with-every-build) | Find out what Espressif's own tool can write |
+| 11 | [Known vulnerabilities in what the project uses](#11-known-vulnerabilities-in-what-the-project-uses) | Switch on GitHub's alerts |
 
 A possible order is at the [end](#a-possible-order).
 
@@ -264,6 +267,67 @@ The object files of the product are the same as before. The warnings found no de
 is left: two warnings in `sdr_rt.c` whose fix changes the code of the radio loop. They are switched off at the place, listed, and wait
 for a board. How the rule is kept: [development guide, section 17](DEVELOPMENT.md#17-compiler-warnings).
 
+## 9. Updates of everything the project pins
+
+**Goal.** When anything the project depends on gets a new release, a pull request that raises the pin appears by itself, and the pipeline
+builds and tests the result before anybody reads it. That holds for the build tools as much as for the libraries.
+
+**Today (2026-12-27).** Every pin is on a [list](DEVELOPMENT.md#updates-of-what-the-project-pins) with the mechanism that raises it.
+Dependabot raises what it can read, weekly, and `scripts/ci/changed.py` has a test case for each kind of its pull requests. The container
+images of the pipeline were moved into `Dockerfile` lines for that. The rest is compared with upstream every Monday by `scripts/ci/pins.py`,
+which only reports: the radio driver, shellcheck, actionlint, syft, and the versions of Ubuntu, Alpine, Python and Node. The list also says
+what may be merged on green checks alone and what needs a board.
+
+**Still open.** One real update of each mechanism. So far only Dependabot's for the update app's packages is real; the images, npm and the host
+tools were raised in a dry run of Dependabot on a branch with older pins.
+
+**To decide.** Whether any class of update may merge itself: not at present. Whether a week is the right age for a release to be proposed.
+Whether the weekly report may open issues or pull requests, which needs a write permission that no scheduled workflow has today.
+
+**Done when** every pin is on the inventory with the mechanism that raises it, and one update of each mechanism has gone through.
+
+## 10. A bill of materials with every build
+
+**Goal.** Every firmware build and every image of the update app comes with a machine-readable list of what is in it, in CycloneDX
+format, and a release publishes that list next to the firmware.
+
+**Today.** `THIRD-PARTY-NOTICES` in a release names the parts for a reader. Nothing lists them for a program.
+
+**First plan.**
+
+1. Firmware. **To find out:** what Espressif's `esp-idf-sbom` writes for this project, whether it can write CycloneDX or only SPDX, and
+   whether it sees the closed radio libraries and the radio driver that `scripts/fetch-deps.sh` fetches. Convert or complete as needed.
+2. Update app: the Python packages from the hashed `requirements.txt`, and the packages of the container image.
+3. Make the lists in the firmware and image jobs, check them against the CycloneDX schema, upload them with the build, and add them to
+   the release files and to `SHA256SUMS` (`scripts/ci/release_assets.py`).
+4. Say in [the licensing notes](LICENSING.md) what the list covers and what it cannot know.
+
+**To decide.** One list for a release or one for each part. Whether the list is signed.
+
+**Done when** a release carries a valid CycloneDX list for the firmware and for the app, made by the pipeline, and a check fails when a
+part is in the build that the list does not name.
+
+## 11. Known vulnerabilities in what the project uses
+
+**Goal.** A published vulnerability in anything the project ships or builds with reaches the owner without anybody having to look.
+
+**Today.** On GitHub, secret scanning is on; Dependabot's alerts, its security updates and private vulnerability reporting are off.
+CodeQL looks at the project's own code, not at its dependencies.
+
+**First plan.**
+
+1. Switch on Dependabot alerts and security updates: they cover what GitHub's dependency graph sees, which is the Python packages, the
+   Node packages and the actions. They do not see ESP-IDF, its components or the radio driver.
+2. For those, check the bill of materials of goal 10 against the vulnerability databases in a scheduled job, also for the last release,
+   whose parts do not change while new reports about them appear. **To find out:** which checker to use; Espressif's tool has one of its
+   own.
+3. A finding becomes an alert or an issue, not a failed check on an unrelated pull request.
+4. Write down in `SECURITY.md` what is watched, how often, and what happens with a finding.
+
+**To decide.** Which severity needs a new release, and how fast.
+
+**Done when** a deliberately old dependency in a test branch raises an alert through each of the two ways, and the procedure is written.
+
 ## A possible order
 
 1. **Static analysis and fuzzing (5, 6)** first: they are independent of the rest, cheap to start, and make every later change safer.
@@ -274,3 +338,6 @@ for a board. How the rule is kept: [development guide, section 17](DEVELOPMENT.m
 
 **Compiler warnings (8)** were started on 2026-12-27, ahead of this order, at the owner's request: every other goal adds code, and code
 written under the rule does not have to be cleaned up later.
+
+**Updates, bill of materials and vulnerabilities (9, 10, 11)** belong together: 9 and 10 can start at once, and 11 uses the list that
+10 makes.

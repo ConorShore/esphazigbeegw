@@ -9,7 +9,8 @@
 # Needs ESP-IDF v6.1.1 active (idf.py on PATH). Builds only: no board, no port, nothing is flashed.
 #
 # Report: build/ci-report/firmware/<target>/ with summary.md (also appended to $GITHUB_STEP_SUMMARY if set),
-# size.json, size.txt, size-archives.txt, map-excerpt.txt and build.log. Text only. The image itself
+# size.json, size.txt, size-archives.txt, map-excerpt.txt and build.log; for rcp also the bill of materials,
+# esphazigbeegw-rcp.cdx.json (scripts/ci/sbom/sbom.py). Text only. The image itself
 # (.bin, .elf) stays in the build directory and is never copied there: see .github/workflows/firmware.yml.
 set -eu
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -113,6 +114,11 @@ EOF
 } > "$R/summary.md"
 [ -z "${GITHUB_STEP_SUMMARY:-}" ] || cat "$R/summary.md" >> "$GITHUB_STEP_SUMMARY"
 echo "$TARGET: image $IMAGE bytes, _bss_end $END${FREE:+, $FREE bytes free below $BANKS}, gate: $GATE"
+
+# What is in the product, and a stop if the build contains a part that the list does not name.
+if [ "$TARGET" = rcp ] && [ $STATUS = 0 ]; then
+    python scripts/ci/sbom/sbom.py firmware --build-dir "$B" --out "$R/esphazigbeegw-rcp.cdx.json" || STATUS=$?
+fi
 
 # Nothing executable may reach the report: it is uploaded.
 if find "$R" -type f \( -name '*.bin' -o -name '*.elf' -o -name '*.map' \) | grep -q .; then

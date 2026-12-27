@@ -25,6 +25,8 @@ on:
       - scripts/ci/release-build.sh
       - scripts/ci/release_assets.py
       - scripts/ci/images/esp-idf/Dockerfile
+      - scripts/ci/app-image.sh
+      - scripts/ci/sbom/**
       - scripts/fetch-deps.sh
       - host/gateway_firmware/gateway_firmware/** # release_assets.py runs its "check" with ESP-IDF's Python
       - firmware/rcp/CMakeLists.txt
@@ -52,9 +54,33 @@ jobs:
       - id: idf
         run: echo "image=$(sed -n 's/^FROM //p' scripts/ci/images/esp-idf/Dockerfile)" | tee -a "$GITHUB_OUTPUT"
 
+  # What is in the update app's image, once per architecture. The image itself is not published: Home Assistant builds it.
+  app-lists:
+    name: Bill of materials of the update app (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        include:
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+          - arch: amd64
+            runner: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: scripts/ci/app-image.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app-list-${{ matrix.arch }}
+          path: build/ci-report/app/*.cdx.json
+          if-no-files-found: error
+          retention-days: 1
+
   build:
     name: Build, check and assemble
-    needs: image
+    needs: [image, app-lists]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     container:
@@ -94,6 +120,12 @@ jobs:
           fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+      - name: Fetch the bills of materials of the update app
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: app-list-*
+          merge-multiple: true
+          path: build/ci-report/app
       - name: Build, check and assemble the release files
         env:
           VERSION: ${{ steps.what.outputs.version }}
@@ -113,6 +145,7 @@ jobs:
             build/release/dist/SHA256SUMS
             build/release/dist/sdkconfig
             build/release/dist/THIRD-PARTY-NOTICES.txt
+            build/release/dist/*.cdx.json
           if-no-files-found: ignore
           retention-days: 14
       # Only for a pushed tag: hands the files to the job that may write to the repository.
@@ -149,7 +182,7 @@ jobs:
         working-directory: release/dist
         run: |
           sha256sum --check --strict SHA256SUMS
-          test "$(find . -type f | wc -l)" -eq 9
+          test "$(find . -type f | wc -l)" -eq 12
           test "$(jq -r .version esphazigbeegw-manifest.json)" = "$VERSION"
           test "$(jq -r .source.commit esphazigbeegw-manifest.json)" = "$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)"
       - name: Create the draft, attach everything, then publish

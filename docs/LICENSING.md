@@ -31,6 +31,7 @@ files in `third_party/esp32s3-zigbee-sdr`, which stay under the MIT licence.
   | `esphazigbeegw-manifest.json` | version, checksums and source commits, read by the update app |
   | `esphazigbeegw-factory-<version>.zip` | everything for flashing a board by cable, with instructions |
   | `esphazigbeegw-source-<version>.tar.gz` | the complete corresponding source: this repository at the exact commit, NoModem at its pinned commit, the `sdkconfig` and build instructions |
+  | `esphazigbeegw-rcp-<version>.cdx.json`, `esphazigbeegw-update-app-<arch>.cdx.json` | what the firmware and the update app's image are made of, for programs ([below](#bills-of-materials)) |
   | `sdkconfig`, `LICENSE`, `THIRD-PARTY-NOTICES.txt`, `SHA256SUMS`, `esphazigbeegw-<version>.elf.gz` | build configuration, licence texts, checksums, debug symbols |
 
 - To rebuild a release, unpack its source archive, install the ESP-IDF version named in the build instructions and follow them. The
@@ -39,6 +40,31 @@ files in `third_party/esp32s3-zigbee-sdr`, which stay under the MIT licence.
 - **Open question.** The image also links Espressif's closed PHY libraries. Whether that is compatible with distributing a
   binary covered by the GPL and AGPL has not been settled. The owner of this repository intends to publish builds knowing that. Providing the
   source above does not answer the question, and anyone who passes a build on faces it too.
+
+## Bills of materials
+
+`THIRD-PARTY-NOTICES.txt` names the parts of the firmware for a reader. The `.cdx.json` files name them for a program, in
+[CycloneDX](https://cyclonedx.org) 1.6: each part with its version, its origin as a package URL and, where it is known, its licence. The
+licences there are a help for finding things; what counts is the notices and the source. How the lists are made and checked:
+[development guide](DEVELOPMENT.md#bills-of-materials).
+
+| List | Covers |
+|---|---|
+| firmware | every component of ESP-IDF that is linked into the application or the boot loader, FreeRTOS, Mbed TLS and the other projects ESP-IDF carries, the C library and the compiler's libraries, the radio driver with its origin, the project the PHY was adapted from, our own components, and the file name and SHA-256 of each closed library. The compiler is listed as a tool that is not in the image |
+| update app, one for each architecture | the Python packages of `requirements.txt`, the packages of Alpine Linux, the Go modules inside `tempio`, and what the base image contains without a package: Python itself, s6-overlay and its tools, bashio, jemalloc |
+
+What the lists cannot know:
+
+- **The inside of closed libraries.** Espressif's `libphy.a`, `librftest.a`, `libbttestmode.a` and `libbtbb.a`, and `libxt_hal.a` for the
+  processor, are files with a hash. What they were built from is not published. The list says so ("unknown").
+- **The chip.** Code in the ROM of the ESP32-S3, which the firmware calls, and the chip's hardware are not parts of the image.
+- **Changes by Espressif.** ESP-IDF carries its own versions of FreeRTOS, Mbed TLS and others. The list has the version they started from
+  and Espressif's commit; a correction that Espressif took over without raising the version does not show.
+- **Copied code** inside a part, if nothing in its source says so.
+- **The image on your machine.** Home Assistant builds the update app itself, from the same base image, which is pinned by digest.
+  The list describes the image as the pipeline built it.
+- **The version of jemalloc** in the base image: the file does not contain it. And single scripts or data files in the base image that
+  no package owns and that are not executable: only programs and libraries are searched for.
 
 ## Credits
 

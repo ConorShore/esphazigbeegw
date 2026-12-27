@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The Python tools of scripts/ci/sbom. Source of requirements.txt. After a change, with pip-tools under Python 3.12, the
+# oldest version that runs them (the ESP-IDF image and the pipeline's runners):
+#   pip-compile --generate-hashes --strip-extras --output-file=requirements.txt requirements.in
+cyclonedx-python-lib[json-validation]==11.14.0
+esp-idf-sbom==1.5.0

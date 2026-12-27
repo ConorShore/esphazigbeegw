@@ -6,8 +6,8 @@
                                           status 1 if a pin is behind that is raised by hand and not held, 2 if an
                                           upstream did not answer
     scripts/ci/pins.py --report           the same, but only 2 is an error
-    scripts/ci/pins.py --raise-downloads  write newer releases into scripts/ci/analysis/downloads.txt, with the
-                                          SHA-256 that GitHub states for each file
+    scripts/ci/pins.py --raise-downloads  write newer releases into the downloads.txt files, with the SHA-256
+                                          that GitHub states for each file
     scripts/ci/pins.py --consistent       offline, part of the lint: pins that belong together say the same, no workflow
                                           names an image itself, and .github/dependabot.yml has an entry for every
                                           file that Dependabot can read
@@ -32,7 +32,7 @@ import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 HELD = "scripts/ci/pins-held.txt"
-DOWNLOADS = "scripts/ci/analysis/downloads.txt"
+DOWNLOADS = ("scripts/ci/analysis/downloads.txt", "scripts/ci/sbom/downloads.txt")
 IDF = "scripts/ci/images/esp-idf/Dockerfile"
 ANALYSIS = "scripts/ci/images/analysis/Dockerfile"
 APP = "host/gateway_firmware/Dockerfile"
@@ -96,15 +96,15 @@ def not_above(name):
 
 
 def downloads():
-    """{name: (repository, version, [(line, URL)])}"""
+    """{(file, name): (repository, version, [(line, URL)])}"""
     out = {}
-    for line in read(DOWNLOADS).splitlines():
+    for path, line in ((p, line) for p in DOWNLOADS for line in read(p).splitlines()):
         if line and not line.startswith("#"):
             name, _, _, url = line.split(" ")
             repo, tag = re.fullmatch(r"https://github\.com/([\w-]+/[\w-]+)/releases/download/v([\d.]+)/\S+", url).groups()
-            known = out.setdefault(name, (repo, tag, []))
+            known = out.setdefault((path, name), (repo, tag, []))
             if known[:2] != (repo, tag):
-                raise SystemExit(f"pins.py: {DOWNLOADS} has more than one version of {name}")
+                raise SystemExit(f"pins.py: {path} has more than one version of {name}")
             known[2].append((line, url))
     return out
 
@@ -215,8 +215,8 @@ def rows():
         ("phy-reference", "third_party/esp32s3-zigbee-sdr", HAND, phy[:9],
          lambda: source_state("daniloc/esp32s3-zigbee-sdr", PHY_PATHS, phy)),
     ]
-    for name, (repo, have, _) in downloads().items():
-        out.append((name, DOWNLOADS, HAND, have, lambda repo=repo: (release(repo).lstrip("v"), "")))
+    for (path, name), (repo, have, _) in downloads().items():
+        out.append((name, path, HAND, have, lambda repo=repo: (release(repo).lstrip("v"), "")))
     return out
 
 
@@ -257,8 +257,8 @@ def compare(strict):
 
 
 def raise_downloads():
-    text = read(DOWNLOADS)
-    for name, (repo, have, lines) in downloads().items():
+    for (path, name), (repo, have, lines) in downloads().items():
+        text = read(path)
         now = release(repo).lstrip("v")
         if version(now) <= version(have):
             print(f"{name} {have}: current")
@@ -271,8 +271,8 @@ def raise_downloads():
                 raise SystemExit(f"pins.py: GitHub states no SHA-256 for {new_url}: nothing written")
             tool, system, _, _ = line.split(" ")
             text = text.replace(line, f"{tool} {system} {digest.removeprefix('sha256:')} {new_url}")
+        (ROOT / path).write_text(text)
         print(f"{name} {have} -> {now}")
-    (ROOT / DOWNLOADS).write_text(text)
     return 0
 
 

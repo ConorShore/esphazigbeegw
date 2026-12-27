@@ -54,6 +54,7 @@ RULES = [
     ("scripts/ci/analyze.sh", NONE),
     ("scripts/ci/analysis/*", NONE),
     ("scripts/ci/images/analysis/*", NONE),
+    ("scripts/ci/sbom/*", {"firmware", "image"}),  # the bills of materials, made by both builds
     ("*.clang-tidy", NONE),
     ("ruff.toml", NONE),
     (".shellcheckrc", NONE),
@@ -146,6 +147,7 @@ def self_test():
         (["scripts/fetch-deps.sh"], set(BUILDS)),
         (["scripts/ci/changed.py"], set(BUILDS)),
         (["third_party/esp32s3-zigbee-sdr/x.c"], set(BUILDS)),
+        (["scripts/ci/sbom/requirements.txt"], {"firmware", "image"}),
         (["Makefile"], set(BUILDS)),
         (["docs/PLAN.md", "host/tools/serial_bridge.py"], {"host"}),
         ([], set()),
@@ -158,6 +160,7 @@ def self_test():
         (["host/tools/requirements.txt"], {"host", "app"}),
         (["host/z2m/package.json", "host/z2m/package-lock.json"], {"host"}),
         (["scripts/ci/images/esp-idf/Dockerfile"], {"firmware"}),
+        (["scripts/ci/sbom/requirements.in", "scripts/ci/sbom/requirements.txt"], {"firmware", "image"}),
     ]
     # The same for the analysers. Each case above and below looks at its own areas only.
     c, python, shell, actions, image = ({a} for a in ANALYSES)
