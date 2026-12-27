@@ -398,7 +398,8 @@ python scripts/uart_rxtest.py                # is your host affected by the CH34
 ## 15. Continuous integration
 
 GitHub Actions runs five workflows ([`.github/workflows`](../.github/workflows)) on every pull request and every push to `main`.
-A sixth one makes firmware releases ([below](#firmware-releases)).
+A sixth one makes firmware releases ([below](#firmware-releases)). Another one looks every day for
+known vulnerabilities in what the project uses ([VULNERABILITIES.md](VULNERABILITIES.md)); it is no check of a pull request.
 Each step is a script in [`scripts/ci`](../scripts/ci), so the same checks run on your machine:
 
 | Workflow | Checks | Locally |
@@ -523,7 +524,7 @@ CycloneDX schema, and for local details like everything else that is published. 
 [Licensing](LICENSING.md#bills-of-materials).
 
 The tools are pinned with hashes in [`scripts/ci/sbom`](../scripts/ci/sbom): `requirements.txt` (`esp-idf-sbom` and the schema check) and
-`downloads.txt` (syft).
+`downloads.txt` (syft, and grype for the [search for vulnerabilities](VULNERABILITIES.md)).
 
 ## 16. Firmware updates
 
