@@ -123,6 +123,14 @@ jobs:
           path: build/ci-report/firmware/
           if-no-files-found: ignore
           retention-days: 30
+      - name: Upload the bill of materials (CycloneDX)
+        if: matrix.target == 'rcp' && success()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-firmware
+          path: build/ci-report/firmware/rcp/esphazigbeegw-rcp.cdx.json
+          if-no-files-found: error
+          retention-days: 90
       # ── Disabled by default. See UPLOAD_FIRMWARE_BINARIES at the top of this file before changing it. ──
       - name: Upload firmware binaries (off unless UPLOAD_FIRMWARE_BINARIES is 'true')
         if: env.UPLOAD_FIRMWARE_BINARIES == 'true' && github.event_name != 'pull_request'

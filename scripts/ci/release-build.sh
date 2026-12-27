@@ -7,6 +7,8 @@
 #              Without it this is a dry run with the same files and checks.
 # Result in build/release: dist/ (the files of the release), report/ (release notes, summary), build.log.
 # firmware/rcp/build and its sdkconfig are not touched. Needs ESP-IDF v6.1.1 active (idf.py on PATH).
+# The bills of materials of the update app are taken from build/ci-report/app, where scripts/ci/app-image.sh puts the one
+# of the architecture it runs on. A dry run does without them; a release needs both.
 #
 # This script publishes nothing and creates no tag. .github/workflows/release.yml does the publishing, and
 # only for a pushed fw-v tag. What the files are and which rules they must pass: scripts/ci/release_assets.py.
@@ -33,7 +35,8 @@ if ! idf.py -C firmware/rcp -B "$D/build" -DSDKCONFIG="$D/sdkconfig" -DPROJECT_V
     exit 1
 fi
 tail -n 3 "$D/build.log"
+python scripts/ci/sbom/sbom.py firmware --build-dir "$D/build" --out "$D/firmware.cdx.json"
 python scripts/ci/release_assets.py --version "$VERSION" ${TAG:+--tag "$TAG"} \
-    --build-dir "$D/build" --sdkconfig "$D/sdkconfig" --out "$D"
+    --build-dir "$D/build" --sdkconfig "$D/sdkconfig" --sbom "$D/firmware.cdx.json" --app-sboms build/ci-report/app --out "$D"
 [ -z "${GITHUB_STEP_SUMMARY:-}" ] || cat "$D/report/summary.md" >> "$GITHUB_STEP_SUMMARY"
 ls -l "$D/dist"

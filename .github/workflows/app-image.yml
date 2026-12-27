@@ -63,7 +63,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Build the image and start the program in it
+      - name: Build the image, start the program in it and list its parts
         run: scripts/ci/app-image.sh
       - name: Upload the logs
         if: always()
@@ -73,6 +73,14 @@ jobs:
           path: build/ci-report/app/
           if-no-files-found: ignore
           retention-days: 14
+      - name: Upload the bill of materials (CycloneDX)
+        if: success()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-update-app-${{ matrix.arch }}
+          path: build/ci-report/app/esphazigbeegw-update-app-${{ matrix.arch }}.cdx.json
+          if-no-files-found: error
+          retention-days: 90
 
   # The one check that branch protection requires of this workflow. A job that was skipped because the change
   # cannot affect it counts as passed; a failed or cancelled one does not.
