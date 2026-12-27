@@ -411,16 +411,19 @@ Each step is a script in [`scripts/ci`](../scripts/ci), so the same checks run o
   builds and tests, a change to the app starts the app's tests and image only. A path that no rule names starts everything, and so does
   every push to `main` and every manual run, so a rule that is too narrow shows up there. When a job starts to depend on a new file, add
   the file to `RULES` in that script; `scripts/ci/changed.py --self-test` runs with the lint.
-- **Branch protection requires one check per workflow:** `Firmware: result`, `Host tests: result`, `App image: result`, `Analysis: result`, and the lint job
-  `Syntax and local details`. A result job fails if a job of its workflow failed or was cancelled; a skipped job counts as passed. Jobs
-  can therefore be renamed or added without touching the protection.
-- **Every finding of an analyser fails, except CodeQL's**, which are listed under "Security", "Code scanning" on GitHub. Correct the finding
-  or suppress it as narrowly as possible, with the reason: a comment on the line, or an entry in `.clang-tidy`, `tests/host/.clang-tidy`,
-  `ruff.toml`, `.shellcheckrc` or [`scripts/ci/analysis`](../scripts/ci/analysis). The first findings and decisions:
-  [M11](measurements/M11-static-analysis.md). clang-tidy, ruff, zizmor, shellcheck and actionlint are pinned with hashes. Not pinned:
-  cppcheck and GCC 14 come from Ubuntu 24.04, which changes their packages but hardly their versions. CodeQL's version is the one that
-  belongs to the pinned action. [`dependabot.yml`](../.github/dependabot.yml) proposes new versions of the actions and the hashed
-  requirements every week, and says what it does not cover.
+- **Branch protection requires one check per workflow:** `Firmware: result`, `Host tests: result`, `App image: result`, and the lint job
+  `Syntax and local details`. `Analysis: result` is to be added after its first green run on GitHub (on 2026-12-27 it was not required);
+  until then failing analysis is shown but does not prevent a merge. A result job fails if a job of its workflow failed or was cancelled; a
+  skipped job counts as passed. Jobs can therefore be renamed or added without touching the protection.
+- **Every finding of an analyser fails its job, except CodeQL's**, which are listed under "Security", "Code scanning" on GitHub. By GitHub's
+  documentation code scanning also adds a check of its own to a pull request, which fails on new alerts of severity error, high or critical;
+  it is not a required check. Correct the finding or suppress it as narrowly as possible, with the reason: a comment on the line, or an
+  entry in `.clang-tidy`, `tests/host/.clang-tidy`, `sdr_radio/host_test/.clang-tidy`, `ruff.toml`, `.shellcheckrc` or
+  [`scripts/ci/analysis`](../scripts/ci/analysis). The first findings and decisions: [M11](measurements/M11-static-analysis.md). clang-tidy,
+  ruff, zizmor, shellcheck and actionlint are pinned with hashes. Not pinned: cppcheck and GCC 14 come from Ubuntu 24.04, which changes
+  their packages but hardly their versions. CodeQL's version is the one that belongs to the pinned action.
+  [`dependabot.yml`](../.github/dependabot.yml) proposes new versions of the actions and the hashed requirements every week, and says what
+  it does not cover.
 - **There is no board in it.** Nothing is flashed and nothing is measured. A green run means that the code builds and the logic
   tests pass on Linux; a radio change still needs the measurement that [CONTRIBUTING.md](../CONTRIBUTING.md) asks for.
 - **These five upload no firmware image.** They upload reports only: sizes, an excerpt of the link map, build, test and analysis logs.

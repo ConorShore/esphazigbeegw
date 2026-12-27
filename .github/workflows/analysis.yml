@@ -1,10 +1,12 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Static analysis: tools that read the code without running it. docs/DEVELOPMENT.md, "Continuous integration".
-# Every finding of the jobs c, python, shell and actions fails the pull request. What was found first and why some
+# Every finding of the jobs c, python, shell and actions fails "Analysis: result". What was found first and why some
 # findings are suppressed: docs/measurements/M11-static-analysis.md.
 # Run the same locally:  scripts/ci/analyze.sh <part>, or on a Mac: scripts/ci/analyze.sh docker
 # CodeQL is a second opinion and REPORTS ONLY: its findings appear under "Security", "Code scanning". The job fails
-# only if CodeQL itself does. It cannot be run by a script here.
+# only if CodeQL itself does. It cannot be run by a script here. GitHub's code scanning adds a check of its own to a
+# pull request, which by default fails on new alerts of severity error, high or critical. "Analysis: result" does not
+# depend on it; the threshold is in the repository's code scanning settings.
 name: Analysis
 
 on:
