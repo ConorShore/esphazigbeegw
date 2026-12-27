@@ -213,7 +213,7 @@ cmake --build build/host
 ctest --test-dir build/host --output-on-failure
 ```
 
-A complete set was 32 tests on 2026-12-26. Two are left out if their tools are missing when CMake runs: `rcp_sim_probe` needs `.venv`
+A complete set was 38 tests on 2026-12-27. Two are left out if their tools are missing when CMake runs: `rcp_sim_probe` needs `.venv`
 (section 2), and `rcp_sim_zoh` needs Node 24 from Homebrew and `npm ci` in `host/z2m`
 ([host/README.md](../host/README.md)). Run the first `cmake` line again after installing them. `zb_phy_replay` replays
 generated (synthetic) bursts, not a recording from the air.
@@ -255,6 +255,27 @@ build/host/rcp_sim/rcp_sim --tcp 9999
 ```
 
 Options and scripts: [tests/host/rcp_sim/README.md](../tests/host/rcp_sim/README.md).
+
+**Fuzzing** of the code that reads data from outside. The targets are `tests/host/fuzz/fuzz_*.c`, for radio frames (`mac_rx`), the framing and
+value codecs (`hdlc`), streams of host commands with radio events between them (`spinel`), receive samples (`demod`), and all of it together
+in the simulated board (`rcp_sim`). Each `ctest` run above replays their committed inputs, `tests/host/fuzz/corpus/`, on every platform. Looking for
+new ones needs LLVM's clang with libFuzzer, for example on Linux; Apple's clang has none:
+
+```sh
+scripts/ci/fuzz.sh run 60                 # seconds for each of the five targets; or: run 600 spinel demod
+scripts/ci/fuzz.sh coverage               # which lines the inputs reach
+scripts/ci/fuzz.sh python 60              # the parsers of the update app; runs on macOS, too
+```
+
+- A crash is minimised and left in `build/ci-report/fuzz/crashes/<target>/`. Run it again with
+  `build/host/fuzz/fuzz_<target> <file>` from the unit-test build above. After the fix copy it to
+  `tests/host/fuzz/corpus/<target>/regress-<what>`, and it stays a test.
+- The files `seed-*` are made from the frames and commands in the unit tests. If `fuzz_seeds` fails after you changed those, run
+  `tests/host/fuzz/make_seeds.py`. Changing the input format of a target makes its older inputs meaningless.
+- `test_fuzz.py` in the update app's tests changes manifests, images, release lists and OTA data at random and checks two rules: only
+  documented errors, and nothing but the genuine file is ever written to the board. A failure names the seed and the case
+  (`FUZZ_SEED`, `FUZZ_CASE`).
+- Results: [M12](measurements/M12-fuzzing.md).
 
 **Compile check of the pure C components for the chip** (needs ESP-IDF, not a board):
 `. scripts/env.sh && idf.py -C tests/host/target_check build`.
@@ -353,6 +374,7 @@ Results go in [`docs/measurements/`](measurements), one document per milestone o
 | [M9](measurements/M9-on-the-pi.md) | the board on the Home Assistant host, without the bridge |
 | [M10](measurements/M10-firmware-update.md) | the firmware update tool: a spare board from a Mac, and one update on the Home Assistant host |
 | [M11](measurements/M11-static-analysis.md) | static analysis: the first findings and what was decided about each |
+| [M12](measurements/M12-fuzzing.md) | fuzzing of the parsers and the simulated board: coverage, findings |
 | [M13](measurements/M13-compiler-warnings.md) | compiler warnings with every flag on, counted before any fix |
 
 Before committing logs, remove network keys, hardware addresses, LAN addresses and other people's traffic.
@@ -399,8 +421,8 @@ python scripts/uart_rxtest.py                # is your host affected by the CH34
 
 ## 15. Continuous integration
 
-GitHub Actions runs five workflows ([`.github/workflows`](../.github/workflows)) on every pull request and every push to `main`.
-A sixth one makes firmware releases ([below](#firmware-releases)). Two more run on a schedule and are no check of a pull request: one looks
+GitHub Actions runs six workflows ([`.github/workflows`](../.github/workflows)) on every pull request and every push to `main`.
+A seventh one makes firmware releases ([below](#firmware-releases)). Two more run on a schedule and are no check of a pull request: one looks
 every day for known vulnerabilities in what the project uses ([VULNERABILITIES.md](VULNERABILITIES.md)), one compares pinned versions
 with upstream once a week ([below](#updates-of-what-the-project-pins)).
 Each step is a script in [`scripts/ci`](../scripts/ci), so the same checks run on your machine:
@@ -412,6 +434,7 @@ Each step is a script in [`scripts/ci`](../scripts/ci), so the same checks run o
 | Firmware | In the `espressif/idf:v6.1.1` image: `firmware/rcp`, the link-experiment images 0, 1 and 3 through `scripts/build-xp.sh` with its limit of 3,000 bytes, both bring-up projects and `tests/host/target_check`; and our components once more with the build options that are off in all of those (`scripts/ci/firmware-options.sh`, compiled and not linked). Each build job puts image size and the bytes free below `0x3FCB0000` in its summary. For `rcp` also the [bill of materials](#bills-of-materials) | `. scripts/env.sh && scripts/ci/firmware-build.sh rcp` |
 | App image | The update app's container image, built from its `Dockerfile` with the build arguments of the Home Assistant Supervisor, natively for aarch64 and amd64; then the program is started in it without network or board, and the image's [bill of materials](#bills-of-materials) is made | `scripts/ci/app-image.sh` (needs Docker; your machine's architecture only) |
 | Analysis | Tools that read the code without running it: cppcheck, clang-tidy and GCC's `-fanalyzer` on the C code that compiles without ESP-IDF; ruff with its security rules on Python; shellcheck; actionlint and zizmor on the workflows. CodeQL for C and Python, as a second opinion. If the container image of `analyze.sh docker` or the script changes, all but CodeQL once more in that container | `scripts/ci/analyze.sh docker` (needs Docker), or on Linux `scripts/ci/analyze.sh`. `python`, `shell` and `actions` alone also run on a Mac without Docker |
+| Fuzzing | The targets of section 9, each in a job of its own, with clang on Linux: 90 seconds each on a pull request that touches the fuzzed code and on `main`, an hour each every night; the update app's parsers for the same time | `scripts/ci/fuzz.sh run 90`, `scripts/ci/fuzz.sh python 90` |
 
 - **A pull request runs only what it can affect.** The first job of a workflow compares the pull request with its base, and
   [`changed.py`](../scripts/ci/changed.py) decides from the paths which jobs start: a change to documentation alone starts none of the
@@ -419,8 +442,8 @@ Each step is a script in [`scripts/ci`](../scripts/ci), so the same checks run o
   every push to `main` and every manual run, so a rule that is too narrow shows up there. When a job starts to depend on a new file, add
   the file to `RULES` in that script; `scripts/ci/changed.py --self-test` runs with the lint.
 - **Branch protection requires one check per workflow:** `Firmware: result`, `Host tests: result`, `App image: result`, and the lint job
-  `Syntax and local details`. `Analysis: result` is to be added after its first green run on GitHub (on 2026-12-27 it was not required);
-  until then failing analysis is shown but does not prevent a merge. A result job fails if a job of its workflow failed or was cancelled; a
+  `Syntax and local details`. `Analysis: result` and `Fuzzing: result` are to be added after their first green run on GitHub (on 2026-12-27
+  they were not required); until then a failure there is shown but does not prevent a merge. A result job fails if a job of its workflow failed or was cancelled; a
   skipped job counts as passed. Jobs can therefore be renamed or added without touching the protection.
 - **Every finding of an analyser fails its job, except CodeQL's**, which are listed under "Security", "Code scanning" on GitHub. By GitHub's
   documentation code scanning also adds a check of its own to a pull request, which fails on new alerts of severity error, high or critical;
@@ -429,9 +452,13 @@ Each step is a script in [`scripts/ci`](../scripts/ci), so the same checks run o
   [`scripts/ci/analysis`](../scripts/ci/analysis). The first findings and decisions: [M11](measurements/M11-static-analysis.md). clang-tidy,
   ruff, zizmor, shellcheck and actionlint are pinned with hashes. Not pinned: cppcheck and GCC 14 come from Ubuntu 24.04, which changes
   their packages but hardly their versions. CodeQL's version is the one that belongs to the pinned action.
+- **A crash found by fuzzing fails `Fuzzing: result`.** The input, also minimised, is in the
+  artifacts of the run. The nightly run keeps what it has found in the cache and the next one goes on from there, so a pull request can meet a crash
+  that is older than its change. GitHub stops nightly runs after 60 days without activity in the repository.
 - **There is no board in it.** Nothing is flashed and nothing is measured. A green run means that the code builds and the logic
   tests pass on Linux; a radio change still needs the measurement that [CONTRIBUTING.md](../CONTRIBUTING.md) asks for.
-- **These five upload no firmware image.** They upload reports only: sizes, an excerpt of the link map, build, test and analysis logs.
+- **These six upload no firmware image.** They upload reports only: sizes, an excerpt of the link map, build, test and analysis logs,
+  fuzzing inputs.
   `UPLOAD_FIRMWARE_BINARIES` at the top of [`firmware.yml`](../.github/workflows/firmware.yml) is `'false'`: an image may be handed out
   only together with its source ([Licensing](LICENSING.md)), and a release does that.
 - **Link-experiment mode 2 is not built**, here or anywhere else without `XP_ALLOW_HIGH_POWER=1` (`scripts/build-xp.sh`).

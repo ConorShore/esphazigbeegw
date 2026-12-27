@@ -59,6 +59,12 @@ int peer_add(const peer_cfg_t *cfg)
     return n_peers++;
 }
 
+void peers_reset(void)
+{
+    memset(peers, 0, sizeof peers);
+    n_peers = 0;
+}
+
 int peer_find(const char *name)
 {
     for (int i = 0; i < n_peers; i++)

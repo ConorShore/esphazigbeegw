@@ -22,12 +22,20 @@ set(ZB_SANITIZE "address,undefined" CACHE STRING "Sanitizers for -fsanitize=")
 
 # The warnings come from firmware/warnings alone. This target has only what is not a warning flag.
 include(${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/warnings/zb_warnings.cmake)
+
+# fuzz/: link the targets with libFuzzer instead of the replay program. Clang of LLVM only, not Apple's.
+option(ZB_FUZZ "Build the fuzz targets with libFuzzer" OFF)
+
 add_library(zb_host_flags INTERFACE)
 target_compile_options(zb_host_flags INTERFACE -UNDEBUG)
 if(ZB_SANITIZE)
     target_compile_options(zb_host_flags INTERFACE -fsanitize=${ZB_SANITIZE}
                            -fno-sanitize-recover=all -fno-omit-frame-pointer)
     target_link_options(zb_host_flags INTERFACE -fsanitize=${ZB_SANITIZE})
+endif()
+if(ZB_FUZZ)
+    target_compile_options(zb_host_flags INTERFACE -fsanitize=fuzzer-no-link)
+    target_link_options(zb_host_flags INTERFACE -fsanitize=fuzzer-no-link)
 endif()
 
 set(ZB_COMPONENT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/components)
@@ -87,6 +95,8 @@ endif()
 if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/rcp_sim/CMakeLists.txt)
     add_subdirectory(rcp_sim)
 endif()
+
+add_subdirectory(fuzz)
 
 # phy_bench: demodulator error rates and speed (zb_phy only).
 if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/zb_phy/bench/CMakeLists.txt)

@@ -1,0 +1,10 @@
+# libFuzzer dictionary: the octets with a meaning in the framing
+"\x7E"
+"\x7D"
+"\x7D\x5E"
+"\x7D\x5D"
+"\x7D\x31"
+"\x7D\x33"
+"\x11"
+"\x13"
+"\xF8"

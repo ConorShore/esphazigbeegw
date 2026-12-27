@@ -44,6 +44,17 @@ static void prune(void)
     }
 }
 
+void air_reset(void)
+{
+    while (air_list) {
+        air_tx_t *t = air_list;
+        air_list = t->next;
+        free(t->words);
+        free(t);
+    }
+    phy->listen(-1);
+}
+
 static void on_end(void *ctx, uint64_t arg)
 {
     (void)arg;
