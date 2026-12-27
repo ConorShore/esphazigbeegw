@@ -12,7 +12,9 @@
 #   app        tests/host/gateway_firmware, the update app, in a venv of its own (build/ci-host-app/venv)
 #              with the app's pinned and hashed requirements plus pytest. Builds rcp_sim for the tests
 #              that talk to it, so it needs cmake, Ninja and a C compiler; it does not need "setup".
-#              Tests that want an ESP-IDF build (firmware/*/build) are skipped where there is none
+#              Tests that want an ESP-IDF build (firmware/*/build) are skipped where there is none.
+#              SHARD=2/4 runs the second quarter of them only (tests/host/gateway_firmware/conftest.py);
+#              the pipeline runs four such parts side by side. Without SHARD: all of them
 #   summary    what the logs so far say, as Markdown (for the job summary)
 # No board, no ESP-IDF. Build output goes to build/ci-host*, logs to build/ci-report/host.
 # NODE: the Node 24 binary, default the first "node" on PATH. tests/host looks only in Homebrew's folders,
@@ -109,7 +111,8 @@ do_summary() {
         [ -f "$f" ] && echo "$(basename "$f" .log): $(tail -n 1 "$f")"
     done
     [ -f "$REPORT/pytest.log" ] && echo "pytest host/tools: $(tail -n 1 "$REPORT/pytest.log" | tr -d '=')"
-    [ -f "$REPORT/app.log" ] && echo "pytest update app: $(tail -n 1 "$REPORT/app.log" | tr -d '=')"
+    [ -f "$REPORT/app.log" ] &&
+        echo "pytest update app${SHARD:+, part $SHARD}: $(tail -n 1 "$REPORT/app.log" | tr -d '=')"
     echo '```'
 }
 
