@@ -213,6 +213,8 @@ zb_mac_tx_action_t zb_mac_tx_event(zb_mac_tx_t *tx, const zb_mac_tx_event_t *ev)
         return kind == ZB_TX_DO_LISTEN_ACK ? on_ack(tx, ev) : tx->act;
     case ZB_TX_EV_ABORT:
         return complete(tx, RCP_TX_ABORTED, false, false);
+    default: /* an event kind that does not exist: no change */
+        break;
     }
     return tx->act;
 }

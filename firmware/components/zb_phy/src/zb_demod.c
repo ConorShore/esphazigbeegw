@@ -273,11 +273,11 @@ ZB_ALWAYS_INLINE void half_sum(const uint32_t *w, int32_t *i, int32_t *q)
     const uint32_t a = w[0], b = w[1];
     *i = sample_i(a) + sample_i(b);
     *q = zb_port_rx_q(a) + zb_port_rx_q(b);
-    if (HALF == 3) {
-        const uint32_t c = w[2];
-        *i += sample_i(c);
-        *q += zb_port_rx_q(c);
-    }
+#if ZB_DEMOD_TAPS == 6 /* HALF == 3 */
+    const uint32_t c = w[2];
+    *i += sample_i(c);
+    *q += zb_port_rx_q(c);
+#endif
 }
 /** What to subtract from a whole window for DC, including rounding of I. */
 ZB_ALWAYS_INLINE int32_t dc_window_i(const rx_t *s) { return s->dc_i * ZB_DEMOD_TAPS - 512; }

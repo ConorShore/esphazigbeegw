@@ -24,7 +24,7 @@ include_guard(GLOBAL)
 set(ZB_WARNINGS_DIR ${CMAKE_CURRENT_LIST_DIR} CACHE INTERNAL "")
 
 # "<CMake compiler id> <major version>" of every compiler the code has been made clean with.
-set(ZB_CHECKED_COMPILERS "" CACHE INTERNAL "")
+set(ZB_CHECKED_COMPILERS "GNU 13" "GNU 15" "AppleClang 21" CACHE INTERNAL "")
 
 if(DEFINED ENV{ZB_WERROR} AND NOT "$ENV{ZB_WERROR}" STREQUAL "")
     set(_zb_werror_default "$ENV{ZB_WERROR}")
