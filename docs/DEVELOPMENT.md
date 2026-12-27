@@ -439,9 +439,10 @@ Each step is a script in [`scripts/ci`](../scripts/ci), so the same checks run o
 
 - **A pull request runs only what it can affect.** The first job of a workflow compares the pull request with its base, and
   [`changed.py`](../scripts/ci/changed.py) decides from the paths which jobs start: a change to documentation alone starts none of the
-  builds and tests, a change to the app starts the app's tests and image only. A path that no rule names starts everything, and so does
-  every push to `main` and every manual run, so a rule that is too narrow shows up there. When a job starts to depend on a new file, add
-  the file to `RULES` in that script; `scripts/ci/changed.py --self-test` runs with the lint.
+  builds, tests and analysers; a change to the app's Python code starts only the app's tests, image and fuzzing and the analysers for
+  Python. A path that no rule names starts everything, and so does every push to `main` and every manual run, so a rule that is too narrow
+  shows up there. When a job starts to depend on a new file, add the file to `RULES` in that script; `scripts/ci/changed.py --self-test`
+  runs with the lint.
 - **Branch protection requires one check per workflow:** `Firmware: result`, `Host tests: result`, `App image: result`, and the lint job
   `Syntax and local details`. `Analysis: result` and `Fuzzing: result` are to be added after their first green run on GitHub (on 2026-12-27
   they were not required); until then a failure there is shown but does not prevent a merge. A result job fails if a job of its workflow
