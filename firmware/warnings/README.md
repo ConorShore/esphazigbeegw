@@ -75,7 +75,8 @@ GCC 15). "0" means the warning was tried and did not fire.
 
 ### Python
 
-The test suites run with warnings as errors: `python -W error -X dev -m pytest -W error`. Not switched on yet; M13 has the count.
+The test suites run with warnings as errors, `python -W error -m pytest -W error`, the update app's also with `PYTHONWARNINGS=error` for
+the processes it starts; the lint compiles every Python file with warnings as errors. No exception so far.
 
 ## Exceptions
 
