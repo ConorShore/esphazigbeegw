@@ -24,6 +24,7 @@ on:
       - .github/workflows/release.yml
       - scripts/ci/release-build.sh
       - scripts/ci/release_assets.py
+      - scripts/ci/images/esp-idf/Dockerfile
       - scripts/fetch-deps.sh
       - host/gateway_firmware/gateway_firmware/** # release_assets.py runs its "check" with ESP-IDF's Python
       - firmware/rcp/CMakeLists.txt
@@ -38,13 +39,27 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  image:
+    name: Which ESP-IDF image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      idf: ${{ steps.idf.outputs.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: idf
+        run: echo "image=$(sed -n 's/^FROM //p' scripts/ci/images/esp-idf/Dockerfile)" | tee -a "$GITHUB_OUTPUT"
+
   build:
     name: Build, check and assemble
+    needs: image
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     container:
-      # The same pinned ESP-IDF image as firmware.yml.
-      image: espressif/idf:v6.1.1@sha256:2b4f966c37eaedc19542b0637a5f850b2eff9478d8e858192aa0073d92c2dc91
+      # The same pinned ESP-IDF image as firmware.yml: scripts/ci/images/esp-idf/Dockerfile.
+      image: ${{ needs.image.outputs.idf }} # zizmor: ignore[unpinned-images] the lint fails if the file has no digest
     defaults:
       run:
         shell: bash

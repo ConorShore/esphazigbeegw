@@ -236,6 +236,8 @@ It proves the logic, not the timing on the chip. `DEMOD=n` and `WAKE=n` change t
 .venv/bin/python -m pytest host/tools
 ```
 
+**Zigbee2MQTT** against a fake RCP, a few seconds: `scripts/ci/host-tests.sh z2m`, after `npm ci` in `host/z2m`.
+
 **Update app** (`host/gateway_firmware`), against a simulated flash, serial loader and firmware (about three minutes):
 
 ```sh
@@ -396,16 +398,17 @@ python scripts/uart_rxtest.py                # is your host affected by the CH34
 ## 15. Continuous integration
 
 GitHub Actions runs five workflows ([`.github/workflows`](../.github/workflows)) on every pull request and every push to `main`.
-A sixth one makes firmware releases ([below](#firmware-releases)).
+A sixth one makes firmware releases ([below](#firmware-releases)), and a seventh compares pinned versions with upstream once a week
+([below](#updates-of-what-the-project-pins)).
 Each step is a script in [`scripts/ci`](../scripts/ci), so the same checks run on your machine:
 
 | Workflow | Checks | Locally |
 |---|---|---|
 | Lint | `sh -n` on shell scripts, Python compiled without running it, `node --check`, and the guard below | `scripts/ci/lint.sh` |
-| Host tests | Section 9 on Linux with GCC: `ctest` with the address and undefined-behaviour sanitizers and again with the thread sanitizer; the `sdr_radio` host test as product, with `RETRY_GAP_US=3000` and in link-experiment modes 0, 1 and 3; `pytest` on the host tools; `pytest` on the update app with Python 3.14, its hashed requirements and `rcp_sim` (tests that need an ESP-IDF build are skipped; they are dealt out over four parts that run side by side, each on its own runner, see `SHARD` in `tests/host/gateway_firmware/conftest.py`) | `scripts/ci/host-tests.sh`; the app alone: `scripts/ci/host-tests.sh app` |
+| Host tests | Section 9 on Linux with GCC: `ctest` with the address and undefined-behaviour sanitizers and again with the thread sanitizer; the `sdr_radio` host test as product, with `RETRY_GAP_US=3000` and in link-experiment modes 0, 1 and 3; Zigbee2MQTT of `host/z2m` against a fake RCP; `pytest` on the host tools; `pytest` on the update app with Python 3.14, its hashed requirements and `rcp_sim` (tests that need an ESP-IDF build are skipped; they are dealt out over four parts that run side by side, each on its own runner, see `SHARD` in `tests/host/gateway_firmware/conftest.py`) | `scripts/ci/host-tests.sh`; the app alone: `scripts/ci/host-tests.sh app` |
 | Firmware | In the `espressif/idf:v6.1.1` image: `firmware/rcp`, the link-experiment images 0, 1 and 3 through `scripts/build-xp.sh` with its limit of 3,000 bytes, both bring-up projects and `tests/host/target_check`. Each job puts image size and the bytes free below `0x3FCB0000` in its summary | `. scripts/env.sh && scripts/ci/firmware-build.sh rcp` |
 | App image | The update app's container image, built from its `Dockerfile` with the build arguments of the Home Assistant Supervisor, natively for aarch64 and amd64; then the program is started in it without network or board | `scripts/ci/app-image.sh` (needs Docker; your machine's architecture only) |
-| Analysis | Tools that read the code without running it: cppcheck, clang-tidy and GCC's `-fanalyzer` on the C code that compiles without ESP-IDF; ruff with its security rules on Python; shellcheck; actionlint and zizmor on the workflows. CodeQL for C and Python, as a second opinion | `scripts/ci/analyze.sh docker` (needs Docker), or on Linux `scripts/ci/analyze.sh`. `python`, `shell` and `actions` alone also run on a Mac without Docker |
+| Analysis | Tools that read the code without running it: cppcheck, clang-tidy and GCC's `-fanalyzer` on the C code that compiles without ESP-IDF; ruff with its security rules on Python; shellcheck; actionlint and zizmor on the workflows. CodeQL for C and Python, as a second opinion. If the container image of `analyze.sh docker` or the script changes, all but CodeQL once more in that container | `scripts/ci/analyze.sh docker` (needs Docker), or on Linux `scripts/ci/analyze.sh`. `python`, `shell` and `actions` alone also run on a Mac without Docker |
 
 - **A pull request runs only what it can affect.** The first job of a workflow compares the pull request with its base, and
   [`changed.py`](../scripts/ci/changed.py) decides from the paths which jobs start: a change to documentation alone starts none of the
@@ -423,8 +426,6 @@ Each step is a script in [`scripts/ci`](../scripts/ci), so the same checks run o
   [`scripts/ci/analysis`](../scripts/ci/analysis). The first findings and decisions: [M11](measurements/M11-static-analysis.md). clang-tidy,
   ruff, zizmor, shellcheck and actionlint are pinned with hashes. Not pinned: cppcheck and GCC 14 come from Ubuntu 24.04, which changes
   their packages but hardly their versions. CodeQL's version is the one that belongs to the pinned action.
-  [`dependabot.yml`](../.github/dependabot.yml) proposes new versions of the actions and the hashed requirements every week, and says what
-  it does not cover.
 - **There is no board in it.** Nothing is flashed and nothing is measured. A green run means that the code builds and the logic
   tests pass on Linux; a radio change still needs the measurement that [CONTRIBUTING.md](../CONTRIBUTING.md) asks for.
 - **These five upload no firmware image.** They upload reports only: sizes, an excerpt of the link map, build, test and analysis logs.
@@ -437,9 +438,8 @@ Each step is a script in [`scripts/ci`](../scripts/ci), so the same checks run o
   a placeholder instead: `/Users/<name>` or `~`, `<gateway-ip>` or `192.168.x.y`, `/dev/cu.usbmodemXXXX`. A true exception goes into
   [`local-details.allow`](../scripts/ci/local-details.allow). It does not replace reading a log before you commit it
   ([section 12](#12-measurements)): it knows nothing about network keys, hardware addresses or other people's traffic.
-- **Versions are pinned**: the actions by commit, the ESP-IDF image by digest, Node at 24, the app's requirements with hashes. `host/tools/requirements.txt` and
-  the app's pytest are not pinned, and the app's base image is named by a tag, so a new release of one of them can change a result
-  without a commit here.
+- **Versions are pinned**, and a new one arrives as a pull request or in a weekly report:
+  [Updates of what the project pins](#updates-of-what-the-project-pins).
 - The compiler cache of the firmware jobs is saved by runs on `main`; a branch saves one only if it found none.
 - **The runners are Linux only.** macOS remains the system the project is developed on (sections 1 to 5), and the scripts in
   `scripts/ci` run there unchanged; GitHub just does not run them on macOS for you.
@@ -483,6 +483,52 @@ ESP-IDF installs, whose pyserial is the only package it needs: keep the app's ot
 **Try it first.** A manual run of the workflow, a pull request that touches the release pipeline or the app's Python package, or
 `. scripts/env.sh && scripts/ci/release-build.sh 0.2.0-dry.1` on your machine is a dry run: the same build, files and checks,
 with the result in the job summary (locally in `build/release`), and nothing published.
+
+### Updates of what the project pins
+
+Dependabot opens pull requests on GitHub, weekly, for releases that are at least seven days old
+([`dependabot.yml`](../.github/dependabot.yml)). What it cannot see, [`pins.py`](../scripts/ci/pins.py) compares with upstream every Monday
+([`pins.yml`](../.github/workflows/pins.yml)): the table is in the job summary, and the run fails if something is behind. It changes nothing.
+
+| Pin | Where | Raised by | What tests a raise |
+|---|---|---|---|
+| GitHub actions, by commit | `.github/workflows/*.yml` | Dependabot, all in one pull request | Every workflow that changed. Not `download-artifact`: only a real release uses it |
+| ESP-IDF, tag and digest | `scripts/ci/images/esp-idf/Dockerfile` | Dependabot | All firmware builds and the release dry run. **Needs a board**, see below |
+| Base image of the update app, digest and Python version | `host/gateway_firmware/Dockerfile` | Dependabot | The app's tests and image |
+| Alpine version of that image | the same line | By hand; `pins.py` reports | The same |
+| Python packages of the update app, with hashes | `host/gateway_firmware/requirements.in`, `.txt` | Dependabot | The app's tests and image |
+| Analysers from PyPI, with hashes | `scripts/ci/analysis/requirements.in`, `.txt` | Dependabot | All analysers |
+| pyserial and pytest of the host tools | `host/tools/requirements.txt` | Dependabot | Host tests, the app's tests |
+| Zigbee2MQTT, zigbee-on-host and what they need | `host/z2m/package.json`, `package-lock.json` | Dependabot, all in one pull request | Host tests: the simulator against zigbee-on-host, Zigbee2MQTT against a fake RCP. Joining a device is not tested |
+| System of the analysers' container, digest | `scripts/ci/images/analysis/Dockerfile` | Dependabot, new builds of the same Ubuntu only | All analysers in that container |
+| Ubuntu release | that file, and `runs-on` in the workflows | By hand; `pins.py` reports | Everything |
+| shellcheck, actionlint, with hashes | `scripts/ci/analysis/downloads.txt` | By hand with `pins.py --raise-downloads`; `pins.py` reports | All analysers |
+| Radio driver, by commit | `scripts/fetch-deps.sh` | By hand; `pins.py` reports commits that touch the parts used here | Everything. **Needs a board** |
+| Reference sources of the PHY, by commit | `third_party/esp32s3-zigbee-sdr` | By hand; `pins.py` reports | Everything. **Needs a board** |
+| Python 3.12 and Node 24 of the jobs | `host-tests.yml`, `lint.yml`, `host/z2m/package.json` | By hand; `pins.py` reports | The host tests |
+
+Not pinned, so a change comes without a commit here: what the runners have installed; what `apt` installs (Ninja, cppcheck, GCC 14: the
+version hardly changes within an Ubuntu release); the packages that pytest needs; pip itself. CodeQL's version belongs to the pinned action.
+
+- **One place for each image.** Dependabot reads neither the `container:` line of a workflow nor a script. The images are therefore in a
+  `Dockerfile` that nothing is built from, and `firmware.yml`, `release.yml`, `release_assets.py` and `analyze.sh` read its `FROM` line.
+- **The lint checks the pins** (`pins.py --consistent`, offline). It fails if a workflow names an image itself, if a `Dockerfile`,
+  requirements file or `package.json` has no entry in `dependabot.yml`, or if two places that must agree do not. Two of
+  Dependabot's proposals fail it on purpose, because they are not complete:
+  - A new ESP-IDF: raise the version in `scripts/env.sh` and sections 1 and 2 as well, after the board check.
+  - A new Python in the app's base image: raise it in `host-tests.yml` and make `requirements.txt` again ([section 16](#rules-for-the-app)).
+- **What may be merged on green checks alone:** actions, analysers, host tools, the analysers' container, `host/z2m`, and new builds of the
+  app's base image. Read the release notes of an action that `release.yml` uses. The app's Python packages too, except
+  `esptool`, `pyserial` and a new Python: they write the flash of a real board, so run `rehearse` and `update` on a spare one first.
+  Users get none of the app's changes until its version is raised.
+- **What needs a board:** ESP-IDF, the radio driver and the PHY sources. The radio path depends on timing and on private functions of the
+  PHY library, and a build proves neither. Measure as [section 12](#12-measurements) says, and compare with the numbers before the change.
+- **A pin that stays behind on purpose** is in [`pins-held.txt`](../scripts/ci/pins-held.txt) with the newest version that was looked at and
+  the reason. The weekly run is green for it until upstream has something newer than that.
+- For a Dependabot version you do not want, close its pull request with the comment `@dependabot ignore this minor version` (or `major`),
+  or add it under `ignore` in `dependabot.yml`, where the reason can be written down. `@dependabot rebase` renews a stale pull request.
+- GitHub switches off scheduled workflows in a public repository after 60 days without a commit. Start "Pins" by hand on the
+  Actions page to see the table at any time; `scripts/ci/pins.py` prints it on your machine.
 
 ## 16. Firmware updates
 

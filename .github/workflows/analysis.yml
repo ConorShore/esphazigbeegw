@@ -33,6 +33,7 @@ jobs:
       analyze_python: ${{ steps.changed.outputs.analyze_python }}
       analyze_shell: ${{ steps.changed.outputs.analyze_shell }}
       analyze_actions: ${{ steps.changed.outputs.analyze_actions }}
+      analyze_image: ${{ steps.changed.outputs.analyze_image }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -194,12 +195,27 @@ jobs:
         with:
           category: /language:python
 
+  # The other jobs use the runner's own system. On a Mac the analysers run in a container instead, and only this job
+  # notices if its image (scripts/ci/images/analysis/Dockerfile) no longer works.
+  image:
+    name: Everything in the container
+    needs: changes
+    if: needs.changes.outputs.analyze_image == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Analyse
+        run: scripts/ci/analyze.sh docker
+
   # The one check that branch protection requires of this workflow. A job that was skipped because the change
   # cannot affect it counts as passed; a failed or cancelled one does not.
   result:
     name: 'Analysis: result'
     if: always()
-    needs: [changes, c, python, shell, actions, codeql-c, codeql-python]
+    needs: [changes, c, python, shell, actions, image, codeql-c, codeql-python]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

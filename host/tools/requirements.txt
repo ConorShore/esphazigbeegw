@@ -1,3 +1,4 @@
 # python3 -m venv .venv && .venv/bin/pip install -r host/tools/requirements.txt
-pyserial>=3.5
-pytest>=8 # tests/host/rcp_sim only
+# Exact versions, so that a new one arrives as a pull request that runs the tests (.github/dependabot.yml).
+pyserial==3.5
+pytest==9.2.0 # the tests of host/tools, tests/host/rcp_sim and, through scripts/ci/host-tests.sh, the update app

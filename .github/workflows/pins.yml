@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Once a week: which of the pins that Dependabot cannot see are behind? docs/DEVELOPMENT.md, "Updates of what the
+# project pins". It reports only and changes nothing: the table is in the job summary, and the run fails if a pin is
+# behind that scripts/ci/pins-held.txt does not hold back, or if an upstream did not answer. GitHub tells the owner of
+# a failed scheduled run. No branch protection depends on it.
+# Run the same locally:  scripts/ci/pins.py
+name: Pins
+
+on:
+  schedule:
+    - cron: '23 5 * * 1' # Monday, before the working day and not on the full hour, when GitHub is busy
+  workflow_dispatch:
+  pull_request: # a trial of the script itself; the state of the pins is no reason to stop a pull request
+    paths:
+      - .github/workflows/pins.yml
+      - scripts/ci/pins.py
+      - scripts/ci/pins-held.txt
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    name: Compare with upstream
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compare
+        env:
+          GITHUB_TOKEN: ${{ github.token }} # reads public repositories; only for the higher limit of questions
+          MODE: ${{ github.event_name == 'pull_request' && '--report' || '' }}
+        run: |
+          status=0
+          # shellcheck disable=SC2086  # an empty mode must vanish
+          python3 scripts/ci/pins.py $MODE > pins.md || status=$?
+          cat pins.md
+          { echo "### Pins that Dependabot does not raise"; echo; cat pins.md; } >> "$GITHUB_STEP_SUMMARY"
+          exit $status

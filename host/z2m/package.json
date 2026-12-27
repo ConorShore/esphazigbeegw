@@ -15,7 +15,6 @@
     "zigbee2mqtt": "2.14.4"
   },
   "overrides": {
-    "zigbee-herdsman": "11.3.0",
     "zigbee-on-host": "$zigbee-on-host",
     "@serialport/bindings-cpp": "$@serialport/bindings-cpp",
     "@serialport/stream": "$@serialport/stream"
