@@ -73,6 +73,26 @@ now, so those frames differ from before; the test passes.
 for aarch64, the machine code is identical before and after; for `zb_demod.c` and `sdr_rt.c` also at `-Os` and as link experiment. In the
 update app only comments changed.
 
+## The fuzzing code
+
+The fuzz targets ([M12](M12-fuzzing.md)) were written at the same time and analysed afterwards, on 2026-12-27, with the same tools, versions and
+rules, in the same container. With them the analysers read 54 C files, 16 shell scripts and 7 workflows. They reported **14 findings** in the new
+files, which are not in the table above. None is a defect of the firmware or of the update app.
+
+| Tool | Findings | Group | Decision |
+|---|---|---|---|
+| cppcheck | 0 | | |
+| clang-tidy | 5 | `replay.c`: `realloc()` into the only pointer to the block (1), conversions between `char **` and `void *` (4) | Fixed: a second pointer, and the conversions written out. The program stopped if `realloc()` failed, so nothing was lost |
+| clang-tidy | 2 | `fuzz_spinel.c`: a counter decremented inside a condition, implicit narrowing to `int8_t` | Fixed: written out |
+| gcc | 2 | `fuzz_host.h`: NULL as list of extended addresses, at `-O2`, in two programs | False positive: one of the two lists is always there. A check in the code says so now, and the analyser follows it |
+| ruff | 2 | `test_fuzz.py`: unused import, loop variable reassigned | Fixed |
+| shellcheck | 3 | `fuzz.sh`: unquoted variable (2), `ls` in place of `find` (1) | Accepted: a list of words; names of Ubuntu's packages. A comment at each line |
+| actionlint | 0 | | |
+| zizmor | 0 | | |
+
+After that all seven pass on both together. GCC gives up 1,258 times at `-O0` and 1,635 times at `-O2`. The numbers in the next section
+are those without the fuzz targets.
+
 ## Where GCC gives up
 
 `-Wanalyzer-too-complex` reports each place where the analyser drops a path. That is counted and does not fail: 915 times at `-O0`, 1,257 at
