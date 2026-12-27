@@ -193,7 +193,7 @@ static uint32_t rng(void *ctx)
 
 int sdr_tx_step_dbm(int step)
 {
-    return ladder_q2[step] >> 2; /* rounds down */
+    return ladder_q2[step] >> 2; /* cppcheck-suppress shiftNegativeLHS ; right shift, rounds down */
 }
 
 int sdr_tx_step(int dbm)
