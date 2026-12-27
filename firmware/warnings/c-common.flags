@@ -4,7 +4,8 @@
 -Wall
 -Wextra
 -Wpedantic
-# IDF switches these three off for every component; a specific -Wno- beats -Wextra, so they are named.
+# ESP-IDF switches these three off for every component (and a fourth for C, in c-gcc.flags); a specific
+# -Wno- beats -Wextra, so they are named.
 -Wsign-compare
 -Wunused-parameter
 -Wenum-conversion

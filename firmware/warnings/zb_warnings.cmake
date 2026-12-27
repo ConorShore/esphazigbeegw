@@ -12,7 +12,7 @@
 #
 # BASELINE marks a target that has not been made clean yet. It keeps the flags it had, unless the
 # environment variable ZB_WARNINGS_REPORT is 1: then it gets the lists too, and never -Werror. That is
-# how docs/measurements/W1-compiler-warnings.md was counted. The keyword goes away target by target.
+# how docs/measurements/M13-compiler-warnings.md was counted. The keyword goes away target by target.
 #
 # ZB_WERROR (cache variable, default from the environment variable of the same name, else "auto"):
 #   auto  warnings are errors if the compiler is in ZB_CHECKED_COMPILERS, else they stay warnings and
@@ -57,6 +57,10 @@ function(zb_warning_flags out lang)
                 _zb_read_flags(more c-gcc14)
                 list(APPEND flags ${more})
             endif()
+            if(NOT version VERSION_LESS 15)
+                _zb_read_flags(more c-gcc15)
+                list(APPEND flags ${more})
+            endif()
         elseif(id MATCHES "Clang$")
             _zb_read_flags(flags c-common c-clang)
         endif()
@@ -98,9 +102,15 @@ endfunction()
 # Every target that ${target} links, directly or through others, that zb_warnings() was not called for:
 # its interface include directories become system directories for ${target}. Runs at the end of the
 # configuration, when all ESP-IDF components exist.
+#
+# The directories are not added to the target a second time, which would move them to the front of its
+# search path. They are only named as system directories, through an interface library that carries
+# nothing else, so that the order in which headers are searched stays the order ESP-IDF set up (its
+# wrappers for C library headers must stay in front of the C library).
 function(_zb_foreign_headers_are_system target)
     get_target_property(queue ${target} LINK_LIBRARIES)
     set(seen)
+    set(system_dirs)
     while(queue)
         list(POP_FRONT queue item)
         if(NOT TARGET "${item}")
@@ -118,12 +128,22 @@ function(_zb_foreign_headers_are_system target)
         if(more)
             list(APPEND queue ${more})
         endif()
-        get_target_property(ours ${real} ZB_WARNINGS)
+        get_target_property(ours ${real} ZB_OURS)
+        # Not the directory of ESP-IDF's C library component: it holds wrappers (assert.h, stdio.h,
+        # sys/lock.h) that must be found before the C library's own headers, and the toolchain names those
+        # with -isystem already. As a system directory the wrappers would come after them and never be read.
         if(NOT ours)
-            target_include_directories(${target} SYSTEM PRIVATE
-                                       $<TARGET_PROPERTY:${real},INTERFACE_INCLUDE_DIRECTORIES>)
+            list(APPEND system_dirs
+                 "$<FILTER:$<TARGET_PROPERTY:${real},INTERFACE_INCLUDE_DIRECTORIES>,EXCLUDE,/(esp_libc|newlib)/platform_include$>")
         endif()
     endwhile()
+    if(system_dirs)
+        add_library(zb_system_headers_of_${target} INTERFACE)
+        set_target_properties(zb_system_headers_of_${target} PROPERTIES
+                              ZB_OURS TRUE
+                              INTERFACE_SYSTEM_INCLUDE_DIRECTORIES "${system_dirs}")
+        target_link_libraries(${target} PRIVATE zb_system_headers_of_${target})
+    endif()
 endfunction()
 
 function(zb_warnings target)
@@ -131,6 +151,8 @@ function(zb_warnings target)
     if(arg_UNPARSED_ARGUMENTS)
         message(FATAL_ERROR "zb_warnings(${target}): unknown arguments ${arg_UNPARSED_ARGUMENTS}")
     endif()
+    # Ours whatever its state: a clean target must not take the headers of one that is not clean yet for foreign.
+    set_target_properties(${target} PROPERTIES ZB_OURS TRUE)
     set(report FALSE)
     if(arg_BASELINE)
         if(NOT "$ENV{ZB_WARNINGS_REPORT}" STREQUAL "1")
@@ -138,7 +160,6 @@ function(zb_warnings target)
         endif()
         set(report TRUE)
     endif()
-    set_target_properties(${target} PROPERTIES ZB_WARNINGS TRUE)
     get_property(languages GLOBAL PROPERTY ENABLED_LANGUAGES)
     foreach(lang C CXX)
         if(NOT lang IN_LIST languages)
@@ -151,6 +172,13 @@ function(zb_warnings target)
             _zb_werror(werror ${lang})
             if(werror)
                 list(APPEND flags -Werror)
+                if(ESP_PLATFORM)
+                    # ESP-IDF builds with -Werror and then takes these out again for every component.
+                    list(APPEND flags -Werror=extra -Werror=unused-function -Werror=unused-variable
+                         -Werror=unused-but-set-variable -Werror=deprecated-declarations)
+                endif()
+            elseif(ESP_PLATFORM)
+                list(APPEND flags -Wno-error) # ESP-IDF builds every component with -Werror
             endif()
         endif()
         if(ESP_PLATFORM)
@@ -163,6 +191,10 @@ function(zb_warnings target)
         list(APPEND flags ${extra})
         target_compile_options(${target} PRIVATE "$<$<COMPILE_LANGUAGE:${lang}>:${flags}>")
     endforeach()
+    if(ESP_PLATFORM)
+        # In front of ESP-IDF's C library wrappers, which cannot be system headers: idf_libc/README.md.
+        target_include_directories(${target} BEFORE PRIVATE ${ZB_WARNINGS_DIR}/idf_libc)
+    endif()
     cmake_language(EVAL CODE
                    "cmake_language(DEFER DIRECTORY [[${CMAKE_SOURCE_DIR}]] CALL _zb_foreign_headers_are_system [[${target}]])")
 endfunction()

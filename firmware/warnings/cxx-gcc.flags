@@ -2,7 +2,7 @@
 -Wall
 -Wextra
 -Wpedantic
-# IDF switches these off for every component; a specific -Wno- beats -Wextra, so they are named.
+# ESP-IDF switches these off for every component; a specific -Wno- beats -Wextra, so they are named.
 -Wsign-compare
 -Wunused-parameter
 -Wenum-conversion

@@ -28,7 +28,7 @@ if [ "${ZB_WARNINGS_REPORT:-}" = 1 ]; then
     *clang*) LISTS="c-common c-clang" ;;
     *) LISTS="c-common c-gcc"; [ "$(${CC:-cc} -dumpversion | cut -d. -f1)" -lt 14 ] || LISTS="$LISTS c-gcc14" ;;
     esac
-    WARN=$(for l in $LISTS; do grep '^-' "../../../warnings/$l.flags"; done | tr '\n' ' ')
+    WARN="$(for l in $LISTS; do grep '^-' "../../../warnings/$l.flags"; done | tr '\n' ' ') ${ZB_WARNINGS_EXTRA:-}"
 fi
 F="-std=gnu11 -O2 -g $WARN -fsanitize=undefined -fno-sanitize-recover=undefined $XP ${RETRY_GAP_US:+-DCONFIG_SDR_RADIO_RETRY_GAP_US=$RETRY_GAP_US}"
 SIM="-include mock/mock.h -Dzb_demod_feed=cost_demod_feed -Dzb_mod_patch=cost_mod_patch -Dzb_mod_render=cost_mod_render"

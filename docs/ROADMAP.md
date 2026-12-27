@@ -213,8 +213,8 @@ without a warning. The project is past its first day, so the goal is to get ther
 The same rule also asks for a static analyser, run daily, with no finding left. That half is [goal 5](#5-static-analysis). This goal is the
 compiler half. [Goal 4](#4-misra-and-coding-rules) is the neighbour on the other side: a rule set checked by a tool of its own.
 
-**Today (2026-12-27).** The firmware components are built with `-Wall -Wextra` and without `-Werror`; ESP-IDF adds `-Werror=all` and
-switches three warnings of `-Wextra` off again. The host tests are built with `-Wall -Wextra -Werror -Wshadow -Wvla
+**Today (2026-12-27).** The firmware components are built with `-Wall -Wextra`. ESP-IDF builds everything with `-Werror`, takes five groups
+out of that again (`-Wextra` and four warnings about unused and deprecated things) and switches four warnings of `-Wextra` off. The host tests are built with `-Wall -Wextra -Werror -Wshadow -Wvla
 -Wmissing-prototypes`. The Python tests do not treat warnings as errors. The count with everything on is in
 [M13](measurements/M13-compiler-warnings.md): 348 warnings in the firmware's own code, 268 of them in the two bring-up experiments; 119
 (GCC 13) and 427 (Apple clang 21) in the host build with the `sdr_radio` host test; one failing Python test of 1,123.

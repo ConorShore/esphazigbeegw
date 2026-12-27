@@ -8,6 +8,8 @@ LABEL names a compiler ("gcc15", "clang"); several logs may share one. DIR is th
 paths in the log start from, default the repository. A warning is counted once per
 label however many translation units or builds report it: the key is file, line, column and flag. A
 warning without a file (about the command line or the installation) is counted under "command line".
+Several messages at one position with one flag count once. Warnings that -Werror turned into errors are
+counted too; colour codes in the log are ignored.
 Prints Markdown. --list also prints every warning, for working through them. Standard library only.
 """
 import collections
@@ -17,10 +19,13 @@ import re
 import sys
 
 ROOT = os.path.realpath(os.path.join(os.path.dirname(__file__), "..", ".."))
-LINE = re.compile(r"^(?:In file included from )?(?P<file>[^\s:][^:]*):(?P<line>\d+):(?:(?P<col>\d+):)? "
-                  r"warning: (?P<text>.*?)(?: \[(?P<flag>-W[^\]]*)\])?$")
+# A warning, or the error that -Werror made of one: "error: ... [-Werror=flag]" (GCC), "[-Werror,-Wflag]" (clang).
+LINE = re.compile(r"^(?P<file>[^\s:][^:]*):(?P<line>\d+):(?:(?P<col>\d+):)? "
+                  r"(?:warning: (?P<text>.*?)(?: \[(?P<flag>-W[^\]]*)\])?"
+                  r"|error: (?P<etext>.*?) \[(?P<eflag>-Werror[=,][^\]]*)\])$")
+COLOUR = re.compile(r"\x1b\[[0-9;]*[mK]")
 # A warning about the command line or the installation has no file: "cc1: warning: ... [-Wflag]".
-NOWHERE = re.compile(r"^(?:[\w.+-]+: )?warning: (?P<text>.*?) \[(?P<flag>-W[^\]]*)\]$")
+NOWHERE = re.compile(r"^(?:[\w.+-]+: )?(?:warning|error): (?P<text>.*?) \[(?P<flag>-W[^\]]*)\]$")
 # First match wins.
 AREAS = [
     ("third_party/_fetched/", "radio driver"),
@@ -53,23 +58,30 @@ def area_of(path):
     return "other", rel
 
 
+def flag_of(text):
+    text = re.sub(r"^-Werror[=,]", "", text or "(no flag)")
+    text = text if text.startswith(("-W", "(")) else "-W" + text
+    return re.sub(r"=$", "", text)
+
+
 def read(label, log, seen):
     log, _, base = log.partition("@")
     with open(log, errors="replace") as f:
         for raw in f:
-            m = LINE.match(raw.rstrip("\n"))
-            if not m or raw.startswith("In file included"):
-                m = NOWHERE.match(raw.rstrip("\n"))
+            text = COLOUR.sub("", raw.rstrip("\n"))
+            m = LINE.match(text)
+            if not m:
+                m = NOWHERE.match(text)
                 if m:
-                    seen.setdefault((label, "(no file) " + m["text"], 0, 0, m["flag"]), ("command line", m["text"]))
+                    seen.setdefault((label, "(no file) " + m["text"], 0, 0, flag_of(m["flag"])),
+                                    ("command line", m["text"]))
                 continue
             path = m["file"]
             if not os.path.isabs(path):
                 path = os.path.join(base or ROOT, path)
             area, rel = area_of(path)
-            flag = (m["flag"] or "(no flag)").replace("-Werror=", "-W")
-            flag = re.sub(r"=$", "", flag)
-            seen.setdefault((label, rel, int(m["line"]), int(m["col"] or 0), flag), (area, m["text"]))
+            seen.setdefault((label, rel, int(m["line"]), int(m["col"] or 0), flag_of(m["flag"] or m["eflag"])),
+                            (area, m["text"] or m["etext"]))
 
 
 def table(rows, columns, counts):
