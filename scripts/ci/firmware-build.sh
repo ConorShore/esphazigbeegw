@@ -28,6 +28,9 @@ esac
 B=$DIR/build
 command -v idf.py >/dev/null || { echo "ESP-IDF is not active: run  . scripts/env.sh  first" >&2; exit 1; }
 unset XP_ALLOW_HIGH_POWER
+# Warnings in our own code are errors, and a compiler the code has not been made clean with stops the
+# configuration with a message that says so (firmware/warnings/README.md). ZB_WERROR=off to look around.
+export ZB_WERROR="${ZB_WERROR:-on}"
 [ -z "${GITHUB_OUTPUT:-}" ] || echo "build_dir=$B" >> "$GITHUB_OUTPUT"
 R=$ROOT/build/ci-report/firmware/$TARGET
 rm -rf "$R"
@@ -37,7 +40,7 @@ mkdir -p "$R"
 STATUS=0
 case $TARGET in
 xp*) scripts/build-xp.sh "${TARGET#xp}" > "$R/build.log" 2>&1 || STATUS=$? ;;
-*) idf.py -C "$DIR" build > "$R/build.log" 2>&1 || STATUS=$? ;;
+*) idf.py -C "$DIR" -DZB_WERROR="$ZB_WERROR" build > "$R/build.log" 2>&1 || STATUS=$? ;;
 esac
 # The whole log is in the report; the console gets the end, where an error or the size line is.
 tail -n 40 "$R/build.log"

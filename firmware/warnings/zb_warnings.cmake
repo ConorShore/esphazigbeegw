@@ -3,16 +3,13 @@
 # tests/host and the simulator. The rule and its exceptions: README.md in this directory.
 #
 #   include(<repo>/firmware/warnings/zb_warnings.cmake)
-#   zb_warnings(<target> [BASELINE])
+#   zb_warnings(<target>)
 #
 # zb_warnings() gives a target the flag lists of this directory that fit its compiler, and makes the
 # headers of everything the target uses that is not ours (ESP-IDF, the radio driver) system headers
 # for this target alone, so that the compiler reports nothing from inside them. The command lines of
-# the foreign code itself do not change.
-#
-# BASELINE marks a target that has not been made clean yet. It keeps the flags it had, unless the
-# environment variable ZB_WARNINGS_REPORT is 1: then it gets the lists too, and never -Werror. That is
-# how docs/measurements/M13-compiler-warnings.md was counted. The keyword goes away target by target.
+# the foreign code itself do not change. Every target of ours must be given to it:
+# firmware/warnings/check.py, run by the lint, looks for one that is not.
 #
 # ZB_WERROR (cache variable, default from the environment variable of the same name, else "auto"):
 #   auto  warnings are errors if the compiler is in ZB_CHECKED_COMPILERS, else they stay warnings and
@@ -24,7 +21,7 @@ include_guard(GLOBAL)
 set(ZB_WARNINGS_DIR ${CMAKE_CURRENT_LIST_DIR} CACHE INTERNAL "")
 
 # "<CMake compiler id> <major version>" of every compiler the code has been made clean with.
-set(ZB_CHECKED_COMPILERS "GNU 13" "GNU 15" "AppleClang 21" CACHE INTERNAL "")
+set(ZB_CHECKED_COMPILERS "GNU 13" "GNU 15" "AppleClang 21" "Clang 18" CACHE INTERNAL "")
 
 if(DEFINED ENV{ZB_WERROR} AND NOT "$ENV{ZB_WERROR}" STREQUAL "")
     set(_zb_werror_default "$ENV{ZB_WERROR}")
@@ -147,39 +144,27 @@ function(_zb_foreign_headers_are_system target)
 endfunction()
 
 function(zb_warnings target)
-    cmake_parse_arguments(PARSE_ARGV 1 arg "BASELINE" "" "")
-    if(arg_UNPARSED_ARGUMENTS)
-        message(FATAL_ERROR "zb_warnings(${target}): unknown arguments ${arg_UNPARSED_ARGUMENTS}")
+    if(ARGN)
+        message(FATAL_ERROR "zb_warnings(${target}): unknown arguments ${ARGN}")
     endif()
-    # Ours whatever its state: a clean target must not take the headers of one that is not clean yet for foreign.
+    # Ours: a target of ours that links this one must not take its headers for foreign.
     set_target_properties(${target} PROPERTIES ZB_OURS TRUE)
-    set(report FALSE)
-    if(arg_BASELINE)
-        if(NOT "$ENV{ZB_WARNINGS_REPORT}" STREQUAL "1")
-            return()
-        endif()
-        set(report TRUE)
-    endif()
     get_property(languages GLOBAL PROPERTY ENABLED_LANGUAGES)
     foreach(lang C CXX)
         if(NOT lang IN_LIST languages)
             continue()
         endif()
         zb_warning_flags(flags ${lang})
-        if(report)
-            list(APPEND flags -Wno-error)
-        else()
-            _zb_werror(werror ${lang})
-            if(werror)
-                list(APPEND flags -Werror)
-                if(ESP_PLATFORM)
-                    # ESP-IDF builds with -Werror and then takes these out again for every component.
-                    list(APPEND flags -Werror=extra -Werror=unused-function -Werror=unused-variable
-                         -Werror=unused-but-set-variable -Werror=deprecated-declarations)
-                endif()
-            elseif(ESP_PLATFORM)
-                list(APPEND flags -Wno-error) # ESP-IDF builds every component with -Werror
+        _zb_werror(werror ${lang})
+        if(werror)
+            list(APPEND flags -Werror)
+            if(ESP_PLATFORM)
+                # ESP-IDF builds with -Werror and then takes these out again for every component.
+                list(APPEND flags -Werror=extra -Werror=unused-function -Werror=unused-variable
+                     -Werror=unused-but-set-variable -Werror=deprecated-declarations)
             endif()
+        elseif(ESP_PLATFORM)
+            list(APPEND flags -Wno-error) # ESP-IDF builds every component with -Werror
         endif()
         if(ESP_PLATFORM)
             # ESP-IDF v6.1.1 puts a directory on the include path that does not exist

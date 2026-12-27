@@ -16,7 +16,7 @@ What exists today: [Status and known limits](STATUS.md). How the project got her
 | 5 | [Static analysis](#5-static-analysis) | Free analysers in the pipeline, report only |
 | 6 | [Security fuzzing](#6-security-fuzzing) | Fuzz the frame parser that listens to the air |
 | 7 | [A gateway over Wi-Fi](#7-a-gateway-over-wi-fi) | From the original plan; needs a second chip |
-| 8 | [All compiler warnings on, none left](#8-all-compiler-warnings-on-none-left) | Count the warnings with every flag on. Done: [M13](measurements/M13-compiler-warnings.md) |
+| 8 | [All compiler warnings on, none left](#8-all-compiler-warnings-on-none-left) | Reached on 2026-12-27, except two places in the radio loop that wait for a board: [M13](measurements/M13-compiler-warnings.md#result-after-the-fixes) |
 
 A possible order is at the [end](#a-possible-order).
 
@@ -213,9 +213,10 @@ without a warning. The project is past its first day, so the goal is to get ther
 The same rule also asks for a static analyser, run daily, with no finding left. That half is [goal 5](#5-static-analysis). This goal is the
 compiler half. [Goal 4](#4-misra-and-coding-rules) is the neighbour on the other side: a rule set checked by a tool of its own.
 
-**Today (2026-12-27).** The firmware components are built with `-Wall -Wextra`. ESP-IDF builds everything with `-Werror`, takes five groups
-out of that again (`-Wextra` and four warnings about unused and deprecated things) and switches four warnings of `-Wextra` off. The host tests are built with `-Wall -Wextra -Werror -Wshadow -Wvla
--Wmissing-prototypes`. The Python tests do not treat warnings as errors. The count with everything on is in
+**Before the work (commit `7d57638`).** The firmware components were built with `-Wall -Wextra`. ESP-IDF builds everything with
+`-Werror`, takes five groups out of that again (`-Wextra` and four warnings about unused and deprecated things) and switches four
+warnings of `-Wextra` off. The host tests were built with `-Wall -Wextra -Werror -Wshadow -Wvla -Wmissing-prototypes`. The Python tests
+did not treat warnings as errors. The count with everything on is in
 [M13](measurements/M13-compiler-warnings.md): 348 warnings in the firmware's own code, 268 of them in the two bring-up experiments; 119
 (GCC 13) and 427 (Apple clang 21) in the host build with the `sdr_radio` host test; one failing Python test of 1,123.
 
@@ -257,6 +258,11 @@ out of that again (`-Wextra` and four warnings about unused and deprecated thing
 
 **Done when** every target of the project builds with the stated lists and with warnings as errors, in the pipeline and on the
 development machine; the exceptions fit on one page; and the radio path is either shown to be unchanged or listed as waiting for a board.
+
+**State (2026-12-27).** All of that holds: [M13, "Result after the fixes"](measurements/M13-compiler-warnings.md#result-after-the-fixes).
+The object files of the product are the same as before. The warnings found no defect in the product firmware and three elsewhere, one of which the static analysis of goal 5 found too. What
+is left: two warnings in `sdr_rt.c` whose fix changes the code of the radio loop. They are switched off at the place, listed, and wait
+for a board. How the rule is kept: [development guide, section 17](DEVELOPMENT.md#17-compiler-warnings).
 
 ## A possible order
 

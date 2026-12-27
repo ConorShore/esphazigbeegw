@@ -123,6 +123,34 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  clang:
+    name: clang, every warning (-Weverything)
+    needs: changes
+    if: needs.changes.outputs.host == 'true'
+    runs-on: ubuntu-24.04 # clang 18; the development machine has Apple clang
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Ninja
+        run: command -v ninja || { sudo apt-get update -q && sudo apt-get install -y -q ninja-build; }
+      - name: Unit tests, simulator and sdr_radio host test, built with clang
+        run: |
+          clang --version
+          scripts/ci/host-tests.sh clang
+      - name: Summary
+        if: always()
+        run: scripts/ci/host-tests.sh summary >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload test logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: host-test-logs-clang
+          path: build/ci-report/host/
+          if-no-files-found: ignore
+          retention-days: 14
+
   app:
     name: Update app (pytest, part ${{ matrix.part }} of ${{ strategy.job-total }})
     needs: changes
@@ -199,7 +227,7 @@ jobs:
   result:
     name: 'Host tests: result'
     if: always()
-    needs: [changes, unit, tsan, app, sdr-radio]
+    needs: [changes, unit, tsan, clang, app, sdr-radio]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
