@@ -40,5 +40,9 @@ overwrite the only working firmware.
 
 ## What is tested
 
-Fuzz targets for these inputs run on pull requests and every night: [how to run them](docs/DEVELOPMENT.md#9-tests),
-[results](docs/measurements/M12-fuzzing.md).
+Fuzz targets cover the parsers of these inputs: `zb_phy`, `zb_mac`, `spinel`, and the update app's `feed`, `image`, `mqtt`, `service` and
+`supervisor` ([how to run them](docs/DEVELOPMENT.md#9-tests), [results](docs/measurements/M12-fuzzing.md)). The workflow
+[`fuzz.yml`](.github/workflows/fuzz.yml) is set up to run them on pull requests that touch this code and every night.
+
+**Not fuzzed:** `sdr_radio`, `board` and `firmware/rcp`, that is the real-time radio loop, the UART driver and the main loop on the chip. A simulated radio
+takes their place.

@@ -78,6 +78,7 @@ RULES = [
     ("firmware/warnings/*", {"firmware", "host", "app", "fuzz"}),  # the fuzz targets are built with these flags
     ("tests/host/target_check/*", {"firmware"}),  # an ESP-IDF project: built by firmware.yml only
     ("tests/host/*", {"host", "app", "fuzz"}),
+    ("firmware/rcp/partitions.csv", {"firmware", "host", "app", "fuzz_app"}),
     # The firmware's sources are compiled into the host tests and the simulator, which the app's tests use;
     # the app's tests also read the partition table and the sdkconfig defaults.
     ("firmware/*", {"firmware", "host", "app"}),
@@ -144,7 +145,7 @@ def self_test():
         (["host/gateway_firmware/gateway_firmware/port.py"], {"app", "image", "fuzz_app"}),
         (["tests/host/gateway_firmware/test_port.py"], {"app", "fuzz_app"}),
         (["firmware/rcp/main/main.c"], {"firmware", "host", "app"}),
-        (["firmware/rcp/partitions.csv"], {"firmware", "host", "app"}),
+        (["firmware/rcp/partitions.csv"], {"firmware", "host", "app", "fuzz_app"}),
         (["tests/host/zb_mac/test_mac_rx.c"], {"host", "app", "fuzz"}),
         (["firmware/components/zb_mac/src/zb_mac_rx.c"], {"firmware", "host", "app", "fuzz"}),
         (["firmware/components/zb_phy/src/zb_demod.c"], {"firmware", "host", "app", "fuzz"}),

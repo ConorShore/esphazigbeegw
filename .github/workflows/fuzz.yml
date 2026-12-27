@@ -85,6 +85,12 @@ jobs:
         env:
           TARGET: ${{ matrix.target }}
         run: scripts/ci/fuzz.sh run "$FUZZ_FOR" "$TARGET"
+      # Without this the corpus would only grow, and every run first replays all of it.
+      - name: Reduce the corpus
+        if: success() && github.event_name == 'schedule'
+        env:
+          TARGET: ${{ matrix.target }}
+        run: scripts/ci/fuzz.sh reduce "$TARGET"
       # Only the long runs save one: a pull request has nothing to add that main could use.
       - name: Save the corpus
         if: success() && github.event_name == 'schedule'
@@ -133,7 +139,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
 
-  # The one check that branch protection requires of this workflow. A job that was skipped because the change
+  # The one check of this workflow that branch protection should require (it does not yet). A job that was skipped because the change
   # cannot affect it counts as passed; a failed or cancelled one does not.
   result:
     name: 'Fuzzing: result'

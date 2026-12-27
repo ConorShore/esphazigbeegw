@@ -46,6 +46,7 @@ def mac_rx():
     seeds["all-frames"] = bytes((0, 0x0A)) + stream
     seeds["all-frames-promiscuous"] = bytes((2, 0)) + stream
     seeds["all-frames-no-addresses"] = bytes((0x58, 3)) + stream
+    seeds["all-frames-full-tables"] = bytes((0, 0xFF)) + stream
     return seeds
 
 
@@ -96,7 +97,19 @@ def spinel():
         b"\x88\xff\0" + b"\x85\x00\x04\x83\x03\x21\x0f"
     transmit = hexadecimal("82 03 71 05 00 01 00 01 00 00 0F")  # lost_output_does_not_wedge
     seeds["transmit-queue-full"] = b"\0\x04\x81\x03\x20\x01" + bytes((len(transmit),)) + transmit + b"\x89\x0f\x8f"
+    # Operations 10 (0x9A: with "receiver on" first) and 11 of the target; fuzz_host.h has their fields.
+    for length in (2, 3, 127, 128):
+        seeds[f"transmit-{length}-octets"] = b"\0" + bytes((0x9A, length, 1, 4, 3)) + b"\xa5\x61\x88\x2a\x81\0"
+    seeds["transmit-queue-full-of-longest"] = b"\0" + bytes((0x9A, 127, 1, 0xF4, 0, 0x7E)) + \
+        b"\4\3\1\0\0\0" + bytes(8) + b"\x0f\x89\x0f\x8f"
+    seeds["match-tables-full"] = b"\0" + match_tables(0x8B)
     return seeds
+
+
+def match_tables(operation):
+    """For both kinds: 64 addresses, one more, one less, one more, too many at once, twice the same."""
+    return b"".join(bytes((operation, kind | how, count, first)) for kind in (0, 1) for how, count, first in (
+        (0x08, 64, 0), (0x0A, 1, 64), (0x0C, 1, 3), (0x0A, 1, 64), (0x0A, 1, 65), (0x08, 65, 0), (0x02, 2, 5)))
 
 
 def rcp_sim():
@@ -129,6 +142,10 @@ def rcp_sim():
             elif found[3] == "noise":
                 out += b"\x87\xd0\x40"
         seeds[name_of(path.stem)] = out
+    on = b"\x04\x81\x03\x20\x01"
+    seeds["longest-transmits"] = on + b"".join(
+        bytes((0xC6, length, 1, 4, 3)) + b"\xa5\x61\x88\x2a\x83\x05" for length in (127, 128, 3))
+    seeds["match-tables-full"] = on + match_tables(0xC5)
     return seeds
 
 
