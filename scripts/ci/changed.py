@@ -52,6 +52,7 @@ RULES = [
     (".github/dependabot.yml", NONE),
     ("scripts/ci/analyze.sh", NONE),
     ("scripts/ci/analysis/*", NONE),
+    ("scripts/ci/sbom/*", {"firmware", "image"}),  # the bills of materials, made by both builds
     ("*.clang-tidy", NONE),
     ("ruff.toml", NONE),
     (".shellcheckrc", NONE),
@@ -132,6 +133,7 @@ def self_test():
         (["scripts/fetch-deps.sh"], set(BUILDS)),
         (["scripts/ci/changed.py"], set(BUILDS)),
         (["third_party/esp32s3-zigbee-sdr/x.c"], set(BUILDS)),
+        (["scripts/ci/sbom/requirements.txt"], {"firmware", "image"}),
         (["Makefile"], set(BUILDS)),
         (["docs/PLAN.md", "host/tools/serial_bridge.py"], {"host"}),
         ([], set()),

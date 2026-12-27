@@ -1,0 +1,5 @@
+# The tools of scripts/ci/sbom that come as release archives from GitHub: name, "uname -s -m", SHA-256, URL. The same form as
+# scripts/ci/analysis/downloads.txt. Dependabot does not know this file. The hashes are in the checksums file of each release.
+syft Linux-x86_64 8bf6b1b9f1cd0b9eaca595f8f4b45f5d2815850a5b0f78d31fac0023772d24e8 https://github.com/anchore/syft/releases/download/v1.58.0/syft_1.58.0_linux_amd64.tar.gz
+syft Linux-aarch64 3d9c44f7ce58599d3bd81461dfec1db79d0df5590485376831b079896448b1e2 https://github.com/anchore/syft/releases/download/v1.58.0/syft_1.58.0_linux_arm64.tar.gz
+syft Darwin-arm64 24818be31c9473ad791e80802412e0942da8a2747facb53432b0c3053a699053 https://github.com/anchore/syft/releases/download/v1.58.0/syft_1.58.0_darwin_arm64.tar.gz

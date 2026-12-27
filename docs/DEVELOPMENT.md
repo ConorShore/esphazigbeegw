@@ -403,8 +403,8 @@ Each step is a script in [`scripts/ci`](../scripts/ci), so the same checks run o
 |---|---|---|
 | Lint | `sh -n` on shell scripts, Python compiled without running it, `node --check`, and the guard below | `scripts/ci/lint.sh` |
 | Host tests | Section 9 on Linux with GCC: `ctest` with the address and undefined-behaviour sanitizers and again with the thread sanitizer; the `sdr_radio` host test as product, with `RETRY_GAP_US=3000` and in link-experiment modes 0, 1 and 3; `pytest` on the host tools; `pytest` on the update app with Python 3.14, its hashed requirements and `rcp_sim` (tests that need an ESP-IDF build are skipped; they are dealt out over four parts that run side by side, each on its own runner, see `SHARD` in `tests/host/gateway_firmware/conftest.py`) | `scripts/ci/host-tests.sh`; the app alone: `scripts/ci/host-tests.sh app` |
-| Firmware | In the `espressif/idf:v6.1.1` image: `firmware/rcp`, the link-experiment images 0, 1 and 3 through `scripts/build-xp.sh` with its limit of 3,000 bytes, both bring-up projects and `tests/host/target_check`. Each job puts image size and the bytes free below `0x3FCB0000` in its summary | `. scripts/env.sh && scripts/ci/firmware-build.sh rcp` |
-| App image | The update app's container image, built from its `Dockerfile` with the build arguments of the Home Assistant Supervisor, natively for aarch64 and amd64; then the program is started in it without network or board | `scripts/ci/app-image.sh` (needs Docker; your machine's architecture only) |
+| Firmware | In the `espressif/idf:v6.1.1` image: `firmware/rcp`, the link-experiment images 0, 1 and 3 through `scripts/build-xp.sh` with its limit of 3,000 bytes, both bring-up projects and `tests/host/target_check`. Each job puts image size and the bytes free below `0x3FCB0000` in its summary. For `rcp` also the [bill of materials](#bills-of-materials) | `. scripts/env.sh && scripts/ci/firmware-build.sh rcp` |
+| App image | The update app's container image, built from its `Dockerfile` with the build arguments of the Home Assistant Supervisor, natively for aarch64 and amd64; then the program is started in it without network or board, and the image's [bill of materials](#bills-of-materials) is made | `scripts/ci/app-image.sh` (needs Docker; your machine's architecture only) |
 | Analysis | Tools that read the code without running it: cppcheck, clang-tidy and GCC's `-fanalyzer` on the C code that compiles without ESP-IDF; ruff with its security rules on Python; shellcheck; actionlint and zizmor on the workflows. CodeQL for C and Python, as a second opinion | `scripts/ci/analyze.sh docker` (needs Docker), or on Linux `scripts/ci/analyze.sh`. `python`, `shell` and `actions` alone also run on a Mac without Docker |
 
 - **A pull request runs only what it can affect.** The first job of a workflow compares the pull request with its base, and
@@ -465,6 +465,7 @@ overwritten. [`release_assets.py`](../scripts/ci/release_assets.py) is the one p
 | `esphazigbeegw-rcp-<v>.bin` | the application image, the only file the app writes to a board |
 | `esphazigbeegw-factory-<v>.zip` | boot loader, partition table, OTA data, application, `flash_args` and instructions, for a cable |
 | `esphazigbeegw-source-<v>.tar.gz` | this repository at the commit, the radio driver at its pinned commit, the `sdkconfig`, build instructions |
+| `esphazigbeegw-rcp-<v>.cdx.json`, `esphazigbeegw-update-app-aarch64.cdx.json`, `…-amd64.cdx.json` | the [bills of materials](#bills-of-materials) |
 | `esphazigbeegw-<v>.elf.gz`, `sdkconfig`, `LICENSE`, `THIRD-PARTY-NOTICES.txt`, `SHA256SUMS` | for crash decoding, licence compliance and verification |
 
 It refuses to release if
@@ -482,7 +483,45 @@ ESP-IDF installs, whose pyserial is the only package it needs: keep the app's ot
 
 **Try it first.** A manual run of the workflow, a pull request that touches the release pipeline or the app's Python package, or
 `. scripts/env.sh && scripts/ci/release-build.sh 0.2.0-dry.1` on your machine is a dry run: the same build, files and checks,
-with the result in the job summary (locally in `build/release`), and nothing published.
+with the result in the job summary (locally in `build/release`), and nothing published. Your machine makes the bill of materials of the
+update app for its own architecture only, with `scripts/ci/app-image.sh`; a local dry run says which one it goes without.
+
+### Bills of materials
+
+[`scripts/ci/sbom/sbom.py`](../scripts/ci/sbom/sbom.py) writes what a build is made of, as CycloneDX 1.6 JSON. The firmware job makes the
+list of `rcp`, the app image job one for each architecture; both upload them (`sbom-firmware`, `sbom-update-app-<arch>`), and a release
+attaches them. Locally they come with the same two scripts:
+
+```sh
+. scripts/env.sh && scripts/ci/firmware-build.sh rcp     # build/ci-report/firmware/rcp/esphazigbeegw-rcp.cdx.json
+scripts/ci/app-image.sh                                  # build/ci-report/app/esphazigbeegw-update-app-<arch>.cdx.json
+```
+
+| List | Made by | Completed by our script |
+|---|---|---|
+| firmware | Espressif's [`esp-idf-sbom`](https://github.com/espressif/esp-idf-sbom), which writes CycloneDX since 1.5.0 | see below |
+| update app | [syft](https://github.com/anchore/syft), which finds the Alpine, Python and Go packages | Python's and the base image's origin, and what lies in the base image without a package: s6-overlay, bashio, jemalloc, and a `libz` left over from an older zlib |
+
+What `esp-idf-sbom` 1.5.0 writes for `firmware/rcp` (2026-12-27): the linked components of ESP-IDF with its commit, FreeRTOS, Mbed TLS and
+TLSF with their own versions, the toolchain, and the PHY libraries as the submodule `esp_phy-lib` with its commit. It misses, and the script
+adds: version, origin and licence of `esp_sdr` and `sdr_os`, of which it knows the names only; `libgcc` and `libstdc++`; an identifier for
+picolibc; the boot loader, which is a second link with a list of its own; and the closed libraries as files with a hash. It also
+records which published vulnerabilities do not apply to ESP-IDF's versions of these projects, with Espressif's reason.
+
+**A part that the list does not name stops the job.** The comparison does not use the tools that made the list:
+
+- firmware: every archive the linker took something from, in both linker maps; every source and header file the compiler read, from
+  ninja's record; the hash of every library that came ready-made. A file from a place that no rule knows is an error, so a new
+  driver or a new folder under `third_party/` has to be named in `sbom.py` before the firmware builds again. So is a part without version or origin.
+- update app: Alpine's and Python's own package databases, every pin of `requirements.txt`, and every program, library and executable script that
+  belongs to no package. The base image can change without a commit here, and then this check can fail without one.
+
+In each run the list is then robbed of every part in turn, and the comparison has to notice each time. The finished list is checked against the
+CycloneDX schema, and for local details like everything else that is published. What it still cannot know is in
+[Licensing](LICENSING.md#bills-of-materials).
+
+The tools are pinned with hashes in [`scripts/ci/sbom`](../scripts/ci/sbom): `requirements.txt` (`esp-idf-sbom` and the schema check) and
+`downloads.txt` (syft).
 
 ## 16. Firmware updates
 

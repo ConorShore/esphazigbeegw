@@ -6,7 +6,8 @@
 # The Supervisor builds the Dockerfile in the app's folder for the machine's own architecture and passes
 # BUILD_VERSION and BUILD_ARCH; this does the same with plain "docker build". The architecture is that of the
 # Docker daemon: aarch64 (a Raspberry Pi, or an Apple silicon Mac) or amd64. Needs Docker and the network.
-# The image, zbgw-ci-app:<arch>, is removed afterwards. Logs go to build/ci-report/app.
+# The image, zbgw-ci-app:<arch>, is removed afterwards. Logs go to build/ci-report/app, and with them the bill of
+# materials of the image, esphazigbeegw-update-app-<arch>.cdx.json (scripts/ci/sbom/sbom.py; needs python3).
 set -eu
 cd "$(dirname "$0")/../.."
 APP=host/gateway_firmware
@@ -21,7 +22,7 @@ VERSION=$(sed -n 's/^version: "\([^"]*\)".*/\1/p' "$APP/config.yaml")
 IMAGE=zbgw-ci-app:$ARCH
 trap 'docker image rm "$IMAGE" > /dev/null 2>&1 || true' EXIT
 
-if ! docker build --build-arg BUILD_VERSION="$VERSION" --build-arg BUILD_ARCH="$ARCH" -t "$IMAGE" "$APP" \
+if ! docker build --progress plain --build-arg BUILD_VERSION="$VERSION" --build-arg BUILD_ARCH="$ARCH" -t "$IMAGE" "$APP" \
     > "$REPORT/build-$ARCH.log" 2>&1; then
     tail -n 60 "$REPORT/build-$ARCH.log"
     echo "app-image: docker build failed" >&2
@@ -39,4 +40,6 @@ if ! docker run --rm --network none -w /opt/app --entrypoint sh "$IMAGE" -ec '
     exit 1
 fi
 cat "$REPORT/run-$ARCH.log"
+python3 scripts/ci/sbom/sbom.py image --image "$IMAGE" --arch "$ARCH" --build-log "$REPORT/build-$ARCH.log" \
+    --out "$REPORT/esphazigbeegw-update-app-$ARCH.cdx.json"
 echo "app image $VERSION for $ARCH: built, and the program starts in it" | tee "$REPORT/result-$ARCH.log"
