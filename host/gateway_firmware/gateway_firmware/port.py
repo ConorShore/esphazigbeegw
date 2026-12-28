@@ -1,9 +1,11 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """The serial port of the board: exclusive use, paced writes, reset pulse, "is it held" test.
 
-The board's reset circuit (docs/research/03-waveshare-board.md): RTS asserted with DTR deasserted
+The reset circuit of the ESP32-S3 board (docs/research/03-waveshare-board.md): RTS asserted with DTR deasserted
 holds the chip in reset, DTR asserted with RTS deasserted pulls GPIO0 low, both equal do nothing.
-Opening a port asserts both, which is neutral.
+Opening a port asserts both, which is neutral. The ESP32-DevKitC-V4 has the same kind of circuit behind another
+USB bridge (CP2102N), and nothing here was tried on it. Nothing here depends on the board, which is not known before
+its ROM loader was entered.
 
 UNVERIFIED-HW, because a pseudo-terminal has no modem lines and no USB driver behind it: the effect of
 pulse_reset(), of clearing HUPCL, and of opening and closing the port in is_held(). On Linux a process

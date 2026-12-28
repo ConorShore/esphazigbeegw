@@ -5,24 +5,33 @@ import re
 
 import bootmodel
 import pytest
-from fwfakes import MAC, make_flash, make_image
+from fwfakes import MAC, make_esp32_image, make_flash, make_image
 from gateway_firmware import feed, flashproc, image, job, port, supervisor
+from gateway_firmware.profile import ESP32, S3, record
 from svcfakes import HWADDR, Death, FakeBoard, FakeClock, FakeSupervisor, Points, PointStore, file_source
 
 OLD, NEW, OTHER = make_image("0.1.0"), make_image("0.2.0"), make_image("0.0.9")
 SAME = make_image("0.1.0", fill=b"\x12\x34\x56")  # another build with the same version and date
+IMAGES = {S3: (OLD, NEW, OTHER), ESP32: tuple(map(make_esp32_image, ("0.1.0", "0.2.0", "0.0.9")))}
+on_both_boards = pytest.mark.parametrize("world", [S3, ESP32], indirect=True, ids=lambda p: p.chip)
 WHEN = r"\d{1,2} [A-Z][a-z]{2}, \d\d:\d\d"
 
 
 class World:
     """One Home Assistant host with a board. start() begins a new process on the same /data."""
 
-    def __init__(self, folder, *, flash=None, faults=None, points=None, stored=None, was="started", **zigbee):
+    def __init__(self, folder, *, flash=None, faults=None, points=None, stored=None, was="started",
+                 profile=S3, **zigbee):
         self.folder, self.clock, self.points = folder, FakeClock(), points or Points()
         self.supervisor = FakeSupervisor(self.clock, state=was, points=self.points, **zigbee)
-        self.board = FakeBoard(flash or make_flash(OLD, OTHER, (1, None)), self.clock, self.supervisor, faults=faults,
-                               points=self.points)
+        self.board_profile, (self.old, self.new, self.other) = profile, IMAGES[profile]
+        flash = flash(self) if callable(flash) else flash or make_flash(self.old, self.other, (1, None), profile)
+        self.board = FakeBoard(flash, self.clock, self.supervisor, faults=faults, points=self.points, profile=profile)
         self.boot = "boot 1"
+        if stored and "board" in stored:
+            stored = {**stored, "board": {**stored["board"], **record(profile)}}
+        if stored and "previous" in stored:
+            stored = {**stored, "previous": {**stored["previous"], "sha256": image.load(self.other, profile=profile).sha256}}
         if stored:
             job.Store(folder).update(**stored)
         self.start()
@@ -32,9 +41,9 @@ class World:
         self.guard = job.Guard(self.store, self.board, self.supervisor, clock=self.clock, boot=self.boot, **options)
         return self.guard
 
-    def run(self, op="install", data=NEW, source=None):
+    def run(self, op="install", data=None, source=None):
         if source is None and op in ("install", "rehearse"):
-            source = file_source(self.folder / "new.bin", data)
+            source = file_source(self.folder / "new.bin", data or self.new)
         assert self.guard.claim()
         self.guard.run(op, source)
         assert not self.guard.busy and self.guard.percent is None
@@ -54,7 +63,8 @@ class World:
 
     def slots(self):
         """Versions of the images in both slots."""
-        return [image.load(self.board.flash_data[at:at + 0x20000]).version for at in (0x10000, 0x310000)]
+        return [image.load(self.board.flash_data[at:at + 0x20000], profile=self.board.profile).version
+                for at in self.board.profile.slots]
 
     def check(self, was="started", dead=None):
         """Zigbee is as before, the board runs a firmware that works, the books are closed. dead: the firmware
@@ -63,20 +73,21 @@ class World:
         assert self.store.get("journal") is None and not self.store.get("start_zigbee")
         assert not self.store.get("unverified")
         assert self.board.works or self.board.version == dead, self.board.version
-        assert bootmodel.boot(bytearray(self.board.flash_data)) == self.board.slot
+        assert bootmodel.boot(bytearray(self.board.flash_data), self.board.chip) == self.board.slot
         reading = self.store.get("reading")
         if reading:
             assert reading["version"] == self.board.version
 
 
 @pytest.fixture
-def world(tmp_path):
-    made = []
+def world(tmp_path, request):
+    """Makes a World; with @on_both_boards for each board in turn."""
+    made, profile = [], getattr(request, "param", S3)
 
     def make(**options):
         folder = tmp_path / str(len(made))
         folder.mkdir()
-        made.append(World(folder, **options))
+        made.append(World(folder, **{"profile": profile, **options}))
         return made[-1]
     yield make
     for w in made:
@@ -402,6 +413,7 @@ def test_port_is_away_for_a_moment(world, fault, version, error):
     assert w.board.version == version
 
 
+@on_both_boards
 @pytest.mark.parametrize("fault, version", [(None, "0.2.0"), ("mute", "0.1.0")])
 @pytest.mark.parametrize("why", ["missing", "busy"])
 @pytest.mark.parametrize("then", ["start", "install", "read", "return"])
@@ -432,6 +444,7 @@ def test_the_test_is_made_up_for(world, fault, version, why, then):
     assert [r["op"] for r in w.board.requests[sessions:]] == (["switch_back"] if fault else [])
 
 
+@on_both_boards
 def test_port_is_lost_during_the_switch_back(world):
     w = world(faults={"0.2.0": "mute"})
     real = w.board.flash
@@ -665,7 +678,7 @@ PREVIOUS = {**BOUND, "previous": {"slot": 1, "version": "0.0.9", "sha256": image
 SCENARIOS = {
     "install": ("install", {}),
     "install, not running": ("install", {"was": "stopped"}),
-    "install, first": ("install", {"flash": lambda: make_flash(OLD)}),
+    "install, first": ("install", {"flash": lambda w: make_flash(w.old, profile=w.board_profile)}),
     "install, bad": ("install", {"faults": {"0.2.0": "mute"}}),
     "install, no radio": ("install", {"faults": {"0.2.0": "scan"}}),
     "install, heal": ("install", {"faults": {"0.1.0": "mute"}}),
@@ -682,19 +695,13 @@ SCENARIOS = {
 def points_of(make, name):
     """The names of all points that the undisturbed job passes."""
     op, options = SCENARIOS[name]
-    w = make(**fresh(options))
+    w = make(**options)
     w.run(op)
     assert set(w.store.stages) & set(job.STAGES)
     return w.points.names
 
 
-def fresh(options):
-    options = dict(options)
-    if "flash" in options:
-        options["flash"] = options["flash"]()
-    return options
-
-
+@on_both_boards
 @pytest.mark.parametrize("name", SCENARIOS)
 @pytest.mark.parametrize("how", ["crash", "power failure", "error"])
 def test_stopped_at_every_point(world, name, how):
@@ -709,7 +716,7 @@ def test_stopped_at_every_point(world, name, how):
     def act(point):
         raise RuntimeError("simulated") if how == "error" else Death(point)
     for at, point in enumerate(names):
-        w = world(points=Points(at, act), **fresh(options))
+        w = world(points=Points(at, act), **options)
         try:
             w.run(op)
             died = False
@@ -733,12 +740,13 @@ def test_stopped_at_every_point(world, name, how):
         text = w.guard.result_text
         assert len(text) <= 255 and (text or point.endswith("preparing")), point
         if "heal" in name:  # the firmware that was not dead is still there, the other one is not offered
-            assert name.endswith("in vain") or w.board.flash_data[0x310000:][:len(OTHER)] == OTHER, point
+            assert name.endswith("in vain") or w.board.flash_data[w.board.profile.slots[1]:][:len(w.other)] == w.other, point
             assert (w.store.get("previous") or {}).get("version") != "0.1.0", point
             assert "did not start correctly" not in text, point
         w.clock.close()
 
 
+@on_both_boards
 @pytest.mark.parametrize("name", SCENARIOS)
 def test_sigterm_at_every_point(world, name):
     op, options = SCENARIOS[name]
@@ -750,7 +758,7 @@ def test_sigterm_at_every_point(world, name):
         def act(_point):
             when.append(w.clock.now)
             w.guard.terminate()
-        w = world(points=Points(at, act), **fresh(options))
+        w = world(points=Points(at, act), **options)
         w.run(op)
         assert when and w.clock.now - when[0] < 170, point  # timeout-kill
         assert not w.guard.claim()
@@ -767,6 +775,7 @@ def test_sigterm_at_every_point(world, name):
         w.clock.close()
 
 
+@on_both_boards
 @pytest.mark.parametrize("name, hangs", [("install", ["install"]), ("install, bad", ["install"]),
                                          ("install, bad", ["switch_back"]), ("install, bad", ["switch_back"] * 3),
                                          ("install, heal", ["install"]), ("install, heal from no radio", ["install"]),
@@ -786,7 +795,7 @@ def test_sigterm_while_a_session_hangs_after_go(world, name, hangs, connects):
                 if len(seen) == at + 1:
                     when.append(w.clock.now)
                     w.guard.terminate()
-        w = world(connects=connects, **fresh(options))
+        w = world(connects=connects, **options)
         w.board.points = act
         w.board.session_time = 12
         for hang in hangs:
@@ -808,6 +817,7 @@ def test_sigterm_while_a_session_hangs_after_go(world, name, hangs, connects):
     assert checked
 
 
+@on_both_boards
 def test_sigterm_and_the_zigbee_app_does_not_start(world):
     w = world(starts=("error",), faults={"0.2.0": "mute"})
     w.board.fail["install"] = ["hang"]
@@ -822,6 +832,7 @@ def test_sigterm_and_the_zigbee_app_does_not_start(world):
     assert w.clock.now - when[0] <= 155 and w.store.get("start_zigbee")
 
 
+@on_both_boards
 @pytest.mark.parametrize("stage", ["write", "verify"])
 def test_sigterm_while_writing(world, stage):
     def act(_point):
@@ -832,6 +843,7 @@ def test_sigterm_while_writing(world, stage):
     w.check()
 
 
+@on_both_boards
 def test_killed_twice(world):
     """The recovery itself is killed at every point, too."""
     names = points_of(world, "install, bad")
@@ -859,6 +871,7 @@ def test_killed_twice(world):
 
 # ---- recovery ---------------------------------------------------------------------------------------------------
 
+@on_both_boards
 def test_new_firmware_is_kept_after_a_power_failure(world):
     names = points_of(world, "install")
     w = world(points=Points(names.index("before verifying"), lambda _: (_ for _ in ()).throw(Death())))
@@ -893,6 +906,7 @@ def test_the_supervisor_gets_time_to_start_ziggurat_after_a_boot(world):
     assert w.clock.now - begin < 60
 
 
+@on_both_boards
 def test_recovery_waits_for_the_orphaned_child(world):
     w = world(stored={"journal": {"op": "install", "stage": "writing", "version": "0.2.0"}, "start_zigbee": True,
                       "boot_id": "boot 1"}, was="stopped")
@@ -901,6 +915,7 @@ def test_recovery_waits_for_the_orphaned_child(world):
     assert w.guard.result_text.startswith("The update was interrupted. The gateway is running 0.1.0.")
 
 
+@on_both_boards
 def test_ziggurat_runs_although_the_board_is_unfinished(world):
     names = points_of(world, "install, bad")
     w = world(points=Points(names.index("before verifying"), lambda _: (_ for _ in ()).throw(Death())),

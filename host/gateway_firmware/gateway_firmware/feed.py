@@ -17,8 +17,9 @@ import urllib.parse
 import urllib.request
 
 from . import __version__, image as images
+from .profile import PROFILES, S3
 
-MANIFEST = "esphazigbeegw-manifest.json"
+MANIFEST = S3.manifest_file  # only the ESP32-S3 board's; the feed asks for that of the profile
 TAG = "fw-v"
 LIST_LIMIT, MANIFEST_LIMIT = 8 * 1024 * 1024, 64 * 1024
 SOCKET_TIMEOUT, DOWNLOAD_TIMEOUT, CHECK_TIMEOUT = 15, 120, 120
@@ -107,9 +108,9 @@ def newer(offer, installed):
 
 
 class Feed:
-    """store: job.Store; the keys "offer" and "feed" are ours. clock: job.Clock."""
+    """store: job.Store; the keys "offer" and "feed" are ours. clock: job.Clock. profile() -> Profile of the board."""
 
-    def __init__(self, url, store, cache, clock, *, prereleases=False, check_hours=6, http=None,
+    def __init__(self, url, store, cache, clock, *, profile, prereleases=False, check_hours=6, http=None,
                  updater_version=__version__, jitter=random.uniform):
         found = _FEED.fullmatch(url)
         if not found or {".", ".."} & set(found.groups()):
@@ -118,14 +119,22 @@ class Feed:
         self._store, self._cache, self._clock = store, pathlib.Path(cache), clock
         self._prereleases, self._hours = prereleases, check_hours
         self._http, self._updater, self._jitter = http or Http(), updater_version, jitter
-        self._source = [url, prereleases, updater_version]  # an offer found under other rules is void
+        self._profile = profile
 
     # -- state --
 
     @property
+    def profile(self):
+        return self._profile()
+
+    def _source(self, profile):
+        """An offer found under other rules, or for another board, is void."""
+        return [self._url, self._prereleases, self._updater, *([] if profile is S3 else [profile.board])]
+
+    @property
     def _state(self):
-        state = self._store.get("feed") or {}
-        return state if state.get("source") == self._source else {}
+        state, profile = self._store.get("feed") or {}, self.profile
+        return state if state.get("source") == self._source(profile) else {}
 
     @property
     def page(self):
@@ -137,7 +146,8 @@ class Feed:
         return Offer.load(self._store.get("offer")) if self._state and self._store.get("offer") else None
 
     def due(self):
-        """Whether to look now. At the start of the app this is so if the last check is over an hour old."""
+        """Whether to look now. At the start of the app this is so if the last check is over an hour old. Once the
+        board turns out to be of another kind it is so at once."""
         left = self._state.get("next", 0) - self._clock.time()
         return left <= 0 or left > 200 * HOUR  # more than any interval: the clock was wrong before
 
@@ -162,25 +172,27 @@ class Feed:
     def check(self):
         """Look for the newest release, store it as the offer and plan the next check. FeedError if that
         failed; the last offer then stays."""
-        now = self._clock.time()
+        now, profile = self._clock.time(), self.profile
+        source = self._source(profile)  # the board may become another one meanwhile
         try:
-            offer = self._newest()
+            offer = self._newest(profile)
         except FeedError as e:
-            state = self._state
+            state = self._store.get("feed") or {}
+            state = state if state.get("source") == source else {}
             failures = state.get("failures", 0) + 1
             wait = min(BACKOFF_MAX, BACKOFF_MIN * 2 ** min(failures - 1, 20))
             limited = 0
             if e.retry_at is not None:
                 limited = wait = min(LONGEST_WAIT, max(60, e.retry_at - now))
             self._store.update(strict=False, feed={
-                **state, "source": self._source, "failures": failures, "next": now + wait,
+                **state, "source": source, "failures": failures, "next": now + wait,
                 "limited_until": now + limited if limited else 0,
                 "failing_since": state.get("failing_since") or now},
                 offer=self._store.get("offer") if state else None)
             raise
         wait = self._hours * HOUR * self._jitter(0.9, 1.1)
         self._store.update(strict=False, offer=dataclasses.asdict(offer) if offer else None,
-                           feed={"source": self._source, "checked": now, "next": now + wait})
+                           feed={"source": source, "checked": now, "next": now + wait})
         return offer
 
     # -- requests --
@@ -235,7 +247,7 @@ class Feed:
 
     # -- which release --
 
-    def _candidates(self, deadline):
+    def _candidates(self, profile, deadline):
         """(version, assets by name), the highest version first."""
         try:
             releases = json.loads(self._get(self._url + "?per_page=30", LIST_LIMIT, deadline=deadline))
@@ -259,19 +271,20 @@ class Feed:
             listed = release.get("assets")
             assets = {a["name"]: a for a in listed if isinstance(a, dict) and isinstance(a.get("name"), str)} \
                 if isinstance(listed, list) else {}
-            if MANIFEST in assets:
+            if profile.manifest_file in assets:
                 found.append((version, assets))
         return sorted(found, key=lambda f: f[0], reverse=True)
 
-    def _newest(self):
+    def _newest(self, profile):
         """Offer or None. A release whose manifest is broken or meant for something else is passed over."""
         deadline = self._clock.monotonic() + CHECK_TIMEOUT
-        for parsed, assets in self._candidates(deadline):
+        for parsed, assets in self._candidates(profile, deadline):
             version = str(parsed)
             page = f"{self._repository}/releases/tag/{TAG}{version}"
-            text = self._get(self._file(version, MANIFEST), MANIFEST_LIMIT, redirects=REDIRECTS, deadline=deadline)
+            text = self._get(self._file(version, profile.manifest_file), MANIFEST_LIMIT, redirects=REDIRECTS,
+                             deadline=deadline)
             try:
-                manifest = images.parse_manifest(text, TAG + version, self._updater)
+                manifest = images.parse_manifest(text, TAG + version, self._updater, profile=profile)
             except images.ManifestError as e:
                 if e.kind in ("newer_app", "cable"):
                     return Offer(version, e.kind, "", page)
@@ -288,10 +301,10 @@ class Feed:
         """(path, image.Image) of the offered firmware after every check: from the cache if it is there,
         which is checked all the same. FeedError, image.ManifestError, image.ImageError.
         progress(share) gets 0 to 1."""
-        deadline = self._clock.monotonic() + DOWNLOAD_TIMEOUT
-        text = self._get(self._file(offer.version, MANIFEST), MANIFEST_LIMIT, redirects=REDIRECTS,
+        deadline, profile = self._clock.monotonic() + DOWNLOAD_TIMEOUT, self.profile
+        text = self._get(self._file(offer.version, profile.manifest_file), MANIFEST_LIMIT, redirects=REDIRECTS,
                          deadline=deadline)
-        manifest = images.parse_manifest(text, TAG + offer.version, self._updater)
+        manifest = images.parse_manifest(text, TAG + offer.version, self._updater, profile=profile)
         path = self._cache / manifest.file
         try:
             return path, images.check_firmware(path.read_bytes(), manifest, offer.digest or None)
@@ -320,8 +333,8 @@ class Feed:
 
 
 class LocalRelease:
-    """Development only: stands in for Http and serves one release from a directory with the manifest and
-    the image."""
+    """Development only: stands in for Http and serves one release from a directory with the manifests and
+    the images."""
 
     def __init__(self, directory):
         self._directory = pathlib.Path(directory)
@@ -329,7 +342,9 @@ class LocalRelease:
     def get(self, url, _headers, _timeout):
         import io
         path = urllib.parse.urlsplit(url).path
-        manifest = json.loads((self._directory / MANIFEST).read_bytes())
+        names = [p.manifest_file for p in PROFILES.values()]
+        name = next((n for n in names if (self._directory / n).exists()), MANIFEST)
+        manifest = json.loads((self._directory / name).read_bytes())
         if path.endswith("/releases"):
             assets = [{"name": p.name} for p in self._directory.iterdir()]
             body = json.dumps([{"tag_name": TAG + manifest["version"], "draft": False, "assets": assets,

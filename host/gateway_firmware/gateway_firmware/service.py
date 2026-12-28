@@ -306,7 +306,8 @@ class Service:
             install=offer.version if offer and offer.kind == "ok" else None,
             summary=job.cut(" ".join(filter(None, parts))),
             url=offer.url if offer and (is_newer or offer.version == installed) else self.feed.page,
-            percentage=percent, status=self._status(result, percent, installed, offer if is_newer else None))
+            percentage=percent, status=self._status(result, percent, installed, offer if is_newer else None),
+            profile=self.feed.profile)
 
     def _status(self, result, percent, installed, offer):
         if percent is not None:

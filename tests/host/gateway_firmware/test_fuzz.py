@@ -29,16 +29,20 @@ import urllib.parse
 
 import bootmodel
 import pytest
-from fwfakes import make_flash, make_image
+from fwfakes import make_esp32_image, make_flash, make_image
 from gateway_firmware import feed, image, mqtt, otadata, supervisor
+from gateway_firmware.profile import ESP32, S3
 from svcfakes import START, FakeSupervisor
 from test_feed import DOWNLOAD, LIST, SERVER, Answer, Setup, manifest
+from test_profile import manifest as esp32_manifest
 from test_service import App
 
 SEED = int(os.environ.get("FUZZ_SEED", "1"))
 SECONDS = float(os.environ.get("FUZZ_SECONDS", "0"))
-SHARES = {"manifest": 2, "image": 3, "feed": 3, "otadata": 1, "supervisor": 1, "broker": 2, "commands": 1, "install": 4}
+SHARES = {"manifest": 2, "manifest_esp32": 1, "image": 3, "image_esp32": 2, "feed": 3, "otadata": 1, "supervisor": 1, "broker": 2, "commands": 1, "install": 4}
 GOOD = make_image("0.2.0")
+ESP32_GOOD = make_esp32_image("0.2.0")
+both_boards = pytest.mark.parametrize("suffix, profile", [("", S3), ("_esp32", ESP32)], ids=["esp32s3", "esp32"])
 ONLY_CASE = os.environ.get("FUZZ_CASE")
 
 
@@ -160,32 +164,35 @@ def mutate_octets(rng, data):
 
 MANIFEST = manifest("0.2.0", GOOD, notes_url="https://github.com/ConorShore/esphazigbeegw/releases")
 MANIFEST["application"]["elf_sha256"] = "11" * 32
+MANIFESTS = {S3: MANIFEST, ESP32: esp32_manifest("0.2.0", ESP32_GOOD)}
+MANIFESTS[ESP32]["application"]["elf_sha256"] = "11" * 32
 
 
-def check_manifest(found, tag):
+def check_manifest(found, tag, profile):
     """What the rest of the app relies on."""
     assert tag in (None, "fw-v" + found.version) and str(image.Version.parse(found.version)) == found.version
-    assert len(found.version) <= 16 and found.file == f"esphazigbeegw-rcp-{found.version}.bin"
+    assert len(found.version) <= 16 and found.file == profile.image_file.format(found.version)
     assert re.fullmatch(r"[0-9A-Za-z.-]+", found.file, re.A) and ".." not in found.file
-    assert type(found.size) is int and image.SIZE_MIN <= found.size <= image.SIZE_MAX
+    assert type(found.size) is int and image.SIZE_MIN <= found.size <= profile.slot_size and found.profile is profile
     assert re.fullmatch("[0-9a-f]{64}", found.sha256, re.A) and re.fullmatch("([0-9a-f]{64})?", found.elf_sha256, re.A)
     assert len(found.summary) <= 160 and found.summary.isprintable() and found.notes_url.isprintable()
     assert found.notes_url == "" or found.notes_url.startswith("https://github.com/")
     json.dumps([found.summary, found.notes_url], ensure_ascii=False).encode()  # as MQTT will send it
 
 
-def test_manifest():
+@both_boards
+def test_manifest(suffix, profile):
     def one(rng):
-        text = mutate_json(rng, MANIFEST)
+        text = mutate_json(rng, MANIFESTS[profile])
         tag = rng.choice([None, "fw-v0.2.0", "fw-v0.3.0"])
         try:
-            found = image.parse_manifest(text, tag)
+            found = image.parse_manifest(text, tag, profile=profile)
         except image.ManifestError as e:
             assert e.kind in ("invalid", "wrong", "newer_app", "cable")
             return e.kind
-        check_manifest(found, tag)
+        check_manifest(found, tag, profile)
         return "accepted"
-    seen = campaign("manifest", 4000, one)
+    seen = campaign("manifest" + suffix, 4000, one)
     assert ONLY_CASE or seen["accepted"] and seen["invalid"] and seen["wrong"]
 
 
@@ -211,15 +218,21 @@ def repair(data):
     return bytes(data) + hashlib.sha256(data).digest() if data[23] else bytes(data)
 
 
-def small_image(rng):
+def small_image(rng, profile):
     """Small ones are fast: load() has no lower limit but the descriptor."""
     text = rng.choice(["0.2.0", "", "1.2.3-very.long.name.for.a.version", "0.2.0-rc.1"])
-    first = make_image(text, size=rng.choice([400, 1000, 3000]), marker=rng.random() < 0.9, hashed=rng.random() < 0.8,
-                       project=rng.choice(["rcp", "rcp", "other"]), max_rev=rng.choice([99, 199, 0, 0xFFFF]))
+    make, name, revisions = (make_image, "rcp", [99, 199, 0, 0xFFFF]) if profile is S3 else \
+        (make_esp32_image, "rcp_esp32", [99, 399, 0, 0xFFFF])
+    first = make(text, size=rng.choice([400, 1000, 3000]), marker=rng.random() < 0.9, hashed=rng.random() < 0.8,
+                       project=rng.choice([name, name, "other"]), max_rev=rng.choice(revisions))
     return first
 
 
-def mutate_image(rng, data):
+ADDRESSES = {S3: [0, 0x3C000020, 0x42000020, 0x3FC88000, 0x40370000, 0x50001FFF, 0xFFFFFFFF],
+             ESP32: [0, 0x3F400020, 0x400D0020, 0x3FFAE000, 0x40080000, 0x50001FFF, 0xFFFFFFFF]}
+
+
+def mutate_image(rng, data, profile=S3):
     data = bytearray(data)
     for _ in range(rng.randrange(1, 4)):
         action = rng.randrange(5)
@@ -228,7 +241,7 @@ def mutate_image(rng, data):
         elif action == 1:
             struct.pack_into("<I", data, 28, rng.choice([0, 1, 4, len(data), max(0, len(data) - 80), 0xFFFFFFFC, 0x7FFFFFFC]))
         elif action == 2:
-            struct.pack_into("<I", data, 24, rng.choice([0, 0x3C000020, 0x42000020, 0x3FC88000, 0x40370000, 0x50001FFF, 0xFFFFFFFF]))
+            struct.pack_into("<I", data, 24, rng.choice(ADDRESSES[profile]))
         elif action == 3 and len(data) > 300:
             data = bytearray(mutate_octets(rng, bytes(data)).ljust(40, b"\0"))
         else:
@@ -236,44 +249,46 @@ def mutate_image(rng, data):
     return repair(data) if rng.random() < 0.6 else bytes(data)
 
 
-def test_image():
-    expected = image.parse_manifest(json.dumps(MANIFEST))
-    digest = "sha256:" + hashlib.sha256(GOOD).hexdigest()
+@both_boards
+def test_image(suffix, profile):
+    good, chip = (GOOD, bootmodel.S3) if profile is S3 else (ESP32_GOOD, bootmodel.ESP32)
+    expected = image.parse_manifest(json.dumps(MANIFESTS[profile]), profile=profile)
+    digest = "sha256:" + hashlib.sha256(good).hexdigest()
 
     def one(rng):
         whole = rng.random() < 0.05  # 66,000 octets
-        data = mutate_image(rng, GOOD if whole else small_image(rng))
-        for read_size in (len(data), image.SLOT_SIZE):  # as the board is read: always whole answers
+        data = mutate_image(rng, good if whole else small_image(rng, profile), profile)
+        for read_size in (len(data), profile.slot_size):  # as the board is read: always whole answers
             padded = data.ljust(64, b"\xff")
             try:
-                size = image.image_size(lambda at, n: padded[at:at + n].ljust(n, b"\xff"), read_size)
+                size = image.image_size(lambda at, n: padded[at:at + n].ljust(n, b"\xff"), read_size, profile=profile)
                 assert 24 < size <= read_size
             except image.ImageError as e:
                 assert e.kind in ("damaged", "wrong")
         try:
-            image.load(data, rng.choice([0, 2, 0xFFFF]), rng.choice([0, 103]))
+            image.load(data, rng.choice([0, 2, 0xFFFF]), rng.choice([0, 103]), profile=profile)
         except image.ImageError:
             pass
         try:
-            found = image.load(data)
+            found = image.load(data, profile=profile)
         except image.ImageError as e:
             assert e.kind in ("damaged", "wrong")
             found = None
         else:
             assert found.size <= len(data) and found.sha256 == hashlib.sha256(data[:found.size]).hexdigest()
             assert found.ncp_version.isprintable() and found.ncp_version.isascii()
-            flash = bytearray(b"\xff" * bootmodel.SLOTS[0]) + data.ljust(bootmodel.SLOT_SIZE, b"\xff")
-            assert bootmodel.image_ok(flash, 0)  # written from the boot loader's source, not from image.py
+            flash = bytearray(b"\xff" * chip.slots[0]) + data.ljust(chip.slot_size, b"\xff")
+            assert bootmodel.image_ok(flash, 0, chip)  # written from the boot loader's source, not from image.py
         for arguments in ((), (expected,), (None, digest), (expected, digest)):
             try:
-                image.check_firmware(data, *arguments)
+                image.check_firmware(data, *arguments, profile=profile)
             except image.ImageError as e:
                 assert e.kind in ("damaged", "wrong")
             else:
                 assert found and found.is_gateway and found.hash_appended and found.size == len(data) >= image.SIZE_MIN
-                assert not arguments or data == GOOD
+                assert not arguments or data == good
         return "bootable" if found else "refused"
-    seen = campaign("image", 1500, one)
+    seen = campaign("image" + suffix, 1500, one)
     assert ONLY_CASE or seen["bootable"] and seen["refused"]
 
 

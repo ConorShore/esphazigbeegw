@@ -6,6 +6,7 @@ import types
 import paho.mqtt.client as paho
 import pytest
 from gateway_firmware import mqtt
+from gateway_firmware.profile import S3
 
 DEVICE = {"identifiers": ["esphazigbeegw_020000fffe000001"], "name": "Zigbee Gateway", "manufacturer": "Waveshare",
           "model": "ESP32-S3-LCD-1.28", "sw_version": "0.1.0"}
@@ -14,7 +15,7 @@ DEVICE = {"identifiers": ["esphazigbeegw_020000fffe000001"], "name": "Zigbee Gat
 def view(**changes):
     return mqtt.View(**{**dict(
         identifier="esphazigbeegw_020000fffe000001", installed="0.1.0", latest="0.2.0", install="0.2.0",
-        summary="Better.", url="https://github.com/x", percentage=None, status="Fine."), **changes})
+        summary="Better.", url="https://github.com/x", percentage=None, status="Fine.", profile=S3), **changes})
 
 
 class FakeClient:

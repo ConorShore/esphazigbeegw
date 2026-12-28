@@ -8,6 +8,7 @@ import threading
 import bootmodel
 from fwfakes import MAC, FakeFlash
 from gateway_firmware import flashproc, image, job, port, spinel
+from gateway_firmware.profile import ESP32, S3
 from gateway_firmware.supervisor import RUNNING, SupervisorError
 
 HWADDR = "020000fffe000001"
@@ -188,34 +189,69 @@ class _Kill(BaseException):
     pass
 
 
+class SlowFlash(FakeFlash):
+    """Takes the time of a real session at `speed` octets per second; look() is called all the while."""
+
+    def __init__(self, flash, clock, speed, look, **options):
+        super().__init__(flash, **options)
+        self.clock, self.speed, self.look = clock, speed, look
+
+    def _wait(self, seconds):
+        while seconds > 0:
+            self.look()
+            self.clock.sleep(min(1, seconds))
+            seconds -= 1
+        self.look()
+
+    def identify(self):
+        self._wait(5)  # reset, synchronisation, stub
+        return super().identify()
+
+    def read(self, address, length):
+        self._wait(length / self.speed)
+        return super().read(address, length)
+
+    def md5(self, address, length):
+        self._wait(length / 1e6)  # the board does it
+        return hashlib.md5(self.flash[address:address + length]).hexdigest()
+
+    def write(self, address, data, progress=None):
+        self._wait(len(data) * 0.7 / self.speed)  # compressed
+        super().write(address, data, progress)
+
+
 class FakeBoard:
     """job.Hardware with a flash chip and the boot loader model. faults: version -> "mute", "wrong" (answers with
-    another version than its image has) or "scan" (answers, but has no radio)."""
+    another version than its image has), "scan" (answers, but has no radio) or "slow" (every answer as late as possible)."""
+    window = 0x20000  # octets of a slot that hold the whole image
 
     def __init__(self, flash, clock, supervisor=None, *, faults=None, points=lambda name: None, hwaddr=HWADDR,
-                 mac=MAC):
+                 mac=MAC, profile=S3):
         self.flash_data, self.clock, self.supervisor = flash, clock, supervisor
         self.faults, self.points = dict(faults or {}), points
-        self.hwaddr, self.mac = hwaddr, mac
+        self.hwaddr, self.mac, self.profile = hwaddr, mac, profile
+        self.chip = {S3: bootmodel.S3, ESP32: bootmodel.ESP32}[profile]
+        self.answer = None   # an NCP_VERSION to give instead of that of the image
         self.plugged, self.busy_until, self.number = True, 0, 1
         self.in_loader, self.requests, self.resets, self.bauds = False, [], 0, []
         self.fail = {}       # operation -> list of failures: a code of BoardError, "died", "timeout", "died late",
         #                      "hang" (after "go", until it is killed)
+        self.speed = None      # octets per second of the link in a flash session, None: takes no time
         self.session_time = 0  # seconds that every flash session takes
         self.link_errors = []  # what the next calls of link() raise; None: nothing
         self.test_errors = []  # kinds of VerifyError that the next calls of verify() raise; None: nothing
-        self.slot = bootmodel.boot(self.flash_data)
+        self.slot = bootmodel.boot(self.flash_data, self.chip)
 
     def restart(self):
-        self.slot, self.in_loader = bootmodel.boot(self.flash_data), False
+        self.slot, self.in_loader = bootmodel.boot(self.flash_data, self.chip), False
 
     @property
     def firmware(self):
         """The image that runs, or None."""
         if self.slot is None or self.in_loader:
             return None
-        base = (0x10000, 0x310000)[self.slot]
-        return image.load(self.flash_data[base:base + 0x20000])
+        base = self.chip.slots[self.slot]
+        return image.load(self.flash_data[base:base + self.window], profile=self.profile)
 
     @property
     def version(self):
@@ -259,7 +295,8 @@ class FakeBoard:
         self.bauds.append(baud)
         return FakeLink(self)
 
-    def flash(self, request, *, on_progress, on_left, on_switch, on_log, cancel, time_left):
+    def flash(self, request, *, on_progress, on_left, on_switch, on_log, cancel, time_left,
+              timeout=job.FLASH_LIMIT):
         """flashproc.run() with the child's code in this process. After "go" the child ends its work even if
         the parent dies, as the real one does."""
         self.points("flash")
@@ -319,7 +356,7 @@ class FakeBoard:
                     raise _Kill(None)
                 if failure == "hang" and line["stage"] in ("switching", "switching_back"):
                     begin = board.clock.now
-                    while board.clock.now - begin < job.FLASH_LIMIT and (time_left() is None or time_left() > 0):
+                    while board.clock.now - begin < timeout and (time_left() is None or time_left() > 0):
                         board.clock.sleep(1)
                     result.timed_out = True
                     raise _Kill(None)
@@ -329,7 +366,17 @@ class FakeBoard:
             self.restart()
             result.fields = {"result": "error", "code": failure, "reset": True}
             return result
-        fake = FakeFlash(self.flash_data, mac=self.mac)
+        fake, begin = FakeFlash(self.flash_data, mac=self.mac, profile=self.profile), self.clock.now
+
+        def look():
+            """What flashproc.run() watches."""
+            left = time_left()
+            result.timed_out = self.clock.now - begin >= timeout or left is not None and left <= 0
+            result.cancelled = bool(cancel and cancel.is_set() and not result.go_sent)
+            if result.timed_out or result.cancelled:
+                raise _Kill(None)
+        if self.speed:
+            fake = SlowFlash(self.flash_data, self.clock, self.speed, look, mac=self.mac, profile=self.profile)
         try:
             flashproc.serve(stdin, Stdout(), open_device=lambda _path, _speed: fake)
         except _Kill as e:
@@ -360,6 +407,8 @@ class FakeLink:
         found, fault = self.board.firmware, self.board.faults.get(self.board.version)
         if found is None or fault == "mute":
             return None
+        if self.board.answer:
+            return self.board.answer
         return found.ncp_version if fault != "wrong" else found.ncp_version.replace("/", "/9.")
 
     def identity(self, within):
@@ -373,6 +422,9 @@ class FakeLink:
         assert limit >= 8  # a healthy board needs 5.3
         text = self._answer()
         self.board.clock.sleep(within if text is None else 7)
+        if text is not None and self.board.faults.get(self.board.version) == "slow":
+            self.board.clock.sleep(within + limit - 7)
+            raise spinel.VerifyError("slow", "simulated", text)
         error = self.board.test_errors.pop(0) if self.board.test_errors else None
         if error:
             raise spinel.VerifyError(error, "simulated", text)
@@ -390,7 +442,7 @@ class FakeLink:
 def file_source(path, data):
     """What the service passes to Guard.run() for "install"."""
     path.write_bytes(data)
-    checked = image.check_firmware(data)
+    checked = image.check_firmware(data, profile=image.profile_of(data))
     assert checked.sha256 == hashlib.sha256(data).hexdigest()
 
     def source(progress):

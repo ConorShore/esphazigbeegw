@@ -32,14 +32,15 @@ no slot is written because of them, and no text calls the firmware faulty.
 import errno
 import json
 import logging
+import math
 import os
 import pathlib
 import tempfile
 import threading
 import time
 
-from . import feed as feeds
-from . import flashproc, image as images, last4, port as serial_port, redact, spinel
+from . import board as boards, feed as feeds
+from . import flashproc, image as images, last4, port as serial_port, profile as profiles, redact, spinel
 from .supervisor import RUNNING, SupervisorError
 
 log = logging.getLogger("gateway_firmware")
@@ -54,6 +55,11 @@ FLASH_LIMIT = 200
 # After SIGTERM, in seconds from the signal. s6 kills the process at 170 (timeout-kill).
 STOP_BOARD, STOP_END = 120, 150  # no more work on the board; no more waiting for the Zigbee app
 RESERVE_TEST, RESERVE_BACK = 70, 35  # kept for test and switch-back; for the switch-back alone
+# Those, TEST_LIMIT and FLASH_LIMIT are for the S3 board with an image of 250 kB. For other boards Guard._times() and
+# Guard._session_limit() work them out from what a session reads at 115200 baud, the lowest speed.
+SLOWEST = 11000          # octets per second, a little less than the 11,520 of the line
+LOADER_TIME, GO_TIME = 6, 10  # to enter the loader and start the stub; from "go" to the end of the session
+BACK_MOST = STOP_BOARD - GO_TIME - 25  # a switch-back gets no more, or no time would be left for the test before it
 RECHECKS, RECHECK_FIRST = 5, 10  # attempts of the service to make up for a test, RETRY_START apart
 SWITCHED = ("switching", "verifying", "switching_back")
 START_AT = (0, 5, 15, 30, 60)  # seconds; afterwards the service tries every RETRY_START
@@ -213,10 +219,10 @@ class Hardware:
             return None
         return f"{major}:{minor} {number}"
 
-    def flash(self, request, **options):
+    def flash(self, request, timeout=FLASH_LIMIT, **options):
         """flashproc.run()"""
         return flashproc.run({"port": self.path, "boot_area_dir": self._boot_area_dir, **request},
-                             timeout=FLASH_LIMIT, **options)
+                             timeout=timeout, **options)
 
 
 def boot_id():
@@ -263,6 +269,8 @@ _FAILURES = {
                    "would be overwritten, may be the only good one. Nothing was changed.",
     "not_newer": "{not_}the gateway runs {running}, and {version} is not newer. Nothing was changed.",
     "wrong_chip": "{not_}this is not a board that this app can update. Nothing was changed.",
+    "wrong_firmware": "{not_}the firmware on the board says that it is for another kind of board than the one that is "
+                      "plugged in. Nothing was changed. Flash the right firmware by cable, or report this.",
     "unrecognised": "{not_}the board runs firmware that this app does not recognise. Nothing was changed. It must be "
                     "flashed once by cable.",
     "boot_area": "The boot area of the board is damaged and could not be repaired. Leave the board plugged in: "
@@ -363,7 +371,8 @@ class Cancelled(Exception):
 
 
 _BOARD_KINDS = {"port_busy": "port_busy", "port": "no_answer", "no_loader": "loader", "link": "loader",
-                "wrong_chip": "wrong_chip", "different_board": "different_board", "layout": "layout",
+                "wrong_chip": "wrong_chip", "wrong_image": "wrong_file",
+                "wrong_firmware": "wrong_firmware", "different_board": "different_board", "layout": "layout",
                 "write_failed": "write_failed", "boot_area_restored": "write_failed",
                 "boot_area_damaged": "boot_area", "unrecognised": "unrecognised", "no_previous": "no_previous",
                 "not_answering": "no_answer", "not_healthy": "not_healthy"}
@@ -392,6 +401,7 @@ class Guard:
         self.probed = None    # what the last flash session of "probe" or "rehearse" found
         self._verified = None  # Identity of the firmware that passed the last test, or was gone back to
         self._doubt = None    # why None from the last _answer() does not mean silence: a kind of result
+        self._image = None    # the one that the job writes
         self._newer_only = None  # the image, if it may only replace an older version
         self._damaged = False  # a session of this process left the boot area damaged
 
@@ -431,7 +441,7 @@ class Guard:
         """One claimed job from beginning to end. source(progress) -> (path, image.Image) for "install" and
         "rehearse". newer_only: do not install over the same or a newer version. Failures end up in the result, not in an exception."""
         try:
-            self.percent = 0
+            self.percent, self._image = 0, None
             try:
                 if self.store.get("unverified"):  # first things first, whatever was asked for
                     self.activity = "Checking the firmware on the board"
@@ -487,6 +497,28 @@ class Guard:
     def _limit(self, seconds, reserve=0):
         left = self._left(reserve)
         return seconds if left is None else min(seconds, left)
+
+    def _times(self):
+        """(seconds to keep for the switch-back, for the test and the switch-back, for a test after the first answer).
+        The switch-back reads all of the firmware that it goes back to, and the boot area twice."""
+        left = self.journal.get("left") or {}
+        if profiles.of_version(left.get("ncp_version")) in (None, profiles.S3):
+            return RESERVE_BACK, RESERVE_TEST, TEST_LIMIT
+        reads = left["size"] + 2 * boards.BOOT_AREA_SIZE + 6 * boards.SECTOR
+        back = min(BACK_MOST, max(RESERVE_BACK, LOADER_TIME + math.ceil(reads / SLOWEST)))
+        # A test may have begun just before the signal, and still has to end in time
+        return back, min(back + RESERVE_TEST - RESERVE_BACK, STOP_BOARD - GO_TIME), \
+            min(TEST_LIMIT, STOP_BOARD - back - ANSWER_LIMIT - 5)
+
+    def _session_limit(self):
+        """Seconds for a flash session that we need not end early: enough to read two full slots and to write."""
+        switch = self.journal.get("switch") or {}
+        profile = self._image.profile if self._image else \
+            profiles.of_version(switch.get("ncp_version")) or profiles.stored(self.store.get("board"))
+        if profile is profiles.S3:
+            return FLASH_LIMIT
+        octets = 2 * profile.slot_size + (self._image.size if self._image else 0) + 8 * boards.BOOT_AREA_SIZE
+        return max(FLASH_LIMIT, LOADER_TIME + 40 + math.ceil(octets / SLOWEST))
 
     def _over(self, begin, seconds):
         """Whether so many seconds have passed since `begin`, or no time is left."""
@@ -715,6 +747,7 @@ class Guard:
     def _recognise(self, identity, accept=False):
         """What to store about a firmware that answered. Stop("different_board")."""
         hwaddr, board = identity.hwaddr.hex(), self.store.get("board")
+        profile = profiles.of_version(identity.ncp_version)
         changes = {}
         if not board or board["hwaddr"] != hwaddr:
             if board and not accept:
@@ -723,13 +756,20 @@ class Guard:
                 log.info("another board: ...%s", last4(hwaddr))
             # the firmware makes HWADDR from the chip's MAC: sdr_ops.c, factory_eui64()
             mac = hwaddr[:6] + hwaddr[10:] if hwaddr[6:10] == "fffe" else None
-            changes.update(board={"hwaddr": hwaddr, "mac": mac}, previous=None)
+            changes.update(board={"hwaddr": hwaddr, "mac": mac, **profiles.record(profile)}, previous=None)
+        elif profile and profile is not profiles.stored(board):
+            changes["board"] = self._with_profile(board, profile)
         changes["reading"] = {"version": identity.firmware_version, "at": self.clock.time(),
                               "connection": self.hw.connection()}
         return changes
 
-    def _flash(self, request, *, cancel=True, reserve=0):
-        """A flash session with the journal around it. reserve: seconds to keep if we have to stop."""
+    @staticmethod
+    def _with_profile(board, profile):
+        return {**{k: v for k, v in board.items() if k != "profile"}, **profiles.record(profile)}
+
+    def _flash(self, request, *, cancel=True, keep=False):
+        """A flash session with the journal around it. keep: if we have to stop, keep time for the test and the
+        switch-back."""
         journal = self.journal
 
         def progress(line):
@@ -751,7 +791,8 @@ class Guard:
         done = self.hw.flash({**request, "bound_mac": journal.get("mac")}, on_progress=progress, on_left=left,
                              on_switch=switch, on_log=lambda text: log.info("%s", text),
                              cancel=self._terminate if cancel else None,
-                             time_left=lambda: self._left(reserve))
+                             time_left=lambda: self._left(self._times()[1] if keep else 0),
+                             timeout=self._session_limit())
         if done.returncode == flashproc.STOPPED and "stop_at" in request:
             self._die(flashproc.STOPPED)
         if not done.ok:
@@ -759,10 +800,25 @@ class Guard:
         self._damaged |= done.code == "boot_area_damaged"
         if done.needs_reset:
             self._reset()
-        mac = done.fields.get("mac")
-        if mac and not journal.get("mac") and done.code != "different_board":
-            self._learn_mac(mac)
+        self._learn(done, bool(request.get("answered")))
         return done
+
+    def _learn(self, done, answered):
+        """What a session found out about the board, unless it may be a stranger that is only plugged in. answered: its
+        firmware did, so that the stored board, if any, is this one."""
+        mac, board = done.fields.get("mac"), self.store.get("board")
+        profile = profiles.PROFILES.get(done.fields.get("board"))  # only with the flash layout of a gateway
+        if not mac or done.code in ("different_board", "wrong_firmware"):
+            return
+        if done.code == "wrong_image" and not (profile and (answered or not board or board["mac"] == mac)):
+            return
+        if not self.journal.get("mac"):
+            self._learn_mac(mac)
+        board = self.store.get("board")
+        if profile and profile is not profiles.stored(board):
+            # The firmware did not tell. If it never answered there is no entry yet: HWADDR as in _recognise()
+            board = board or {"hwaddr": mac[:6] + "fffe" + mac[6:], "mac": mac}
+            self.store.update(strict=False, board=self._with_profile(board, profile))
 
     def _learn_mac(self, mac):
         """The session was not bound to a chip: HWADDR did not tell its MAC, or nothing answered."""
@@ -778,9 +834,9 @@ class Guard:
         """Section 5.4 of the specification: Identity, VerifyError, PortBusy or PortError."""
         hwaddr = self.journal.get("hwaddr")
         with self._link() as link:
+            back, _, limit = self._times()
             return link.verify(ncp_version, bytes.fromhex(hwaddr) if hwaddr else None,
-                               max(1, self._limit(ANSWER_LIMIT, RESERVE_BACK)),
-                               max(TEST_LEAST, self._limit(TEST_LIMIT, RESERVE_BACK)))
+                               max(1, self._limit(ANSWER_LIMIT, back)), max(TEST_LEAST, self._limit(limit, back)))
 
     def _conclude(self, kind, top=None, **known):
         """The job is decided. Everything about its outcome is stored in one write. No job but the one that
@@ -810,12 +866,13 @@ class Guard:
         self._newer_only = None
         self.activity = _ACTIVITY[op].format(version="the new firmware")
         self._stage("preparing", top={"result": None}, fresh=True, op=op)
-        previous = self.store.get("previous")
+        previous, image = self.store.get("previous"), None
         if op == "return" and not previous:
             raise Stop("no_previous")
         request = {}
         if op in ("install", "rehearse"):
             path, image = self._fetch(source)
+            self._image = image
             request = {"image": str(path), "image_sha256": image.sha256}
             self._newer_only = image if newer_only else None
             self._stage("preparing", version=image.version)
@@ -844,6 +901,9 @@ class Guard:
         if not identity and op in ("probe", "rehearse"):
             return self._conclude_with(None, "ok")
         if identity:
+            profile = profiles.of_version(identity.ncp_version)
+            if image and profile and profile is not image.profile:
+                raise Stop("wrong_file")
             self._require_older(identity)
         board = self.store.get("board") or {}
         if not identity and self._accept_board:
@@ -963,6 +1023,8 @@ class Guard:
         identity = self._answer()
         if kind == "boot_area":
             return self._conclude(kind)
+        if kind == "wrong_file" and not identity:  # that the board is silent is not why nothing was installed
+            return self._conclude(kind, {"reading": None}, running=None)
         if writing and kind in ("port_busy", "wrong_chip", "no_answer"):
             kind = "write_failed"  # it began: "nothing was changed" is not true
         elif kind == "no_answer" and identity:
@@ -998,7 +1060,7 @@ class Guard:
         for heal in (True, False):
             self._stage("loader", old=request["answered"], failed=request["failed"], switch=None, left=None,
                         heal=False)
-            done = self._flash({**request, "heal": heal}, reserve=RESERVE_TEST)
+            done = self._flash({**request, "heal": heal}, keep=True)
             certain = done.ok and not done.needs_reset
             if done.cancelled and not done.go_sent:
                 self._stage("loader", strict=False, switch=None)  # nothing to test or to undo

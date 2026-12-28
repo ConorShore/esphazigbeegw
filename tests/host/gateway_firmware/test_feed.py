@@ -10,6 +10,7 @@ import socket
 import pytest
 import fwfakes
 from gateway_firmware import feed, image, job
+from gateway_firmware.profile import S3
 from svcfakes import START, FakeClock
 
 make_image = functools.lru_cache(fwfakes.make_image)
@@ -23,7 +24,7 @@ def manifest(version, data, **changes):
     m = {"schema": 1, "project": "esphazigbeegw", "version": version, "prerelease": "-" in version,
          "released": "2027-01-10T12:00:00Z", "chip": "esp32s3", "chip_id": 9, "board": "waveshare-esp32-s3-lcd-1.28",
          "flash_size": 16777216, "min_updater_version": "0.1.0", "requires_cable_flash": False,
-         "partition_table_sha256": image.PARTITION_TABLE_SHA256,
+         "partition_table_sha256": S3.partition_table_sha256,
          "application": {"file": f"esphazigbeegw-rcp-{version}.bin", "size": len(data),
                          "sha256": hashlib.sha256(data).hexdigest(), "project_name": "rcp"},
          "summary": f"What {version} brings.", "notes_url": ""}
@@ -78,12 +79,12 @@ class GitHub:
 class Setup:
     def __init__(self, folder):
         self.folder, self.github, self.clock = folder, GitHub(), FakeClock()
-        self.store = job.Store(folder)
+        self.store, self.profile = job.Store(folder), S3
         self.feed = self.make()
 
     def make(self, url=URL, **options):
         self.feed = feed.Feed(url, self.store, self.folder / "cache", self.clock, http=self.github,
-                              jitter=lambda low, high: (low + high) / 2, **options)
+                              profile=lambda: self.profile, jitter=lambda low, high: (low + high) / 2, **options)
         return self.feed
 
 
@@ -248,7 +249,7 @@ def test_when_to_check(s):
 def test_jitter(s):
     s.make().check()
     seen = []
-    feed.Feed(URL, s.store, s.folder, s.clock, http=s.github, check_hours=10,
+    feed.Feed(URL, s.store, s.folder, s.clock, http=s.github, check_hours=10, profile=lambda: S3,
               jitter=lambda *a: seen.append(a) or 0.9).check()
     assert seen == [(0.9, 1.1)] and s.store.get("feed")["next"] == s.clock.now + 9 * 3600
 

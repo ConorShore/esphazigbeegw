@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""The ESP32-S3's ROM loader and stub on a pseudo-terminal, as far as esptool needs them. There are no
-modem lines: it is always in the loader."""
+"""The ROM loaders and stubs of both chips on a pseudo-terminal, as far as esptool needs them. There are no
+modem lines: they are always in the loader."""
 import hashlib
 import os
 import select
@@ -17,6 +17,9 @@ MAC_REG, SECURE_BOOT_REG, CRYPT_REG = 0x60007044, 0x60007038, 0x60007034
 
 
 class FakeLoader:
+    """The ESP32-S3."""
+    W0, CMD = W0, CMD
+
     def __init__(self, flash, *, mac=MAC, flash_id=0x1840C8, chip_id=9, crypt_count=0, corrupt_block=None):
         self.flash, self.chip_id, self.crypt_count = flash, chip_id, crypt_count
         value = int(mac, 16)
@@ -74,6 +77,9 @@ class FakeLoader:
 
     # -- commands --
 
+    def _security_info(self, op):
+        self._answer(op, 0, struct.pack("<IB7xII", 0, self.crypt_count, self.chip_id, 0))
+
     def _run(self):
         try:
             packets = self._packets()
@@ -93,13 +99,16 @@ class FakeLoader:
             value = self.registers.get(address, 0)
             if address == CRYPT_REG:
                 value = self.crypt_count << 18
-            self._answer(op, self.flash_id if address == W0 else 0 if address == CMD else value)
+            self._answer(op, self.flash_id if address == self.W0 else 0 if address == self.CMD else value)
         elif op == 0x09:  # WRITE_REG
             address, value = struct.unpack_from("<II", data)
             self.registers[address] = value
             self._answer(op)
         elif op == 0x14:  # GET_SECURITY_INFO
-            self._answer(op, 0, struct.pack("<IB7xII", 0, self.crypt_count, self.chip_id, 0))
+            self._security_info(op)
+        elif op == 0x0B:  # SPI_SET_PARAMS
+            self.flash_size, = struct.unpack_from("<4xI", data)
+            self._answer(op)
         elif op == 0x06:  # MEM_END: starts the stub
             self._answer(op)
             self.stub = True
@@ -139,5 +148,22 @@ class FakeLoader:
                 self.flash[self.address:end] = content.ljust(end - self.address, b"\xff")
         elif op in (0x02, 0x03):
             raise AssertionError("uncompressed writes are not used")
-        else:             # MEM_BEGIN, MEM_DATA, SPI_SET_PARAMS, SPI_ATTACH, FLASH_DEFL_END
+        else:             # MEM_BEGIN, MEM_DATA, SPI_ATTACH, FLASH_DEFL_END
             self._answer(op)
+
+
+class FakeEsp32Loader(FakeLoader):
+    """The original ESP32, revision 3.0. Registers from targets/esp32.py of esptool."""
+    W0, CMD = 0x3FF42080, 0x3FF42000
+    EFUSE, MAGIC, DATE = 0x3FF5A000, 0x40001000, 0x3FF6607C
+
+    def __init__(self, flash, *, mac=MAC, flash_id=0x1640C8, crypt_count=0, abs_done=0, **options):
+        super().__init__(flash, mac=mac, flash_id=flash_id, **options)
+        value = int(mac, 16)
+        self.registers = {self.MAGIC: 0x00F01D83, self.DATE: 1 << 31, self.EFUSE: crypt_count << 20,
+                          self.EFUSE + 4: value & 0xFFFFFFFF, self.EFUSE + 8: value >> 32, self.EFUSE + 12: 1 << 15,
+                          self.EFUSE + 20: 1 << 20, self.EFUSE + 24: abs_done}
+
+    def _security_info(self, op):
+        """A command that this ROM does not know."""
+        self._send(struct.pack("<BBHI", 1, op, 4, 0) + b"\x01\x05\0\0")

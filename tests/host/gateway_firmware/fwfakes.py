@@ -5,11 +5,13 @@ import pathlib
 import struct
 
 from gateway_firmware import board, otadata
+from gateway_firmware.profile import ESP32, S3
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 MAC = "020000000001"
 SIZE = 16 * 1024 * 1024
-SLOTS = board.SLOT_ADDRESSES
+SLOTS = S3.slots
+FOLDERS = {S3: "rcp", ESP32: "rcp_esp32"}
 
 
 def make_image(version="0.2.0", *, project="rcp", marker=True, chip=9, date="Jan  2 2027", fill=b"\x5a\xc3\x3c",
@@ -34,12 +36,22 @@ def make_image(version="0.2.0", *, project="rcp", marker=True, chip=9, date="Jan
     return out + hashlib.sha256(out).digest() if hashed else out
 
 
-def partition_table():
-    """What gen_esp32part.py makes of firmware/rcp/partitions.csv."""
+def make_esp32_image(version="0.2.0", *, size=66000, fill=b"\x5a\xc3\x3c", **options):
+    """The same for the ESP32 board: other addresses, chip ID, project name and revisions."""
+    if "segments" not in options:
+        whole = make_image(version, size=size, fill=fill, **{k: v for k, v in options.items() if k in (
+            "marker", "date", "elf", "block")}, project=options.get("project", "rcp_esp32"))
+        length, = struct.unpack_from("<I", whole, 28)
+        options["segments"] = [(0x3F400020, whole[32:32 + length]), (0x3FFB0000, fill[:1] * 512)]
+    return make_image(version, **{"chip": 0, "max_rev": 399, **options})
+
+
+def partition_table(profile=S3):
+    """What gen_esp32part.py makes of partitions.csv."""
     kinds = {"data": 1, "app": 0}
     subtypes = {"nvs": 2, "ota": 0, "phy": 1, "ota_0": 0x10, "ota_1": 0x11}
     out = b""
-    for line in (ROOT / "firmware/rcp/partitions.csv").read_text().splitlines():
+    for line in (ROOT / "firmware" / FOLDERS[profile] / "partitions.csv").read_text().splitlines():
         if line.strip() and not line.startswith("#"):
             name, kind, subtype, offset, length = (f.strip() for f in line.split(",")[:5])
             octets = int(length[:-1]) << 20 if length.endswith("M") else int(length, 0)
@@ -49,16 +61,16 @@ def partition_table():
     return out.ljust(0xC00, b"\xff")
 
 
-def make_flash(slot0=None, slot1=None, seqs=(None, None)):
-    """16 MB with a boot area, the given slot contents and otadata entries."""
-    flash = bytearray(b"\xff" * SIZE)
+def make_flash(slot0=None, slot1=None, seqs=(None, None), profile=S3):
+    """The whole flash with a boot area, the given slot contents and otadata entries."""
+    flash = bytearray(b"\xff" * profile.flash_size)
     loader = bytes(range(256)) * 80
     flash[0:len(loader)] = loader
-    flash[0x8000:0x8C00] = partition_table()
-    for address, data in zip(SLOTS, (slot0, slot1)):
+    flash[0x8000:0x8C00] = partition_table(profile)
+    for address, data in zip(profile.slots, (slot0, slot1)):
         if data:
             flash[address:address + len(data)] = data
-    for address, seq in zip(board.OTADATA_ADDRESSES, seqs):
+    for address, seq in zip(profile.otadata, seqs):
         if seq is not None:
             flash[address:address + 4096] = otadata.build(seq)
     return flash
@@ -76,9 +88,11 @@ class FakeFlash:
     then "raise" raises PowerLoss, "link" raises board.LinkError once, "silent" ignores all later writes
     without an error. Writes outside the allowlist fail the test, whoever asks."""
 
-    def __init__(self, flash, *, mac=MAC, stop_at=None, mode="raise", identity=None):
+    def __init__(self, flash, *, mac=MAC, stop_at=None, mode="raise", identity=None, profile=S3):
         self.flash, self.stop_at, self.mode = flash, stop_at, mode
-        self.identity = identity or board.Identity("ESP32-S3", 2, 103, SIZE, mac, False)
+        self.profile = profile
+        self.identity = identity or board.Identity(profile.chip_name, *((2, 103) if profile is S3 else (300, 0)),
+                                                   profile.flash_size, mac, False)
         self.steps, self.dead = 0, False
         self.writes = []   # (address, length)
         self.restored = []
@@ -113,7 +127,7 @@ class FakeFlash:
         return hashlib.md5(self.read(address, length)).hexdigest()
 
     def write(self, address, data, progress=None):
-        board.check_write(address, len(data))
+        board.check_write(address, len(data), self.profile)
         self.writes.append((address, len(data)))
         self._program(address, data, progress)
         if self.after_write:
@@ -131,7 +145,7 @@ class FakeFlash:
             old = bytes(self.flash[where:where + 4096])
             # an interrupted erase leaves bits of the old contents, some already 1
             self._change(where, bytes(o | (0x0F if i % 3 else 0xF0) for i, o in enumerate(old)), b"\xff" * 4096)
-            cuts = [0, 8, 16, 24, 28, 32, 4096] if where in board.OTADATA_ADDRESSES else [0, 1024, 2048, 3072, 4096]
+            cuts = [0, 8, 16, 24, 28, 32, 4096] if where in self.profile.otadata else [0, 1024, 2048, 3072, 4096]
             for low, high in zip(cuts, cuts[1:]):
                 middle = (low + high) // 2
                 torn = part[low:middle].ljust(high - low, b"\xff")

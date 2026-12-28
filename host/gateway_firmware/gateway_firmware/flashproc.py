@@ -25,7 +25,8 @@ Request: "op" ("probe", "install", "rehearse", "return", "switch_back") and "por
   "stop_at"         end the process hard when this stage begins (interruption tests)
 
 Final line, result "ok": the fields of board.Outcome.as_dict(). Result "error": "code" of
-board.BoardError (or "internal") and "message". Both: "op", "speed", "chip_revision", "mac" (never log it),
+board.BoardError (or "internal") and "message". Both: "op", "speed", "chip_revision", "mac" (never log it), "board" (the profile,
+null unless the partition table is that of the profile, too),
 "reset": true if the board was restarted; if false, the parent must do it (port.reset_board).
 """
 import dataclasses
@@ -175,7 +176,7 @@ def serve(stdin, stdout, stderr=sys.stderr, open_device=None):
                 pass
         final.update(speed=board.speed, reset=board.reset_done)
         if board.identity:
-            final.update(mac=board.identity.mac, chip_revision=board.identity.revision)
+            final.update(mac=board.identity.mac, chip_revision=board.identity.revision, board=board.profile.board if board.recognised else None)
     else:
         final.update(speed=None, reset=True)  # the board was not touched
     if final["result"] == "error":

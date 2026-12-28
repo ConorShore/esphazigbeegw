@@ -4,6 +4,7 @@ import pytest
 from fwfakes import MAC, SIZE, SLOTS, FakeFlash, make_flash, make_image, session, yes
 from gateway_firmware import board, image, otadata
 from gateway_firmware.port import PortBusy, PortError
+from gateway_firmware.profile import S3
 
 OLD, NEW, OTHER = make_image("0.1.0"), make_image("0.2.0"), make_image("0.0.9")
 BROKEN = OLD[:5000] + b"\0" + OLD[5001:]
@@ -26,9 +27,9 @@ def fails(code, call, *args, **kw):
 
 # ---- allowlist ----
 
-def allowed(address, length):
+def allowed(address, length, profile=S3):
     try:
-        board.check_write(address, length)
+        board.check_write(address, length, profile)
         return True
     except board.WriteNotAllowed:
         return False
