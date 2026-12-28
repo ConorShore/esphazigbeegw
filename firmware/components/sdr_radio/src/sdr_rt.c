@@ -845,10 +845,6 @@ static const uint32_t *fake_input(const uint32_t *w, uint32_t first, uint32_t *n
 static bool on_event(void *ctx, const zb_demod_event_t *ev)
 {
     (void)ctx;
-/* No default: one more label moves the branches of this function (compared in the object file), and its
- * timing can only be measured on a board. firmware/warnings/README.md, "Exceptions". */
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wswitch-default"
     switch (ev->kind) {
     case ZB_DEMOD_EV_SFD:
         g.sfd_sample = ev->sample;
@@ -877,8 +873,9 @@ static bool on_event(void *ctx, const zb_demod_event_t *ev)
     case ZB_DEMOD_EV_ABORT:
         sdr.diag.aborted++;
         break;
+    default: /* an event kind that does not exist */
+        break;
     }
-#pragma GCC diagnostic pop
     return true;
 }
 
@@ -1086,11 +1083,12 @@ static void rx_block(bool demodulate)
 
     /* Energy is for CCA, scan and RSSI requests. Not inside a frame: every cycle counts for its ACK. */
     zb_energy_t e;
-    bool measure = !demodulate || g.tx_active || ++g.unmeasured >= IDLE_ENERGY;
-    if (measure && demodulate && zb_demod_in_frame(&g.demod))
-        measure = false;
-    if (measure)
-        zb_energy_reset(&e);
+    /* Where the energy of this block is summed; NULL if it is not measured. */
+    zb_energy_t *sum = !demodulate || g.tx_active || ++g.unmeasured >= IDLE_ENERGY ? &e : NULL;
+    if (sum && demodulate && zb_demod_in_frame(&g.demod))
+        sum = NULL;
+    if (sum)
+        zb_energy_reset(sum);
     for (uint32_t k = 0; k < count;) {
         const uint32_t at = (first + k) & (RING - 1u);
         uint32_t n = count - k < RING - at ? count - k : RING - at;
@@ -1110,26 +1108,16 @@ static void rx_block(bool demodulate)
         /* Without a sentinel the split is known to a few samples only, and one stale word can outweigh
          * all the noise in a block: leave the edges out. */
         const uint32_t skip = k ? 0u : 8u;
-        if (measure && demodulate && zb_demod_in_frame(&g.demod))
-            measure = false;
-        if (measure && n > 32u)
-            zb_energy_add(&e, words + at + skip, n - skip - 4u, ENERGY_STRIDE);
+        if (sum && demodulate && zb_demod_in_frame(&g.demod))
+            sum = NULL;
+        if (sum && n > 32u)
+            zb_energy_add(sum, words + at + skip, n - skip - 4u, ENERGY_STRIDE);
         k += n;
     }
-    if (measure) {
+    if (sum) {
         for (unsigned k = HIST - 1u; k; k--)
             g.hist[k] = g.hist[k - 1u];
-/* clang cannot see that measure only ever goes from true to false after e was reset. Initialising e
- * always would add stores to every block inside a frame: not without a measurement on a board
- * (firmware/warnings/README.md, "Exceptions"). */
-#if defined(__clang__)
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wconditional-uninitialized"
-#endif
-        g.hist[0] = e;
-#if defined(__clang__)
-#pragma clang diagnostic pop
-#endif
+        g.hist[0] = *sum;
         if (g.nhist < HIST)
             g.nhist++;
         publish_energy();
@@ -1137,7 +1125,7 @@ static void rx_block(bool demodulate)
     } else {
         g.nhist = 0; /* only consecutive blocks count */
     }
-    XP(xp_block(measure ? &e : NULL, first + count);)
+    XP(xp_block(sum, first + count);)
     g.prev.bank = bank;
     g.prev.first = first;
     g.prev.count = count;
@@ -1380,10 +1368,6 @@ static void command(void)
         return;
     rcp_err_t r = RCP_OK;
     bool pause = false;
-/* No default: one more label changes the code of this function (compared in the object file), and it
- * runs in the radio task. firmware/warnings/README.md, "Exceptions". */
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wswitch-default"
     switch (sdr.cmd.kind) {
     case SDR_CMD_ENABLE:
         if ((arg != 0) == g.enabled)
@@ -1416,8 +1400,9 @@ static void command(void)
         irq_on();
         pause = true;
         break;
+    default: /* a command that does not exist: answered like one that did nothing */
+        break;
     }
-#pragma GCC diagnostic pop
     sdr.cmd.result = r;
     const uint32_t n = atomic_load_explicit(&sdr.cmd.posted, memory_order_relaxed);
     atomic_store_explicit(&sdr.cmd.done, n, memory_order_release);
