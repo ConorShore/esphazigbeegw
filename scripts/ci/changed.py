@@ -11,7 +11,8 @@ The workflows start a job only if its area is true (docs/DEVELOPMENT.md, "Contin
 
     firmware   the builds of firmware.yml
     host       ctest, the thread sanitizer, clang and sdr_radio of host-tests.yml
-    app        the update app's tests of host-tests.yml
+    app        the update app's tests of host-tests.yml, which also measure its coverage
+    coverage   the coverage of the C code in host-tests.yml
     image      app-image.yml
     fuzz       the C targets of fuzz.yml
     fuzz_app   the fuzzing of the update app's parsers in fuzz.yml
@@ -26,7 +27,7 @@ import os
 import subprocess
 import sys
 
-BUILDS = ("firmware", "host", "app", "image", "fuzz", "fuzz_app")
+BUILDS = ("firmware", "host", "app", "coverage", "image", "fuzz", "fuzz_app")
 ANALYSES = ("analyze_c", "analyze_python", "analyze_shell", "analyze_actions", "analyze_image")
 AREAS = BUILDS + ANALYSES
 ALL = frozenset(AREAS)
@@ -45,7 +46,7 @@ RULES = [
     (".gitignore", NONE),
     # Each workflow file affects its own jobs; release.yml has its own trigger and nothing here.
     (".github/workflows/firmware.yml", {"firmware"}),
-    (".github/workflows/host-tests.yml", {"host", "app"}),
+    (".github/workflows/host-tests.yml", {"host", "app", "coverage"}),
     (".github/workflows/app-image.yml", {"image"}),
     (".github/workflows/lint.yml", NONE),
     (".github/workflows/release.yml", NONE),
@@ -66,6 +67,10 @@ RULES = [
     ("scripts/ci/firmware-options.sh", {"firmware"}),
     ("scripts/ci/app-image.sh", {"image"}),
     ("scripts/ci/host-tests.sh", {"host", "app"}),
+    ("scripts/ci/coverage.sh", {"app", "coverage"}),
+    ("scripts/ci/coverage_report.py", {"app", "coverage"}),
+    ("scripts/ci/coverage/*", {"app"}),
+    ("scripts/ci/publish-badges.sh", NONE),  # runs after a push to main only, and no test calls it
     ("scripts/ci/lint.sh", NONE),
     ("scripts/ci/pins*", NONE),  # the lint runs its offline part
     ("scripts/ci/check_local_details.py", NONE),
@@ -73,11 +78,13 @@ RULES = [
     # Fuzzing: the fuzzed components, and the tests that the targets and their seeds are made from.
     (".github/workflows/fuzz.yml", {"fuzz", "fuzz_app"}),
     ("scripts/ci/fuzz.sh", {"fuzz", "fuzz_app"}),
-    ("firmware/components/zb_*", {"firmware", "host", "app", "fuzz"}),
-    ("firmware/components/spinel/*", {"firmware", "host", "app", "fuzz"}),
-    ("firmware/warnings/*", {"firmware", "host", "app", "fuzz"}),  # the fuzz targets are built with these flags
+    ("firmware/components/zb_*", {"firmware", "host", "app", "coverage", "fuzz"}),
+    ("firmware/components/spinel/*", {"firmware", "host", "app", "coverage", "fuzz"}),
+    ("firmware/components/sdr_radio/*", {"firmware", "host", "app", "coverage"}),
+    # The fuzz targets and the coverage build are compiled with these flags too.
+    ("firmware/warnings/*", {"firmware", "host", "app", "coverage", "fuzz"}),
     ("tests/host/target_check/*", {"firmware"}),  # an ESP-IDF project: built by firmware.yml only
-    ("tests/host/*", {"host", "app", "fuzz"}),
+    ("tests/host/*", {"host", "app", "coverage", "fuzz"}),
     ("firmware/rcp/partitions.csv", {"firmware", "host", "app", "fuzz_app"}),
     # The firmware's sources are compiled into the host tests and the simulator, which the app's tests use;
     # the app's tests also read the partition table and the sdkconfig defaults.
@@ -146,19 +153,26 @@ def self_test():
         (["tests/host/gateway_firmware/test_port.py"], {"app", "fuzz_app"}),
         (["firmware/rcp/main/main.c"], {"firmware", "host", "app"}),
         (["firmware/rcp/partitions.csv"], {"firmware", "host", "app", "fuzz_app"}),
-        (["tests/host/zb_mac/test_mac_rx.c"], {"host", "app", "fuzz"}),
-        (["firmware/components/zb_mac/src/zb_mac_rx.c"], {"firmware", "host", "app", "fuzz"}),
-        (["firmware/components/zb_phy/src/zb_demod.c"], {"firmware", "host", "app", "fuzz"}),
-        (["firmware/components/spinel/include/spinel_rcp.h"], {"firmware", "host", "app", "fuzz"}),
-        (["firmware/components/sdr_radio/src/sdr_rt.c"], {"firmware", "host", "app"}),
-        (["tests/host/fuzz/corpus/spinel/seed-rx-vector"], {"host", "app", "fuzz"}),
+        (["tests/host/zb_mac/test_mac_rx.c"], {"host", "app", "coverage", "fuzz"}),
+        (["firmware/components/zb_mac/src/zb_mac_rx.c"], {"firmware", "host", "app", "coverage", "fuzz"}),
+        (["firmware/components/zb_phy/src/zb_demod.c"], {"firmware", "host", "app", "coverage", "fuzz"}),
+        (["firmware/components/spinel/include/spinel_rcp.h"], {"firmware", "host", "app", "coverage", "fuzz"}),
+        (["firmware/components/sdr_radio/src/sdr_rt.c"], {"firmware", "host", "app", "coverage"}),
+        (["tests/host/fuzz/corpus/spinel/seed-rx-vector"], {"host", "app", "coverage", "fuzz"}),
+        ([".github/workflows/host-tests.yml"], {"host", "app", "coverage"}),
+        (["scripts/ci/host-tests.sh"], {"host", "app"}),
+        (["scripts/ci/coverage.sh"], {"app", "coverage"}),
+        (["scripts/ci/coverage_report.py"], {"app", "coverage"}),
+        (["scripts/ci/coverage/app.coveragerc"], {"app"}),
+        (["scripts/ci/publish-badges.sh"], set()),
+        (["firmware/components/board/src/board.c"], {"firmware", "host", "app"}),
         ([".github/workflows/fuzz.yml"], {"fuzz", "fuzz_app"}),
         (["scripts/ci/fuzz.sh"], {"fuzz", "fuzz_app"}),
         (["tests/host/target_check/main/main.c"], {"firmware"}),
         (["host/tools/spinel_probe.py"], {"host"}),
         ([".github/workflows/firmware.yml"], {"firmware"}),
         (["scripts/ci/firmware-options.sh"], {"firmware"}),
-        (["firmware/warnings/c-gcc.flags"], {"firmware", "host", "app", "fuzz"}),
+        (["firmware/warnings/c-gcc.flags"], {"firmware", "host", "app", "coverage", "fuzz"}),
         (["firmware/warnings/README.md"], set()),
         ([".github/workflows/release.yml", "scripts/ci/lint.sh"], set()),
         (["scripts/fetch-deps.sh"], set(BUILDS)),
@@ -178,6 +192,7 @@ def self_test():
         (["host/z2m/package.json", "host/z2m/package-lock.json"], {"host"}),
         (["scripts/ci/images/esp-idf/Dockerfile"], {"firmware"}),
         (["scripts/ci/sbom/requirements.in", "scripts/ci/sbom/requirements.txt"], {"firmware", "image"}),
+        (["scripts/ci/coverage/requirements.in", "scripts/ci/coverage/requirements.txt"], {"app"}),
     ]
     # The same for the analysers. Each case above and below looks at its own areas only.
     c, python, shell, actions, image = ({a} for a in ANALYSES)
@@ -206,6 +221,8 @@ def self_test():
         (["scripts/ci/analysis/requirements.txt"], set(ANALYSES)),
         (["scripts/ci/images/analysis/Dockerfile"], image),
         (["scripts/ci/images/esp-idf/Dockerfile", "host/z2m/package-lock.json"], set()),
+        (["scripts/ci/coverage.sh", "scripts/ci/publish-badges.sh"], shell),
+        (["scripts/ci/coverage_report.py"], python),
         (["Makefile"], set(ANALYSES)),
         (["docs/PLAN.md", "host/tools/serial_bridge.py", "scripts/ci/lint.sh"], python | shell),
         ([], set()),

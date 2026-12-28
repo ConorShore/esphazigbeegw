@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Measures the update app's tests (COVERAGE=1 scripts/ci/host-tests.sh app). Source of requirements.txt. After a change:
+#   pip-compile --generate-hashes --strip-extras --output-file=requirements.txt requirements.in
+coverage==7.18.0
