@@ -900,6 +900,60 @@ extern void unforce_wifi_mode(void);
 static uint32_t fe_ctrl_saved, tx_on_cycles, tx_off_cycles;
 static uint8_t gain_en_saved;
 
+/* Register changes around a burst, for bits that other chips' vendor code sets and this chip's never does.
+ * when 0: before tx_on; 1: after it, before the engine is armed. Undone after the burst. */
+static struct {
+    uint32_t addr, mask, value, saved, seen;
+    unsigned when;
+} tweaks[4];
+static unsigned ntweaks;
+
+static void tweaks_apply(unsigned when)
+{
+    for (unsigned k = 0; k < ntweaks; k++)
+        if (tweaks[k].when == when) {
+            tweaks[k].saved = rd(tweaks[k].addr);
+            wr(tweaks[k].addr, (tweaks[k].saved & ~tweaks[k].mask) | (tweaks[k].value & tweaks[k].mask));
+            tweaks[k].seen = rd(tweaks[k].addr);
+        }
+}
+
+static void tweaks_undo(void)
+{
+    for (unsigned k = ntweaks; k-- > 0;)
+        wr(tweaks[k].addr, (rd(tweaks[k].addr) & ~tweaks[k].mask) | (tweaks[k].saved & tweaks[k].mask));
+}
+
+static void tweaks_print(void)
+{
+    for (unsigned k = 0; k < ntweaks; k++)
+        printf("tweak %u when=%u %08" PRIx32 " mask=%08" PRIx32 " value=%08" PRIx32 ": was %08" PRIx32 ", read %08" PRIx32
+               " during the burst, %08" PRIx32 " now\n",
+               k, tweaks[k].when, tweaks[k].addr, tweaks[k].mask, tweaks[k].value, tweaks[k].saved, tweaks[k].seen,
+               rd(tweaks[k].addr));
+}
+
+/* Registers that say who owns the transmit path; read in the receive state and once inside a burst. */
+static const uint32_t state_regs[] = {0x3ff00024u, 0x3ff000ccu, 0x3ff5c080u, 0x3ff450ccu, 0x3ff450dcu, 0x3ff450ecu,
+                                      0x3ff450f4u, 0x3ff46000u, 0x3ff46090u, 0x3ff46094u, 0x3ff4609cu, 0x3ff460a0u,
+                                      0x3ff441c4u, 0x3ff73d40u};
+#define NSTATE (sizeof state_regs / sizeof state_regs[0])
+static uint32_t state_seen[NSTATE];
+
+static void state_read(void)
+{
+    for (unsigned k = 0; k < NSTATE; k++)
+        state_seen[k] = state_regs[k] < 0x3ff01000u ? DPORT_REG_READ(state_regs[k]) : rd(state_regs[k]);
+}
+
+static void state_print(const char *tag)
+{
+    printf("%s", tag);
+    for (unsigned k = 0; k < NSTATE; k++)
+        printf(" %05" PRIx32 "=%08" PRIx32, state_regs[k] & 0xfffffu, state_seen[k]);
+    printf("\n");
+}
+
 static void tx_on(unsigned pa, unsigned bb)
 {
     const uint32_t c = esp_cpu_get_cycle_count();
@@ -977,7 +1031,11 @@ static void tx_play(unsigned n, unsigned count, unsigned pa, unsigned bb, unsign
         engine_begin(tx_mem_mode);
         if (tx_prep & 8u)
             wr(0x3ff450ccu, rd(0x3ff450ccu) | BIT(22));
+        tweaks_apply(0);
         tx_on(pa, bb);
+        tweaks_apply(1);
+        if (k == 0)
+            state_read();
         if (tx_prep & 2u) {
             wr(0x3ff450ecu, rd(0x3ff450ecu) & ~(3u << 25));
             esp_rom_delay_us(1);
@@ -1014,6 +1072,7 @@ static void tx_play(unsigned n, unsigned count, unsigned pa, unsigned bb, unsign
         const uint32_t us = (esp_cpu_get_cycle_count() - c) / CYC_US;
         wr(DAC_GUESS, 0);
         tx_off();
+        tweaks_undo();
         if (tx_prep & 8u)
             wr(0x3ff450ccu, rd(0x3ff450ccu) & ~BIT(22));
         engine_end();
@@ -1031,6 +1090,9 @@ static void tx_play(unsigned n, unsigned count, unsigned pa, unsigned bb, unsign
            "us, tx_on=%" PRIu32 "us tx_off=%" PRIu32 "us, dac_mode=%u, bursts this boot=%u\n",
            channel, tx_variant, pa, bb, mode, count, n, done, n ? us_sum / n : 0, us_max, tx_on_cycles / CYC_US,
            tx_off_cycles / CYC_US, tx_dac_mode, tx_bursts);
+    if (n)
+        state_print("tx state");
+    tweaks_print();
 }
 
 static zb_mod_wave_t wave;
@@ -1100,6 +1162,8 @@ static void cmd_txvt(unsigned n, unsigned pa, unsigned bb, unsigned att, unsigne
 /* Capture data source `source` (bits 20 up of the capture control; 0 is the receiver) while the playback
  * engine plays a 1 MHz tone. txon 0: the transmit chain stays off and nothing is radiated. Playback reads
  * 2.5 times faster than capture writes, so it stays ahead of the words that capture overwrites. */
+static bool loop_marks; /* fill with a mark instead of the tone, and list the words that the capture left */
+
 static void cmd_txloop(unsigned source, unsigned txon, unsigned pa, unsigned bb, unsigned play, uint32_t lanes)
 {
     if (txon && !tx_allowed(1))
@@ -1109,6 +1173,8 @@ static void cmd_txloop(unsigned source, unsigned txon, unsigned pa, unsigned bb,
         const float ph = 6.2831853f * 1e6f * (float)j / 40e6f;
         mem[j] = zb_port_tx_word((int32_t)lroundf(230.0f * cosf(ph)), (int32_t)lroundf(230.0f * sinf(ph)));
     }
+    if (loop_marks)
+        fill(MARK);
     uint32_t irq = XTOS_SET_INTLEVEL(XCHAL_EXCM_LEVEL);
     engine_begin(3);
     if (lanes) /* other bytes of the bus that the capture taps; the vendor only ever selects 0, 1, 2, 3 */
@@ -1132,7 +1198,7 @@ static void cmd_txloop(unsigned source, unsigned txon, unsigned pa, unsigned bb,
     wr(DUMP_CTRL, ctrl | BIT(31));
     while (!(rd(DUMP_CTRL) & BIT(18)) && esp_cpu_get_cycle_count() - c < 2000u * CYC_US) {
     }
-    const uint32_t cap = rd(DUMP_CTRL), dac = rd(DAC_GUESS);
+    const uint32_t cap = rd(DUMP_CTRL), dac = rd(DAC_GUESS), index = rd(DUMP_INDEX);
     while (play == 1 && !(rd(DAC_GUESS) & BIT(18)) && esp_cpu_get_cycle_count() - c < 2000u * CYC_US) {
     }
     if (play >= 2 && txon)
@@ -1143,6 +1209,28 @@ static void cmd_txloop(unsigned source, unsigned txon, unsigned pa, unsigned bb,
         tx_off();
     engine_end();
     XTOS_RESTORE_INTLEVEL(irq);
+    if (loop_marks) {
+        unsigned left = 0, runs = 0, first = 0, last = 0, longest = 0, run = 0;
+        for (unsigned k = 0; k < n; k++) {
+            if (mem[k] == MARK) {
+                if (!left++)
+                    first = k;
+                last = k;
+                if (!run++)
+                    runs++;
+                if (run > longest)
+                    longest = run;
+            } else
+                run = 0;
+        }
+        unsigned beyond = 0;
+        for (unsigned k = n; k < WORDS; k++)
+            beyond += mem[k] != MARK;
+        printf("txloop marks txon=%u play=%u: cap=%08" PRIx32 " dac=%08" PRIx32 " index=%" PRIu32
+               ", of %u words %u not written, in %u runs, longest %u, first %u, last %u; %u words written beyond\n",
+               txon, play, cap, dac, index, n, left, runs, longest, first, last, beyond);
+        return;
+    }
     /* Power at +1 MHz, -1 MHz and at +3 MHz for comparison; 16 samples per cycle at 16 MS/s. */
     float acc[3][2] = {{0}};
     static const int cyc[3] = {1, -1, 3};
@@ -1168,6 +1256,381 @@ static void cmd_txloop(unsigned source, unsigned txon, unsigned pa, unsigned bb,
     printf("txloop words %08" PRIx32 " %08" PRIx32 " %08" PRIx32 " %08" PRIx32 " %08" PRIx32 " %08" PRIx32 " %08" PRIx32
            " %08" PRIx32 "\n",
            mem[100], mem[101], mem[102], mem[103], mem[104], mem[105], mem[106], mem[107]);
+}
+
+/* ---- which memory the playback engine fetches from: time the processor's reads ------------------- */
+
+static IRAM_ATTR uint32_t read_cycles(unsigned half, uint32_t *sum)
+{
+    const volatile uint32_t *p = mem + half * HALF;
+    uint32_t s = 0;
+    const uint32_t c = esp_cpu_get_cycle_count();
+    for (unsigned j = 0; j < 4096; j++)
+        s += p[j];
+    *sum = s;
+    return esp_cpu_get_cycle_count() - c;
+}
+
+/* For each memory owner setting: read 4,096 words of each half with both engines idle, with the playback
+ * engine running (16,380 words; rate80: at 80 MS/s) and, as a control, with a capture running at 40 MS/s.
+ * txon: with the transmit chain forced on at the lowest gain pair, which radiates the carrier leak. */
+static void cmd_fetch(unsigned txon, unsigned rate80, unsigned reps)
+{
+    static const char *const what[3] = {"idle", "play", "capture"};
+    if (reps < 1 || reps > 32)
+        reps = 8;
+    if (txon && !tx_allowed(4 * 2 * 2 * reps))
+        return;
+    for (unsigned mode = 0; mode < 4; mode++)
+        for (unsigned w = 0; w < 3; w++) {
+            if (txon && w == 2)
+                continue;
+            for (unsigned half = 0; half < 2; half++) {
+                uint32_t lo = UINT32_MAX, hi = 0, total = 0, sum = 0, ctl = 0;
+                for (unsigned r = 0; r < reps; r++) {
+                    DPORT_REG_WRITE(DPORT_IRAM_DRAM_AHB_SEL_REG,
+                                    DPORT_REG_READ(DPORT_IRAM_DRAM_AHB_SEL_REG) & ~(uint32_t)DPORT_MAC_DUMP_MODE_M);
+                    fill(0x00012345u);
+                    uint32_t irq = XTOS_SET_INTLEVEL(XCHAL_EXCM_LEVEL);
+                    engine_begin(mode);
+                    if (txon && w) {
+                        tx_on(0, 0);
+                        tx_bursts++;
+                    }
+                    wr(DAC_GUESS, 0);
+                    if (w == 1) {
+                        wr(DAC_GUESS, 16380u | (rate80 ? BIT(15) : 0u));
+                        wr(DAC_GUESS, 16380u | (rate80 ? BIT(15) : 0u) | BIT(31));
+                    } else if (w == 2) {
+                        wr(DUMP_CTRL, 16380u | BIT(15) | BIT(31));
+                        wr(DUMP_CTRL, 16380u | BIT(15) | BIT(31) | BIT(19));
+                        wr(DUMP_CTRL, 16380u | BIT(15) | BIT(31));
+                    }
+                    const uint32_t c = read_cycles(half, &sum);
+                    ctl = w == 2 ? rd(DUMP_CTRL) : rd(DAC_GUESS);
+                    wr(DAC_GUESS, 0);
+                    wr(DUMP_CTRL, 0);
+                    if (txon && w)
+                        tx_off();
+                    engine_end();
+                    XTOS_RESTORE_INTLEVEL(irq);
+                    total += c;
+                    if (c < lo)
+                        lo = c;
+                    if (c > hi)
+                        hi = c;
+                    if (txon)
+                        vTaskDelay(1);
+                }
+                printf("fetch owner=%u %-7s txon=%u half%u: cycles for 4096 reads min=%" PRIu32 " avg=%" PRIu32 " max=%" PRIu32
+                       ", sum=%08" PRIx32 " (untouched %08" PRIx32 "), control after=%08" PRIx32 "\n",
+                       mode, what[w], (unsigned)(txon && w), half, lo, total / reps, hi, sum,
+                       (uint32_t)(4096u * 0x00012345u), ctl);
+            }
+        }
+}
+
+/* Playback and capture at once, to see how the two share the memory. The memory is filled with a mark;
+ * afterwards the words that changed are counted per half. owner: MAC_DUMP_MODE. play: words for the playback
+ * engine (0: not started). cap: words for the capture (0: its control stays 0). how: 0 16 MS/s, 1 40 MS/s,
+ * +2 run bit only without a trigger pulse, +4 the capture is started first. Transmit chain off. */
+static void cmd_share(unsigned owner, unsigned play, unsigned cap, unsigned how)
+{
+    DPORT_REG_WRITE(DPORT_IRAM_DRAM_AHB_SEL_REG,
+                    DPORT_REG_READ(DPORT_IRAM_DRAM_AHB_SEL_REG) & ~(uint32_t)DPORT_MAC_DUMP_MODE_M);
+    fill(MARK);
+    const uint32_t ctrl = (cap & 0x7fffu) | ((how & 1u) ? BIT(15) : BIT(16));
+    uint32_t irq = XTOS_SET_INTLEVEL(XCHAL_EXCM_LEVEL);
+    engine_begin(owner & 3u);
+    wr(DAC_GUESS, 0);
+    for (unsigned step = 0; step < 2; step++) {
+        if ((step == 0) == !(how & 4u)) {
+            if (play) {
+                wr(DAC_GUESS, play & 0x3fffu);
+                wr(DAC_GUESS, (play & 0x3fffu) | BIT(31));
+            }
+        } else if (cap) {
+            wr(DUMP_CTRL, ctrl | BIT(31));
+            if (!(how & 2u)) {
+                wr(DUMP_CTRL, ctrl | BIT(31) | BIT(19));
+                wr(DUMP_CTRL, ctrl | BIT(31));
+            }
+        }
+    }
+    const uint32_t c = esp_cpu_get_cycle_count();
+    uint32_t cap_us = 0, dac_us = 0;
+    while (esp_cpu_get_cycle_count() - c < 1500u * CYC_US) {
+        if (!cap_us && (rd(DUMP_CTRL) & BIT(18)))
+            cap_us = (esp_cpu_get_cycle_count() - c) / CYC_US;
+        if (!dac_us && (rd(DAC_GUESS) & BIT(18)))
+            dac_us = (esp_cpu_get_cycle_count() - c) / CYC_US;
+    }
+    const uint32_t capr = rd(DUMP_CTRL), dacr = rd(DAC_GUESS), index = rd(DUMP_INDEX);
+    wr(DAC_GUESS, 0);
+    engine_end();
+    XTOS_RESTORE_INTLEVEL(irq);
+    printf("share owner=%u play=%u cap=%u how=%u: cap=%08" PRIx32 " done after %" PRIu32 "us, dac=%08" PRIx32
+           " done after %" PRIu32 "us, index=%" PRIu32 "\n",
+           owner, play, cap, how, capr, cap_us, dacr, dac_us, index);
+    for (unsigned h = 0; h < 2; h++) {
+        unsigned n = 0, first = 0, last = 0, runs = 0;
+        bool in = false;
+        for (unsigned j = 0; j < HALF; j++) {
+            const bool w = mem[h * HALF + j] != MARK;
+            if (w) {
+                if (!n++)
+                    first = j;
+                last = j;
+                runs += !in;
+            }
+            in = w;
+        }
+        printf("share half%u: %u words changed in %u runs, first %u, last %u; words there %08" PRIx32 " %08" PRIx32
+               " %08" PRIx32 " %08" PRIx32 "\n",
+               h, n, runs, first, last, mem[h * HALF + first], mem[h * HALF + (first + 1) % HALF],
+               mem[h * HALF + (first + 2) % HALF], mem[h * HALF + (first + 3) % HALF]);
+    }
+}
+
+/* ---- analog loop-back: transmit baseband into the own receiver, power amplifier off ---------------- */
+
+extern void rom_loopback_mode_en(int en);
+extern void rom_pbus_force_test(uint8_t block, uint8_t reg, uint16_t value);
+
+/* Power per bin of a 256-point transform over the first 4,096 captured words (16 MS/s: 62.5 kHz bins). */
+static void spectrum(const char *tag)
+{
+    static float co[256], pw[256];
+    for (unsigned k = 0; k < 256; k++) {
+        co[k] = cosf(6.2831853f * (float)k / 256.0f);
+        pw[k] = 0;
+    }
+    float di = 0, dq = 0, total = 0;
+    unsigned clipped = 0;
+    for (unsigned k = 0; k < 4096; k++) {
+        const int ii = rx_i(mem[k]), qi = rx_q(mem[k]);
+        di += (float)ii, dq += (float)qi;
+        clipped += ii <= -511 || ii >= 510 || qi <= -511 || qi >= 510;
+    }
+    di /= 4096.0f, dq /= 4096.0f;
+    for (unsigned seg = 0; seg < 16; seg++)
+        for (unsigned b = 0; b < 256; b++) {
+            float re = 0, im = 0;
+            for (unsigned k = 0; k < 256; k++) {
+                const uint32_t w = mem[seg * 256 + k];
+                const int ii = rx_i(w), qi = rx_q(w);
+                const float i = (float)ii - di, q = (float)qi - dq;
+                const unsigned ph = (b * k) & 255u;
+                const float c = co[ph], s = -co[(ph + 192u) & 255u]; /* e^(-j ph): cos, -sin */
+                re += i * c - q * s;
+                im += i * s + q * c;
+            }
+            pw[b] += (re * re + im * im) / (256.0f * 256.0f * 16.0f);
+        }
+    for (unsigned b = 0; b < 256; b++)
+        total += pw[b];
+    static float sorted[256];
+    memcpy(sorted, pw, sizeof sorted);
+    for (unsigned a = 1; a < 256; a++) {
+        const float v = sorted[a];
+        unsigned b = a;
+        for (; b > 0 && sorted[b - 1] > v; b--)
+            sorted[b] = sorted[b - 1];
+        sorted[b] = v;
+    }
+    printf("%s dc=%.1f,%.1f clipped=%u power without dc=%.1fdB median bin=%.1fdB, strongest bins (kHz: dB):", tag,
+           (double)di, (double)dq, clipped, (double)db(total), (double)db(sorted[128]));
+    for (unsigned t = 0; t < 5; t++) {
+        unsigned best = 0;
+        for (unsigned b = 1; b < 256; b++)
+            if (pw[b] > pw[best])
+                best = b;
+        printf(" %+.1f: %.1f", (double)((float)(best < 128 ? (int)best : (int)best - 256) * 62.5f), (double)db(pw[best]));
+        pw[best] = -1.0f;
+    }
+    printf("\n");
+}
+
+/* rfrx, bb: PBUS (0,1) and (1,1); the ROM's loop-back uses 0x1f9 for the second. gainv: PBUS (1,2).
+ * src 0 nothing, 1 the vendor's tone generator (arg = step, 7 dB below full scale), 2 the playback engine
+ * with a 1 MHz tone (arg = further control bits). src 3 and 4: the capture cannot run while the engine reads
+ * the memory, so the engine plays a 2.5 MHz tone (3) or zeros (4) for 50 us and then the capture's run bit is
+ * set: what is still in the receive path at that moment is the first thing stored, at the engine's address;
+ * src 5: the same with the vendor's tone on instead; 6: the vendor's tone switched off one register write
+ * before the run bit, 7: one write after it (8 to 11 below), which together give the delay of the loop. The register
+ * changes of "tweak" apply. src 8 to 11 use the front end's own estimator (registers 0x3ff4607c and
+ * 0x3ff460dc on, as the vendor's calibration does) instead of the capture, so the engine keeps the memory:
+ * 8 the engine's 2.5 MHz tone, 9 the engine playing zeros, 10 the vendor's tone, 11 nothing. fe: 8 bits 13:12 of the front-end control set, 1 transmit forced on in the front-end control,
+ * 2 receive forced on, 4 no loop-back switch (control). The power amplifier blocks (4,1) and (5,1) stay 0.
+ * With fe bit 0 the sequencer is asked for transmit, so that counts as a transmission. */
+static struct {
+    uint32_t us, dac;
+    int32_t i, q, p;
+    bool ok;
+} est;
+
+static void cmd_lb(unsigned rfrx, unsigned bb, unsigned gainv, unsigned src, unsigned arg, unsigned fe)
+{
+    if ((fe & 1u) && !tx_allowed(1))
+        return;
+    for (unsigned j = 0; j < WORDS; j++) {
+        const float ph = 6.2831853f * 1e6f * (float)j / 40e6f;
+        mem[j] = zb_port_tx_word((int32_t)lroundf(230.0f * cosf(ph)), (int32_t)lroundf(230.0f * sinf(ph)));
+    }
+    if (src >= 3)
+        for (unsigned j = 0; j < WORDS; j++) {
+            const float ph = 6.2831853f * 2.5e6f * (float)j / 40e6f;
+            mem[j] = (src == 3 || src == 8) ? zb_port_tx_word((int32_t)lroundf(230.0f * cosf(ph)), (int32_t)lroundf(230.0f * sinf(ph)))
+                              : 0;
+        }
+    uint32_t irq = XTOS_SET_INTLEVEL(XCHAL_EXCM_LEVEL);
+    engine_begin(3);
+    const uint32_t fe_saved = rd(FE_CTRL), fe_gain_saved = rd(FE_GAIN);
+    const uint8_t en_saved = force_tx_gain_en;
+    rom_stop_tx_tone(0);
+    tweaks_apply(0);
+    force_tx_gain_en = 1; /* should the sequencer act after all, it finds the lowest gain pair */
+    set_tx_gain_table(0, 0);
+    wr(FE_GAIN, (fe_gain_saved & ~(0xffu << 10)) | (((fe_gain_saved >> 18) & 0xffu) << 10) | 2u);
+    rom_pbus_debugmode();
+    rom_pbus_force_test(4, 1, 0);
+    rom_pbus_force_test(5, 1, 0);
+    rom_pbus_force_test(0, 1, (uint16_t)(rfrx & 0x1ffu));
+    rom_pbus_force_test(1, 1, (uint16_t)(bb & 0x1ffu));
+    rom_pbus_force_test(1, 2, (uint16_t)(gainv & 0x1ffu));
+    if (!(fe & 4u))
+        rom_loopback_mode_en(1);
+    ram_set_txclk_en(1);
+    rom_set_rxclk_en(1);
+    if (fe & 1u) {
+        wr(FE_CTRL, (rd(FE_CTRL) & ~0xc00u) | 0xc00u);
+        tx_bursts++;
+    }
+    if (fe & 2u)
+        wr(FE_CTRL, rd(FE_CTRL) | 0x300u);
+    if (fe & 8u)
+        wr(FE_CTRL, rd(FE_CTRL) | 0x3000u);
+    tweaks_apply(1);
+    esp_rom_delay_us(50);
+    wr(DAC_GUESS, 0);
+    if (src == 1)
+        rom_start_tx_tone_step(1, (int)arg, 28, 0, 0, 0);
+    if (src == 2) {
+        wr(DAC_GUESS, 16380u | (arg & 0x0ff80000u));
+        wr(DAC_GUESS, 16380u | (arg & 0x0ff80000u) | BIT(31));
+    }
+    const uint32_t fe_during = rd(FE_CTRL), i2c = rom_chip_i2c_readReg(0x67, 1, 0);
+    const uint32_t ctrl = 4096u | BIT(16);
+    if (src >= 8) {
+        if (src == 10)
+            rom_start_tx_tone_step(1, 64, 28, 0, 0, 0);
+        if (src <= 9) {
+            wr(DAC_GUESS, 16380u | (arg & 0x0ff80000u));
+            wr(DAC_GUESS, 16380u | (arg & 0x0ff80000u) | BIT(31));
+        }
+        esp_rom_delay_us(20);
+        const uint32_t nest = 4095;
+        wr(0x3ff46060u, (rd(0x3ff46060u) & 0xf3ffffffu) | 0x04000000u);
+        wr(0x3ff4607cu, (rd(0x3ff4607cu) & 0xffe7ffffu) | 0x00100000u);
+        wr(0x3ff4607cu, (rd(0x3ff4607cu) & 0xfffe0003u) | (nest << 2));
+        wr(0x3ff4607cu, rd(0x3ff4607cu) | 1u);
+        esp_rom_delay_us(1);
+        wr(0x3ff4607cu, rd(0x3ff4607cu) | 2u);
+        const uint32_t c0 = esp_cpu_get_cycle_count();
+        while (!(rd(0x3ff4607cu) >> 31) && esp_cpu_get_cycle_count() - c0 < 3000u * CYC_US) {
+        }
+        est.us = (esp_cpu_get_cycle_count() - c0) / CYC_US;
+        est.ok = (rd(0x3ff4607cu) >> 31) != 0;
+        est.dac = rd(DAC_GUESS);
+        est.i = (int32_t)rd(0x3ff460dcu), est.q = (int32_t)rd(0x3ff460e0u), est.p = (int32_t)rd(0x3ff460e4u);
+        wr(0x3ff4607cu, rd(0x3ff4607cu) & ~2u);
+        esp_rom_delay_us(1);
+        wr(0x3ff4607cu, rd(0x3ff4607cu) & ~1u);
+    } else if (src >= 3) {
+        if (src >= 5)
+            rom_start_tx_tone_step(1, 64, 28, 0, 0, 0);
+        const uint32_t tone = rd(0x3ff460b8u);
+        wr(DAC_GUESS, 16380u | (arg & 0x0ff80000u));
+        wr(DAC_GUESS, 16380u | (arg & 0x0ff80000u) | BIT(31));
+        esp_rom_delay_us(50);
+        if (src == 6)
+            wr(0x3ff460b8u, tone & ~BIT(18));
+        wr(DUMP_CTRL, ctrl | BIT(31));
+        if (src == 7)
+            wr(0x3ff460b8u, tone & ~BIT(18));
+        const uint32_t c0 = esp_cpu_get_cycle_count();
+        while (!(rd(DAC_GUESS) & BIT(18)) && esp_cpu_get_cycle_count() - c0 < 2000u * CYC_US) {
+        }
+    } else {
+        wr(DUMP_CTRL, ctrl | BIT(31));
+        const uint32_t c = esp_cpu_get_cycle_count();
+        wr(DUMP_CTRL, ctrl | BIT(31) | BIT(19));
+        wr(DUMP_CTRL, ctrl | BIT(31));
+        while (!(rd(DUMP_CTRL) & BIT(18)) && esp_cpu_get_cycle_count() - c < 2000u * CYC_US) {
+        }
+    }
+    const uint32_t cap = rd(DUMP_CTRL), dac = rd(DAC_GUESS);
+    rom_stop_tx_tone(0);
+    wr(DAC_GUESS, 0);
+    wr(DUMP_CTRL, 0);
+    wr(FE_CTRL, (rd(FE_CTRL) & ~0xc00u) | 0x800u);
+    if (!(fe & 4u))
+        rom_loopback_mode_en(0);
+    rom_pbus_xpd_tx_off();
+    ram_set_txclk_en(0);
+    wr(FE_GAIN, fe_gain_saved);
+    wr(FE_CTRL, (rd(FE_CTRL) & ~0x33f00u) | (fe_saved & 0x33f00u));
+    tweaks_undo();
+    force_tx_gain_en = en_saved;
+    rom_pbus_workmode();
+    rom_pbus_xpd_tx_off();
+    rom_pbus_xpd_rx_on(1);
+    rom_set_rxclk_en(1);
+    apply_gain();
+    engine_end();
+    XTOS_RESTORE_INTLEVEL(irq);
+    printf("lb rfrx=0x%x bb=0x%x gain=0x%x src=%u arg=0x%x fe=%u: cap=%08" PRIx32 " dac=%08" PRIx32 " fe_ctrl=%08" PRIx32
+           " i2c 0x67 reg 0=%02" PRIx32 "\n",
+           rfrx, bb, gainv, src, arg, fe, cap, dac, fe_during, i2c);
+    tweaks_print();
+    if (src >= 8) {
+        const float nf = 4096.0f, di = (float)est.i / 64.0f / nf, dq = (float)est.q / 64.0f / nf;
+        const float total = (float)est.p * 8.0f / nf;
+        printf("lb estimator: finished=%d after %" PRIu32 "us, playback control then %08" PRIx32 ", dc=%.1f,%.1f power "
+               "with dc=%.1fdB without=%.1fdB (raw %" PRId32 " %" PRId32 " %" PRId32 ")\n",
+               est.ok, est.us, est.dac, (double)di, (double)dq, (double)db(total), (double)db(total - di * di - dq * dq),
+               est.i, est.q, est.p);
+        return;
+    }
+    if (src >= 3) {
+        /* Captured words carry 2 or 0xb in bits 31:28; the words written before have 0 there. */
+        unsigned first = 0;
+        while (first < WORDS && !(mem[first] >> 28))
+            first++;
+        printf("lb tail: first stored word at %u; I,Q of the next 48:", first);
+        float early = 0, late = 0;
+        for (unsigned k = 0; k < 48 && first + k < WORDS; k++) {
+            const int ii = rx_i(mem[first + k]), qi = rx_q(mem[first + k]);
+            printf(" %d,%d", ii, qi);
+        }
+        float mi = 0, mq = 0;
+        for (unsigned k = 1024; k < 2048 && first + k < WORDS; k++) {
+            const int ii = rx_i(mem[first + k]), qi = rx_q(mem[first + k]);
+            mi += (float)ii / 1024.0f, mq += (float)qi / 1024.0f;
+        }
+        for (unsigned k = 0; k < 2048 && first + k < WORDS; k++) {
+            const int ii = rx_i(mem[first + k]), qi = rx_q(mem[first + k]);
+            const float pw = ((float)ii - mi) * ((float)ii - mi) + ((float)qi - mq) * ((float)qi - mq);
+            if (k < 16)
+                early += pw / 16.0f;
+            else if (k >= 1024)
+                late += pw / 1024.0f;
+        }
+        printf("\nlb tail: power of the first 16 words %.1fdB, of words 1024 to 2047 %.1fdB (mean %.1f,%.1f removed)\n",
+               (double)db(early), (double)db(late), (double)mi, (double)mq);
+        return;
+    }
+    spectrum("lb");
 }
 
 /* ---- serial link test: host-to-board bytes at another baud rate (scripts/uart_rxtest.py) ----------- */
@@ -1217,9 +1680,9 @@ static void info(void)
 static void execute(char *line)
 {
     char cmd[12] = "";
-    unsigned long a[5] = {0};
-    int n = sscanf(line, "%11s %li %li %li %li %li", cmd, (long *)&a[0], (long *)&a[1], (long *)&a[2], (long *)&a[3],
-                   (long *)&a[4]) - 1;
+    unsigned long a[6] = {0};
+    int n = sscanf(line, "%11s %li %li %li %li %li %li", cmd, (long *)&a[0], (long *)&a[1], (long *)&a[2],
+                   (long *)&a[3], (long *)&a[4], (long *)&a[5]) - 1;
 #define IS(s) (!strcmp(cmd, s))
     if (IS("info"))
         info();
@@ -1276,7 +1739,33 @@ static void execute(char *line)
         cmd_txloop(0, 0, 0, 0, 0, (uint32_t)a[0]);
         cmd_txloop(0, 0, 0, 0, 1, (uint32_t)a[0]);
     }
-    else if (IS("rxtest") && n >= 2)
+    else if (IS("fetch"))
+        cmd_fetch(n >= 1 ? (unsigned)a[0] : 0, n >= 2 ? (unsigned)a[1] : 0, n >= 3 ? (unsigned)a[2] : 8);
+    else if (IS("lb") && n >= 4)
+        cmd_lb((unsigned)a[0], (unsigned)a[1], (unsigned)a[2], (unsigned)a[3], n >= 5 ? (unsigned)a[4] : 0,
+               n >= 6 ? (unsigned)a[5] : 0);
+    else if (IS("share") && n >= 3)
+        cmd_share((unsigned)a[0], (unsigned)a[1], (unsigned)a[2], n >= 4 ? (unsigned)a[3] : 0);
+    else if (IS("spec") && last_n >= 4096)
+        spectrum("spec");
+    else if (IS("regs")) {
+        state_read();
+        state_print("rx state");
+    } else if (IS("loopmarks") && n >= 1) {
+        loop_marks = a[0] != 0;
+        printf("loopmarks=%d\n", loop_marks);
+    } else if (IS("tweak")) { /* tweak: forget all. tweak when addr mask value: add one */
+        if (n < 4)
+            ntweaks = 0;
+        else if (ntweaks < 4 && (a[1] >> 12) >= 0x3ff44u && (a[1] >> 12) <= 0x3ff46u) {
+            tweaks[ntweaks].when = a[0] ? 1 : 0;
+            tweaks[ntweaks].addr = (uint32_t)a[1];
+            tweaks[ntweaks].mask = (uint32_t)a[2];
+            tweaks[ntweaks].value = (uint32_t)a[3];
+            ntweaks++;
+        }
+        printf("tweaks=%u\n", ntweaks);
+    } else if (IS("rxtest") && n >= 2)
         cmd_rxtest((int)a[0], (int)a[1]);
     else if (IS("gains"))
         cmd_gains(n >= 1 ? a[0] : 8, n >= 2 ? a[1] : 4);
@@ -1321,7 +1810,8 @@ static void execute(char *line)
         printf("? info | ch N | gain N | rate 16|40|80 | cap [n] [mode] | scan [bursts] | ring [us] [mode] [count] "
                "[pulse] | rot a b [us1] [us2] [count] | modes | dacrb | dacrun mode value | cost [reps] [block] | "
                "txallow ch | txcfg variant [settle] | txframe n pa bb [amp] [seq] | txtone n pa bb [amp] [khz] | "
-               "txloop source [txon] [pa] [bb] [play] | rxtest bytes baud | rx [ms] | listen [ms] [short] [quiet] | gains [bursts] | lpf N | frames 0|1 | peek a [n] | poke a v | dump [n]\n");
+               "txloop source [txon] [pa] [bb] [play] | loopmarks 0|1 | fetch [txon] [rate80] [reps] | "
+               "share owner play cap [how] | lb rfrx bb gain src [arg] [fe] | spec | regs | tweak [when addr mask value] | rxtest bytes baud | rx [ms] | listen [ms] [short] [quiet] | gains [bursts] | lpf N | frames 0|1 | peek a [n] | poke a v | dump [n]\n");
     printf("done\n");
 }
 

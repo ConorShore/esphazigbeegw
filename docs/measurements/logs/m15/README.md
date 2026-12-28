@@ -26,3 +26,11 @@ commands sent.
 | `run16-start-modes-and-memory.log` | start modes, control bits, constant words, memory modes, preparation steps | default |
 | `run17-own-receiver.log` | own receiver on while transmitting; see the note for how to read it | default |
 | `run18-lanes.log` | capture of other byte lanes, engine idle and playing. No transmission | default |
+| `run19-read-timing.log` | processor reads of each half timed, engines idle and running. No transmission | default |
+| `run20-shared-memory.log` | playback and capture at once: which words change. No transmission | default |
+| `run21-loopback-vendor-tone.log` | the loop on the chip with the vendor tone, amplifier blocks off | default |
+| `run22-loopback-first-words.log` | the first words stored after playback; the loop's delay; start modes and front-end bits | default |
+| `run23-loopback-estimator.log` | the same with the front end's estimator as observer | default |
+| `run24-listen-ch18.log` | 3 x 20 s on channel 18 during another board's self-test, and 3 x 20 s after it, before transmitting | default |
+| `run25-loopback-transmit-forced.log` | the loop with transmit forced on, amplifier blocks off, channel 18 | default |
+| `run26-s3-front-end-bits.log` | tone trains with each front-end bit; `snapshot` lines are the S3's raw capture analysed on the host | default |

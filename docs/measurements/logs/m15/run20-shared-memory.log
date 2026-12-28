@@ -1,0 +1,203 @@
+> ch 18
+ch=18 2440 MHz
+done
+> loopmarks 1
+loopmarks=1
+done
+> txloop 0 0 0 0 0
+txloop marks txon=0 play=0: cap=80051000 dac=00003ffc index=4096, of 4096 words 0 not written, in 0 runs, longest 0, first 0, last 0; 0 words written beyond
+done
+> txloop 0 0 0 0 1
+txloop marks txon=0 play=1: cap=80051000 dac=80003ffc index=4096, of 4096 words 319 not written, in 1 runs, longest 319, first 0, last 318; 12285 words written beyond
+done
+> txloop 0 0 0 0 0
+txloop marks txon=0 play=0: cap=80051000 dac=00003ffc index=4096, of 4096 words 0 not written, in 0 runs, longest 0, first 0, last 0; 0 words written beyond
+done
+> txloop 0 0 0 0 1
+txloop marks txon=0 play=1: cap=80051000 dac=80003ffc index=4096, of 4096 words 319 not written, in 1 runs, longest 319, first 0, last 318; 12285 words written beyond
+done
+> txloop 0 0 0 0 1
+txloop marks txon=0 play=1: cap=80051000 dac=80003ffc index=4096, of 4096 words 319 not written, in 1 runs, longest 319, first 0, last 318; 12285 words written beyond
+done
+> loopmarks 0
+loopmarks=0
+done
+> txloop 0 0 0 0 0
+txloop lanes=00000000 source=0 txon=0 play=0 pa=0x0 bb=0x0: cap=80051000 dac=00003ffc dc=-39.4,-21.9 power=35.5dB tone +1MHz=-7.3dB -1MHz=-5.3dB +3MHz=-6.5dB
+txloop words b48f801f b48db7be b48fdfa8 b48eebd5 b48edfe6 b48e3fe7 b48e13bc b48febc0
+done
+> txloop 0 0 0 0 1
+txloop lanes=00000000 source=0 txon=0 play=1 pa=0x0 bb=0x0: cap=80051000 dac=80003ffc dc=-37.2,-19.8 power=39.9dB tone +1MHz=-0.5dB -1MHz=-1.7dB +3MHz=5.4dB
+txloop words 0000031a 000f731d 000ee725 000e6333 000de746 000d775d 000d1b79 000ccf98
+done
+> ch 18
+ch=18 2440 MHz
+done
+> loopmarks 1
+loopmarks=1
+done
+> txloop 0 0 0 0 1
+txloop marks txon=0 play=1: cap=80051000 dac=80003ffc index=4096, of 4096 words 319 not written, in 1 runs, longest 319, first 0, last 318; 12285 words written beyond
+done
+> peek 0x3ffe8000 4
+peek 3ffe8000 = a5a0055a
+peek 3ffe8004 = a5a0055a
+peek 3ffe8008 = a5a0055a
+peek 3ffe800c = a5a0055a
+done
+> peek 0x3ffe84e8 12
+peek 3ffe84e8 = a5a0055a
+peek 3ffe84ec = a5a0055a
+peek 3ffe84f0 = a5a0055a
+peek 3ffe84f4 = a5a0055a
+peek 3ffe84f8 = a5a0055a
+peek 3ffe84fc = 00000000
+peek 3ffe8500 = 23cfabf0
+peek 3ffe8504 = 23cfebf6
+peek 3ffe8508 = 23cff7f3
+peek 3ffe850c = 23cfd7f0
+peek 3ffe8510 = 23cfcff6
+peek 3ffe8514 = 23c023fd
+done
+> peek 0x3ffebff0 12
+peek 3ffebff0 = 23cfbbf5
+peek 3ffebff4 = 23cfc7ec
+peek 3ffebff8 = 23cfcfe1
+peek 3ffebffc = 23cfabe1
+peek 3ffec000 = 23cf8beb
+peek 3ffec004 = 23cf8ff2
+peek 3ffec008 = 23cfb3f3
+peek 3ffec00c = 23cfbff6
+peek 3ffec010 = 23cfb002
+peek 3ffec014 = 23cfa40a
+peek 3ffec018 = 23cfa400
+peek 3ffec01c = 23cfa7ee
+done
+> peek 0x3ffe8000+0 1
+done
+> peek 0x3fff1ff0 8
+peek 3fff1ff0 = 23cf5ffd
+peek 3fff1ff4 = 23cf4000
+peek 3fff1ff8 = 23cf5ffd
+peek 3fff1ffc = 23cfbbf3
+peek 3fff2000 = 23cfc7eb
+peek 3fff2004 = 23cf83eb
+peek 3fff2008 = 23cf4bee
+peek 3fff200c = 23cf97e8
+done
+> peek 0x3fff7fe0 8
+peek 3fff7fe0 = 23cf97e0
+peek 3fff7fe4 = 23cf97e0
+peek 3fff7fe8 = 23cf97e0
+peek 3fff7fec = 23cf97e0
+peek 3fff7ff0 = 23cf97e0
+peek 3fff7ff4 = a5a0055a
+peek 3fff7ff8 = a5a0055a
+peek 3fff7ffc = a5a0055a
+done
+> peek 0x3fff0000 4
+peek 3fff0000 = 23cfffde
+peek 3fff0004 = 23cfcfea
+peek 3fff0008 = 23cf97f2
+peek 3fff000c = 23cfabf3
+done
+> ch 18
+ch=18 2440 MHz
+done
+> share 3 0 4096 0
+share owner=3 play=0 cap=4096 how=0: cap=80051000 done after 256us, dac=00000000 done after 0us, index=4096
+share half0: 4096 words changed in 1 runs, first 0, last 4095; words there 23e02bd1 23e027f6 23e0a3ee 23ef7bfd
+share half1: 0 words changed in 0 runs, first 0, last 0; words there a5a0055a a5a0055a a5a0055a a5a0055a
+done
+> share 3 16380 0 0
+share owner=3 play=16380 cap=0 how=0: cap=00000000 done after 0us, dac=80043ffc done after 409us, index=0
+share half0: 0 words changed in 0 runs, first 0, last 0; words there a5a0055a a5a0055a a5a0055a a5a0055a
+share half1: 0 words changed in 0 runs, first 0, last 0; words there a5a0055a a5a0055a a5a0055a a5a0055a
+done
+> share 3 16380 4096 0
+share owner=3 play=16380 cap=4096 how=0: cap=80051000 done after 256us, dac=80043ffc done after 409us, index=4096
+share half0: 8189 words changed in 1 runs, first 3, last 8191; words there 23f027fc 23f0b3f1 23f0efdf 23f097e2
+share half1: 8189 words changed in 1 runs, first 0, last 8188; words there 23f003e6 23ffeff6 23ffd807 23ffcc04
+done
+> share 3 16380 4096 4
+share owner=3 play=16380 cap=4096 how=4: cap=80051000 done after 256us, dac=80043ffc done after 409us, index=4096
+share half0: 8192 words changed in 1 runs, first 0, last 8191; words there 240fe7ee 240fb7fc 240fb7ff 240fe7fa
+share half1: 8189 words changed in 1 runs, first 0, last 8188; words there 240fc7e6 240fc7e9 240fe3fc 240ffc04
+done
+> share 3 16380 4096 2
+share owner=3 play=16380 cap=4096 how=2: cap=80011000 done after 0us, dac=80043ffc done after 409us, index=0
+share half0: 8189 words changed in 1 runs, first 3, last 8191; words there 23ffd804 23ffe811 23ffe81c 23ffd40e
+share half1: 8189 words changed in 1 runs, first 0, last 8188; words there 23e083f5 23e01bf0 23efcbe2 23efe3e1
+done
+> share 3 16380 4096 1
+share owner=3 play=16380 cap=4096 how=1: cap=80049000 done after 102us, dac=80043ffc done after 409us, index=4096
+share half0: 8189 words changed in 1 runs, first 3, last 8191; words there 23f013f8 23ffeffc 23ffbc0c 23ffb815
+share half1: 8189 words changed in 1 runs, first 0, last 8188; words there 23ffeff6 23ffeff6 23ffeff6 23ffeff6
+done
+> share 3 2000 8192 0
+share owner=3 play=2000 cap=8192 how=0: cap=80052000 done after 512us, dac=800407d0 done after 50us, index=8192
+share half0: 1998 words changed in 1 runs, first 3, last 2000; words there 23efe3ec 23efe7f1 23efc7e7 23efcbdc
+share half1: 0 words changed in 0 runs, first 0, last 0; words there a5a0055a a5a0055a a5a0055a a5a0055a
+done
+> share 3 2000 8192 4
+share owner=3 play=2000 cap=8192 how=4: cap=80052000 done after 512us, dac=800407d0 done after 50us, index=8192
+share half0: 2001 words changed in 1 runs, first 0, last 2000; words there 240fcbf3 240f9bf8 240fabf3 240fffe7
+share half1: 0 words changed in 0 runs, first 0, last 0; words there a5a0055a a5a0055a a5a0055a a5a0055a
+done
+> share 3 16380 100 0
+share owner=3 play=16380 cap=100 how=0: cap=80050064 done after 6us, dac=80043ffc done after 409us, index=100
+share half0: 8189 words changed in 1 runs, first 3, last 8191; words there 23d03407 23dfffe7 23dfd3d5 23dfe3e2
+share half1: 8189 words changed in 1 runs, first 0, last 8188; words there 23dffff6 23dffff6 23dffff6 23dffff6
+done
+> share 1 16380 4096 0
+share owner=1 play=16380 cap=4096 how=0: cap=80051000 done after 256us, dac=80043ffc done after 409us, index=4096
+share half0: 0 words changed in 0 runs, first 0, last 0; words there a5a0055a a5a0055a a5a0055a a5a0055a
+share half1: 8189 words changed in 1 runs, first 3, last 8191; words there 23efe3e1 23e003d1 23e00fc6 23eff3d8
+done
+> share 2 16380 4096 0
+share owner=2 play=16380 cap=4096 how=0: cap=80051000 done after 256us, dac=80043ffc done after 409us, index=4096
+share half0: 8189 words changed in 1 runs, first 3, last 8191; words there 24803bd6 248fdfce 248f4fe4 248f6bfa
+share half1: 0 words changed in 0 runs, first 0, last 0; words there a5a0055a a5a0055a a5a0055a a5a0055a
+done
+> share 0 16380 4096 0
+share owner=0 play=16380 cap=4096 how=0: cap=80051000 done after 256us, dac=80043ffc done after 409us, index=4096
+share half0: 0 words changed in 0 runs, first 0, last 0; words there a5a0055a a5a0055a a5a0055a a5a0055a
+share half1: 0 words changed in 0 runs, first 0, last 0; words there a5a0055a a5a0055a a5a0055a a5a0055a
+done
+> share 1 0 4096 0
+share owner=1 play=0 cap=4096 how=0: cap=80051000 done after 256us, dac=00000000 done after 0us, index=4096
+share half0: 0 words changed in 0 runs, first 0, last 0; words there a5a0055a a5a0055a a5a0055a a5a0055a
+share half1: 4096 words changed in 1 runs, first 0, last 4095; words there b48f1f8b b48023a9 b480c7e6 b48e9465
+done
+> share 2 0 4096 0
+share owner=2 play=0 cap=4096 how=0: cap=80051000 done after 256us, dac=00000000 done after 0us, index=4096
+share half0: 4096 words changed in 1 runs, first 0, last 4095; words there 23fffc11 23ffdbfa 23f02c04 23ffb807
+share half1: 0 words changed in 0 runs, first 0, last 0; words there a5a0055a a5a0055a a5a0055a a5a0055a
+done
+> rate 40
+rate=40000000
+done
+> cap 4096 3
+cap n=4096 mode=3 ok=1 time=111us ctrl=80049000 index=00001000
+cap half0@0x3ffe8000 written=4096 first=0 last=4095
+cap half1@0x3fff0000 written=0 first=0 last=0
+stat ch=18 gain=-1 dc=-0.1,-15.0 wide=27.4dB narrow=22.7dB peak=92 clip=0 gainfield=63..63 high4=4096
+words 23f01fff 23f00c13 23f02022 23f0400b
+done
+> cap 4096 3
+cap n=4096 mode=3 ok=1 time=103us ctrl=80049000 index=00001000
+cap half0@0x3ffe8000 written=4096 first=0 last=4095
+cap half1@0x3fff0000 written=0 first=0 last=0
+stat ch=18 gain=-1 dc=0.9,-9.7 wide=26.4dB narrow=21.4dB peak=63 clip=0 gainfield=62..62 high4=4096
+words 23e03bf3 23e01ff3 23efe3fd 23efc40e
+done
+> rate 16
+rate=16000000
+done
+> cap 4096 3
+cap n=4096 mode=3 ok=1 time=261us ctrl=80051000 index=00001000
+cap half0@0x3ffe8000 written=4096 first=0 last=4095
+cap half1@0x3fff0000 written=0 first=0 last=0
+stat ch=18 gain=-1 dc=-21.1,-30.8 wide=35.8dB narrow=27.3dB peak=198 clip=0 gainfield=60..72 high4=4096
+words 23cfe000 23cf9404 23cff7f8 23cff3fc
+done

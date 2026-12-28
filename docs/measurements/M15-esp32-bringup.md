@@ -1,6 +1,6 @@
 # M15: radio bring-up on the original ESP32 (ESP32-DevKitC-V4)
 
-Date: 2026-12-27 (receive) and 2026-12-28 (transmit). All numbers measured on the board unless labelled
+Date: 2026-12-27 (receive) and 2026-12-28 (transmit, then three further leads). All numbers measured on the board unless labelled
 **[calculated]** or **[inferred]**. Everything of the first day is receive only: the transmit chain was never
 switched on. The transmit tests of the second day are the section "Transmit" before "Not shown".
 
@@ -31,7 +31,13 @@ about other networks' frames removed.
   receiver: the vendor's own tone generator and the carrier leak are received when the transmit chain is
   switched on at the lowest gain. Nothing that the playback engine plays is received, in any of about 30
   configurations tried. As it stands this chip cannot send a frame, so it cannot be a gateway.
-- **Not done:** error rate against a known transmitter.
+- **Three further leads, same result** ("Three further leads" below). The engine does walk through the
+  capture memory, and an analog loop on the chip itself shows the vendor's tone at 41 dB and the engine's
+  tone not at all, with every setting tried. No lead from the vendor code is left but one, which was not
+  agreed.
+- **Reception of a known transmitter:** 998 and 998 acknowledgement frames in two runs of 20 s, of about
+  999 sent in each [calculated], none with a bad FCS. One distance, one level.
+- **Not done:** sensitivity, and an error rate at more than one level.
 
 ## Setup
 
@@ -382,27 +388,33 @@ Logs: [frames](logs/m15/run12-first-frames.log), [frames, six variants](logs/m15
 
 - **The receiver does not come back** after the sequence above. A 2 s receive run right after a burst train
   read (-512, -488) in every sample, all 132,809 sampled words clipped, no preamble lock
-  ([log](logs/m15/run12-first-frames.log)). After a reset it worked. [inferred] `ram_pbus_xpd_tx_on` sets the
-  four DC-offset registers of the front end to mid scale and the way back does not restore them; the ROM
-  routine of that name leaves them alone (variants 4 and 5 use it; the receiver was not checked after those).
+  ([log](logs/m15/run12-first-frames.log)). After a reset it worked. The first explanation, that
+  `ram_pbus_xpd_tx_on` leaves the four DC-offset registers at mid scale, does not hold: the loop-back test
+  of the later section never calls that routine and leaves the receiver in the same state
+  ([log](logs/m15/run21-loopback-vendor-tone.log), last lines). Common to both are debug mode and the way
+  back to work mode. The cause is not found; every run since starts with a reset.
 - **Capture sources.** The capture control has a source field. Values 0 to 7 all gave what looks like the
   receiver's noise (30.5 to 32.5 dB), with the engine idle and playing, transmit chain off.
 - **Byte lanes.** `0x60033dc4` selects which four bytes of a wider bus the capture stores
   ([log](logs/m15/run18-lanes.log)). Bytes 4 to 7 hold a slowly changing value (`0x0001903e`), 8 to 11
   `0x08197bff`, 12 to 15 `0xa6`, 24 to 27 `0x80`, all others up to 63 zero. None was identified.
-- **The engine does touch the memory** [inferred]. In those lane captures, words 100 to 107 held captured
-  values while the engine was idle and still held the tone written before while it was playing, at every
-  lane setting: the capture did not get to write them. An earlier test with the own receiver on while
-  transmitting ([log](logs/m15/run17-own-receiver.log)) fits: with the engine playing, 3.9 % of the 4,096
-  captured words (160) behave as not written. That log's first reading, a shift of the saturated samples
-  caused by our own signal, was wrong.
+- **Words that a capture leaves unwritten while the engine plays.** In those lane captures, words 100 to
+  107 still held the tone written before, and in a test with the own receiver on
+  ([log](logs/m15/run17-own-receiver.log)) 160 of 4,096 words behaved as not written. That log's first
+  reading, a shift of the saturated samples caused by our own signal, was wrong. The explanation is in
+  "Three further leads": while the engine runs, the capture stores at the engine's address, and the words
+  that the engine has passed before the capture starts are skipped. It also means that the source and lane
+  captures above, taken with the engine playing, could not have shown the engine's samples: the engine was
+  not reading the memory then.
 - The engine does not write to memory: sentinels in all 16,384 words survive a run in modes 1, 2 and 3.
 
 ### How much was sent
 
 All on channel 18 at the lowest gain pair, in bursts of 0.35 to 0.41 ms: 200 frames, about 900 tone bursts
 10 ms apart, and 28 trains of 2,000 bursts 1 ms apart (3 s each, about a quarter of that time on air).
-About 23 s on air in total [calculated], over about two hours. No frame of another network was seen on the
+About 23 s on air in total [calculated], over about two hours. The later section added 12 such trains,
+about 10 s on air [calculated], and 23 loop runs of under 0.3 ms with transmit forced on and the amplifier
+blocks off. No frame of another network was seen on the
 channel in the two 60 s checks; the S3's energy scan showed -57 dBm on it before any transmission, which is
 Wi-Fi.
 
@@ -412,22 +424,175 @@ The chip can listen and has a working transmit chain, but no way is known to put
 The vendor code contains none: no library or ROM routine for this chip references `0x60033d98`, and on the
 chips that have the vendor's `dactrig` nothing else is set for it either.
 
-Not tried, in the order a second reading of the vendor code suggests:
+Four leads were left from a second reading of the vendor code. Three were followed the same day, next
+section. The fourth, playing while the modem transmits a real Wi-Fi frame, occupies a Wi-Fi channel and was
+not agreed.
 
-1. Timing processor reads of each memory half while the engine runs, to see which half it fetches from.
-2. `0x3ff450ec` bit 27 (the DAC rate on the S2 and S3), `0x3ff450dc` bit 29, `0x3ff450f4` bit 8,
-   `0x3ff450cc` bit 22, `0x3ff4609c` bit 27 without debug mode: front-end settings that the S2 and S3 code
-   makes and this chip's code never does.
-3. Playing while the modem transmits a real Wi-Fi frame. That occupies a Wi-Fi channel and was not agreed.
-4. The ROM's analog loop-back (`rom_loopback_mode_en`) with the power amplifier off, to test without a
-   second board.
+## Three further leads (2026-12-28, later)
 
-If those fail too, the engine has to be taken as not connected to the converter on this chip.
+Same boards and place. The first two radiate nothing: the transmit chain stays off, or runs with the power
+amplifier blocks off. None of the three made the engine's samples appear.
+
+### 1. Which memory the engine uses
+
+- **Timing the processor's reads shows nothing.** 4,096 reads of either half take 20,494 cycles with the
+  engines idle, with the playback engine running at 40 or 80 MS/s and with a capture running, at all four
+  owner settings, 8 runs each ([log](logs/m15/run19-read-timing.log)). The control with a capture, which
+  certainly uses the memory, is the same, so the method cannot tell.
+- **Running both engines at once does** ([log](logs/m15/run20-shared-memory.log)). The memory is filled
+  with a mark, then the playback engine is started for 16,380 words and the capture for 4,096:
+
+| Owner (`MAC_DUMP_MODE`) | Words changed, lower half | upper half |
+|---|---|---|
+| 0 | 0 | 0 |
+| 1 | 0 | 8,189 (3 to 8,191) |
+| 2 | 8,189 (3 to 8,191) | 0 |
+| 3 | 8,189 (3 to 8,191) | 8,189 (0 to 8,188) |
+
+- The capture stores **at the playback engine's address and at its rate**: one receive sample per word at
+  40 MS/s although the capture was set to 16 MS/s, from the word the engine has reached to its last one. It
+  needs only the capture's run bit, no trigger, and goes on after the capture reports "done". With the
+  engine set to 2,000 words, words 3 to 2,000 change and nothing after them, although the capture counts on
+  to its own end.
+- With the capture's run bit clear the engine changes nothing, as found before.
+- So the engine addresses this memory: the lower half then the upper with owner 3, one half with owner 1 or
+  2 [inferred for reading: only the address was observed, through the capture's writes]. The transmit tests
+  above used owner 3 and tried 0, 1 and 2. Memory selection is not what is missing.
+- Capture and playback cannot be used together: the memory has one address for both.
+
+### 2. A loop on the chip, power amplifier off
+
+Front end in debug mode with these block values: receive RF block (0,1) 0, baseband block (1,1) `0x1f9`
+(transmit and receive baseband on together, the value of the ROM's `rom_set_loopback_gain`), baseband gain
+(1,2) `0x20`, power amplifier blocks (4,1) and (5,1) 0. Transmit not forced on in the front-end control.
+Source for comparison: the vendor's tone generator at step 64, 7 dB below full scale. Powers are in the
+units of the capture words, DC removed ([log](logs/m15/run21-loopback-vendor-tone.log)).
+
+| Loop-back switch (`rom_loopback_mode_en`) | (0,1) | (1,2) | Vendor tone at the own receiver |
+|---|---|---|---|
+| off | 0 | 0 | 35.3 dB at -2.5 MHz |
+| off | 0 | `0x20` | 41.3 dB at -2.5 MHz; 2.4 dB in all without the tone |
+| on | 0 | 0, `0x20`, `0x60` | -11.6, -6.2, -2.7 dB |
+| on | `0x184` (receive on) | `0x20` | 16.6 dB at +2.5 MHz |
+
+- Step 64 gives 2.5 MHz, so one step is 39 kHz [calculated: 40 MHz / 1,024].
+- The strong path is the one with the switch off. [inferred] It is a baseband path inside the chip; the
+  switch selects the path through the mixers instead, which is weak with the amplifier off. The row with the
+  receive RF block on was run once and not used again, since it may involve the antenna.
+
+The capture cannot observe the engine (lead 1), so two other observers were used.
+
+**The first words stored.** The engine plays a 2.5 MHz tone for 50 us, then the capture's run bit is set:
+from that moment the memory is written at the engine's address, and what is still on its way through the
+transmit and receive path is the first thing stored. With the vendor's tone switched off one register write
+after the run bit, the tone was seen dying out over 6 to 8 words in one run of two
+([log](logs/m15/run22-loopback-first-words.log)); the moment at which the run bit takes effect varies by
+about 30 words between runs.
+
+**The front end's estimator.** The vendor's calibration measures the receive level with a block of the
+front end (`0x3ff4607c`, results from `0x3ff460dc` on; read from the vendor code, not documented). It needs
+no memory, so the engine keeps reading while it runs. 4,096 samples take 51 us.
+
+| Source | Estimator, DC removed | First 16 stored words |
+|---|---|---|
+| Nothing | 2.8, 3.3 dB | – |
+| Vendor tone | **41.3, 41.3, 41.3 dB** | 41.3 dB |
+| Engine, zeros | 3.2, 3.3, 2.8 dB | -3.3, 2.2, 2.3 dB |
+| Engine, 2.5 MHz tone, amplitude 230 of 511 | **3.2, 3.2 dB** | -2.8, 1.8, 2.9 dB |
+| The same, started with bit 19, 20, 21, 20 to 27 of the control | 2.5 to 3.1 dB | -3.4 to -0.8 dB |
+| The same with bits 13:12 of the front-end control set | 3.0 dB | -3.2 dB |
+| The same with one front-end bit changed (list below) | 0.4 to 2.8 dB | -3.8 to -0.5 dB |
+| The same with the first four changed together | 0.3 dB | 2.0 dB |
+| Vendor tone with those four changed | 41.1 dB | 41.2 dB |
+
+Logs: [first words](logs/m15/run22-loopback-first-words.log), [estimator](logs/m15/run23-loopback-estimator.log).
+The first-word figures move by a few dB between runs because the samples toggle between two or three
+values; the listed samples show no tone in any engine run.
+
+Front-end bits, each a setting that the S2 and S3 vendor code makes and this chip's never does; the read-back
+during the run showed the new value in every case but the last:
+
+| Register | Change | At rest |
+|---|---|---|
+| `0x3ff450ec` bit 27 (the DAC rate on the S2 and S3) | 1 | `0xa7000040` |
+| `0x3ff450dc` bit 29 | 1 | `0xd85b1ffe` |
+| `0x3ff450f4` bit 8 | 0 | `0x00000300` |
+| `0x3ff450cc` bit 22 ("dpd_bypass" in the test firmware) | 0; it is 1 at rest | `0x004fffff` |
+| `0x3ff4609c` bit 27 | 1 | `0x76ffdfff` |
+| `0x3ff46090` bits 12:9 | `0xd`; the bits did not hold | `0x00000020` |
+
+Clearing `0x3ff450ec` bits 26:25 during the run gives all-zero samples: that is the reset of the data path.
+
+### 3. The same with transmit forced on, and on air
+
+Before it, 60 s of listening on channel 18 with both boards: no start delimiter on the ESP32, no frame on
+the S3 ([log](logs/m15/run24-listen-ch18.log)).
+
+**In the loop, transmit forced on in the front-end control** (bits 11:10 = 3), amplifier blocks still off,
+channel 18 ([log](logs/m15/run25-loopback-transmit-forced.log)):
+
+| Source | Estimator, DC removed |
+|---|---|
+| Nothing | -0.5 dB |
+| Vendor tone | 41.3, 41.1 dB |
+| Engine, zeros | 1.0, 1.3, 0.7 dB |
+| Engine, tone | 1.0, 1.4 dB |
+| Engine, tone, the four start variants | 0.6 to 1.0 dB |
+| Engine, tone, bits 13:12 set | 0.9 dB |
+| Engine, tone, each front-end bit, and the first four together | 0.8 to 2.0 dB |
+
+**On air**, lowest gain pair, playback of a 1 MHz tone in trains of 2,000 bursts, received by the S3 as in
+"Transmit" above, 2 snapshots each ([log](logs/m15/run26-s3-front-end-bits.log)):
+
+| Sent | Strongest bin near +-1 MHz over the reference |
+|---|---|
+| Nothing | 10.1, 8.4 dB |
+| Vendor tone (line near the carrier) | 38.3 dB in 1 of 2 snapshots, 40.6 dB in 1 of 3 |
+| Playback tone, no change | 9.0, 10.8 dB |
+| Each of the six front-end bits, debug-mode sequence | 8.4 to 12.2 dB |
+| `0x3ff4609c` bit 27 with the work-mode sequence, the state in which the S3 plays | 10.6, 9.2 dB |
+| The first four together, both sequences | 9.3 to 10.8 dB |
+
+- In several snapshots no burst was caught at all (segment power 22 to 23 dB, the noise), also with the
+  vendor tone. The on-air rows are therefore weaker evidence than the loop, where every run has its control.
+- The registers read inside a burst ([log](logs/m15/run26-s3-front-end-bits.log), line `tx state`) show
+  nothing unexpected: `0x3ff00024` reads `0x10000002`, bit 1 set, which rules out the one explanation that
+  a single register could have given.
+
+### Where the three leads leave it
+
+- The engine runs, counts, addresses the capture memory in the way the owner setting says, and reports
+  "done" on time. Its samples are not at the converter: a loop on the chip that shows the vendor's tone
+  38 dB above its floor shows nothing of the engine's, in 40 runs with transmit off and forced on, four
+  ways of starting, and six front-end settings.
+- Not excluded: a setting that no vendor code for any of the chips makes, and the fourth lead (the engine's
+  path being open only while the modem itself transmits). The loop makes both cheap to test without
+  radiating, apart from the Wi-Fi frame itself.
+- Without that, **the engine has to be taken as not connected to the converter on this chip**, and the
+  port ends at a receiver.
+
+### Receiving a known transmitter
+
+The first 60 s check of this session ran into a self-test of another board of ours, an ESP32-S3 with the
+gateway firmware at the same desk, sending 5-octet acknowledgement frames 20 ms apart on channel 18
+([log](logs/m15/run24-listen-ch18.log)). Receive gain index 64, default demodulator.
+
+| 20 s run | Start delimiters | Valid FCS | Bad FCS |
+|---|---|---|---|
+| 1 (the test began during it) | 73 | 73 | 0 |
+| 2 | 998 | 998 | 0 |
+| 3 | 998 | 998 | 0 |
+
+- The S3 used as sniffer next to it counted 2,123 frames in 42.5 s, which is 999 in 20 s [calculated]. So
+  about one frame in a thousand was missed in each full run, and none arrived damaged.
+- The frames arrived at the S3 sniffer at -57 to -65 dBm for the most part. It is one level and the
+  shortest frame there is; it is not a sensitivity figure.
+- Frame end to callback: 433 to 1,095 samples (27 to 68 us).
 
 ## Not shown
 
-- A frame of ours on air, and with it everything a gateway needs after that: which memory the engine reads,
-  chaining, transmit gain control beyond the lowest pair, the turnaround on air, the acknowledgement deadline.
+- A frame of ours on air, and with it everything a gateway needs after that: chaining, transmit gain
+  control beyond the lowest pair, the turnaround on air, the acknowledgement deadline.
 - Error rate and sensitivity, and what the analog filter does for them.
 - What the one-search-phase demodulator costs in sensitivity on this chip. On the S3 it was about 2 dB.
 - What stops the loop for 130 us about once in 20 s on a channel without frames (largest lag 2,149 and 2,202
@@ -534,4 +699,9 @@ Console at 115200 baud, one command per line, each answered with `done`:
 | `txframe n pa bb [amp] [seq]`, `txtone n pa bb [amp] [khz]`, `txtrain ...`, `txword n pa bb word` | **transmit** from the playback engine: frames, tone bursts 10 ms or 1 ms apart, a constant word |
 | `txvt n pa bb [att] [step]` | **transmits** the vendor's tone generator in 400 us bursts |
 | `txloop source [txon] [pa] [bb] [play]`, `lanes value` | capture while the engine plays; `txon` 1 or 2 **transmits** |
+| `fetch [txon] [rate80] [reps]` | times processor reads of each half; with `txon` it **transmits** the carrier leak |
+| `share owner play cap [how]` | playback and capture at once, then the words that changed. No transmission |
+| `lb rfrx bb gain src [arg] [fe]` | the loop on the chip, amplifier blocks off; sources and observers are listed in the source. `fe` bit 0 forces transmit on and needs `txallow` |
+| `tweak [when addr mask value]` | up to four register changes applied around each burst or loop run; without arguments: none |
+| `regs`, `spec`, `loopmarks 0\|1` | the registers that say who owns the transmit path; spectrum of the last snapshot; marks in place of the tone for `txloop` |
 | `frames 1` | print frame contents. Other people's traffic: do not publish it |

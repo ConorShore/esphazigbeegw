@@ -253,7 +253,11 @@ In this order. A to C1 do not transmit.
 If B fails in all three forms, the chip can be a sniffer for single short frames at best. If C1 or C2 fails,
 it can be a receiver but not a gateway.
 
-**Since measured:** A, B and B2 passed, B3 failed (not needed), C1 passed. C2 and D are open.
+**Since measured:** A, B and B2 passed, B3 failed (not needed), C1 passed. C2 failed: the vendor's tone was
+received, the engine's was not. D has nothing to measure without it. Later in the same measurement note:
+the engine addresses the capture memory as the owner setting says, but its samples do not arrive at
+the converter in a loop on the chip that shows the vendor's tone at 41 dB
+([M15](../measurements/M15-esp32-bringup.md), "Three further leads").
 
 ## 9. Open questions
 

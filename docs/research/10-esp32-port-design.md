@@ -15,7 +15,9 @@ Labels: **[M]** measured in M15. **[V]** read in code. **[D]** arithmetic. **[P]
 **Since this note was written** the first transmit tests were made
 ([M15](../measurements/M15-esp32-bringup.md#transmit-2026-12-28)): the front-end sequence of section 4
 transmits, but nothing the playback engine plays was received. Sections 4 and 7 describe a transmit path
-that does not exist yet; risk 1 of section 8 has occurred. Until that is solved the rest of this design has
+that does not exist yet; risk 1 of section 8 has occurred. Three further leads were followed
+([M15](../measurements/M15-esp32-bringup.md#three-further-leads-2026-12-28-later)) with the same result; one
+is left, and it needs a Wi-Fi channel. Until that is solved the rest of this design has
 no use beyond a receiver.
 
 - The portable components (`zb_phy`, `zb_mac`, `spinel`) and the boundary `rcp_radio_ops_t` stay as they are.

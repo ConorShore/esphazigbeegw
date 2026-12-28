@@ -1,0 +1,160 @@
+> ch 18
+ch=18 2440 MHz
+done
+> lb 0 0x1f9 0x20 11 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=11 arg=0x0 fe=4: cap=00000000 dac=00000000 fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb estimator: finished=1 after 51us, playback control then 00000000, dc=17.4,11.3 power with dc=26.4dB without=2.8dB (raw 4562240 2969728 221758)
+done
+> lb 0 0x1f9 0x20 10 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=10 arg=0x0 fe=4: cap=00000000 dac=00000000 fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb estimator: finished=1 after 51us, playback control then 00000000, dc=16.0,11.1 power with dc=41.4dB without=41.3dB (raw 4184576 2899776 7099533)
+done
+> lb 0 0x1f9 0x20 9 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=9 arg=0x0 fe=4: cap=00000000 dac=80003ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb estimator: finished=1 after 51us, playback control then 80003ffc, dc=16.8,11.1 power with dc=26.1dB without=3.2dB (raw 4399296 2902464 208037)
+done
+> lb 0 0x1f9 0x20 8 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=8 arg=0x0 fe=4: cap=00000000 dac=80003ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb estimator: finished=1 after 51us, playback control then 80003ffc, dc=16.8,11.1 power with dc=26.1dB without=3.2dB (raw 4401536 2920576 208976)
+done
+> lb 0 0x1f9 0x20 11 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=11 arg=0x0 fe=4: cap=00000000 dac=00000000 fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb estimator: finished=1 after 51us, playback control then 00000000, dc=16.7,11.1 power with dc=26.1dB without=3.3dB (raw 4390400 2915904 208061)
+done
+> lb 0 0x1f9 0x20 10 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=10 arg=0x0 fe=4: cap=00000000 dac=00000000 fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb estimator: finished=1 after 51us, playback control then 00000000, dc=15.8,10.9 power with dc=41.4dB without=41.3dB (raw 4145536 2859840 7092839)
+done
+> lb 0 0x1f9 0x20 9 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=9 arg=0x0 fe=4: cap=00000000 dac=80003ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb estimator: finished=1 after 51us, playback control then 80003ffc, dc=16.9,10.9 power with dc=26.1dB without=3.3dB (raw 4433536 2869120 208887)
+done
+> lb 0 0x1f9 0x20 8 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=8 arg=0x0 fe=4: cap=00000000 dac=80003ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb estimator: finished=1 after 51us, playback control then 80003ffc, dc=16.9,11.3 power with dc=26.2dB without=3.2dB (raw 4440576 2952704 212940)
+done
+> lb 0 0x1f9 0x20 8 0x80000 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=8 arg=0x80000 fe=4: cap=00000000 dac=80083ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb estimator: finished=1 after 51us, playback control then 80083ffc, dc=16.8,11.5 power with dc=26.2dB without=2.5dB (raw 4394496 3002688 211969)
+done
+> lb 0 0x1f9 0x20 8 0x100000 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=8 arg=0x100000 fe=4: cap=00000000 dac=80103ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb estimator: finished=1 after 51us, playback control then 80103ffc, dc=16.5,10.9 power with dc=26.0dB without=2.9dB (raw 4329792 2860288 201639)
+done
+> lb 0 0x1f9 0x20 8 0x200000 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=8 arg=0x200000 fe=4: cap=00000000 dac=80203ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb estimator: finished=1 after 51us, playback control then 80203ffc, dc=16.6,11.1 power with dc=26.1dB without=3.1dB (raw 4363008 2918336 206324)
+done
+> lb 0 0x1f9 0x20 8 0xff00000 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=8 arg=0xff00000 fe=4: cap=00000000 dac=8ff03ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb estimator: finished=1 after 51us, playback control then 8ff03ffc, dc=16.7,11.3 power with dc=26.1dB without=2.6dB (raw 4372544 2971072 209141)
+done
+> lb 0 0x1f9 0x20 8 0 12
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=8 arg=0x0 fe=12: cap=00000000 dac=80003ffc fe_ctrl=4103f300 i2c 0x67 reg 0=00
+lb estimator: finished=1 after 51us, playback control then 80003ffc, dc=16.6,11.2 power with dc=26.0dB without=3.0dB (raw 4346944 2931008 205809)
+done
+> ch 18
+ch=18 2440 MHz
+done
+> lb 0 0x1f9 0x20 10 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=10 arg=0x0 fe=4: cap=00000000 dac=00000000 fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb estimator: finished=1 after 51us, playback control then 00000000, dc=17.8,10.8 power with dc=41.4dB without=41.3dB (raw 4664448 2841664 7111987)
+done
+> lb 0 0x1f9 0x20 9 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=9 arg=0x0 fe=4: cap=00000000 dac=80003ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb estimator: finished=1 after 51us, playback control then 80003ffc, dc=18.5,11.1 power with dc=26.7dB without=2.8dB (raw 4839552 2909504 238551)
+done
+> tweak 0 0x3ff450ec 0x08000000 0x08000000
+tweaks=1
+done
+> lb 0 0x1f9 0x20 8 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=8 arg=0x0 fe=4: cap=00000000 dac=80003ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+tweak 0 when=0 3ff450ec mask=08000000 value=08000000: was a7000040, read af000040 during the burst, a7000040 now
+lb estimator: finished=1 after 51us, playback control then 80003ffc, dc=18.4,11.1 power with dc=26.6dB without=2.7dB (raw 4819840 2899584 236677)
+done
+> tweak
+tweaks=0
+done
+> tweak 0 0x3ff450dc 0x20000000 0x20000000
+tweaks=1
+done
+> lb 0 0x1f9 0x20 8 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=8 arg=0x0 fe=4: cap=00000000 dac=80003ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+tweak 0 when=0 3ff450dc mask=20000000 value=20000000: was d85a1ffe, read f85a1ffe during the burst, d85a1ffe now
+lb estimator: finished=1 after 51us, playback control then 80003ffc, dc=18.3,10.5 power with dc=26.5dB without=0.4dB (raw 4803200 2753344 228932)
+done
+> tweak
+tweaks=0
+done
+> tweak 0 0x3ff450f4 0x100 0
+tweaks=1
+done
+> lb 0 0x1f9 0x20 8 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=8 arg=0x0 fe=4: cap=00000000 dac=80003ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+tweak 0 when=0 3ff450f4 mask=00000100 value=00000000: was 00000300, read 00000200 during the burst, 00000300 now
+lb estimator: finished=1 after 51us, playback control then 80003ffc, dc=18.4,11.4 power with dc=26.7dB without=2.4dB (raw 4810496 2982912 239587)
+done
+> tweak
+tweaks=0
+done
+> tweak 0 0x3ff450cc 0x400000 0
+tweaks=1
+done
+> lb 0 0x1f9 0x20 8 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=8 arg=0x0 fe=4: cap=00000000 dac=80003ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+tweak 0 when=0 3ff450cc mask=00400000 value=00000000: was 004fffff, read 000fffff during the burst, 004fffff now
+lb estimator: finished=1 after 51us, playback control then 80003ffc, dc=18.5,11.1 power with dc=26.7dB without=2.8dB (raw 4840320 2918272 238988)
+done
+> tweak
+tweaks=0
+done
+> tweak 1 0x3ff4609c 0x08000000 0x08000000
+tweaks=1
+done
+> lb 0 0x1f9 0x20 8 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=8 arg=0x0 fe=4: cap=00000000 dac=80003ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+tweak 0 when=1 3ff4609c mask=08000000 value=08000000: was 76ffdfff, read 7effdfff during the burst, 76ffdfff now
+lb estimator: finished=1 after 51us, playback control then 80003ffc, dc=18.4,11.3 power with dc=26.7dB without=2.6dB (raw 4830976 2963072 240221)
+done
+> tweak
+tweaks=0
+done
+> tweak 1 0x3ff46090 0x1e00 0x1a00
+tweaks=1
+done
+> lb 0 0x1f9 0x20 8 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=8 arg=0x0 fe=4: cap=00000000 dac=80003ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+tweak 0 when=1 3ff46090 mask=00001e00 value=00001a00: was 00000020, read 00000020 during the burst, 00000020 now
+lb estimator: finished=1 after 51us, playback control then 80003ffc, dc=18.4,11.1 power with dc=26.7dB without=2.8dB (raw 4831744 2900032 237567)
+done
+> tweak
+tweaks=0
+done
+> tweak 0 0x3ff450ec 0x08000000 0x08000000
+tweaks=1
+done
+> tweak 0 0x3ff450dc 0x20000000 0x20000000
+tweaks=2
+done
+> tweak 0 0x3ff450f4 0x100 0
+tweaks=3
+done
+> tweak 0 0x3ff450cc 0x400000 0
+tweaks=4
+done
+> lb 0 0x1f9 0x20 8 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=8 arg=0x0 fe=4: cap=00000000 dac=80003ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+tweak 0 when=0 3ff450ec mask=08000000 value=08000000: was a7000040, read af000040 during the burst, a7000040 now
+tweak 1 when=0 3ff450dc mask=20000000 value=20000000: was d85a1ffe, read f85a1ffe during the burst, d85a1ffe now
+tweak 2 when=0 3ff450f4 mask=00000100 value=00000000: was 00000300, read 00000200 during the burst, 00000300 now
+tweak 3 when=0 3ff450cc mask=00400000 value=00000000: was 004fffff, read 000fffff during the burst, 004fffff now
+lb estimator: finished=1 after 51us, playback control then 80003ffc, dc=18.3,10.6 power with dc=26.5dB without=0.3dB (raw 4808832 2780608 230451)
+done
+> lb 0 0x1f9 0x20 10 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=10 arg=0x0 fe=4: cap=00000000 dac=00000000 fe_ctrl=4103c300 i2c 0x67 reg 0=00
+tweak 0 when=0 3ff450ec mask=08000000 value=08000000: was a7000040, read af000040 during the burst, a7000040 now
+tweak 1 when=0 3ff450dc mask=20000000 value=20000000: was d85a1ffe, read f85a1ffe during the burst, d85a1ffe now
+tweak 2 when=0 3ff450f4 mask=00000100 value=00000000: was 00000300, read 00000200 during the burst, 00000300 now
+tweak 3 when=0 3ff450cc mask=00400000 value=00000000: was 004fffff, read 000fffff during the burst, 004fffff now
+lb estimator: finished=1 after 51us, playback control then 00000000, dc=17.3,10.2 power with dc=41.2dB without=41.1dB (raw 4523712 2665216 6818423)
+done
