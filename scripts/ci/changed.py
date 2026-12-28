@@ -82,7 +82,7 @@ RULES = [
     # The firmware's sources are compiled into the host tests and the simulator, which the app's tests use;
     # the app's tests also read the partition table and the sdkconfig defaults.
     ("firmware/*", {"firmware", "host", "app"}),
-    ("host/tools/requirements.txt", {"host", "app"}),  # the pytest of both
+    ("host/tools/requirements.txt", {"host", "app", "fuzz_app"}),  # the pytest of all three
     ("host/*", {"host"}),
     # Everything else (scripts, third_party, this file, new top-level files): all of it.
 ]
@@ -174,7 +174,7 @@ def self_test():
          set(BUILDS)),
         (["host/gateway_firmware/requirements.in", "host/gateway_firmware/requirements.txt"], {"app", "image", "fuzz_app"}),
         (["host/gateway_firmware/Dockerfile"], {"app", "image", "fuzz_app"}),
-        (["host/tools/requirements.txt"], {"host", "app"}),
+        (["host/tools/requirements.txt"], {"host", "app", "fuzz_app"}),
         (["host/z2m/package.json", "host/z2m/package-lock.json"], {"host"}),
         (["scripts/ci/images/esp-idf/Dockerfile"], {"firmware"}),
         (["scripts/ci/sbom/requirements.in", "scripts/ci/sbom/requirements.txt"], {"firmware", "image"}),

@@ -268,6 +268,7 @@ static void op_process(void *p)
         clear_match();
         f.cb->radio_reset(f.cb_ctx, (rcp_reset_reason_t)(RCP_RESET_POWER_ON + fuzz_u8(f.in) % 9u));
         break;
+    default: break;
     }
 }
 static void op_platform_reset(void *p) { (void)p; }
@@ -337,13 +338,13 @@ static void feed(const uint8_t *d, size_t n)
 }
 
 /* The table that a lookup uses now holds exactly the addresses of the model. */
-#define CHECK_TABLE(table, model, pending)                                                         \
+#define CHECK_TABLE(table, model, pending, type)                                                   \
     do {                                                                                           \
         const uint32_t now_ = atomic_load(&(table).active);                                        \
         FUZZ_CHECK(now_ < 3 && (table).count[now_] == (model).count);                              \
         for (size_t i_ = 0; i_ < (model).count; i_++) {                                            \
             FUZZ_CHECK(match_model_has(&(model), (table).addr[now_][i_]));                         \
-            FUZZ_CHECK(pending(&f.match, (model).addr[i_]));                                       \
+            FUZZ_CHECK(pending(&f.match, (type)(model).addr[i_]));                                 \
         }                                                                                          \
     } while (0)
 
@@ -444,8 +445,8 @@ static bool event(uint8_t op, fuzz_in_t *in)
     case 11:
         f.again_len = fuzz_match_command(in, f.again);
         repeat();
-        CHECK_TABLE(f.match.shorts, f.shorts, zb_srcmatch_pending_short);
-        CHECK_TABLE(f.match.exts, f.exts, zb_srcmatch_pending_ext);
+        CHECK_TABLE(f.match.shorts, f.shorts, zb_srcmatch_pending_short, uint16_t);
+        CHECK_TABLE(f.match.exts, f.exts, zb_srcmatch_pending_ext, uint64_t);
         return true;
     default: break; /* only poll */
     }

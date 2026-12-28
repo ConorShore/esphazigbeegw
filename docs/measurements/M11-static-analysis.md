@@ -82,7 +82,7 @@ files, which are not in the table above. None is a defect of the firmware or of 
 | Tool | Findings | Group | Decision |
 |---|---|---|---|
 | cppcheck | 0 | | |
-| clang-tidy | 5 | `replay.c`: `realloc()` into the only pointer to the block (1), conversions between `char **` and `void *` (4) | Fixed: a second pointer, and the conversions written out. The program stopped if `realloc()` failed, so nothing was lost |
+| clang-tidy | 5 | `replay.c`: `realloc()` into the only pointer to the block (1), conversions between `char **` and `void *` (4) | Fixed: a second pointer, and the conversions written out. The program stopped if `realloc()` failed, so nothing was lost. Since then the list is one block, sized by counting the files first, and `realloc()` is gone |
 | clang-tidy | 2 | `fuzz_spinel.c`: a counter decremented inside a condition, implicit narrowing to `int8_t` | Fixed: written out |
 | gcc | 2 | `fuzz_host.h`: NULL as list of extended addresses, at `-O2`, in two programs | False positive: one of the two lists is always there. A check in the code says so now, and the analyser follows it |
 | ruff | 2 | `test_fuzz.py`: unused import, loop variable reassigned | Fixed |

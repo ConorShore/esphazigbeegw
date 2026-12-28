@@ -32,6 +32,7 @@ a shell script, reads the same files.
 | `firmware/bringup`, `firmware/bringup_coex` | the same, C and C++ | those and `cxx-gcc` |
 | `tests/host` with the simulator, the `sdr_radio` host test | GCC 13 on the pipeline's Linux runner | `c-common`, `c-gcc` |
 | the same, without sanitizers | clang 18 on the pipeline's Linux runner | `c-common`, `c-clang` |
+| the fuzz targets of `tests/host/fuzz` and the components they use, with libFuzzer and sanitizers | clang 18 on the pipeline's Linux runner | `c-common`, `c-clang` |
 | the same | Apple clang 21 on the development Mac | `c-common`, `c-clang` |
 
 One C file is compiled by neither: `tests/host/zb_phy/bench/xtensa/harness.c`, which `lx7sim.py` beside it builds for its cycle
@@ -111,6 +112,7 @@ warnings; [`idf_libc/`](idf_libc/README.md) has a header in front of each that s
 | Where | Warning | Why |
 |---|---|---|
 | `tests/host/zbtest.h`, `TEST()` | `-Wglobal-constructors` (clang) | The macro registers each test through a constructor function, so that a test needs no entry in a list. Switched off for that one function; GCC has no such warning |
+| `tests/host/fuzz/fuzz.h`, `fuzz_alloc()` | `-Wallocator-wrappers` (Apple clang) | The helper of the fuzz targets that returns a heap block of exactly the size asked for, or ends the program. Apple clang 21 reports that it "might be an allocator wrapper", which asks for a mark of Apple's typed allocator. It is a wrapper on purpose and runs in test programs only. Written as a macro it hides from GCC's analyzer that a failed allocation ends the program. GCC and clang 18 have no such warning |
 | `firmware/components/sdr_radio/src/sdr_rt.c`, two `switch` statements (`on_event`, `command`) | `-Wswitch-default` | **Waiting for a board.** Each names every enumerator. A `default: break;` changes the generated code of both functions: in `on_event` it moved the common exit and the branches to it (object files compared). Both run in the radio task, whose timing can only be measured on a board, so the labels are not added. The third `switch` of the file, in `tx_drive`, has its `default`: there the code stays the same |
 | `firmware/components/sdr_radio/src/sdr_rt.c`, the energy history in `rx_block()` | `-Wconditional-uninitialized` (clang) | **Waiting for a board.** The variable is reset when `measure` is set and read only while it still is; clang does not follow that. Initialising it always adds stores to every block inside a frame, where every cycle counts for the ACK. The Xtensa compiler does not report it |
 | `firmware/components/sdr_radio/src/sdr_exp.c`, `announce()` | `-Wformat-truncation` (GCC) | Link experiment only. The status line is built in pieces and is cut at the end of the buffer on purpose; every piece is guarded. GCC at level 2 reports each piece that could be cut |

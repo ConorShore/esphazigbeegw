@@ -444,8 +444,8 @@ Each step is a script in [`scripts/ci`](../scripts/ci), so the same checks run o
   shows up there. When a job starts to depend on a new file, add the file to `RULES` in that script; `scripts/ci/changed.py --self-test`
   runs with the lint.
 - **Branch protection requires one check per workflow:** `Firmware: result`, `Host tests: result`, `App image: result`, and the lint job
-  `Syntax and local details`. `Analysis: result` and `Fuzzing: result` are to be added after their first green run on GitHub (on 2026-12-27
-  they were not required); until then a failure there is shown but does not prevent a merge. A result job fails if a job of its workflow
+  `Syntax and local details`. `Analysis: result` and `Fuzzing: result` have had green runs on GitHub and are not required yet (2026-12-28);
+  until they are, a failure there is shown but does not prevent a merge. A result job fails if a job of its workflow
   failed or was cancelled; a skipped job counts as passed. Jobs can therefore be renamed or added without touching the protection.
 - **Every finding of an analyser fails its job, except CodeQL's**, which are listed under "Security", "Code scanning" on GitHub. By GitHub's
   documentation code scanning also adds a check of its own to a pull request, which fails on new alerts of severity error, high or critical;
@@ -565,9 +565,9 @@ Dependabot opens pull requests on GitHub, weekly, for releases that are at least
 |---|---|---|---|
 | GitHub actions, by commit | `.github/workflows/*.yml` | Dependabot, all in one pull request | Every workflow that changed, `release.yml` as a dry run |
 | ESP-IDF, tag and digest | `scripts/ci/images/esp-idf/Dockerfile` | Dependabot | All firmware builds and the release dry run. **Needs a board**, see below |
-| Base image of the update app, digest | `host/gateway_firmware/Dockerfile` | Dependabot, new builds of the same versions only | The app's tests and image |
+| Base image of the update app, digest | `host/gateway_firmware/Dockerfile` | Dependabot, new builds of the same versions only | The app's tests, image and fuzzing |
 | Python and Alpine version of that image | the same line | By hand; `pins.py` reports | The same |
-| Python packages of the update app, with hashes | `host/gateway_firmware/requirements.in`, `.txt` | Dependabot | The app's tests and image |
+| Python packages of the update app, with hashes | `host/gateway_firmware/requirements.in`, `.txt` | Dependabot | The app's tests, image and fuzzing |
 | Analysers from PyPI, with hashes | `scripts/ci/analysis/requirements.in`, `.txt` | Dependabot | All analysers |
 | pyserial and pytest of the host tools | `host/tools/requirements.txt` | Dependabot | Host tests, the app's tests |
 | Zigbee2MQTT, zigbee-on-host and what they need | `host/z2m/package.json`, `package-lock.json` | Dependabot, all in one pull request | Host tests: the simulator against zigbee-on-host, Zigbee2MQTT against a fake RCP. Joining a device is not tested |
@@ -580,8 +580,8 @@ Dependabot opens pull requests on GitHub, weekly, for releases that are at least
 | Reference sources of the PHY, by commit | `third_party/esp32s3-zigbee-sdr` | By hand; `pins.py` reports | Everything. **Needs a board** |
 | Python 3.12 and Node 24 of the jobs | `host-tests.yml`, `lint.yml`, `host/z2m/package.json` | By hand; `pins.py` reports | The host tests |
 
-Not pinned, so a change comes without a commit here: what the runners have installed (among it clang 18); what `apt` installs (Ninja, cppcheck, GCC 14: the
-version hardly changes within an Ubuntu release); the packages that pytest needs; pip itself. CodeQL's version belongs to the pinned action.
+Not pinned, so a change comes without a commit here: what the runners have installed (among it clang 18); what `apt` installs (Ninja, cppcheck, GCC 14, clang with its libFuzzer: the
+version hardly changes within an Ubuntu release; `libclang-rt-18-dev` in `fuzz.yml` carries the LLVM version of the release in its name); the packages that pytest needs; pip itself. CodeQL's version belongs to the pinned action.
 
 - **One place for each image.** Dependabot reads neither the `container:` line of a workflow nor a script. The images are therefore in a
   `Dockerfile` that nothing is built from, and `firmware.yml`, `release.yml`, `vulnerabilities.yml`, `release_assets.py` and `analyze.sh` read its `FROM` line.
@@ -589,7 +589,7 @@ version hardly changes within an Ubuntu release); the packages that pytest needs
   requirements file or `package.json` has no entry in `dependabot.yml`, or if two places that must agree do not.
 - **A new ESP-IDF fails the lint on purpose**, because Dependabot's pull request is not complete: after the board check, raise the version in
   `scripts/env.sh` and sections 1 and 2 as well.
-- **A new Python for the update app** is raised in its `Dockerfile`, in `host-tests.yml` and in `dependabot.yml`, and `requirements.txt` is
+- **A new Python for the update app** is raised in its `Dockerfile`, in `host-tests.yml`, `fuzz.yml` and in `dependabot.yml`, and `requirements.txt` is
   made again ([section 16](#rules-for-the-app)).
 - **What may be merged on green checks alone:** actions, analysers, the tools of the bills of materials, host tools, the analysers' container, `host/z2m`, and new builds of the
   app's base image. Read the release notes of an action that `release.yml` uses. The app's Python packages too, except

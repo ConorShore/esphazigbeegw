@@ -61,6 +61,7 @@ static bool on_event(void *ctx, const zb_demod_event_t *ev)
         FUZZ_CHECK(rec.state != 0);
         rec.state = 0;
         break;
+    default: FUZZ_CHECK(false); break; /* a kind that the header does not have */
     }
     return (unsigned)ev->kind != rec.stop_at;
 }

@@ -187,7 +187,7 @@ defects only on the paths the tests take.
 
 **Today.** All four inputs have targets, with a workflow for the pipeline, and their inputs are regression tests
 ([DEVELOPMENT, section 9](DEVELOPMENT.md#9-tests)); runs of 10 to 15 minutes per C target found no crash, and three defects in the update app were fixed
-([M12](measurements/M12-fuzzing.md)). Left: the first run on GitHub, and `sdr_radio`, `board` and `firmware/rcp`, which no target covers.
+([M12](measurements/M12-fuzzing.md)). Left: the first nightly run on GitHub, and `sdr_radio`, `board` and `firmware/rcp`, which no target covers.
 
 **First plan.**
 
@@ -322,7 +322,7 @@ part is in the build that the list does not name.
 **Since 2026-12-27** Dependabot's alerts, its security updates and private vulnerability reporting are on, and a daily run compares the bills of
 materials of `main` and of the latest release with the databases ([VULNERABILITIES.md](VULNERABILITIES.md): what is watched, what fails the run,
 what to do with a finding, and how both ways were tested). Contrary to the plan below, alerts do not cover the actions, which are pinned by commit.
-Open: a link from the security policy once there is one, and a finding as an issue or a code-scanning alert, which needs a permission the
+Open: a finding as an issue or a code-scanning alert, which needs a permission the
 workflow does not have. The text below is the plan as it was.
 
 **Today.** On GitHub, secret scanning is on; Dependabot's alerts, its security updates and private vulnerability reporting are off.

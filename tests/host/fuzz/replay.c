@@ -53,18 +53,26 @@ static void run_path(const char *path)
     DIR *d = opendir(path);
     if (!d)
         die(path);
-    char **names = NULL;
+    /* Counted first, so that the list is one block: GCC's analyzer loses the names over a realloc(). */
+    size_t cap = 0;
+    while (readdir(d))
+        cap++;
+    rewinddir(d);
+    char **names = (char **)fuzz_alloc(cap * sizeof *names);
     size_t n = 0;
-    for (struct dirent *e; (e = readdir(d));) {
+    while (n < cap) {
+        const struct dirent *e = readdir(d);
+        if (!e)
+            break;
         if (e->d_name[0] == '.')
             continue;
-        const size_t len = strlen(path) + strlen(e->d_name) + 2;
-        char **more = (char **)realloc((void *)names, (n + 1) * sizeof *names);
-        if (!more)
-            abort();
-        names = more;
-        names[n] = fuzz_alloc(len);
-        snprintf(names[n++], len, "%s/%s", path, e->d_name);
+        const size_t dir = strlen(path), name = strlen(e->d_name);
+        names[n] = fuzz_alloc(dir + name + 2);
+        /* Not snprintf(): GCC cannot see that the block is long enough and reports a cut-off string. */
+        memcpy(names[n], path, dir + 1);
+        names[n][dir] = '/';
+        memcpy(names[n] + dir + 1, e->d_name, name + 1);
+        n++;
     }
     closedir(d);
     if (n)

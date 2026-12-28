@@ -292,7 +292,9 @@ def consistent():
     same("ESP-IDF (after a new one has run on a board: docs/DEVELOPMENT.md, \"Updates of what the project pins\")",
          (IDF, image(IDF)[2]), ("scripts/env.sh", find(r"esp-idf-(v[\d.]+)\}", "scripts/env.sh")))
     same("Python of the update app (requirements.txt has to be made again with the new one)",
-         (APP, app_base()[0]), (HOST_TESTS, app_python()), (DEPENDABOT_YML, not_above("home-assistant/base-python")))
+         (APP, app_base()[0]), (HOST_TESTS, app_python()), (DEPENDABOT_YML, not_above("home-assistant/base-python")),
+         *((f, v) for f, text in workflows.items()
+           for v in re.findall(r"python-version: '([\d.]+)' # the Python of host/gateway_firmware/Dockerfile", text)))
     same("Ubuntu", (ANALYSIS, image(ANALYSIS)[2]), (DEPENDABOT_YML, not_above("ubuntu")),
          *((f, v) for f, text in workflows.items() for v in re.findall(r"\bubuntu-(\d\d\.\d\d)\b", text)))
     same("Node", ("host/z2m/package.json", find(r'"node": "\^(\d+)"', "host/z2m/package.json")),
