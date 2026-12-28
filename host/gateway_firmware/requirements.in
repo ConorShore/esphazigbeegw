@@ -3,7 +3,7 @@
 #   pip-compile --generate-hashes --strip-extras --output-file=requirements.txt requirements.in
 esptool==5.7.0
 pyserial==3.5
-paho-mqtt==2.1.0
+paho-mqtt==2.2.0
 click<9
 rich_click<2
 reedsolo<1.8
