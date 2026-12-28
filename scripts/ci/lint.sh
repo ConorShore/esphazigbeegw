@@ -1,10 +1,10 @@
 #!/bin/sh
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Cheap checks on every tracked file:  scripts/ci/lint.sh [shell|python|node|warnings|details|all]
-#   shell    sh -n on *.sh and on files that start with a sh or bash "#!" line
+#   shell    sh -n on *.sh and on files that start with a sh or bash "#!" line; self-test of scripts/ci/coverage.sh
 #   python   compile every *.py, warnings as errors (nothing is written, nothing is imported or run); self-tests of
-#            scripts/ci/changed.py, pins.py, sbom/sbom.py and sbom/scan.py; pins that have to agree with each other,
-#            and a Dependabot entry for each (scripts/ci/pins.py --consistent)
+#            scripts/ci/changed.py, coverage_report.py, pins.py, sbom/sbom.py and sbom/scan.py; pins that have to
+#            agree with each other, and a Dependabot entry for each (scripts/ci/pins.py --consistent)
 #   node     node --check on *.mjs and *.js
 #   warnings no build file or source of ours escapes the compiler warning rule (firmware/warnings/check.py),
 #            preceded by that script's self-test
@@ -36,6 +36,7 @@ lint_shell() {
         $sh -n "$f" || { echo "shell: syntax error in $f" >&2; FAIL=1; }
     done < "$LIST"
     echo "shell: $n file(s) parsed"
+    scripts/ci/coverage.sh self-test || FAIL=1
 }
 
 lint_python() {
@@ -59,6 +60,7 @@ sys.exit(1 if bad else 0)' || FAIL=1
     python3 scripts/ci/pins.py --consistent || FAIL=1
     python3 scripts/ci/sbom/sbom.py --self-test || FAIL=1
     python3 scripts/ci/sbom/scan.py --self-test || FAIL=1
+    python3 scripts/ci/coverage_report.py --self-test || FAIL=1
 }
 
 lint_node() {

@@ -278,6 +278,35 @@ scripts/ci/fuzz.sh python 60              # the parsers of the update app; runs 
   (`FUZZ_SEED`, `FUZZ_CASE`).
 - Results: [M12](measurements/M12-fuzzing.md).
 
+**Coverage**: which lines and branches the tests above reach. It is reported, and no limit fails a check: a line that was reached has run,
+which does not mean that a test would notice if it were wrong.
+
+```sh
+scripts/ci/coverage.sh docker             # the C code. On Linux with GCC: scripts/ci/coverage.sh
+COVERAGE=1 scripts/ci/host-tests.sh app   # the update app; the same tests, also on a Mac
+scripts/ci/coverage.sh summary            # the tables, as Markdown
+```
+
+- C: `zb_phy`, `zb_mac` and `spinel` as reached by `ctest`, **the replayed fuzzing inputs included**, and `sdr_radio` apart, by its own host test.
+  The code is compiled for this without optimisation and without sanitizers, with warnings as errors
+  like everywhere else. It takes GCC on Linux, because Apple's `gcov` has no JSON output.
+- Update app: the `gateway_firmware` package with coverage.py, in the test process and in the Python processes that the tests start.
+  Use Python 3.14 (`python3 --version`), as the pipeline does: which lines count depends on the version, so another one gives another number.
+  After a change of version delete `build/ci-host-app/venv` and `build/ci-coverage/venv`, which keep the old one.
+  Continuous integration deals the tests out over four parts. A part reaches less than all tests together, so it reports no number and
+  only leaves its raw data; `coverage.sh app 4` combines the four and fails if one is missing. The same by hand, one after the other because
+  they share a build folder:
+
+  ```sh
+  rm -rf build/ci-report/app-coverage-data  # parts measured from other source would give a wrong number
+  for p in 1 2 3 4; do SHARD=$p/4 COVERAGE=1 scripts/ci/host-tests.sh app || break; done
+  scripts/ci/coverage.sh app 4
+  ```
+
+- The tests' own code is not counted. Neither are `board`, `firmware/rcp`, the bring-up projects, the host tools and the scripts, for which
+  there is no number at all.
+- Numbers, and what else is left out: [M14](measurements/M14-coverage.md).
+
 **Compile check of the pure C components for the chip** (needs ESP-IDF, not a board):
 `. scripts/env.sh && idf.py -C tests/host/target_check build`.
 
@@ -377,6 +406,7 @@ Results go in [`docs/measurements/`](measurements), one document per milestone o
 | [M11](measurements/M11-static-analysis.md) | static analysis: the first findings and what was decided about each |
 | [M12](measurements/M12-fuzzing.md) | fuzzing of the parsers and the simulated board: coverage, findings |
 | [M13](measurements/M13-compiler-warnings.md) | compiler warnings with every flag on, counted before any fix |
+| [M14](measurements/M14-coverage.md) | which lines and branches of the C code and of the update app the tests reach |
 
 Before committing logs, remove network keys, hardware addresses, LAN addresses and other people's traffic.
 
@@ -431,7 +461,7 @@ Each step is a script in [`scripts/ci`](../scripts/ci), so the same checks run o
 | Workflow | Checks | Locally |
 |---|---|---|
 | Lint | `sh -n` on shell scripts, Python compiled without running it and with warnings as errors, `node --check`, the check that no build file or source escapes the warning rule ([section 17](#17-compiler-warnings)), and the guard below | `scripts/ci/lint.sh` |
-| Host tests | Section 9 on Linux with GCC: `ctest` with the address and undefined-behaviour sanitizers and again with the thread sanitizer; the `sdr_radio` host test as product, with `RETRY_GAP_US=3000` and in link-experiment modes 0, 1 and 3; the unit tests, the simulator and the `sdr_radio` host test (product and link-experiment mode 1) built and run with clang 18 and `-Weverything`; Zigbee2MQTT of `host/z2m` against a fake RCP; `pytest` on the host tools; `pytest` on the update app with Python 3.14, its hashed requirements and `rcp_sim` (tests that need an ESP-IDF build are skipped; they are dealt out over four parts that run side by side, each on its own runner, see `SHARD` in `tests/host/gateway_firmware/conftest.py`) | `scripts/ci/host-tests.sh`; the thread sanitizer, clang and the app are steps of their own: `scripts/ci/host-tests.sh tsan`, `... clang`, `... app` |
+| Host tests | Section 9 on Linux with GCC: `ctest` with the address and undefined-behaviour sanitizers and again with the thread sanitizer; the `sdr_radio` host test as product, with `RETRY_GAP_US=3000` and in link-experiment modes 0, 1 and 3; the unit tests, the simulator and the `sdr_radio` host test (product and link-experiment mode 1) built and run with clang 18 and `-Weverything`; Zigbee2MQTT of `host/z2m` against a fake RCP; `pytest` on the host tools; `pytest` on the update app with Python 3.14, its hashed requirements and `rcp_sim` (tests that need an ESP-IDF build are skipped; they are dealt out over four parts that run side by side, each on its own runner, see `SHARD` in `tests/host/gateway_firmware/conftest.py`). The app's tests also measure their coverage, which one more job combines from the four parts, and a job of its own measures that of the C code | `scripts/ci/host-tests.sh`; the thread sanitizer, clang and the app are steps of their own: `scripts/ci/host-tests.sh tsan`, `... clang`, `... app`; coverage: section 9 |
 | Firmware | In the `espressif/idf:v6.1.1` image: `firmware/rcp`, the link-experiment images 0, 1 and 3 through `scripts/build-xp.sh` with its limit of 3,000 bytes, both bring-up projects and `tests/host/target_check`; and our components once more with the build options that are off in all of those (`scripts/ci/firmware-options.sh`, compiled and not linked). Each build job puts image size and the bytes free below `0x3FCB0000` in its summary. For `rcp` also the [bill of materials](#bills-of-materials) | `. scripts/env.sh && scripts/ci/firmware-build.sh rcp` |
 | App image | The update app's container image, built from its `Dockerfile` with the build arguments of the Home Assistant Supervisor, natively for aarch64 and amd64; then the program is started in it without network or board, and the image's [bill of materials](#bills-of-materials) is made | `scripts/ci/app-image.sh` (needs Docker; your machine's architecture only) |
 | Analysis | Tools that read the code without running it: cppcheck, clang-tidy and GCC's `-fanalyzer` on the C code that compiles without ESP-IDF; ruff with its security rules on Python; shellcheck; actionlint and zizmor on the workflows. CodeQL for C and Python, as a second opinion. If the container image of `analyze.sh docker` or the script changes, all but CodeQL once more in that container | `scripts/ci/analyze.sh docker` (needs Docker), or on Linux `scripts/ci/analyze.sh`. `python`, `shell` and `actions` alone also run on a Mac without Docker |
@@ -457,10 +487,27 @@ Each step is a script in [`scripts/ci`](../scripts/ci), so the same checks run o
 - **A crash found by fuzzing fails `Fuzzing: result`.** The input, also minimised, is in the artifacts of the run. The nightly run keeps what
   it has found in the cache and the next one goes on from there, so a pull request can meet a crash that is older than its change. GitHub
   stops nightly runs after 60 days without activity in the repository.
+- **Coverage is reported, not required.** The tables are in the summaries of the jobs `Coverage of the C code` and `Coverage of the update app`,
+  on a pull request that can change them and on every push to `main`. The second one combines the data of the four parts of the app's tests;
+  a part alone shows no number. No percentage fails a job; a failing test does, and so does a measurement that cannot be made, for
+  instance because the data of a part is missing.
+- **The badges in the [README](../README.md) show the last run on `main`.** Those for workflows come from GitHub. `Analysis` includes the
+  CodeQL jobs, but stays green when CodeQL finds something: it says that CodeQL ran, and its findings are under "Security". `Fuzzing`
+  includes the nightly runs. The two for coverage are drawn by shields.io from small files on the branch
+  [`badges`](https://github.com/ConorShore/esphazigbeegw/tree/badges), which has a history of its own and nothing else on it. After a push
+  to `main`, when both coverage jobs of `Host tests` have passed, the job `Publish the coverage badges` turns their results into these
+  files ([`coverage_report.py`](../scripts/ci/coverage_report.py)) and pushes them if they changed
+  ([`publish-badges.sh`](../scripts/ci/publish-badges.sh)). Nobody edits them by hand. It is the only job of these workflows that may push
+  to the repository; it never runs for a pull request, and `main` is protected against it. If one of the two coverage jobs fails or `main` has moved on in the meantime, the old numbers stay.
+  If only the publishing fails, for instance because GitHub refuses the push, the badge `Host tests` turns red too although every test passed: the
+  run shows which job it was.
+  The badge shows lines, rounded down, so 100 % means every line: "portable C coverage" is `zb_phy`, `zb_mac` and `spinel` together, without
+  `sdr_radio`, `board` and `firmware/rcp`; "app coverage" is the update app. Colours: from 90 % bright green, 80 % green, 70 % yellow-green, 60 % yellow, 50 % orange,
+  below that red. shields.io and GitHub keep a picture for some minutes.
 - **There is no board in it.** Nothing is flashed and nothing is measured. A green run means that the code builds and the logic
   tests pass on Linux; a radio change still needs the measurement that [CONTRIBUTING.md](../CONTRIBUTING.md) asks for.
 - **These six upload no firmware image.** They upload reports only: sizes, an excerpt of the link map, build, test and analysis logs,
-  fuzzing inputs.
+  coverage data, fuzzing inputs.
   `UPLOAD_FIRMWARE_BINARIES` at the top of [`firmware.yml`](../.github/workflows/firmware.yml) is `'false'`: an image may be handed out
   only together with its source ([Licensing](LICENSING.md)), and a release does that.
 - **Link-experiment mode 2 is not built**, here or anywhere else without `XP_ALLOW_HIGH_POWER=1` (`scripts/build-xp.sh`).
@@ -474,7 +521,7 @@ Each step is a script in [`scripts/ci`](../scripts/ci), so the same checks run o
   [Updates of what the project pins](#updates-of-what-the-project-pins).
 - The compiler cache of the firmware jobs is saved by runs on `main`; a branch saves one only if it found none.
 - **The runners are Linux only.** macOS remains the system the project is developed on (sections 1 to 5), and the scripts in
-  `scripts/ci` run there unchanged; GitHub just does not run them on macOS for you.
+  `scripts/ci` run there unchanged, except the coverage of the C code, which takes Docker there; GitHub just does not run them on macOS for you.
 
 ### Firmware releases
 
@@ -571,9 +618,10 @@ Dependabot opens pull requests on GitHub, weekly, for releases that are at least
 | Analysers from PyPI, with hashes | `scripts/ci/analysis/requirements.in`, `.txt` | Dependabot | All analysers |
 | pyserial and pytest of the host tools | `host/tools/requirements.txt` | Dependabot | Host tests, the app's tests |
 | Zigbee2MQTT, zigbee-on-host and what they need | `host/z2m/package.json`, `package-lock.json` | Dependabot, all in one pull request | Host tests: the simulator against zigbee-on-host, Zigbee2MQTT against a fake RCP. Joining a device is not tested |
-| System of the analysers' container, digest | `scripts/ci/images/analysis/Dockerfile` | Dependabot, new builds of the same Ubuntu only | All analysers in that container |
+| System of the analysers' container, digest. `coverage.sh docker` uses it too | `scripts/ci/images/analysis/Dockerfile` | Dependabot, new builds of the same Ubuntu only | All analysers in that container. No job runs `coverage.sh docker` |
 | Ubuntu release | that file, and `runs-on` in the workflows | By hand; `pins.py` reports | Everything |
 | shellcheck, actionlint, with hashes | `scripts/ci/analysis/downloads.txt` | By hand with `pins.py --raise-downloads`; `pins.py` reports | All analysers |
+| coverage.py, with hashes | `scripts/ci/coverage/requirements.in`, `.txt` | Dependabot | The app's tests, which run under it, and the job that combines their four parts |
 | `esp-idf-sbom` and the schema check, with hashes | `scripts/ci/sbom/requirements.in`, `.txt` | Dependabot | The bills of materials, in the firmware and app image jobs |
 | syft and grype, with hashes | `scripts/ci/sbom/downloads.txt` | By hand with `pins.py --raise-downloads`; `pins.py` reports | The same, and the search for vulnerabilities |
 | Radio driver, by commit | `scripts/fetch-deps.sh` | By hand; `pins.py` reports commits that touch the parts used here | Everything. **Needs a board** |
@@ -584,15 +632,15 @@ Not pinned, so a change comes without a commit here: what the runners have insta
 version hardly changes within an Ubuntu release; `libclang-rt-18-dev` in `fuzz.yml` carries the LLVM version of the release in its name); the packages that pytest needs; pip itself. CodeQL's version belongs to the pinned action.
 
 - **One place for each image.** Dependabot reads neither the `container:` line of a workflow nor a script. The images are therefore in a
-  `Dockerfile` that nothing is built from, and `firmware.yml`, `release.yml`, `vulnerabilities.yml`, `release_assets.py` and `analyze.sh` read its `FROM` line.
+  `Dockerfile` that nothing is built from, and `firmware.yml`, `release.yml`, `vulnerabilities.yml`, `release_assets.py`, `analyze.sh` and `coverage.sh` read its `FROM` line.
 - **The lint checks the pins** (`pins.py --consistent`, offline). It fails if a workflow names an image itself, if a `Dockerfile`,
   requirements file or `package.json` has no entry in `dependabot.yml`, or if two places that must agree do not.
 - **A new ESP-IDF fails the lint on purpose**, because Dependabot's pull request is not complete: after the board check, raise the version in
   `scripts/env.sh` and sections 1 and 2 as well.
-- **A new Python for the update app** is raised in its `Dockerfile`, in `host-tests.yml`, `fuzz.yml` and in `dependabot.yml`, and `requirements.txt` is
+- **A new Python for the update app** is raised in its `Dockerfile`, in `host-tests.yml` (two jobs), `fuzz.yml` and in `dependabot.yml`, and `requirements.txt` is
   made again ([section 16](#rules-for-the-app)).
-- **What may be merged on green checks alone:** actions, analysers, the tools of the bills of materials, host tools, the analysers' container, `host/z2m`, and new builds of the
-  app's base image. Read the release notes of an action that `release.yml` uses. The app's Python packages too, except
+- **What may be merged on green checks alone:** actions, analysers, coverage.py, the tools of the bills of materials, host tools,
+  the analysers' container, `host/z2m`, and new builds of the app's base image. Read the release notes of an action that `release.yml` uses. The app's Python packages too, except
   `esptool` and `pyserial`, which write the flash of a real board: run `rehearse` and `update` on a spare one first, also for a new Python.
   Users get none of the app's changes until its version is raised.
 - **What needs a board:** ESP-IDF, the radio driver and the PHY sources. The radio path depends on timing and on private functions of the
@@ -682,8 +730,8 @@ one script that compiles C, the `sdr_radio` host test's, reads the same lists.
 - A new target of ours (an `idf_component_register`, `add_executable` or `add_library`) calls `zb_warnings(<target>)`. The lint fails
   if one does not ([`check.py`](../firmware/warnings/check.py)).
 - Before a pull request, build what you touched. Section 9 and `scripts/ci/firmware-build.sh <target>` do it with warnings as errors;
-  `scripts/ci/host-tests.sh clang` is the build with clang's `-Weverything`, and `scripts/ci/firmware-options.sh` compiles the code behind
-  build options that are off everywhere else.
+  `scripts/ci/host-tests.sh clang` is the build with clang's `-Weverything`, `scripts/ci/coverage.sh` builds with the same lists
+  and without optimisation, and `scripts/ci/firmware-options.sh` compiles the code behind build options that are off everywhere else.
 - Fix a warning by saying what the code means: the cast that was implied, the type that was meant, the prototype that was missing. A cast
   that hides a truncation or a wrong sign is not a fix. If the warning points at a defect, fix the defect and add a test.
 - In `sdr_radio` and on the receive and transmit path ([section 11](#11-rules-for-the-radio-loop)), compare the object file before

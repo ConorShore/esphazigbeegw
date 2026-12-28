@@ -31,7 +31,8 @@ a shell script, reads the same files.
 | `firmware/components`, `firmware/rcp`, `tests/host/target_check` | Xtensa GCC 15.2 of ESP-IDF v6.1.1 | `c-common`, `c-gcc`, `c-gcc14`, `c-gcc15` |
 | `firmware/bringup`, `firmware/bringup_coex` | the same, C and C++ | those and `cxx-gcc` |
 | `tests/host` with the simulator, the `sdr_radio` host test | GCC 13 on the pipeline's Linux runner | `c-common`, `c-gcc` |
-| the same, without sanitizers | clang 18 on the pipeline's Linux runner | `c-common`, `c-clang` |
+| the same for the coverage measurement (`scripts/ci/coverage.sh`), with `-O0 --coverage` and without sanitizers | GCC 13 on the pipeline's Linux runner | `c-common`, `c-gcc` |
+| `tests/host` with the simulator, the `sdr_radio` host test, without sanitizers | clang 18 on the pipeline's Linux runner | `c-common`, `c-clang` |
 | the fuzz targets of `tests/host/fuzz` and the components they use, with libFuzzer and sanitizers | clang 18 on the pipeline's Linux runner | `c-common`, `c-clang` |
 | the same | Apple clang 21 on the development Mac | `c-common`, `c-clang` |
 

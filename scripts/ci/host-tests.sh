@@ -20,6 +20,10 @@
 #              Tests that want an ESP-IDF build (firmware/*/build) are skipped where there is none.
 #              SHARD=2/4 runs the second quarter of them only (tests/host/gateway_firmware/conftest.py);
 #              the pipeline runs four such parts side by side. Without SHARD: all of them
+#              COVERAGE=1: also measure which lines and branches of the app they reach, with coverage.py
+#              (scripts/ci/coverage). The result goes to build/ci-report/coverage; coverage.sh summary shows it.
+#              With SHARD=2/4 there is no result, because a part reaches less than all tests together: the raw data
+#              goes to build/ci-report/app-coverage-data/data.2, and "coverage.sh app 4" combines the four
 #   summary    what the logs so far say, as Markdown (for the job summary)
 # No board, no ESP-IDF. Build output goes to build/ci-host*, logs to build/ci-report/host.
 # NODE: the Node 24 binary, default the first "node" on PATH. tests/host looks only in Homebrew's folders,
@@ -111,7 +115,9 @@ do_clang() {
 
 do_pytest() {
     # tee hides pytest's exit status in plain sh, and the summary line alone does not show a warning that
-    # is raised when the session ends: keep the status.
+    # is raised when the session ends: keep the status. "set -e" ends the braces before a failure is written,
+    # so the status of an earlier run has to go first.
+    rm -f "$REPORT/pytest.log" "$REPORT/pytest.status"
     { "$PY" -W error -m pytest -W error host/tools -p no:cacheprovider --junit-xml "$REPORT/pytest-junit.xml" 2>&1
       echo $? > "$REPORT/pytest.status"; } | tee "$REPORT/pytest.log"
     [ "$(cat "$REPORT/pytest.status")" = 0 ] &&
@@ -120,6 +126,13 @@ do_pytest() {
 
 do_app() {
     d=$ROOT/build/ci-host-app
+    part=${SHARD:+${SHARD%%/*}}
+    parts=$ROOT/build/ci-report/app-coverage-data
+    # Before anything can fail: a failed run must not leave the coverage of an earlier one.
+    if [ "${COVERAGE:-}" = 1 ]; then
+        rm -f "$ROOT/build/ci-report/coverage/app.json"
+        [ -z "$part" ] || rm -f "$parts/data.$part"
+    fi
     [ -x "$d/venv/bin/python" ] || python3 -m venv "$d/venv"
     "$d/venv/bin/python" -m pip install --quiet --disable-pip-version-check --require-hashes \
         -r host/gateway_firmware/requirements.txt
@@ -131,14 +144,34 @@ do_app() {
         > "$REPORT/app-sim-build.log" &&
         cmake --build "$d/sim" --target rcp_sim >> "$REPORT/app-sim-build.log" ||
         { cat "$REPORT/app-sim-build.log"; echo "app: rcp_sim did not build" >&2; exit 1; }
-    rm -f "$REPORT/app.log"
+    rm -f "$REPORT/app.log" "$REPORT/app.status" # the status: see do_pytest
+    set --
+    if [ "${COVERAGE:-}" = 1 ]; then
+        "$d/venv/bin/python" -m pip install --quiet --disable-pip-version-check --require-hashes \
+            -r scripts/ci/coverage/requirements.txt
+        rm -rf "$d/coverage"
+        mkdir -p "$d/coverage" "$ROOT/build/ci-report/coverage"
+        # Absolute, for the processes that the tests start in other folders.
+        export ZB_ROOT="$ROOT" COVERAGE_RCFILE="$ROOT/scripts/ci/coverage/app.coveragerc" COVERAGE_FILE="$d/coverage/data"
+        set -- -m coverage run
+    fi
     # PYTHONWARNINGS: also in the processes the tests start.
-    { RCP_SIM=$d/sim/rcp_sim/rcp_sim PYTHONWARNINGS=error "$d/venv/bin/python" -W error -m pytest -W error \
+    { RCP_SIM=$d/sim/rcp_sim/rcp_sim PYTHONWARNINGS=error "$d/venv/bin/python" -W error "$@" -m pytest -W error \
         tests/host/gateway_firmware -p no:cacheprovider \
         -rs --junit-xml "$REPORT/app-junit.xml" 2>&1
       echo $? > "$REPORT/app.status"; } | tee "$REPORT/app.log"
-    [ "$(cat "$REPORT/app.status")" = 0 ] &&
-        grep -Eq '^=+ [0-9]+ passed(, [0-9]+ (skipped|deselected|xfailed))* in ' "$REPORT/app.log"
+    [ "$(cat "$REPORT/app.status")" = 0 ] || return 1
+    grep -Eq '^=+ [0-9]+ passed(, [0-9]+ (skipped|deselected|xfailed))* in ' "$REPORT/app.log" || return 1
+    [ $# -gt 0 ] || return 0
+    "$d/venv/bin/python" -m coverage combine --quiet
+    if [ -n "$part" ]; then
+        mkdir -p "$parts"
+        mv "$d/coverage/data" "$parts/data.$part"
+        echo "coverage: raw data of part $SHARD in build/ci-report/app-coverage-data/data.$part"
+        return 0
+    fi
+    "$d/venv/bin/python" -m coverage json --quiet -o "$d/coverage/app.json"
+    python3 scripts/ci/coverage_report.py app "$d/coverage/app.json" "$ROOT/build/ci-report/coverage/app.json"
 }
 
 do_summary() {

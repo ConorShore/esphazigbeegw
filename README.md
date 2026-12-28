@@ -3,6 +3,10 @@
 [![Host tests](https://github.com/ConorShore/esphazigbeegw/actions/workflows/host-tests.yml/badge.svg?branch=main)](https://github.com/ConorShore/esphazigbeegw/actions/workflows/host-tests.yml)
 [![Firmware](https://github.com/ConorShore/esphazigbeegw/actions/workflows/firmware.yml/badge.svg?branch=main)](https://github.com/ConorShore/esphazigbeegw/actions/workflows/firmware.yml)
 [![Lint](https://github.com/ConorShore/esphazigbeegw/actions/workflows/lint.yml/badge.svg?branch=main)](https://github.com/ConorShore/esphazigbeegw/actions/workflows/lint.yml)
+[![Static analysis, CodeQL included](https://github.com/ConorShore/esphazigbeegw/actions/workflows/analysis.yml/badge.svg?branch=main)](https://github.com/ConorShore/esphazigbeegw/actions/workflows/analysis.yml)
+[![Fuzzing](https://github.com/ConorShore/esphazigbeegw/actions/workflows/fuzz.yml/badge.svg?branch=main)](https://github.com/ConorShore/esphazigbeegw/actions/workflows/fuzz.yml)
+[![Lines of the portable C code reached by the tests](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FConorShore%2Fesphazigbeegw%2Fbadges%2Fcoverage-c.json)](docs/measurements/M14-coverage.md)
+[![Lines of the update app reached by the tests](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FConorShore%2Fesphazigbeegw%2Fbadges%2Fcoverage-app.json)](docs/measurements/M14-coverage.md)
 
 **A USB Zigbee gateway for Home Assistant, made from a plain ESP32-S3.**
 

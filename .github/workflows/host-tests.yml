@@ -2,6 +2,12 @@
 # The host tests of docs/DEVELOPMENT.md section 9, on Linux. No board and no ESP-IDF are involved.
 # Run the same locally:  scripts/ci/host-tests.sh
 # Linux runners only. On macOS, where the project is developed, run the same script by hand.
+# It also measures which code the tests reach. The C code has a job of its own. The parts of the update app's tests
+# measure the app, and one more job combines their data. The result is reported; no limit fails a check. A push to main
+# puts the numbers on the badges in README.md. What is counted: docs/measurements/M14-coverage.md.
+#
+# The coverage uploads say "overwrite", because a later job reads them. If a job is run again, its earlier attempt has
+# left an artifact of the same name in the run, and the download could take that one.
 name: Host tests
 
 on:
@@ -26,6 +32,7 @@ jobs:
     outputs:
       host: ${{ steps.changed.outputs.host }}
       app: ${{ steps.changed.outputs.app }}
+      coverage: ${{ steps.changed.outputs.coverage }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -168,6 +175,8 @@ jobs:
         part: [1, 2, 3, 4]
     env:
       SHARD: ${{ matrix.part }}/${{ strategy.job-total }}
+    outputs:
+      parts: ${{ strategy.job-total }} # the same from every part; app-coverage expects the data of that many
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -176,14 +185,27 @@ jobs:
         with:
           python-version: '3.14' # the Python of host/gateway_firmware/Dockerfile
           cache: pip
-          cache-dependency-path: host/gateway_firmware/requirements.txt
+          cache-dependency-path: |
+            host/gateway_firmware/requirements.txt
+            scripts/ci/coverage/requirements.txt
       - name: Install Ninja
         run: command -v ninja || { sudo apt-get update -q && sudo apt-get install -y -q ninja-build; }
       - name: Update app against a simulated board (pytest)
+        env:
+          # Measured in the same run, which hardly takes longer for it. A part leaves raw data and shows no number.
+          COVERAGE: '1'
         run: scripts/ci/host-tests.sh app
       - name: Summary
         if: always()
         run: scripts/ci/host-tests.sh summary >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the coverage data of this part
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app-coverage-data-${{ matrix.part }} # must not match "coverage-*", which the job "badges" fetches
+          path: build/ci-report/app-coverage-data/
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 14 # after that app-coverage cannot be run again without the parts
       - name: Upload test logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -191,6 +213,70 @@ jobs:
           name: host-test-logs-app-${{ matrix.part }}
           path: build/ci-report/host/
           if-no-files-found: ignore
+          retention-days: 14
+
+  # One number from the data of all parts. If a part failed, this is skipped and there is none.
+  app-coverage:
+    name: Coverage of the update app
+    needs: [changes, app]
+    if: needs.changes.outputs.app == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          # The same as in the job "app", or the number is wrong: which lines count depends on the version.
+          python-version: '3.14' # the Python of host/gateway_firmware/Dockerfile
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: app-coverage-data-*
+          path: build/ci-report/app-coverage-data
+          merge-multiple: true
+      - name: Combine the parts
+        env:
+          PARTS: ${{ needs.app.outputs.parts }}
+        run: scripts/ci/coverage.sh app "$PARTS"
+      - name: Summary
+        run: scripts/ci/coverage.sh summary >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the coverage
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-app
+          path: build/ci-report/coverage/
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 14
+
+  coverage:
+    name: Coverage of the C code
+    needs: changes
+    if: needs.changes.outputs.coverage == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Ninja
+        run: command -v ninja || { sudo apt-get update -q && sudo apt-get install -y -q ninja-build; }
+      - name: zb_phy, zb_mac and spinel (ctest)
+        run: scripts/ci/coverage.sh c
+      - name: sdr_radio (real-time layer against simulated hardware)
+        run: scripts/ci/coverage.sh sdr_radio
+      - name: Summary
+        if: always()
+        run: scripts/ci/coverage.sh summary >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the coverage and the logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-c
+          path: build/ci-report/coverage/
+          if-no-files-found: ignore
+          overwrite: true # a failed attempt uploads too, perhaps without the results
           retention-days: 14
 
   sdr-radio:
@@ -225,12 +311,37 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  # The numbers of this run for the badges in README.md. Only after a push to main, and only if both coverage jobs
+  # passed, which for the app means all its parts too. It is not part of "Host tests: result", which exists for pull requests.
+  badges:
+    name: Publish the coverage badges
+    needs: [app-coverage, coverage]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write # the only job here that can write. It pushes to the branch "badges" and to no other
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: coverage-*
+          path: measured
+      - name: Make the badge files
+        run: python3 scripts/ci/coverage_report.py badges badges measured/coverage-c/c.json measured/coverage-app/app.json
+      - name: Push them to the branch "badges"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/ci/publish-badges.sh badges "https://github.com/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+
   # The one check that branch protection requires of this workflow. A job that was skipped because the change
   # cannot affect it counts as passed; a failed or cancelled one does not.
   result:
     name: 'Host tests: result'
     if: always()
-    needs: [changes, unit, tsan, clang, app, sdr-radio]
+    needs: [changes, unit, tsan, clang, app, app-coverage, coverage, sdr-radio]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

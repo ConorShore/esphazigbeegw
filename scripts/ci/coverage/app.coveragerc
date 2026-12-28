@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# coverage.py for the update app's tests. host-tests.sh sets ZB_ROOT, COVERAGE_RCFILE and COVERAGE_FILE.
+[run]
+branch = true
+source = ${ZB_ROOT}/host/gateway_firmware/gateway_firmware
+parallel = true
+# The app and its tests start Python processes. "subprocess" measures those too, "_exit" writes down what a process
+# reached before it ends itself with os._exit(). A process that is killed leaves nothing.
+patch = subprocess, _exit
+
+# The data holds absolute paths. "coverage combine" turns those of another checkout into those of this one, for the parts
+# that the pipeline measures on several machines (scripts/ci/coverage.sh app). Not relative_files: that is relative to the
+# folder a process starts in, so a process that starts in another folder would name the same file differently.
+[paths]
+app =
+    ${ZB_ROOT}/host/gateway_firmware/gateway_firmware
+    */host/gateway_firmware/gateway_firmware

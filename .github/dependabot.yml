@@ -47,6 +47,16 @@ updates:
     groups:
       sbom-tools:
         patterns: ['*']
+  # coverage.py, for the update app's tests.
+  - package-ecosystem: pip
+    directory: /scripts/ci/coverage
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      coverage:
+        patterns: ['*']
   - package-ecosystem: pip
     directory: /host/tools
     schedule:
