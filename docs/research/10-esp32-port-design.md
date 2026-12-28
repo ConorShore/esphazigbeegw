@@ -20,7 +20,9 @@ that does not exist yet; risk 1 of section 8 has occurred. Three further leads w
 is left, and it needs a Wi-Fi channel. Then a transmitter that does not use the engine was built and
 works ([M15](../measurements/M15-esp32-bringup.md#transmitting-with-the-stepped-tone-generator-2026-12-28-night)):
 the processor steps the vendor's tone generator once per chip. Sections 4 and 7 would have to be rewritten
-for it: no sample memory, no chaining, one core busy for the length of a frame. Until that is solved the rest of this design has
+for it: no sample memory, no chaining, one core busy for the length of a frame. The RCP firmware has since
+been brought up with a second driver next to the S3's instead of the chip layer of section 2
+([M16](../measurements/M16-esp32-rcp.md)); `firmware/rcp_esp32/partitions.csv` is option A of section 6. Until that is solved the rest of this design has
 no use beyond a receiver.
 
 - The portable components (`zb_phy`, `zb_mac`, `spinel`) and the boundary `rcp_radio_ops_t` stay as they are.
@@ -189,7 +191,10 @@ app writes the unused slot and one `otadata` sector, and refuses a board whose l
 | B. One layout for all boards | Shrink both slots to fit 4 MB everywhere | One table, one set of addresses in the app | Every installed S3 board has slot 1 at `0x310000`. Moving it means rewriting the partition table in the field, which the app does not do and which bricks the board if interrupted. Still needs a second release file, because the chips differ |
 | C. ESP32 without update slots | One application partition; updates only by cable | Nothing to change in the app | The app cannot update the board at all. Not a product |
 
-**Recommendation: A**, and not before the radio works: until then the ESP32 builds are bring-up and test
+**Decided 2026-12-28: A**, two slots of 1,984 KiB; `firmware/rcp_esp32/partitions.csv` has it. The app, the
+manifest and the release files are not adapted yet.
+
+**Recommendation at the time of writing: A**, and not before the radio works: until then the ESP32 builds are bring-up and test
 images flashed by cable, which need no release file. Nothing in the release pipeline, the update app or the
 S3 partition table has been changed.
 

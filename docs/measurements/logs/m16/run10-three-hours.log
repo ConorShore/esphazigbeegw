@@ -1,0 +1,43 @@
+== Zigbee2MQTT with the ESP32 as radio, channel 18, joining closed, the knob half a metre from the board.
+== Watched 19:15 to 22:15 on 2026-12-28. One line per action that arrived: time, action, link quality.
+== Other lines of the Zigbee2MQTT log in that time: none with level warning or error, no leave, no join.
+19:54:37 toggle 65
+19:54:38 brightness_step_down 72
+19:54:38 toggle 72
+19:54:39 brightness_step_up 85
+19:54:39 brightness_step_up 85
+19:54:40 brightness_step_down 85
+19:54:41 rotate_left 85
+19:54:41 rotate_left 85
+19:54:41 double 85
+19:54:42 rotate_right 92
+19:54:42 rotate_right 92
+20:41:29 double 92
+20:41:30 brightness_step_up 92
+20:41:31 brightness_step_down 92
+20:41:31 brightness_step_down 92
+20:41:32 brightness_step_down 92
+20:41:32 brightness_step_down 85
+20:41:33 brightness_step_down 85
+20:41:33 brightness_step_down 85
+20:41:34 brightness_step_up 85
+20:41:34 brightness_step_up 85
+20:41:38 brightness_step_down 85
+20:41:39 double 85
+21:29:45 single 85
+21:29:46 rotate_right 85
+21:29:46 rotate_right 85
+21:29:47 double 85
+21:29:47 rotate_left 85
+21:29:47 single 85
+21:29:48 double 85
+21:29:48 rotate_right 85
+22:07:22 single 85
+22:07:22 rotate_left 92
+22:07:23 single 92
+22:07:23 rotate_left 92
+22:07:23 rotate_right 92
+22:07:24 double 92
+22:07:24 single 92
+== 38 actions in four groups (11, 12, 8, 7), 41, 47, 48 and 38 minutes apart; link quality 65 to 92.
+== At 22:15 Zigbee2MQTT was still running.

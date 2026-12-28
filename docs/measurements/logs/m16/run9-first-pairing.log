@@ -1,0 +1,101 @@
+== 62 s on channel 18 before: ESP32: 0 frames, 0 damaged on the serial link; S3: 0 frames, 0 damaged on the serial link
+== Zigbee2MQTT log: Home Assistant discovery lines and payload details left out, addresses and keys replaced
+MQTT broker on mqtt://127.0.0.1:1883
+Starting Zigbee2MQTT without watchdog.
+[2026-12-28 18:55:49] info: 	z2m: Logging to console, file (filename: log.log)
+[2026-12-28 18:55:49] info: 	z2m: Starting Zigbee2MQTT version 2.14.4 (commit #11eb3b11)
+[2026-12-28 18:55:49] info: 	z2m: Starting zigbee-herdsman (11.3.0)
+[2026-12-28 18:55:49] info: 	zh:adapter:transport: Serial port opened
+[2026-12-28 18:55:49] info: 	ot-rcp-driver: ======== Driver starting ========
+[2026-12-28 18:55:49] info: 	ot-rcp-driver: Protocol version: 4.3
+[2026-12-28 18:55:49] info: 	ot-rcp-driver: NCP version: ESPHAZIGBEEGW/0.2.0-dev; ESP32; Dec 28 2026
+[2026-12-28 18:55:49] info: 	ot-rcp-driver: Interface type: 3
+[2026-12-28 18:55:49] info: 	ot-rcp-driver: RCP API version: 12
+[2026-12-28 18:55:49] info: 	ot-rcp-driver: RCP min host API version: 4
+[2026-12-28 18:55:49] info: 	ot-rcp-driver: ======== Driver started ========
+[2026-12-28 18:55:49] info: 	ot-rcp-driver: ======== Network starting ========
+[2026-12-28 18:55:49] info: 	ot-rcp-driver: ======== Network started (PHY: txPower=-45dBm rssi=-84dBm rxSensitivity=-92dBm ccaThreshold=-75dBm) ========
+[2026-12-28 18:55:49] info: 	z2m: zigbee-herdsman started (reset)
+[2026-12-28 18:55:49] info: 	z2m: Coordinator firmware version: '{"meta":{"apiVersion":12,"major":4,"minor":3,"revision":"https://github.com/Nerivec/zigbee-on-host (using: ESPHAZIGBEEGW/0.2.0-dev; ESP32; Dec 28 2026)","version":"E
+[2026-12-28 18:55:49] info: 	z2m: Currently 0 devices are joined.
+[2026-12-28 18:55:49] info: 	z2m: Connecting to MQTT server at mqtt://127.0.0.1:1883
+[2026-12-28 18:55:49] info: 	z2m: Connected to MQTT server
+[2026-12-28 18:55:49] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/bridge/state', payload '{"state":"online"}'
+[2026-12-28 18:55:50] info: 	z2m: Started frontend on port 127.0.0.1:8080
+[2026-12-28 18:55:50] info: 	z2m: Zigbee2MQTT started!
+[2026-12-28 19:02:52] info: 	z2m: Zigbee: allowing new devices to join.
+[2026-12-28 19:02:52] info: 	stack-context: Allowed joins for 180 seconds (self=true)
+[2026-12-28 19:02:52] info: 	nwk-gp-handler: Entered Green Power commissioning mode for 180 seconds
+[2026-12-28 19:02:52] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/bridge/response/permit_join', payload '{"data":{"time":180},"status":"ok"}'
+[2026-12-28 19:02:59] warning: 	frame-handler: <-x- NWK Rejecting replay frame src16=32427:N counter=2879
+[2026-12-28 19:03:01] info: 	zh:controller: Interview for '0xDEVICE' started
+[2026-12-28 19:03:01] info: 	z2m: Device '0xDEVICE' joined
+[2026-12-28 19:03:01] info: 	z2m: Starting interview of '0xDEVICE'
+[2026-12-28 19:03:01] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/bridge/event', payload '{"data":{"friendly_name":"0xDEVICE","ieee_address":"0xDEVICE"},"type":"device_joined"}'
+[2026-12-28 19:03:01] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/bridge/event', payload '{"data":{"friendly_name":"0xDEVICE","ieee_address":"0xDEVICE","status":"started"},"type":
+[2026-12-28 19:03:02] info: 	zh:controller:device: Device '0xDEVICE' is only compliant to revision '21' of the Zigbee specification (current revision: 23).
+[2026-12-28 19:03:09] info: 	zh:controller: Succesfully interviewed '0xDEVICE'
+[2026-12-28 19:03:09] info: 	z2m: Successfully interviewed '0xDEVICE', device has successfully been paired
+[2026-12-28 19:03:09] info: 	z2m: Device '0xDEVICE' is supported, identified as: HOBEIAN Smart knob (ZG-101ZD)
+[2026-12-28 19:03:09] info: 	z2m: Configuring '0xDEVICE'
+[2026-12-28 19:03:09] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/bridge/event', payload '{"data":{"definition":{"description":"Smart knob","exposes":[{"access":1,"label":"Action 
+[2026-12-28 19:03:12] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE', payload '{"battery":100,"linkquality":92,"voltage":3000}'
+[2026-12-28 19:03:14] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE', payload '{"action":"hold","battery":100,"linkquality":85,"voltage":3000}'
+[2026-12-28 19:03:14] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE/action', payload 'hold'
+[2026-12-28 19:03:15] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE', payload '{"battery":100,"linkquality":85,"voltage":3000}'
+[2026-12-28 19:03:15] info: 	z2m: Successfully configured '0xDEVICE' (definition v0.0.0)
+[2026-12-28 19:03:16] warning: 	z2m: Device '0xDEVICE' left the network
+[2026-12-28 19:03:16] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/bridge/event', payload '{"data":{"friendly_name":"0xDEVICE","ieee_address":"0xDEVICE"},"type":"device_leave"}'
+[2026-12-28 19:03:23] warning: 	frame-handler: <-x- NWK Rejecting replay frame src16=34960:N counter=2945
+[2026-12-28 19:03:25] info: 	zh:controller: Interview for '0xDEVICE' started
+[2026-12-28 19:03:25] info: 	z2m: Device '0xDEVICE' joined
+[2026-12-28 19:03:25] info: 	z2m: Starting interview of '0xDEVICE'
+[2026-12-28 19:03:25] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/bridge/event', payload '{"data":{"friendly_name":"0xDEVICE","ieee_address":"0xDEVICE"},"type":"device_joined"}'
+[2026-12-28 19:03:25] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/bridge/event', payload '{"data":{"friendly_name":"0xDEVICE","ieee_address":"0xDEVICE","status":"started"},"type":
+[2026-12-28 19:03:26] info: 	zh:controller: Succesfully interviewed '0xDEVICE'
+[2026-12-28 19:03:26] info: 	z2m: Successfully interviewed '0xDEVICE', device has successfully been paired
+[2026-12-28 19:03:26] info: 	z2m: Device '0xDEVICE' is supported, identified as: HOBEIAN Smart knob (ZG-101ZD)
+[2026-12-28 19:03:26] info: 	z2m: Configuring '0xDEVICE'
+[2026-12-28 19:03:26] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/bridge/event', payload '{"data":{"definition":{"description":"Smart knob","exposes":[{"access":1,"label":"Action 
+[2026-12-28 19:03:29] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE', payload '{"battery":100,"linkquality":92,"voltage":3000}'
+[2026-12-28 19:03:32] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE', payload '{"battery":100,"linkquality":92,"voltage":3000}'
+[2026-12-28 19:03:32] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE', payload '{"battery":100,"linkquality":92,"operation_mode":"event","voltage":3000}'
+[2026-12-28 19:03:33] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE', payload '{"battery":100,"linkquality":92,"operation_mode":"event","voltage":3000}'
+[2026-12-28 19:03:33] info: 	z2m: Successfully configured '0xDEVICE' (definition v0.0.0)
+[2026-12-28 19:03:33] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE', payload '{"battery":100,"linkquality":92,"operation_mode":"event","voltage":2900}'
+[2026-12-28 19:03:42] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE', payload '{"battery":100,"linkquality":92,"operation_mode":"event","voltage":2900}'
+[2026-12-28 19:03:44] info: 	z2m: Zigbee: disabling joining new devices.
+[2026-12-28 19:03:44] info: 	stack-context: Disallowed joins
+[2026-12-28 19:03:44] info: 	nwk-gp-handler: Exited Green Power commissioning mode
+[2026-12-28 19:03:44] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/bridge/response/permit_join', payload '{"data":{"time":0},"status":"ok"}'
+[2026-12-28 19:03:53] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE', payload '{"battery":100,"linkquality":92,"operation_mode":"event","voltage":2900}'
+[2026-12-28 19:04:03] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE', payload '{"battery":100,"linkquality":92,"operation_mode":"event","voltage":2900}'
+== nine minutes later: the knob turned by hand
+[2026-12-28 19:13:14] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE', payload '{"action":"rotate_right","battery":100,"linkquality":92,"operation_mode":"event","voltage
+[2026-12-28 19:13:14] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE/action', payload 'rotate_right'
+[2026-12-28 19:13:15] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE', payload '{"action":"rotate_left","battery":100,"linkquality":92,"operation_mode":"event","voltage"
+[2026-12-28 19:13:15] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE/action', payload 'rotate_left'
+[2026-12-28 19:13:16] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE', payload '{"action":"rotate_left","battery":100,"linkquality":92,"operation_mode":"event","voltage"
+[2026-12-28 19:13:16] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE/action', payload 'rotate_left'
+[2026-12-28 19:13:16] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE', payload '{"battery":100,"linkquality":92,"operation_mode":"command","voltage":2900}'
+[2026-12-28 19:13:16] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE', payload '{"action":"brightness_step_down","action_step_size":13,"action_transition_time":0.1,"batt
+[2026-12-28 19:13:16] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE/action', payload 'brightness_step_down'
+[2026-12-28 19:13:17] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE', payload '{"action":"toggle","battery":100,"linkquality":85,"operation_mode":"command","voltage":29
+[2026-12-28 19:13:17] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE/action', payload 'toggle'
+[2026-12-28 19:13:17] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE', payload '{"action":"color_temperature_step_down","action_color_temperature_delta":-20,"action_step
+[2026-12-28 19:13:17] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE/action', payload 'color_temperature_step_down'
+[2026-12-28 19:13:17] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE', payload '{"action":"brightness_step_down","action_step_size":39,"action_transition_time":0.2,"batt
+[2026-12-28 19:13:17] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE/action', payload 'brightness_step_down'
+[2026-12-28 19:13:17] warning: 	frame-handler: <-x- NWK Rejecting replay frame src16=34960:11871832183211755495 counter=2992
+[2026-12-28 19:13:17] warning: 	frame-handler: <-x- NWK Rejecting replay frame src16=34960:11871832183211755495 counter=2992
+[2026-12-28 19:13:17] warning: 	frame-handler: <-x- NWK Rejecting replay frame src16=34960:11871832183211755495 counter=2992
+[2026-12-28 19:13:18] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE', payload '{"action":"brightness_step_down","action_step_size":26,"action_transition_time":0.1,"batt
+[2026-12-28 19:13:18] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE/action', payload 'brightness_step_down'
+[2026-12-28 19:13:18] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE', payload '{"action":"color_temperature_step_down","action_color_temperature_delta":-60,"action_step
+[2026-12-28 19:13:18] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE/action', payload 'color_temperature_step_down'
+[2026-12-28 19:13:19] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE', payload '{"action":"color_temperature_step_down","action_color_temperature_delta":-60,"action_step
+[2026-12-28 19:13:19] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE/action', payload 'color_temperature_step_down'
+[2026-12-28 19:13:19] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE', payload '{"action":"brightness_step_down","action_step_size":13,"action_transition_time":0.1,"batt
+[2026-12-28 19:13:19] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE/action', payload 'brightness_step_down'
+[2026-12-28 19:13:19] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE', payload '{"action":"double","battery":100,"linkquality":47,"operation_mode":"command","voltage":29
+[2026-12-28 19:13:19] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE/action', payload 'double'

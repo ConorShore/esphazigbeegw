@@ -1,0 +1,22 @@
+== 62 s on channel 18 before, both boards sniffing: ESP32: 0 frames, 0 damaged on the serial link; S3: 0 frames, 0 damaged on the serial link
+== reference: the S3 sends 300 frames; level reported by the ESP32 firmware, dBm and count:    4 -59;  10 -58;  11 -57; 275 -56;
+== steps: 100 frames of 20 octets from the ESP32 bring-up firmware (work-mode sequence), level at the S3 sniffer
+ncotx ch=18 variant=1 pa=0x0 bb=0x0 steps=13 att=28 chip=120 cycles invert=0: 100 frames o
+STEP att=28 pa=0 bb=0: received 100 of 100, level min/median/max -103 -70 -61 dBm
+ncotx ch=18 variant=1 pa=0x0 bb=0x0 steps=13 att=20 chip=120 cycles invert=0: 100 frames o
+STEP att=20 pa=0 bb=0: received 100 of 100, level min/median/max -94 -69 -62 dBm
+ncotx ch=18 variant=1 pa=0x0 bb=0x0 steps=13 att=12 chip=120 cycles invert=0: 100 frames o
+STEP att=12 pa=0 bb=0: received 99 of 100, level min/median/max -92 -66 -60 dBm
+ncotx ch=18 variant=1 pa=0x0 bb=0x0 steps=13 att=4 chip=120 cycles invert=0: 100 frames of
+STEP att=4 pa=0 bb=0: received 99 of 100, level min/median/max -97 -65 -62 dBm
+ncotx ch=18 variant=1 pa=0x0 bb=0x0 steps=13 att=0 chip=120 cycles invert=0: 100 frames of
+STEP att=0 pa=0 bb=0: received 100 of 100, level min/median/max -95 -63 -60 dBm
+== the eight lines below are from the run that failed before reaching either board: no ncotx line, nothing was sent
+STEP att=0 pa=0 bb=0x08: received 0 of 100, level min/median/max - - - dBm
+STEP att=0 pa=0 bb=0x10: received 0 of 100, level min/median/max - - - dBm
+STEP att=0 pa=0 bb=0x18: received 0 of 100, level min/median/max - - - dBm
+STEP att=0 pa=0 bb=0x20: received 0 of 100, level min/median/max - - - dBm
+STEP att=0 pa=0 bb=0x28: received 0 of 100, level min/median/max - - - dBm
+STEP att=0 pa=0 bb=0x30: received 0 of 100, level min/median/max - - - dBm
+STEP att=0 pa=0 bb=0x38: received 0 of 100, level min/median/max - - - dBm
+STEP att=0 pa=0 bb=0x40: received 0 of 100, level min/median/max - - - dBm

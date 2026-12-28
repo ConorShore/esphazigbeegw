@@ -1,0 +1,49 @@
+== 62 s on channel 18 before, both boards sniffing: ESP32: 0 frames, 0 damaged on the serial link; S3: 0 frames, 0 damaged on the serial link
+== steps: 100 frames of 20 octets from the ESP32 bring-up firmware (work-mode sequence), level at the S3 sniffer
+== att: tone below full scale in quarter dB; pa, bb: gain codes
+ncotx ch=18 variant=1 pa=0x0 bb=0x0 steps=13 att=0 chip=120 cycles invert=0: 100 frames of
+STEP att=0 pa=0 bb=0: received 100 of 100, level min/median/max -94 -66 -60 dBm
+ncotx ch=18 variant=1 pa=0x0 bb=0x8 steps=13 att=0 chip=120 cycles invert=0: 100 frames of
+STEP att=0 pa=0 bb=0x08: received 100 of 100, level min/median/max -93 -61 -59 dBm
+ncotx ch=18 variant=1 pa=0x0 bb=0x10 steps=13 att=0 chip=120 cycles invert=0: 100 frames o
+STEP att=0 pa=0 bb=0x10: received 100 of 100, level min/median/max -94 -64 -59 dBm
+ncotx ch=18 variant=1 pa=0x0 bb=0x18 steps=13 att=0 chip=120 cycles invert=0: 100 frames o
+STEP att=0 pa=0 bb=0x18: received 100 of 100, level min/median/max -96 -60 -58 dBm
+ncotx ch=18 variant=1 pa=0x0 bb=0x20 steps=13 att=0 chip=120 cycles invert=0: 100 frames o
+STEP att=0 pa=0 bb=0x20: received 100 of 100, level min/median/max -96 -61 -59 dBm
+ncotx ch=18 variant=1 pa=0x0 bb=0x28 steps=13 att=0 chip=120 cycles invert=0: 100 frames o
+STEP att=0 pa=0 bb=0x28: received 100 of 100, level min/median/max -96 -60 -58 dBm
+ncotx ch=18 variant=1 pa=0x0 bb=0x30 steps=13 att=0 chip=120 cycles invert=0: 100 frames o
+STEP att=0 pa=0 bb=0x30: received 100 of 100, level min/median/max -94 -60 -57 dBm
+ncotx ch=18 variant=1 pa=0x0 bb=0x38 steps=13 att=0 chip=120 cycles invert=0: 100 frames o
+STEP att=0 pa=0 bb=0x38: received 98 of 100, level min/median/max -93 -60 -57 dBm
+ncotx ch=18 variant=1 pa=0x0 bb=0x40 steps=13 att=0 chip=120 cycles invert=0: 100 frames o
+STEP att=0 pa=0 bb=0x40: received 100 of 100, level min/median/max -97 -63 -61 dBm
+ncotx ch=18 variant=1 pa=0x0 bb=0x18 steps=13 att=0 chip=120 cycles invert=0: 100 frames o
+STEP att=0 pa=0 bb=0x18: received 100 of 100, level min/median/max -95 -60 -58 dBm
+ncotx ch=18 variant=1 pa=0x2 bb=0x18 steps=13 att=0 chip=120 cycles invert=0: 100 frames o
+STEP att=0 pa=2 bb=0x18: received 100 of 100, level min/median/max -93 -59 -57 dBm
+ncotx ch=18 variant=1 pa=0x4 bb=0x18 steps=13 att=0 chip=120 cycles invert=0: 100 frames o
+STEP att=0 pa=4 bb=0x18: received 100 of 100, level min/median/max -127 -60 -57 dBm
+ncotx ch=18 variant=1 pa=0x6 bb=0x18 steps=13 att=0 chip=120 cycles invert=0: 100 frames o
+STEP att=0 pa=6 bb=0x18: received 100 of 100, level min/median/max -127 -59 -57 dBm
+ncotx ch=18 variant=1 pa=0x8 bb=0x18 steps=13 att=0 chip=120 cycles invert=0: 100 frames o
+STEP att=0 pa=8 bb=0x18: received 100 of 100, level min/median/max -127 -59 -57 dBm
+ncotx ch=18 variant=1 pa=0xc bb=0x18 steps=13 att=0 chip=120 cycles invert=0: 100 frames o
+STEP att=0 pa=12 bb=0x18: received 99 of 100, level min/median/max -96 -59 -57 dBm
+ncotx ch=18 variant=1 pa=0x10 bb=0x18 steps=13 att=0 chip=120 cycles invert=0: 100 frames 
+STEP att=0 pa=16 bb=0x18: received 100 of 100, level min/median/max -127 -59 -57 dBm
+ncotx ch=18 variant=1 pa=0x14 bb=0x18 steps=13 att=0 chip=120 cycles invert=0: 100 frames 
+STEP att=0 pa=20 bb=0x18: received 100 of 100, level min/median/max -97 -59 -57 dBm
+ncotx ch=18 variant=1 pa=0x18 bb=0x18 steps=13 att=0 chip=120 cycles invert=0: 100 frames 
+STEP att=0 pa=24 bb=0x18: received 100 of 100, level min/median/max -127 -59 -57 dBm
+ncotx ch=18 variant=1 pa=0x20 bb=0x18 steps=13 att=0 chip=120 cycles invert=0: 100 frames 
+STEP att=0 pa=32 bb=0x18: received 100 of 100, level min/median/max -127 -59 -57 dBm
+ncotx ch=18 variant=1 pa=0x20 bb=0x18 steps=13 att=28 chip=120 cycles invert=0: 100 frames
+STEP att=28 pa=32 bb=0x18: received 100 of 100, level min/median/max -95 -59 -57 dBm
+ncotx ch=18 variant=1 pa=0x0 bb=0x18 steps=13 att=28 chip=120 cycles invert=0: 100 frames 
+STEP att=28 pa=0 bb=0x18: received 100 of 100, level min/median/max -95 -63 -59 dBm
+ncotx ch=18 variant=1 pa=0x0 bb=0x0 steps=13 att=28 chip=120 cycles invert=0: 100 frames o
+STEP att=28 pa=0 bb=0: received 99 of 100, level min/median/max -100 -71 -60 dBm
+ncotx ch=18 variant=1 pa=0x0 bb=0x0 steps=13 att=0 chip=120 cycles invert=0: 100 frames of
+STEP att=0 pa=0 bb=0: received 99 of 100, level min/median/max -93 -64 -58 dBm

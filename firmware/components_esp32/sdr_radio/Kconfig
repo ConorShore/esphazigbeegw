@@ -1,0 +1,78 @@
+menu "SDR radio (802.15.4 on the Wi-Fi front end of the original ESP32)"
+
+    config SDR_RADIO_ESP32_TX_CHANNEL
+        int "Channel on which this build may transmit (0 = none, 255 = any)"
+        range 0 255
+        default 0
+        help
+            The transmitter is uncalibrated and has had no compliance testing. A build transmits frames
+            and acknowledgements only on the channel named here; on every other channel transmit requests
+            fail and no acknowledgement is sent. 0 makes a receive-only build. Set it to a channel you
+            may use where the board is.
+
+    config SDR_RADIO_ESP32_TONE_ATT_Q2
+        int "Transmit: tone level below full scale, in quarter dB"
+        range 0 80
+        default 28
+        help
+            The transmitter is the vendor's tone generator. 28 (7 dB below full scale) is the level of the
+            first measurements; 0 is full scale, 7 dB more at a second board
+            (docs/measurements/M16-esp32-rcp.md).
+
+    config SDR_RADIO_ESP32_TX_PA
+        int "Transmit: RF gain code of the vendor's table (0 = lowest)"
+        range 0 127
+        default 0
+        help
+            Not calibrated. Raise it only to a level measured at a second board and agreed for the place.
+
+    config SDR_RADIO_ESP32_TX_BB
+        int "Transmit: baseband gain code of the vendor's table (0 = lowest)"
+        range 0 255
+        default 0
+        help
+            Not calibrated; as above.
+
+    config SDR_RADIO_RX_GAIN
+        int "Fixed receive gain index"
+        range 0 72
+        default 64
+        help
+            The Wi-Fi AGC hunts inside packets, so the gain is forced. 72 is the highest calibrated index
+            of this chip (docs/measurements/M15-esp32-bringup.md).
+
+    config SDR_RADIO_TX_STEP_MAX
+        int
+        default 0
+        help
+            One transmit level only: the lowest gain pair of the vendor's table.
+
+    config SDR_RADIO_RX_WINDOW_MS
+        int "Restart the capture engine after this many ms (0 = never)"
+        range 0 60000
+        default 1000
+        help
+            Between frames only. A restart costs well under 1 ms of reception.
+
+    config SDR_RADIO_RSSI_OFFSET_DB
+        int "RSSI: dBm of a signal of 1 LSB^2 at gain index 64"
+        range -160 -60
+        default -113
+        help
+            Not calibrated: the estimate of the ESP32-S3 driver, taken over.
+
+    config SDR_RADIO_ACK_TRIM_CYCLES
+        int "Start acknowledgements this many CPU cycles early (240 = 1 us)"
+        range -4800 4800
+        default 0
+        help
+            Receive pipeline delay plus transmit pipeline delay. Not measured.
+
+    config SDR_RADIO_RETRY_GAP_US
+        int "Extra wait before a retry after a missing ACK (us)"
+        range 0 10000
+        default 1500
+        help
+            As in the ESP32-S3 driver (firmware/components/sdr_radio/Kconfig).
+
+endmenu
