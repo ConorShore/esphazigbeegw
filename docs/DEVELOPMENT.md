@@ -542,8 +542,11 @@ apart), `repository.yaml` or the job itself changes. It takes about three minute
 |---|---|---|
 | Supervisor and Core, in pinned versions; the Supervisor's reading of `repository.yaml` and `config.yaml`, its build of the image, options, start and health check; its API as the app uses it; Mosquitto and the login from the Supervisor; the MQTT integration, discovery, and the entities as Core's API shows them | The repository is served by git on the runner, not by GitHub. The option `device` is a serial port of the runner with nothing behind it, because the app does not start without one. Home Assistant has its first user already, made with Core's own command instead of the welcome pages | Everything that needs a board or a Zigbee app: reading a version, stopping and starting the Zigbee app, flashing. The buttons are not pressed. aarch64, Home Assistant OS, and an update of the app from an older version |
 
-- It also fails if Core logs a warning or an error about one of the app's MQTT messages: Core drops a message that it does not like, and
-  the unit tests cannot know which it likes.
+- It also fails if a warning or an error in Core's log names one of the app's MQTT topics or ids: Core drops a message that it does not
+  like, and the unit tests cannot know which it likes. The three buttons that are disabled by default have to be in Core's entity registry.
+- "Started" is not enough: the container's health check must say healthy, because the Supervisor calls an app started whose check fails.
+  An error or a traceback in the app's log, or a restart of the app, fails the job too. The app runs for a few seconds only, so
+  what goes wrong later is not seen.
 - Supervisor and Core stay at their pinned versions only because of four settings that the script makes before the first start
   (`start_supervisor`). Without them a Supervisor that is not the newest replaces itself, or refuses to install apps.
 - The logs of all containers are in the artifact `app-install-logs`, without tokens and passwords.

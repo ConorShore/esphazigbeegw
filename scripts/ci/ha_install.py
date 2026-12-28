@@ -35,14 +35,18 @@ REPORT = ROOT / "build/ci-report/home-assistant"
 IMAGES = ROOT / "scripts/ci/images/home-assistant/Dockerfile"
 MACHINE = "qemux86-64"  # what Home Assistant calls an ordinary 64-bit PC
 SUPERVISOR = "hassio_supervisor"
+CORE = "homeassistant"  # its container
 MOSQUITTO = "core_mosquitto"
 USER = "ci"
 
-# What Core has to show, by the ids it makes of our names. The other three buttons are disabled by default.
+# What Core has to show, by the ids it makes of our names.
 UPDATE = "update.zigbee_gateway_firmware"
 STATUS = "sensor.zigbee_gateway_update_status"
 ENTITIES = {UPDATE, STATUS, "button.zigbee_gateway_check_for_new_firmware",
             "button.zigbee_gateway_read_version_from_board"}
+# Disabled by default: Core registers them, but they have no state.
+DISABLED = {"button.zigbee_gateway_test_connection_to_the_board", "button.zigbee_gateway_rehearse_update",
+            "button.zigbee_gateway_return_to_previous_firmware"}
 
 
 class Failure(Exception):
@@ -210,9 +214,37 @@ def serve_repository():
 
 
 def start_app(supervisor, slug):
-    """The answer comes once the app is started; if it has a health check, once that has decided."""
+    """The answer comes once the app is started; if it has a health check, once that has decided, or after 120 s."""
     supervisor.post(f"/addons/{slug}/start", timeout=200)
     wait(f"{slug} started", 30, lambda: supervisor.get(f"/addons/{slug}/info")["state"] == "started")
+
+
+def start_ours(supervisor, slug):
+    """Returns the instance() that is healthy. To the Supervisor an app whose health check fails is "started" too."""
+    start_app(supervisor, slug)
+
+    def healthy():
+        health = command("docker", "inspect", "--format", "{{.State.Health.Status}}", f"app_{slug}")
+        if health != "healthy":
+            raise Failure(f"its health check says {health}")
+        return instance(f"app_{slug}")
+    return wait(f"{slug} healthy", 30, healthy)
+
+
+def check_app(slug, started):
+    """The app is still the one that was started, and nothing went wrong in it. A missing Zigbee app is a WARNING."""
+    name = f"app_{slug}"
+    text = read_log(name)
+    wrong = [line for line in text.splitlines()
+             if re.search(r"^Traceback|^Exception in thread| (ERROR|CRITICAL) ", line)]
+    if wrong:
+        raise Failure("the app logs errors:\n" + "\n".join(wrong)[-3000:])
+    # The Supervisor's Watchdog makes a new container; s6 starts the process again in the same one
+    starts = len(re.findall(r" INFO Zigbee Gateway Firmware \d", text))
+    same = instance(name) == started
+    if starts != 1 or not same:
+        raise Failure(f"the app did not keep running: its log shows {starts} start(s), and the container "
+                      + ("is the same" if same else "was restarted or replaced"))
 
 
 def install_broker(supervisor):
@@ -306,6 +338,13 @@ class Core:
         """{entity id: state} of everything that belongs to the gateway."""
         return {s["entity_id"]: s for s in self.get("/api/states") if ".zigbee_gateway_" in s["entity_id"]}
 
+    def registered(self):
+        """The ids of everything that belongs to the gateway, disabled or not. A template, because Core offers its entity
+        registry over a WebSocket only."""
+        entry = f"config_entry_attr(config_entry_id('{UPDATE}'), 'title')"
+        found = self.post("/api/template", {"template": f"{{{{ integration_entities({entry}) | list | to_json }}}}"})
+        return {e for e in found if ".zigbee_gateway_" in e}
+
 
 def available(core):
     """The entities, once all are there and Core has a state for them. Failure says what is wrong meanwhile."""
@@ -329,10 +368,30 @@ def available(core):
     return found
 
 
+def all_registered(core):
+    found = core.registered()
+    if found != ENTITIES | DISABLED:
+        raise Failure(f"Core has registered {sorted(found)}, not {sorted(ENTITIES | DISABLED)}")
+    return found
+
+
 def complaints():
-    """What Core says about our MQTT messages. It drops one it does not like, also that of a disabled entity."""
-    return [line for line in clean(output("docker", "logs", "homeassistant")).splitlines()
+    """What Core says about our MQTT messages: the lines with a topic or an id of ours. It drops a message that it does
+    not like, also that of a disabled entity."""
+    return [line for line in read_log(CORE).splitlines()
             if "esphazigbeegw" in line and re.search(r"\b(WARNING|ERROR|CRITICAL)\b", line)]
+
+
+def with_complaints(what, limit, ask):
+    """wait(), and if that fails, also why Core may have dropped a message."""
+    try:
+        return wait(what, limit, ask)
+    except Failure as e:
+        try:
+            reasons = complaints()
+        except Failure as unread:
+            reasons = [str(unread)]
+        raise Failure("\n".join([str(e), *reasons])[:4000]) from None
 
 
 # ---- logs ----------------------------------------------------------------------------------------------
@@ -350,6 +409,20 @@ def clean(text):
             text = text.replace(secret, "(removed)")
     text = re.sub(r"\x1b\[[0-9;]*m", "", text)
     return re.sub(r"""(?i)((?:password|token)["']?\s*[:=]\s*["']?)[^\s"',}]+""", r"\1(removed)", text)
+
+
+def instance(name):
+    """Another one after every restart, also if the container is a new one of the same name."""
+    return command("docker", "inspect", "--format", "{{.Id}} {{.State.StartedAt}}", name)
+
+
+def read_log(name):
+    """For a check. A log that cannot be read, or has nothing in it, must not count as one without errors."""
+    ran = subprocess.run(["docker", "logs", name], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                         errors="replace", timeout=60, check=False)
+    if ran.returncode or not ran.stdout.strip():
+        raise Failure(f"the log of {name} is empty or cannot be read: {ran.stdout.strip()[-500:]}")
+    return clean(ran.stdout)
 
 
 def save_log(container, file):
@@ -381,6 +454,7 @@ def run():
     if versions != (supervisor_version, core_version):
         raise Failure(f"Supervisor and Core are {versions}, not the pinned {(supervisor_version, core_version)}")
     core = Core(info["port"], password)
+    core_started = instance(CORE)
     done(f"Home Assistant Core {core_version} runs under Supervisor {supervisor_version}")
 
     broker = install_broker(supervisor)
@@ -394,28 +468,30 @@ def run():
         slug = install_our_app(supervisor, url)
     finally:
         daemon.terminate()
-    start_app(supervisor, slug)
-    done("the app is started and healthy")
-    try:
-        found = wait("the entities in Core", 90, lambda: available(core))
-    except Failure as e:
-        raise Failure("\n".join([str(e), *complaints()])[:4000]) from None
+    started = start_ours(supervisor, slug)
+    done("the app is started and its health check says healthy")
+    found = with_complaints("the entities in Core", 90, lambda: available(core))
     done(f"Core shows {UPDATE} as \"{found[UPDATE]['state']}\", and the other {len(ENTITIES) - 1} entities")
     (REPORT / "entities.json").write_text(json.dumps(found, indent=2, ensure_ascii=False) + "\n")
 
-    for name in containers():
-        if name.endswith("_gateway_firmware"):  # the Supervisor removes the container, and its log, when the app stops
-            save_log(name, f"{name}-first-start.log")
+    # The Supervisor removes the container, and its log, when the app stops
+    save_log(f"app_{slug}", f"app_{slug}-first-start.log")
+    check_app(slug, started)
     # The messages are retained at the broker. That the states follow the app shows that they are not left over.
     supervisor.post(f"/addons/{slug}/stop", timeout=200)
     wait("all entities unavailable without the app", 60, lambda: {
         s["state"] for s in core.ours().values()} == {"unavailable"})
-    start_app(supervisor, slug)
+    started = start_ours(supervisor, slug)
     wait("the entities back again", 90, lambda: available(core))
     done("the entities became unavailable when the app was stopped, and came back with it")
 
     if complaints():
         raise Failure("Core complains about messages of the app:\n" + "\n".join(complaints())[-3000:])
+    if instance(CORE) != core_started:
+        raise Failure("Core was restarted meanwhile, so its log may not show everything")
+    with_complaints("the disabled buttons in Core's registry", 30, lambda: all_registered(core))
+    check_app(slug, started)
+    done(f"Core has registered the {len(DISABLED)} disabled buttons too, and neither Core nor the app logged an error")
     return found
 
 
