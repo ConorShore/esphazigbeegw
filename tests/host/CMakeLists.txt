@@ -82,6 +82,18 @@ function(zb_add_tests dir)
 endfunction()
 
 zb_add_tests(zb_phy zb_phy)
+
+# The portable part of the original ESP32's radio driver; its tests use the reference modulator of zb_phy.
+set(ZB_ESP32_RADIO_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/components_esp32/sdr_radio)
+add_library(zb_msk STATIC ${ZB_ESP32_RADIO_DIR}/src/zb_msk.c)
+target_include_directories(zb_msk PUBLIC ${ZB_ESP32_RADIO_DIR}/include)
+target_link_libraries(zb_msk PUBLIC zb_host_flags zb_phy)
+zb_warnings(zb_msk)
+add_library(zb_msk_refmod STATIC ${CMAKE_CURRENT_SOURCE_DIR}/zb_phy/refmod.c)
+target_include_directories(zb_msk_refmod PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/zb_phy)
+target_link_libraries(zb_msk_refmod PUBLIC zb_host_flags zb_phy)
+zb_warnings(zb_msk_refmod)
+zb_add_tests(zb_msk zb_msk zb_msk_refmod zb_phy)
 zb_add_tests(zb_mac zb_mac zb_phy)
 zb_add_tests(spinel spinel zb_mac zb_phy)
 zb_add_tests(integration spinel zb_mac zb_phy)

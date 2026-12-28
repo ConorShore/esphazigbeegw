@@ -1,0 +1,4 @@
+sent 200 frames of 20 octets in 8.2 s, ar=0 csma=0 retries=0: status {'OK': 200}, acknowledged 0
+receiver delivered 200 frames, rssi min/median/max -100 -73 -66 dBm
+sender rx_good=0 rx_bad_fcs=0 rx_filtered=0 ack_sent=0 ack_late=0 ack_suppressed=0 ack_slack_min_us=2147483647 tx_attempts=200 tx_ok=200 tx_no_ack=0 tx_cca_failure=0 cca_busy=0 rx_overruns=0
+receiver rx_good=1882 rx_bad_fcs=4 rx_filtered=0 ack_sent=0 ack_late=0 ack_suppressed=0 ack_slack_min_us=2147483647 tx_attempts=4300 tx_ok=4285 tx_no_ack=15 tx_cca_failure=0 cca_busy=0 rx_overruns=0

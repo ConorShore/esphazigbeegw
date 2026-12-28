@@ -1,0 +1,10 @@
+== 62 s on channel 18, both boards sniffing: ESP32: 0 frames, 0 damaged on the serial link; S3: 0 frames, 0 damaged on the serial link
+== the ESP32 sniffs while the S3 sends 500 frames of 20 octets
+ESP32: 500 frames, 0 damaged on the serial link
+rssi dBm, count:    3 -60;   5 -59;  29 -58;  11 -57; 452 -56;
+lqi, count:    4 231;   4 237;  79 243;  21 249; 392 255;
+RCP: I (120395) rcp: win 88 blk 1170384 late 56655 lag 730 seam 0 stall 0 gain 0 sfd 124 abort 1 tune 0/0 1116 us
+RCP: I (120395) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (120395) rcp: tx fault 0 late 0 render 0 fe 0 back 0 cyc; res lost 0 cmd timeout 0
+RCP: I (120395) rcp: cyc/1024: all 13328 demod 12624; end delay n 123 avg 44 max 57 us; heap 149724/69632
+RCP: I (120395) rcp: uart rx 319 tx 10252 ringfull 0 ovf 0 line 0 refused 0 log lost 0

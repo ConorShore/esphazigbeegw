@@ -1,0 +1,65 @@
+== first run: the front end was given 50 us
+== ESP32 sends to S3 with ack request, CSMA, no retries
+RCP: I (5490307) rcp: win 5025 blk 7456693 late 51557 lag 811 seam 0 stall 0 gain 0 sfd 2294 abort 1 tune 0/0 4765 us
+RCP: I (5490307) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 404; unstaged 0 fault 0 jobs lost 0
+RCP: I (5490307) rcp: tx fault 0 late 0 render 46010 fe 14898 back 14611 cyc; res lost 0 cmd timeout 0
+RCP: I (5490307) rcp: cyc/1024: all 12144 demod 11744; end delay n 2293 avg 26 max 56 us; heap 77348/31744
+sent 500 frames of 20 octets in 20.7 s, ar=1 csma=1 retries=0: status {'OK': 497, 'NO_ACK': 3}, acknowledged 497
+receiver delivered 497 frames, rssi min/median/max -127 -70 -58 dBm
+sender rx_good=497 rx_bad_fcs=0 rx_filtered=0 ack_sent=0 ack_late=0 ack_suppressed=0 ack_slack_min_us=2147483647 tx_attempts=700 tx_ok=697 tx_no_ack=3 tx_cca_failure=0 cca_busy=81 rx_overruns=0
+receiver rx_good=2379 rx_bad_fcs=7 rx_filtered=0 ack_sent=497 ack_late=0 ack_suppressed=0 ack_slack_min_us=95 tx_attempts=4300 tx_ok=4285 tx_no_ack=15 tx_cca_failure=0 cca_busy=0 rx_overruns=0
+== S3 sends to ESP32 with ack request, CSMA, no retries
+RCP: I (90394) rcp: win 919 blk 565390 late 41973 lag 1127 seam 2 stall 0 gain 0 sfd 713 abort 0 tune 0/0 1116 us
+RCP: I (90394) rcp: ack slack 0 0 1 215 0 0 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (90394) rcp: tx fault 0 late 0 render 0 fe 13527 back 6558 cyc; res lost 0 cmd timeout 0
+RCP: I (90394) rcp: cyc/1024: all 13536 demod 12848; end delay n 713 avg 61 max 96 us; heap 149736/69632
+sent 500 frames of 20 octets in 19.7 s, ar=1 csma=1 retries=0: status {'OK': 498, 'CCA_FAILURE': 1, 'NO_ACK': 1}, acknowledged 498
+receiver delivered 499 frames, rssi min/median/max -60 -56 -56 dBm
+sender rx_good=2877 rx_bad_fcs=8 rx_filtered=0 ack_sent=497 ack_late=0 ack_suppressed=0 ack_slack_min_us=95 tx_attempts=4799 tx_ok=4783 tx_no_ack=16 tx_cca_failure=1 cca_busy=43 rx_overruns=0
+receiver rx_good=996 rx_bad_fcs=0 rx_filtered=0 ack_sent=499 ack_late=0 ack_suppressed=0 ack_slack_min_us=-6 tx_attempts=700 tx_ok=697 tx_no_ack=3 tx_cca_failure=0 cca_busy=81 rx_overruns=0
+
+== second run: 70 us
+== S3 sends to ESP32 with ack request, CSMA, no retries
+RCP: I (5580309) rcp: win 6365 blk 8199189 late 61876 lag 811 seam 1 stall 0 gain 0 sfd 3630 abort 2 tune 0/0 4765 us
+RCP: I (5580309) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 497; unstaged 0 fault 0 jobs lost 0
+RCP: I (5580309) rcp: tx fault 0 late 0 render 46014 fe 14901 back 14614 cyc; res lost 0 cmd timeout 0
+RCP: I (5580309) rcp: cyc/1024: all 12272 demod 11568; end delay n 3628 avg 39 max 57 us; heap 77348/31744
+RCP: I (30393) rcp: win 820 blk 418573 late 25182 lag 588 seam 0 stall 0 gain 0 sfd 819 abort 0 tune 0/0 1121 us
+RCP: I (30393) rcp: ack slack 0 0 0 0 1 818 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (30393) rcp: tx fault 0 late 0 render 0 fe 13527 back 0 cyc; res lost 0 cmd timeout 0
+RCP: I (30393) rcp: cyc/1024: all 13472 demod 13008; end delay n 819 avg 46 max 61 us; heap 149724/69632
+sent 1000 frames of 20 octets in 33.7 s, ar=1 csma=1 retries=0: status {'OK': 992, 'NO_ACK': 6, 'CCA_FAILURE': 2}, acknowledged 992
+receiver delivered 998 frames, rssi min/median/max -60 -56 -56 dBm
+sender rx_good=3869 rx_bad_fcs=11 rx_filtered=0 ack_sent=497 ack_late=0 ack_suppressed=0 ack_slack_min_us=95 tx_attempts=5797 tx_ok=5775 tx_no_ack=22 tx_cca_failure=3 cca_busy=126 rx_overruns=0
+receiver rx_good=998 rx_bad_fcs=0 rx_filtered=0 ack_sent=998 ack_late=0 ack_suppressed=0 ack_slack_min_us=13 tx_attempts=0 tx_ok=0 tx_no_ack=0 tx_cca_failure=0 cca_busy=0 rx_overruns=0
+== ESP32 sends to S3 with ack request, CSMA, no retries
+RCP: I (5610310) rcp: win 7159 blk 8662532 late 66243 lag 811 seam 1 stall 0 gain 0 sfd 4427 abort 2 tune 0/0 4765 us
+RCP: I (5610310) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 1038; unstaged 0 fault 0 jobs lost 0
+RCP: I (5610310) rcp: tx fault 0 late 0 render 46014 fe 14901 back 14614 cyc; res lost 0 cmd timeout 0
+RCP: I (5610310) rcp: cyc/1024: all 12176 demod 11712; end delay n 4425 avg 30 max 57 us; heap 77348/31744
+RCP: I (60394) rcp: win 1609 blk 870616 late 61657 lag 1178 seam 2 stall 0 gain 0 sfd 1603 abort 0 tune 0/0 1121 us
+RCP: I (60394) rcp: ack slack 0 0 0 0 1 997 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (60394) rcp: tx fault 0 late 0 render 0 fe 13527 back 6577 cyc; res lost 0 cmd timeout 0
+RCP: I (60394) rcp: cyc/1024: all 13552 demod 12832; end delay n 1603 avg 62 max 86 us; heap 149724/69632
+sent 1000 frames of 20 octets in 38.4 s, ar=1 csma=1 retries=0: status {'OK': 994, 'NO_ACK': 6}, acknowledged 994
+receiver delivered 994 frames, rssi min/median/max -128 -70 -60 dBm
+sender rx_good=1992 rx_bad_fcs=0 rx_filtered=0 ack_sent=998 ack_late=0 ack_suppressed=0 ack_slack_min_us=13 tx_attempts=1000 tx_ok=994 tx_no_ack=6 tx_cca_failure=0 cca_busy=87 rx_overruns=0
+receiver rx_good=4863 rx_bad_fcs=17 rx_filtered=0 ack_sent=1491 ack_late=0 ack_suppressed=0 ack_slack_min_us=95 tx_attempts=5797 tx_ok=5775 tx_no_ack=22 tx_cca_failure=3 cca_busy=126 rx_overruns=0
+== ESP32 sends to S3, 127 octets, ack request, CSMA, 3 retries
+sent 200 frames of 127 octets in 10.4 s, ar=1 csma=1 retries=3: status {'OK': 200}, acknowledged 200
+receiver delivered 200 frames, rssi min/median/max -71 -70 -62 dBm
+sender rx_good=2192 rx_bad_fcs=0 rx_filtered=0 ack_sent=998 ack_late=0 ack_suppressed=0 ack_slack_min_us=13 tx_attempts=1212 tx_ok=1194 tx_no_ack=6 tx_cca_failure=0 cca_busy=126 rx_overruns=0
+receiver rx_good=5063 rx_bad_fcs=29 rx_filtered=0 ack_sent=1691 ack_late=0 ack_suppressed=0 ack_slack_min_us=95 tx_attempts=5797 tx_ok=5775 tx_no_ack=22 tx_cca_failure=3 cca_busy=126 rx_overruns=0
+== S3 sends to ESP32, 127 octets, ack request, CSMA, 3 retries
+RCP: I (5640311) rcp: win 7849 blk 9146733 late 69904 lag 811 seam 1 stall 0 gain 0 sfd 5129 abort 2 tune 0/0 4765 us
+RCP: I (5640311) rcp: ack slack 0 0 0 0 0 0 0 0 0 0 0 0 1691; unstaged 0 fault 0 jobs lost 0
+RCP: I (5640311) rcp: tx fault 0 late 0 render 46014 fe 14908 back 14614 cyc; res lost 0 cmd timeout 0
+RCP: I (5640311) rcp: cyc/1024: all 12208 demod 11792; end delay n 5127 avg 27 max 57 us; heap 77348/31744
+RCP: I (90395) rcp: win 2303 blk 1310695 late 97944 lag 1225 seam 3 stall 0 gain 0 sfd 2281 abort 0 tune 0/0 1121 us
+RCP: I (90395) rcp: ack slack 0 0 0 0 2 1085 0 0 0 0 0 0 0; unstaged 0 fault 0 jobs lost 0
+RCP: I (90395) rcp: tx fault 0 late 0 render 0 fe 13527 back 6577 cyc; res lost 0 cmd timeout 0
+RCP: I (90395) rcp: cyc/1024: all 13568 demod 12816; end delay n 2281 avg 63 max 88 us; heap 149724/69632
+sent 200 frames of 127 octets in 9.7 s, ar=1 csma=1 retries=3: status {'OK': 200}, acknowledged 200
+receiver delivered 200 frames, rssi min/median/max -61 -56 -56 dBm
+sender rx_good=5263 rx_bad_fcs=29 rx_filtered=0 ack_sent=1691 ack_late=0 ack_suppressed=0 ack_slack_min_us=95 tx_attempts=5997 tx_ok=5975 tx_no_ack=22 tx_cca_failure=3 cca_busy=138 rx_overruns=0
+receiver rx_good=2392 rx_bad_fcs=0 rx_filtered=0 ack_sent=1198 ack_late=0 ack_suppressed=0 ack_slack_min_us=13 tx_attempts=1212 tx_ok=1194 tx_no_ack=6 tx_cca_failure=0 cca_busy=126 rx_overruns=0

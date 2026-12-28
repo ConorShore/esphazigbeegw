@@ -20,7 +20,9 @@ that does not exist yet; risk 1 of section 8 has occurred. Three further leads w
 is left, and it needs a Wi-Fi channel. Then a transmitter that does not use the engine was built and
 works ([M15](../measurements/M15-esp32-bringup.md#transmitting-with-the-stepped-tone-generator-2026-12-28-night)):
 the processor steps the vendor's tone generator once per chip. Sections 4 and 7 would have to be rewritten
-for it: no sample memory, no chaining, one core busy for the length of a frame. Until that is solved the rest of this design has
+for it: no sample memory, no chaining, one core busy for the length of a frame. The RCP firmware has since
+been brought up with a second driver next to the S3's instead of the chip layer of section 2
+([M16](../measurements/M16-esp32-rcp.md)); `firmware/rcp_esp32/partitions.csv` is option A of section 6. Until that is solved the rest of this design has
 no use beyond a receiver.
 
 - The portable components (`zb_phy`, `zb_mac`, `spinel`) and the boundary `rcp_radio_ops_t` stay as they are.

@@ -1,0 +1,13 @@
+snapshots: 12 segment power min/max dB: 51/51 22/42 23/42 42/42 41/55 41/42 23/42 41/42 41/41 41/42 41/50 41/41
+segments with our signal: 219 noise only: 52 strong but not centred (other transmitters): 0
+ESP32: ncotx ch=18 variant=1 pa=0x0 bb=0x0 steps=13 att=28 chip=120 cycles invert=0: 40 frames of 127 octets, 4257us each, tx_on=40us tx_off=18us, late chips 0 worst by 0 cycles, bursts this boot=40 | ncotx ch=18 variant=1 pa=0x0 bb=0x0 steps=13 att=28 chip=120 cycles invert=0: 40 frames of 127 octets, 4257us each, tx_on=40us tx_off=18us, late chips 0 worst by 0 cycles, bursts this boot=80 | ncotx ch=18 variant=1 pa=0x0 bb=0x0 steps=13 att=28 chip=120 cycles invert=0: 40 frames of 127 octets, 4257us each, tx_on=40us tx_off=18us, late chips 0 worst by 0 cycles, bursts this boot=120 | ncotx ch=18 varia
+centre -85 kHz, 99 % of the power within 7767 kHz
+power beyond +-1000 kHz of the centre: -14.3 dB of the total
+power beyond +-1500 kHz of the centre: -17.8 dB of the total
+power beyond +-2000 kHz of the centre: -18.6 dB of the total
+power beyond +-2500 kHz of the centre: -19.2 dB of the total
+power beyond +-3500 kHz of the centre: -19.8 dB of the total
+power beyond +-5000 kHz of the centre: -20.8 dB of the total
+power beyond +-7000 kHz of the centre: -24.0 dB of the total
+mean level per 31 kHz bin, dB below the strongest bin: -7.5..-5.0 MHz -28.7, -5.0..-3.5 MHz -30.8, -3.5..-2.0 MHz -29.5, -2.0..-1.0 MHz -19.2, -1.0..+0.0 MHz -2.9, +0.0..+1.0 MHz -2.9, +1.0..+2.0 MHz -18.8, +2.0..+3.5 MHz -29.5, +3.5..+5.0 MHz -31.6, +5.0..+7.5 MHz -30.2
+strongest bins beyond +-2.5 MHz: -8000 kHz -13.5 dB, -7969 kHz -18.7 dB, +7969 kHz -19.6 dB, -6250 kHz -27.1 dB, -6531 kHz -27.3 dB

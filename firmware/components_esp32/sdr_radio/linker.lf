@@ -1,0 +1,7 @@
+# sdr_rt_esp32 runs on core 1 with interrupts masked and writes two registers every 0.5 us while it
+# transmits: from flash it would run at the mercy of the cache.
+[mapping:sdr_radio_esp32]
+archive: libsdr_radio.a
+entries:
+    sdr_rt_esp32 (noflash)
+    zb_msk (noflash)
