@@ -18,7 +18,9 @@ Date: 2026-12-28. All numbers measured on the boards unless labelled **[calculat
   from this branch is octet for octet the one built from `main` ("The S3 image" below).
 - **A Zigbee device joined it**: a battery-powered knob, through Zigbee2MQTT on the bench computer, after
   the transmit level had been raised by about 15 dB with the owner's agreement.
-- **Not a product yet.** One board pair, one channel, one distance, one device for one minute, no update
+- **Three hours later the device's events still arrived**, 38 in four groups with up to 48 minutes of
+  silence between them, with no warning in the stack's log.
+- **Not a product yet.** One board pair, one channel, one distance, one device that speaks only when used, no update
   over the serial link. See "Not shown" and "What is needed next".
 
 ## Setup
@@ -221,7 +223,29 @@ port, channel 18, the level chosen above. Before it, 62 s without a frame on the
 - It is a join, an interview, a configuration, a handful of reports, and three events ten minutes later,
   half a metre from the board. The device had been silent for nine minutes in between and was still on
   the network. It says nothing about hours, sleepy-device polling over time, routers, or distance.
-- Twice the stack rejected a frame as a replay just before a join. Not looked into.
+- Five times the stack rejected a frame as a replay: twice just before a join, three times in the 15 s
+  before the events nine minutes later. Not looked into. None in the three hours that followed.
+
+## Three hours with the paired device (2026-12-28, 19:15 to 22:15)
+
+The same network left running, joining closed, the knob half a metre from the board and used by hand at
+four moments ([log](logs/m16/run10-three-hours.log)).
+
+| | |
+|---|---|
+| Actions that arrived | 38, in four groups of 11, 12, 8 and 7 |
+| Silence before each group | 41, 47, 48 and 38 minutes; in each case the first action after the silence arrived |
+| Link quality reported | 65 to 92; 35 of 38 at 85 or 92 |
+| Leaves, joins | none |
+| Log lines with level warning or error | none |
+| Zigbee2MQTT at the end | running, as was the radio: the last group arrived 8 minutes before the end |
+
+- **The receive loop did not stall and did not lose its gain in three hours**, as far as a device at half
+  a metre shows it: after each silence the first frame was received and the stack answered.
+- How many actions the knob sent was not counted, so this gives no loss rate. The radio's own counters
+  were not read: the serial port belongs to Zigbee2MQTT while it runs.
+- The device sleeps and speaks only when used. Nothing was sent to it on the stack's initiative, so a
+  frame held for a sleeping device and fetched by its poll is not shown.
 
 ## Flash layout: decided
 
@@ -268,20 +292,21 @@ acknowledgements and the traffic of the pairing.
 
 ## Not shown
 
-- More than one device for one minute: a long run, a router, a device further away, ZHA.
+- More than one device at half a metre: a router, a device further away, ZHA.
 - The transmit level in dBm, and how it compares with the S3's beyond what the readings allow.
 - A busy channel: lateness of frame ends there, clear-channel assessment against real traffic, the
   one-search-phase demodulator and what it costs in sensitivity.
 - Receive sensitivity and an error rate at a weak level.
-- Long runs: the longest here is 40 s. No soak, no check for a lost receive gain or a stalled capture over
-  hours.
+- Long runs under load: three hours with one device that spoke four times is the longest. No run with
+  steady traffic, no radio counters over hours, nothing overnight.
 - Wi-Fi coexistence. The Wi-Fi driver is started without a mode, as in the bring-up.
 - The update over the serial link, the pause that it needs, and the 4 MB layout in the update app.
 - RSSI and energy values in dBm: the offset is the S3's estimate.
 
 ## What is needed next
 
-- A long run with the paired device, and one at a distance.
+- The paired device at a distance, a mains-powered router, and a run with steady traffic and the
+  radio's counters read at the end.
 - A way to compare the two boards' levels that does not end at the receivers' ceiling.
 - Merging the two radio loops into one with a chip layer, which changes the S3 image and so needs its own
   round of the S3 measurements.

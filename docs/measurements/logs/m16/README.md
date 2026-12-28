@@ -15,3 +15,4 @@ are the counters that the firmware of the sending side reports every 30 s. Per-f
 | `run7-gain-steps.log` | the gain pair raised in steps, and the check of the reading's ceiling |
 | `run8-acknowledged-raised-level.log` | frames with acknowledgement request both ways at the level chosen |
 | `run9-first-pairing.log` | Zigbee2MQTT with the ESP32 as radio: start, a device joining, joining closed |
+| `run10-three-hours.log` | the same network three hours later: the actions that arrived from the device |
