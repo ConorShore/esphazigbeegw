@@ -74,7 +74,8 @@ jobs:
         # rcp: the product. xp0, xp1, xp3: link-experiment images, which fail below 3,000 bytes free under
         # the radio banks. Mode 2 (xp2) is deliberately absent: it transmits above the tested power and
         # scripts/build-xp.sh refuses it. target_check: the pure C components compiled for the chip.
-        target: [rcp, xp0, xp1, xp3, bringup, bringup_coex, target_check]
+        # bringup_esp32: the bring-up for the original ESP32, the only build for another chip.
+        target: [rcp, xp0, xp1, xp3, bringup, bringup_coex, bringup_esp32, target_check]
     defaults:
       run:
         shell: bash

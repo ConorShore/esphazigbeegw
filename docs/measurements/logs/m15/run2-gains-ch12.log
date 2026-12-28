@@ -1,0 +1,52 @@
+> ch 26
+ch=15 gain=-1 (max 72) rate=16000000 heap free=147416 largest=81920
+ch=26 2480 MHz
+done
+> gains 8
+G gain=0 wide=2.3dB narrow=-5.2dB peak=10 clip=0 n=8
+G gain=4 wide=5.4dB narrow=-1.1dB peak=14 clip=0 n=8
+G gain=8 wide=7.0dB narrow=3.0dB peak=20 clip=0 n=8
+G gain=12 wide=8.2dB narrow=1.0dB peak=21 clip=0 n=8
+G gain=16 wide=6.1dB narrow=-2.0dB peak=16 clip=0 n=8
+G gain=20 wide=10.4dB narrow=7.8dB peak=22 clip=0 n=8
+G gain=24 wide=17.4dB narrow=16.5dB peak=52 clip=0 n=8
+G gain=28 wide=21.7dB narrow=21.4dB peak=79 clip=0 n=8
+G gain=32 wide=12.9dB narrow=11.4dB peak=59 clip=0 n=8
+G gain=36 wide=10.0dB narrow=1.7dB peak=21 clip=0 n=8
+G gain=40 wide=25.6dB narrow=11.4dB peak=236 clip=0 n=8
+G gain=44 wide=16.3dB narrow=7.7dB peak=32 clip=0 n=8
+G gain=48 wide=38.2dB narrow=38.0dB peak=509 clip=0 n=8
+G gain=52 wide=27.3dB narrow=25.0dB peak=136 clip=0 n=8
+G gain=56 wide=41.3dB narrow=41.0dB peak=507 clip=0 n=8
+G gain=60 wide=35.6dB narrow=33.5dB peak=381 clip=0 n=8
+G gain=64 wide=38.6dB narrow=35.9dB peak=512 clip=3 n=8
+G gain=68 wide=45.2dB narrow=43.8dB peak=512 clip=2982 n=8
+G gain=72 wide=45.0dB narrow=41.2dB peak=512 clip=1001 n=8
+done
+> gain 64
+gain=64 rxgain=40c048fc
+done
+> ch 12
+ch=12 2410 MHz
+done
+> frames 0
+frames=0
+done
+> listen 20000 1
+listen ch=12 gain=64 lpf=-1 20000ms: blocks=311912 samples=319999995 rate=16.0000 MS/s late_blocks=38264 lag_max=1428 seam_bad=0 stalls=0 over=26393
+listen cost: feed avg=12798 max=40979 loop avg=13605 max=45809 cycles per block (a 1024-sample block lasts 15360)
+listen signal: dc=-21.6,0.1 power=39.8dB clip=3997/1324913 gain_other=3
+listen frames: sync=10039 sfd=0 good=0 bad=0 aborted=0
+done
+> listen 20000 1
+listen ch=12 gain=64 lpf=-1 20000ms: blocks=312012 samples=319999999 rate=16.0000 MS/s late_blocks=37673 lag_max=822 seam_bad=0 stalls=0 over=26125
+listen cost: feed avg=12755 max=23400 loop avg=13563 max=26001 cycles per block (a 1024-sample block lasts 15360)
+listen signal: dc=-22.4,1.5 power=39.0dB clip=4056/1325093 gain_other=0
+listen frames: sync=9808 sfd=1 good=1 bad=0 aborted=0 end_late samples min=562 avg=562 max=562
+done
+> listen 20000 1
+listen ch=12 gain=64 lpf=-1 20000ms: blocks=311974 samples=319999998 rate=16.0000 MS/s late_blocks=38118 lag_max=820 seam_bad=0 stalls=0 over=26284
+listen cost: feed avg=12784 max=23351 loop avg=13591 max=26471 cycles per block (a 1024-sample block lasts 15360)
+listen signal: dc=-23.3,0.2 power=39.8dB clip=4133/1325189 gain_other=0
+listen frames: sync=10039 sfd=0 good=0 bad=0 aborted=0
+done

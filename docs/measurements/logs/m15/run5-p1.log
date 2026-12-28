@@ -1,0 +1,33 @@
+> gain 64
+> ch 15
+> cost 64 1024
+cost block=1024 blocks=960 avg=9148 cycles max=15013 budget=15360 over=0 per-1024=9148 sync=13 sfd=0 good=0 bad=0
+> cost 64 256
+cost block=256 blocks=4032 avg=2439 cycles max=6766 budget=3840 over=13 per-1024=9757 sync=19 sfd=0 good=0 bad=0
+> listen 20000 1 1
+listen ch=15 gain=64 lpf=-1 20000ms: blocks=312497 samples=320000000 rate=15.9999 MS/s late_blocks=15550 lag_max=2202 seam_bad=0 stalls=0 over=19644
+listen cost: feed avg=9651 max=28429 loop avg=10485 max=42443 cycles per block (a 1024-sample block lasts 15360)
+listen signal: dc=-20.6,-6.1 power=39.1dB clip=7237/1327899 gain_other=0
+listen frames: sync=5292 sfd=0 good=0 bad=0 aborted=0
+> listen 20000 0 1
+listen ch=15 gain=64 lpf=-1 20000ms: blocks=312500 samples=319999998 rate=16.0000 MS/s late_blocks=14100 lag_max=518 seam_bad=0 stalls=0 over=19526
+listen cost: feed avg=9642 max=18571 loop avg=10444 max=22946 cycles per block (a 1024-sample block lasts 15360)
+listen signal: dc=-24.3,-6.4 power=39.1dB clip=6756/1327851 gain_other=0
+listen frames: sync=5123 sfd=0 good=0 bad=0 aborted=0
+> ch 21
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=316839 samples=319999997 rate=16.0000 MS/s late_blocks=15023 lag_max=779 seam_bad=0 stalls=0 over=22129
+listen cost: feed avg=9503 max=20565 loop avg=10332 max=25123 cycles per block (a 1024-sample block lasts 15360)
+listen signal: dc=-28.4,-24.6 power=43.7dB clip=22183/1326720 gain_other=0
+listen frames: sync=4894 sfd=149 good=127 bad=22 aborted=0 end_late samples min=370 avg=602 max=1316
+> listen 20000 0 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=312497 samples=319999997 rate=15.9999 MS/s late_blocks=14099 lag_max=699 seam_bad=0 stalls=0 over=19590
+listen cost: feed avg=9617 max=19436 loop avg=10422 max=25674 cycles per block (a 1024-sample block lasts 15360)
+listen signal: dc=-30.8,-26.1 power=43.6dB clip=22559/1327780 gain_other=0
+listen frames: sync=4964 sfd=218 good=206 bad=12 aborted=0 end_late samples min=704 avg=946 max=1206
+> ch 20
+> listen 20000 1 1
+listen ch=20 gain=64 lpf=-1 20000ms: blocks=314077 samples=319999997 rate=16.0000 MS/s late_blocks=16135 lag_max=755 seam_bad=0 stalls=0 over=20548
+listen cost: feed avg=9572 max=20519 loop avg=10405 max=24347 cycles per block (a 1024-sample block lasts 15360)
+listen signal: dc=-29.8,-21.8 power=43.3dB clip=19914/1327145 gain_other=0
+listen frames: sync=4770 sfd=60 good=53 bad=5 aborted=2 end_late samples min=371 avg=598 max=1043

@@ -107,7 +107,15 @@ is in place.
 |---|---|---|
 | Wi-Fi chips with the sample-capture hardware the radio driver uses | The driver's own chip table lists more than the S3 ([research/01](research/01-esp-sdr.md)) | **To find out** per chip: capture rates, the transmit path, and whether one core is enough. The firmware gives one of the S3's two cores to the radio loop alone |
 | Chips with a real 802.15.4 radio | ESP32-C6, ESP32-H2 | They do not need this project's radio. Espressif's own RCP firmware runs on them. Worth supporting only in the update app and the documentation, if at all |
-| The original ESP32 and others without the capture hardware | | Probably not possible. **To find out** |
+| The original ESP32 | ESP32-WROOM-32E | It has the capture hardware after all: see the table below |
+
+**Chips tried so far.**
+
+| Chip | Board | State | Reason |
+|---|---|---|---|
+| ESP32-S3 | Waveshare ESP32-S3-LCD-1.28 | Works | The supported board |
+| ESP32 (ESP32-D0WD-V3) | ESP32-DevKitC-V4, ESP32-WROOM-32E | Receives; transmit not tried; no gateway firmware | Continuous capture works with two 32 KiB memory halves in place of the S3's three banks. A playback engine answers where the S3's layout predicts it, but no vendor code uses it and nothing was transmitted. The receive loop needs 87 % of its time budget and falls behind; 68 % with a cheaper demodulator setting. The radio driver is S3 only, so this chip needs its own. 4 MB flash needs its own partition table and release file. [Research](research/09-esp32-wroom-32e.md), [measurements](measurements/M15-esp32-bringup.md), [design and open decisions](research/10-esp32-port-design.md) |
+| ESP32-S2, C2, C3, C5, C6, C61, H2, S31 | – | Not tried | The upstream capture project lists them as supported for receive, and their vendor libraries have the playback routine |
 
 **First plan.**
 

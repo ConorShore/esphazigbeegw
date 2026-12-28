@@ -1,0 +1,64 @@
+> ch 11
+listen ch=11 gain=64 lpf=-1 20000ms: blocks=312158 samples=319999999 rate=16.0000 MS/s late_blocks=36898 lag_max=1183 seam_bad=0 stalls=0 over=25402
+listen signal: dc=-26.7,7.3 power=39.5dB clip=5097/1325585 gain_other=3
+listen frames: sync=8764 sfd=6 good=3 bad=3 aborted=0 end_late samples min=492 avg=682 max=925
+> ch 12
+listen ch=12 gain=64 lpf=-1 20000ms: blocks=311983 samples=319999999 rate=16.0000 MS/s late_blocks=37408 lag_max=873 seam_bad=0 stalls=0 over=26187
+listen signal: dc=-24.5,3.1 power=38.8dB clip=4126/1324985 gain_other=0
+listen frames: sync=9918 sfd=0 good=0 bad=0 aborted=0
+> ch 13
+listen ch=13 gain=64 lpf=-1 20000ms: blocks=311990 samples=319999998 rate=16.0000 MS/s late_blocks=37342 lag_max=778 seam_bad=0 stalls=0 over=26334
+listen signal: dc=-27.7,-0.2 power=38.6dB clip=2248/1324937 gain_other=0
+listen frames: sync=10039 sfd=0 good=0 bad=0 aborted=0
+> ch 14
+listen ch=14 gain=64 lpf=-1 20000ms: blocks=312008 samples=319999997 rate=16.0000 MS/s late_blocks=37009 lag_max=844 seam_bad=0 stalls=0 over=25772
+listen signal: dc=-29.2,-4.9 power=38.4dB clip=5147/1325301 gain_other=0
+listen frames: sync=9049 sfd=0 good=0 bad=0 aborted=0
+> ch 15
+listen ch=15 gain=64 lpf=-1 20000ms: blocks=311887 samples=319999999 rate=16.0000 MS/s late_blocks=36391 lag_max=812 seam_bad=0 stalls=0 over=26759
+listen signal: dc=-27.7,-9.7 power=38.8dB clip=7408/1324598 gain_other=0
+listen frames: sync=10632 sfd=0 good=0 bad=0 aborted=0
+> ch 16
+listen ch=16 gain=64 lpf=-1 20000ms: blocks=311945 samples=319999144 rate=16.0000 MS/s late_blocks=36874 lag_max=783 seam_bad=0 stalls=0 over=26434
+listen signal: dc=-26.9,-12.3 power=38.7dB clip=5793/1324952 gain_other=0
+listen frames: sync=10322 sfd=1 good=1 bad=0 aborted=0 end_late samples min=922 avg=922 max=922
+> ch 17
+listen ch=17 gain=64 lpf=-1 20000ms: blocks=312078 samples=319999998 rate=16.0000 MS/s late_blocks=37519 lag_max=872 seam_bad=0 stalls=0 over=25036
+listen signal: dc=-27.2,-14.8 power=39.2dB clip=4599/1325426 gain_other=0
+listen frames: sync=8274 sfd=0 good=0 bad=0 aborted=0
+> ch 18
+listen ch=18 gain=64 lpf=-1 20000ms: blocks=312103 samples=319999999 rate=16.0000 MS/s late_blocks=37694 lag_max=716 seam_bad=0 stalls=0 over=25018
+listen signal: dc=-28.6,-18.0 power=40.2dB clip=2481/1325452 gain_other=0
+listen frames: sync=8282 sfd=0 good=0 bad=0 aborted=0
+> ch 19
+listen ch=19 gain=64 lpf=-1 20000ms: blocks=313388 samples=319999999 rate=16.0000 MS/s late_blocks=35913 lag_max=819 seam_bad=0 stalls=0 over=27210
+listen signal: dc=-31.0,-21.2 power=41.7dB clip=9643/1324705 gain_other=0
+listen frames: sync=10067 sfd=51 good=50 bad=1 aborted=0 end_late samples min=366 avg=564 max=878
+> ch 20
+listen ch=20 gain=64 lpf=-1 20000ms: blocks=313697 samples=319999999 rate=15.9999 MS/s late_blocks=37208 lag_max=1067 seam_bad=0 stalls=0 over=26346
+listen signal: dc=-31.2,-23.3 power=42.9dB clip=18252/1325062 gain_other=0
+listen frames: sync=8735 sfd=64 good=60 bad=3 aborted=1 end_late samples min=387 avg=575 max=938
+> ch 21
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317041 samples=319999998 rate=15.9999 MS/s late_blocks=35821 lag_max=1825 seam_bad=0 stalls=0 over=28856
+listen signal: dc=-31.6,-26.4 power=43.3dB clip=22185/1323770 gain_other=0
+listen frames: sync=9475 sfd=191 good=178 bad=13 aborted=0 end_late samples min=378 avg=618 max=2132
+> ch 22
+listen ch=22 gain=64 lpf=-1 20000ms: blocks=313848 samples=319999997 rate=16.0000 MS/s late_blocks=39105 lag_max=1964 seam_bad=0 stalls=0 over=24377
+listen signal: dc=-32.3,-31.1 power=43.1dB clip=18446/1325771 gain_other=0
+listen frames: sync=5636 sfd=61 good=55 bad=6 aborted=0 end_late samples min=360 avg=573 max=1137
+> ch 23
+listen ch=23 gain=64 lpf=-1 20000ms: blocks=314182 samples=320000000 rate=16.0000 MS/s late_blocks=36158 lag_max=1407 seam_bad=0 stalls=0 over=27076
+listen signal: dc=-34.9,-35.4 power=41.9dB clip=6675/1324663 gain_other=0
+listen frames: sync=9372 sfd=80 good=75 bad=5 aborted=0 end_late samples min=371 avg=567 max=1241
+> ch 24
+listen ch=24 gain=64 lpf=-1 20000ms: blocks=312594 samples=319999217 rate=15.9999 MS/s late_blocks=41683 lag_max=2482 seam_bad=0 stalls=0 over=21912
+listen signal: dc=-40.5,-37.5 power=38.3dB clip=2016/1327005 gain_other=0
+listen frames: sync=3306 sfd=17 good=12 bad=5 aborted=0 end_late samples min=458 avg=816 max=1452
+> ch 25
+listen ch=25 gain=64 lpf=-1 20000ms: blocks=313199 samples=319999998 rate=16.0000 MS/s late_blocks=35836 lag_max=863 seam_bad=0 stalls=0 over=26584
+listen signal: dc=-41.9,-41.8 power=39.2dB clip=4581/1324736 gain_other=0
+listen frames: sync=9493 sfd=57 good=55 bad=2 aborted=0 end_late samples min=377 avg=588 max=1107
+> ch 26
+listen ch=26 gain=64 lpf=-1 20000ms: blocks=312490 samples=319999999 rate=16.0000 MS/s late_blocks=41134 lag_max=1579 seam_bad=0 stalls=0 over=21938
+listen signal: dc=-43.1,-42.3 power=39.0dB clip=4504/1327177 gain_other=0
+listen frames: sync=3399 sfd=6 good=1 bad=5 aborted=0 end_late samples min=537 avg=882 max=2014

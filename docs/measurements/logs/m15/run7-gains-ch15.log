@@ -1,0 +1,52 @@
+> info
+ch=15 gain=-1 (max 72) rate=16000000 heap free=147048 largest=81920
+ch=15 gain=-1 (max 72) rate=16000000 heap free=147048 largest=81920
+done
+> ch 15
+ch=15 2425 MHz
+done
+> gains 32 4
+G ch=15 gain=0 lpf=-1 wide mean=4.4dB min=4.1dB narrow mean=-3.8dB min=-4.2dB dc=-0.9,-2.0 peak=6 clip=0 field=0..0 n=32
+G ch=15 gain=4 lpf=-1 wide mean=3.4dB min=3.1dB narrow mean=-3.8dB min=-4.4dB dc=-3.1,-3.3 peak=8 clip=0 field=4..4 n=32
+G ch=15 gain=8 lpf=-1 wide mean=9.7dB min=5.9dB narrow mean=4.4dB min=-2.1dB dc=-1.3,-4.4 peak=33 clip=0 field=8..136 n=32
+G ch=15 gain=12 lpf=-1 wide mean=8.7dB min=8.5dB narrow mean=1.0dB min=0.7dB dc=-2.5,-7.9 peak=16 clip=0 field=12..140 n=32
+G ch=15 gain=16 lpf=-1 wide mean=7.0dB min=4.7dB narrow mean=1.0dB min=-3.5dB dc=-2.5,-2.4 peak=21 clip=0 field=16..144 n=32
+G ch=15 gain=20 lpf=-1 wide mean=7.1dB min=7.0dB narrow mean=-1.5dB min=-1.7dB dc=-0.2,-2.5 peak=10 clip=0 field=20..20 n=32
+G ch=15 gain=24 lpf=-1 wide mean=10.3dB min=10.2dB narrow mean=1.9dB min=1.6dB dc=-2.6,-3.9 peak=14 clip=0 field=24..152 n=32
+G ch=15 gain=28 lpf=-1 wide mean=28.1dB min=4.5dB narrow mean=24.3dB min=-3.9dB dc=-1.1,-1.8 peak=291 clip=0 field=28..156 n=32
+G ch=15 gain=32 lpf=-1 wide mean=31.8dB min=4.8dB narrow mean=28.0dB min=-3.2dB dc=-3.6,-3.1 peak=458 clip=0 field=32..160 n=32
+G ch=15 gain=36 lpf=-1 wide mean=20.1dB min=7.2dB narrow mean=15.9dB min=-1.6dB dc=-0.8,-3.2 peak=126 clip=0 field=36..164 n=32
+G ch=15 gain=40 lpf=-1 wide mean=39.9dB min=10.1dB narrow mean=24.0dB min=0.9dB dc=-2.6,-3.2 peak=511 clip=1078 field=40..168 n=32
+G ch=15 gain=44 lpf=-1 wide mean=42.0dB min=11.2dB narrow mean=33.9dB min=1.9dB dc=-1.4,-2.2 peak=511 clip=2824 field=44..172 n=32
+G ch=15 gain=48 lpf=-1 wide mean=33.0dB min=15.1dB narrow mean=29.3dB min=5.7dB dc=-3.6,-2.7 peak=509 clip=0 field=48..176 n=32
+G ch=15 gain=52 lpf=-1 wide mean=35.2dB min=18.3dB narrow mean=31.0dB min=9.1dB dc=-5.0,-4.5 peak=507 clip=0 field=52..180 n=32
+G ch=15 gain=56 lpf=-1 wide mean=22.9dB min=22.5dB narrow mean=13.7dB min=13.2dB dc=-10.7,-3.6 peak=72 clip=0 field=56..184 n=32
+G ch=15 gain=60 lpf=-1 wide mean=36.2dB min=26.4dB narrow mean=22.0dB min=17.1dB dc=-16.3,-8.3 peak=507 clip=0 field=60..188 n=32
+G ch=15 gain=64 lpf=-1 wide mean=41.8dB min=30.2dB narrow mean=37.4dB min=20.9dB dc=-20.8,-13.8 peak=512 clip=5187 field=64..192 n=32
+G ch=15 gain=68 lpf=-1 wide mean=40.4dB min=34.3dB narrow mean=35.3dB min=25.0dB dc=-41.1,-19.6 peak=512 clip=2790 field=68..196 n=32
+G ch=15 gain=72 lpf=-1 wide mean=41.7dB min=37.8dB narrow mean=35.6dB min=28.6dB dc=-60.9,-32.5 peak=512 clip=4060 field=72..200 n=32
+done
+> lpf 127
+lpf=127 regs 255 255 (calibrated 210 210)
+done
+> gains 32 4
+G ch=15 gain=0 lpf=127 wide mean=5.6dB min=3.3dB narrow mean=-0.4dB min=-4.8dB dc=-1.4,-2.5 peak=17 clip=0 field=0..128 n=32
+G ch=15 gain=4 lpf=127 wide mean=2.9dB min=2.0dB narrow mean=-3.5dB min=-4.6dB dc=-3.9,-3.7 peak=10 clip=0 field=4..4 n=32
+G ch=15 gain=8 lpf=127 wide mean=6.1dB min=5.2dB narrow mean=-0.4dB min=-2.2dB dc=-1.4,-4.7 peak=36 clip=0 field=8..136 n=32
+G ch=15 gain=12 lpf=127 wide mean=7.8dB min=7.4dB narrow mean=1.5dB min=0.6dB dc=-3.0,-7.7 peak=21 clip=0 field=12..140 n=32
+G ch=15 gain=16 lpf=127 wide mean=15.3dB min=3.7dB narrow mean=11.3dB min=-3.8dB dc=-2.3,-2.8 peak=76 clip=0 field=16..144 n=32
+G ch=15 gain=20 lpf=127 wide mean=11.9dB min=6.0dB narrow mean=0.6dB min=-1.8dB dc=0.1,-2.7 peak=33 clip=0 field=20..148 n=32
+G ch=15 gain=24 lpf=127 wide mean=18.9dB min=8.9dB narrow mean=7.5dB min=1.5dB dc=-1.8,-4.2 peak=104 clip=0 field=24..152 n=32
+G ch=15 gain=28 lpf=127 wide mean=12.0dB min=4.0dB narrow mean=7.7dB min=-4.0dB dc=-0.8,-2.3 peak=63 clip=0 field=28..156 n=32
+G ch=15 gain=32 lpf=127 wide mean=3.8dB min=3.2dB narrow mean=-2.9dB min=-3.7dB dc=-3.3,-3.3 peak=10 clip=0 field=32..160 n=32
+G ch=15 gain=36 lpf=127 wide mean=6.1dB min=5.8dB narrow mean=-1.4dB min=-1.8dB dc=-0.3,-3.4 peak=10 clip=0 field=36..164 n=32
+G ch=15 gain=40 lpf=127 wide mean=28.1dB min=8.3dB narrow mean=23.9dB min=0.5dB dc=-2.3,-3.6 peak=511 clip=26 field=40..168 n=32
+G ch=15 gain=44 lpf=127 wide mean=27.8dB min=8.8dB narrow mean=23.9dB min=0.9dB dc=-0.5,-2.0 peak=223 clip=0 field=44..172 n=32
+G ch=15 gain=48 lpf=127 wide mean=31.6dB min=12.5dB narrow mean=27.7dB min=4.6dB dc=-2.8,-3.2 peak=509 clip=0 field=48..176 n=32
+G ch=15 gain=52 lpf=127 wide mean=35.4dB min=15.9dB narrow mean=31.5dB min=8.0dB dc=-3.9,-5.4 peak=507 clip=0 field=52..180 n=32
+G ch=15 gain=56 lpf=127 wide mean=22.7dB min=19.9dB narrow mean=17.1dB min=12.2dB dc=-9.9,-4.8 peak=93 clip=0 field=56..184 n=32
+G ch=15 gain=60 lpf=127 wide mean=36.9dB min=23.8dB narrow mean=32.3dB min=16.1dB dc=-16.1,-9.8 peak=507 clip=0 field=60..188 n=32
+G ch=15 gain=64 lpf=127 wide mean=38.9dB min=27.6dB narrow mean=34.2dB min=19.8dB dc=-21.6,-13.9 peak=512 clip=3562 field=64..192 n=32
+G ch=15 gain=68 lpf=127 wide mean=39.8dB min=31.5dB narrow mean=34.9dB min=24.0dB dc=-39.5,-16.0 peak=512 clip=3911 field=68..196 n=32
+G ch=15 gain=72 lpf=127 wide mean=41.5dB min=35.2dB narrow mean=36.1dB min=27.6dB dc=-52.7,-28.0 peak=512 clip=3275 field=72..200 n=32
+done

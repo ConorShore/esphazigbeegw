@@ -5,7 +5,7 @@ What has been tested, with which result, and what is known not to work. The meas
 
 ## Status
 
-All results come from one board. The paired devices were about half a metre away, except in the run on the Home Assistant
+All results but the last row come from one board. The paired devices were about half a metre away, except in the run on the Home Assistant
 machine, where the distance was not recorded.
 
 | Area | State |
@@ -16,6 +16,7 @@ machine, where the distance was not recorded.
 | Longer runs, more devices, range | Not tested |
 | Firmware update from Home Assistant | Works. The installed app made one update on a Raspberry Pi 5, to the pre-release 0.2.0-rc.1, and many on a spare board from a Mac ([M10](measurements/M10-firmware-update.md)). No cable-pull or power-loss test; see the [app's documentation](../host/gateway_firmware/DOCS.md) |
 | Board plugged directly into the Home Assistant machine | Works with ZHA and Ziggurat on a Raspberry Pi 5. [Observed for about 12 minutes](measurements/M9-on-the-pi.md), including a firmware update of the plug. Not tested with Zigbee2MQTT. In all earlier runs the board was attached to a Mac, which passed the serial link on over TCP |
+| Other chips | The original ESP32 (ESP32-DevKitC-V4) receives: a bring-up firmware demodulated Zigbee frames of other networks continuously, with no lost samples. It has never transmitted, its receive loop is slower than the S3's, and there is no gateway firmware for it ([M15](measurements/M15-esp32-bringup.md), [design](research/10-esp32-port-design.md)) |
 
 Main numbers from the [overnight soak](measurements/M7-soak.md):
 

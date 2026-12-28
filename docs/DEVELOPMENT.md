@@ -407,17 +407,19 @@ Results go in [`docs/measurements/`](measurements), one document per milestone o
 | [M12](measurements/M12-fuzzing.md) | fuzzing of the parsers and the simulated board: coverage, findings |
 | [M13](measurements/M13-compiler-warnings.md) | compiler warnings with every flag on: the count before any fix, the result, and the radio loop's timing on a board before and after the last fixes |
 | [M14](measurements/M14-coverage.md) | which lines and branches of the C code and of the update app the tests reach |
+| [M15](measurements/M15-esp32-bringup.md) | the original ESP32: capture engine, continuous receive, demodulator cost. Receive only |
 
 Before committing logs, remove network keys, hardware addresses, LAN addresses and other people's traffic.
 
 ## 13. Bring-up firmware
 
-Two separate ESP-IDF projects with a text console at 115200 baud. They are not gateways. Build and flash them like `firmware/rcp`; flash that again afterwards.
+Separate ESP-IDF projects with a text console at 115200 baud. They are not gateways. Build and flash them like `firmware/rcp`; flash that again afterwards.
 
 | Project | Use it to |
 |---|---|
 | `firmware/bringup` | test a new board: tuning, energy, raw I/Q dumps, receiver comparison, serial link test. Commands: [M1](measurements/M1-bringup.md#reproduce), [M4a](measurements/M4a-demod-on-chip.md#reproduce). `br` transmits |
 | `firmware/bringup_coex` | repeat the Wi-Fi coexistence experiment ([M2](measurements/M2-wifi-coexistence.md)). Wi-Fi scans and SoftAP transmit |
+| `firmware/bringup_esp32` | probe the original ESP32 (ESP32-DevKitC-V4): capture engine, continuous receive, demodulator cost. It does not use the S3 radio driver and never switches the transmit chain on. Flash it with plain `idf.py -p PORT flash`; `scripts/flash.sh` is for the S3 board. Commands: [M15](measurements/M15-esp32-bringup.md#reproduce) |
 
 ```sh
 (cd firmware/bringup && idf.py build)
