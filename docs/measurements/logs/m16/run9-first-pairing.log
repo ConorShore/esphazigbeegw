@@ -70,3 +70,32 @@ Starting Zigbee2MQTT without watchdog.
 [2026-12-28 19:03:44] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/bridge/response/permit_join', payload '{"data":{"time":0},"status":"ok"}'
 [2026-12-28 19:03:53] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE', payload '{"battery":100,"linkquality":92,"operation_mode":"event","voltage":2900}'
 [2026-12-28 19:04:03] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE', payload '{"battery":100,"linkquality":92,"operation_mode":"event","voltage":2900}'
+== nine minutes later: the knob turned by hand
+[2026-12-28 19:13:14] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE', payload '{"action":"rotate_right","battery":100,"linkquality":92,"operation_mode":"event","voltage
+[2026-12-28 19:13:14] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE/action', payload 'rotate_right'
+[2026-12-28 19:13:15] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE', payload '{"action":"rotate_left","battery":100,"linkquality":92,"operation_mode":"event","voltage"
+[2026-12-28 19:13:15] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE/action', payload 'rotate_left'
+[2026-12-28 19:13:16] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE', payload '{"action":"rotate_left","battery":100,"linkquality":92,"operation_mode":"event","voltage"
+[2026-12-28 19:13:16] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE/action', payload 'rotate_left'
+[2026-12-28 19:13:16] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE', payload '{"battery":100,"linkquality":92,"operation_mode":"command","voltage":2900}'
+[2026-12-28 19:13:16] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE', payload '{"action":"brightness_step_down","action_step_size":13,"action_transition_time":0.1,"batt
+[2026-12-28 19:13:16] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE/action', payload 'brightness_step_down'
+[2026-12-28 19:13:17] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE', payload '{"action":"toggle","battery":100,"linkquality":85,"operation_mode":"command","voltage":29
+[2026-12-28 19:13:17] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE/action', payload 'toggle'
+[2026-12-28 19:13:17] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE', payload '{"action":"color_temperature_step_down","action_color_temperature_delta":-20,"action_step
+[2026-12-28 19:13:17] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE/action', payload 'color_temperature_step_down'
+[2026-12-28 19:13:17] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE', payload '{"action":"brightness_step_down","action_step_size":39,"action_transition_time":0.2,"batt
+[2026-12-28 19:13:17] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE/action', payload 'brightness_step_down'
+[2026-12-28 19:13:17] warning: 	frame-handler: <-x- NWK Rejecting replay frame src16=34960:11871832183211755495 counter=2992
+[2026-12-28 19:13:17] warning: 	frame-handler: <-x- NWK Rejecting replay frame src16=34960:11871832183211755495 counter=2992
+[2026-12-28 19:13:17] warning: 	frame-handler: <-x- NWK Rejecting replay frame src16=34960:11871832183211755495 counter=2992
+[2026-12-28 19:13:18] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE', payload '{"action":"brightness_step_down","action_step_size":26,"action_transition_time":0.1,"batt
+[2026-12-28 19:13:18] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE/action', payload 'brightness_step_down'
+[2026-12-28 19:13:18] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE', payload '{"action":"color_temperature_step_down","action_color_temperature_delta":-60,"action_step
+[2026-12-28 19:13:18] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE/action', payload 'color_temperature_step_down'
+[2026-12-28 19:13:19] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE', payload '{"action":"color_temperature_step_down","action_color_temperature_delta":-60,"action_step
+[2026-12-28 19:13:19] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE/action', payload 'color_temperature_step_down'
+[2026-12-28 19:13:19] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE', payload '{"action":"brightness_step_down","action_step_size":13,"action_transition_time":0.1,"batt
+[2026-12-28 19:13:19] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE/action', payload 'brightness_step_down'
+[2026-12-28 19:13:19] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE', payload '{"action":"double","battery":100,"linkquality":47,"operation_mode":"command","voltage":29
+[2026-12-28 19:13:19] info: 	z2m:mqtt: MQTT publish: topic 'zigbee2mqtt/0xDEVICE/action', payload 'double'

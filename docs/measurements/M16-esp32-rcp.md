@@ -215,10 +215,12 @@ port, channel 18, the level chosen above. Before it, 62 s without a frame on the
 | Interview and configuration | Completed 8 s after the join; the device was recognised, reported its battery and one `hold` action, link quality 85 to 92 |
 | 16 s after the first join | The device left and joined again 9 s later; second interview and configuration completed within 8 s. It was probably put into pairing mode a second time [inferred] |
 | Joining closed | By request after 52 s; a beacon afterwards shows "joining closed" |
+| 9 minutes later, the knob turned by hand | `rotate_right` once and `rotate_left` twice arrived within 2 s, link quality 92; the device then reported a change of its operation mode |
 
 - **This is the first device joined through Zigbee2MQTT in this project, and the first on this chip.**
-- It is a join, an interview, a configuration and a handful of reports within one minute, half a metre
-  from the board. It says nothing about hours, sleepy-device polling over time, routers, or distance.
+- It is a join, an interview, a configuration, a handful of reports, and three events ten minutes later,
+  half a metre from the board. The device had been silent for nine minutes in between and was still on
+  the network. It says nothing about hours, sleepy-device polling over time, routers, or distance.
 - Twice the stack rejected a frame as a replay just before a join. Not looked into.
 
 ## Flash layout: decided
