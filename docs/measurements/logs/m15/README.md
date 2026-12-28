@@ -34,3 +34,6 @@ commands sent.
 | `run24-listen-ch18.log` | 3 x 20 s on channel 18 during another board's self-test, and 3 x 20 s after it, before transmitting | default |
 | `run25-loopback-transmit-forced.log` | the loop with transmit forced on, amplifier blocks off, channel 18 | default |
 | `run26-s3-front-end-bits.log` | tone trains with each front-end bit; `snapshot` lines are the S3's raw capture analysed on the host | default |
+| `run27-loopback-tone-keying.log` | the loop with the chain keyed by the vendor tone first, owner values and start variants. No transmission | default |
+| `run28-receiver-after-loop.log` | registers and snapshots before and after a loop run, and after a retune | default |
+| `run29-loopback-tone-keying-transmit-forced.log` | 3 x 20 s on channel 18, then the keyed variants with transmit forced on, amplifier blocks off | default |

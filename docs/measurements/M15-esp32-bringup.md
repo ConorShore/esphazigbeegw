@@ -1,6 +1,6 @@
 # M15: radio bring-up on the original ESP32 (ESP32-DevKitC-V4)
 
-Date: 2026-12-27 (receive) and 2026-12-28 (transmit, then three further leads). All numbers measured on the board unless labelled
+Date: 2026-12-27 (receive) and 2026-12-28 (transmit, three further leads, other projects' reports). All numbers measured on the board unless labelled
 **[calculated]** or **[inferred]**. Everything of the first day is receive only: the transmit chain was never
 switched on. The transmit tests of the second day are the section "Transmit" before "Not shown".
 
@@ -37,6 +37,9 @@ about other networks' frames removed.
   agreed.
 - **Reception of a known transmitter:** 998 and 998 acknowledgement frames in two runs of 20 s, of about
   999 sent in each [calculated], none with a bad FCS. One distance, one level.
+- **What other projects report** was checked the same evening: four fixes known from the S3 change
+  nothing in the loop. Two transmit paths that avoid the engine are reported for this chip; they are
+  assessed on paper only.
 - **Not done:** sensitivity, and an error rate at more than one level.
 
 ## Setup
@@ -392,7 +395,7 @@ Logs: [frames](logs/m15/run12-first-frames.log), [frames, six variants](logs/m15
   `ram_pbus_xpd_tx_on` leaves the four DC-offset registers at mid scale, does not hold: the loop-back test
   of the later section never calls that routine and leaves the receiver in the same state
   ([log](logs/m15/run21-loopback-vendor-tone.log), last lines). Common to both are debug mode and the way
-  back to work mode. The cause is not found; every run since starts with a reset.
+  back to work mode. A retune recovers it; see "The receiver after a debug-mode sequence" below.
 - **Capture sources.** The capture control has a source field. Values 0 to 7 all gave what looks like the
   receiver's noise (30.5 to 32.5 dB), with the engine idle and playing, transmit chain off.
 - **Byte lanes.** `0x60033dc4` selects which four bytes of a wider bus the capture stores
@@ -568,8 +571,9 @@ channel 18 ([log](logs/m15/run25-loopback-transmit-forced.log)):
 - Not excluded: a setting that no vendor code for any of the chips makes, and the fourth lead (the engine's
   path being open only while the modem itself transmits). The loop makes both cheap to test without
   radiating, apart from the Wi-Fi frame itself.
-- Without that, **the engine has to be taken as not connected to the converter on this chip**, and the
-  port ends at a receiver.
+- Without that, **the engine has to be taken as not connected to the converter on this chip**. Other
+  projects report transmit paths on this chip that do not use the engine; see "What other projects report"
+  below.
 
 ### Receiving a known transmitter
 
@@ -588,6 +592,95 @@ gateway firmware at the same desk, sending 5-octet acknowledgement frames 20 ms 
 - The frames arrived at the S3 sniffer at -57 to -65 dBm for the most part. It is one level and the
   shortest frame there is; it is not a sensitivity figure.
 - Frame end to callback: 433 to 1,095 samples (27 to 68 us).
+
+## What other projects report, checked on the loop (2026-12-28, evening)
+
+A search of public projects on these chips, made for this project by other readers, gave four things to
+try and two transmit paths that do not use the playback engine. The sources were not opened for this note;
+what they say is given as reported. Nothing below was copied from them.
+
+- No public project plays samples through the engine on this chip. The upstream capture project is receive
+  only on it. One project on an older revision of the chip reports the result of this note: the engine
+  runs in every owner setting and its samples do not reach the antenna.
+
+### Tried in the loop
+
+Loop and estimator as in "Three further leads", amplifier blocks off
+([log](logs/m15/run27-loopback-tone-keying.log)). Floor in this run -1.7 to -2.3 dB, vendor tone 41.3 dB.
+
+| Reported for the S3 | Done here | Engine tone, estimator |
+|---|---|---|
+| Key the chain with the vendor tone, then clear only the tone generators' enable bits | tone on for 20 us, bit 18 of `0x3ff460b8`, `bc` and `c4` cleared, then the engine | -2.2, -2.3 dB (zeros: -2.1 dB) |
+| Control: the same with the tone left on | | 41.3 dB |
+| Grant the memory after keying; playback may want another owner value than capture | owner 0, 1, 2, 3 set after the keying; read back while playing as set | -2.0, -2.0, -1.8, -2.2 dB |
+| The same without the keying | owner 1, 2, 3 | -2.1, -2.2, -2.1 dB |
+| Start variants | one write with the run bit; bit 19 pulsed after the start; bit 19 held, with one and two writes; bit 20 | -2.1, -2.0, -2.1, -1.9, -2.2 dB |
+| Transmit clock still on after the tone is stopped | front-end control reads `0x4103c300` in every run: bits 17:16 = 3 | – |
+| Samples clip above about 250 of 511 | amplitude was 230 throughout | – |
+
+After a clean 60 s listen on channel 18 the keyed variants were repeated with transmit forced on in the
+front-end control (bits 11:10 = 3; front-end control `0x4103cf00`), amplifier blocks off
+([log](logs/m15/run29-loopback-tone-keying-transmit-forced.log)): engine tone 1.4 to 2.1 dB in 14 runs,
+engine zeros 1.6 and 2.2 dB, vendor tone 41.3 dB. 19 loop runs of under 0.3 ms in all.
+
+- Not testable in the loop: receive forced off (bits 9:8 = 2), which the vendor's transmit routines set.
+  The loop needs the converter on. The on-air tests of "Transmit" used that setting.
+- **Result: none of the reported fixes makes the engine's samples appear.** Nothing was sent on air for
+  this, since the loop showed nothing to confirm.
+
+### The receiver after a debug-mode sequence
+
+- The "saturated" samples are one constant word (`0x5008321c`: I -500, Q -484), 3,248 or more of 4,096
+  ([log](logs/m15/run28-receiver-after-loop.log)). That is what the idle converter gives [reported for this
+  chip by the upstream project; it fits].
+- The front-end control reads the same before and after (`0x0100c000`), as do the other registers that the
+  `regs` command prints, the receive gain register and `0x3ff450a8`. Receive is not left forced off.
+- **A retune recovers it without a reset** (`ch 18`: the vendor's `set_chanfreq`, the frequency offset, and
+  the same work-mode, receive-on and clock calls that the way back already makes). So the missing step is
+  in `set_chanfreq` or the frequency setting. The earlier statement "until reset" was wrong: no retune had
+  been tried.
+- Not tried: `ram_txcal_work_mode()` on the way back, which the other projects on this chip call, and a
+  PHY disable and enable cycle.
+
+### Two transmit paths without the engine, on paper
+
+Both are reported as working on air on this chip family by their authors. Neither was tried here.
+
+**A. Stepping the tone generator once per chip.** O-QPSK with half-sine shaping is MSK: a constant
+envelope whose frequency is 500 kHz above or below the centre for each 0.5 us chip. The vendor's tone
+generator has a frequency word in `0x3ff460b8`; the processor rewrites it every 120 cycles.
+
+| Question | Assessment |
+|---|---|
+| Does the chain pass the generator's output | Yes, measured here: received by the S3 at the lowest gain 22 dB above its noise, and at 41 dB in the loop |
+| Frequency step | One step measured as 39 kHz (step 64 gave 2.5 MHz). 500 kHz is 12.8 steps: 13 steps give 508 kHz, 1.4 degrees too much per chip [calculated]. The sign alternates with the data, so it does not add up over a frame [inferred] |
+| Phase continuity at a step | Required. Not measured here; the reported acknowledgements imply it |
+| Negative steps | Needed. The field's format is not known here |
+| Processor | One core is busy for the whole frame with interrupts masked: 0.35 ms for an acknowledgement, 4.3 ms for the longest frame [calculated]. The receiver is off for that time anyway. The serial interrupt has to live on the other core: at 921600 baud the 128-byte receive FIFO fills in 1.4 ms [calculated] |
+| Pacing | One register write (12 cycles reported for this address range) per 120 cycles. Timing by the cycle counter; code and tables in RAM |
+| Acknowledgement deadline, 192 us after the frame end | Frame end to callback measured here: 22 to 82 us with one search phase, up to 198 us with two. Transmit chain on: 37 to 41 us. Leaves 70 to 130 us with one search phase, to be filled by waiting; **does not fit with two** |
+| Memory | No sample memory needed, so the capture ring can stay as it is and no chaining question arises |
+| Level control | Constant envelope: the generator's attenuation field and the gain pair. Not explored beyond the lowest pair |
+
+**B. Writing each sample from the processor.** A register of the front end (`0x3ff450d0`, reported) takes
+an I/Q word that goes to the converter and holds until the next write.
+
+| Question | Assessment |
+|---|---|
+| Rate | Reported: 8 MS/s with 0.7 % of writes late, 10 MS/s not sustained; on air shown at 1 and 4 MS/s for raw words |
+| For 2 Mchip/s | 8 MS/s is 4 samples per chip, 30 cycles per sample: the core has no slack. 4 MS/s is 2 samples per chip with a held output, which leaves strong images |
+| Gain over A | Arbitrary waveforms and amplitude. 802.15.4 needs neither |
+| Deadline, serial interrupt, memory | As for A |
+
+- **View:** for this protocol A is the better fit: a quarter of the writes, no late-write question, exact
+  chip timing. B is the fallback if the generator's steps turn out not to be phase continuous.
+- **Either can be tested without radiating.** The capture is free when the engine is not used, so the loop
+  can store our own frame at 40 MS/s and the project's demodulator can decode it on the same chip.
+- The project reported for A is under GPL-3.0-or-later; this project is under AGPL-3.0. Whether to build
+  on it or to derive the transmitter from the registers measured here is a decision for the owner.
+- With either path the port needs the one-search-phase demodulator, and the transmit part of
+  [research/10](../research/10-esp32-port-design.md) (playback from memory, the small ring for
+  acknowledgements) would be replaced.
 
 ## Not shown
 

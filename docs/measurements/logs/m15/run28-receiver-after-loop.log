@@ -1,0 +1,73 @@
+> ch 18
+ch=18 2440 MHz
+done
+> regs
+rx state 00024=10000002 000cc=fffc87cf 5c080=400bb920 450cc=004fffff 450dc=d83b1fde 450ec=a7000040 450f4=00000300 46000=01bb8040 46090=00000020 46094=5fff0044 4609c=76ffdfff 460a0=0100c000 441c4=00000070 73d40=00000010
+done
+> peek 0x3ff5c02c
+peek 3ff5c02c = 324048fc
+done
+> peek 0x3ff450a8
+peek 3ff450a8 = 00000000
+done
+> cap 4096 3
+cap n=4096 mode=3 ok=1 time=265us ctrl=80051000 index=00001000
+cap half0@0x3ffe8000 written=4096 first=0 last=4095
+cap half1@0x3fff0000 written=0 first=0 last=0
+stat ch=18 gain=-1 dc=-3.9,-5.8 wide=33.3dB narrow=16.6dB peak=69 clip=0 gainfield=41..41 high4=4096
+words 229f4019 2290a00c 229003d2 229f7c23
+done
+> lb 0 0x1f9 0x20 11 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=11 arg=0x0 fe=4: cap=00000000 dac=00000000 fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb estimator: finished=1 after 51us, playback control then 00000000, dc=16.1,11.6 power with dc=26.0dB without=-0.3dB (raw 4228992 3033088 202268)
+lb while measuring: front-end control 4103c300, memory owner 00000060, tone register 2003a020
+done
+> regs
+rx state 00024=10000002 000cc=fffc87cf 5c080=400bb920 450cc=004fffff 450dc=d83b1fde 450ec=a7000040 450f4=00000300 46000=01bb8040 46090=00000020 46094=5fff0044 4609c=76ffdfff 460a0=0100c000 441c4=00000070 73d40=00000010
+done
+> peek 0x3ff5c02c
+peek 3ff5c02c = 324048fc
+done
+> peek 0x3ff450a8
+peek 3ff450a8 = 00000000
+done
+> cap 4096 3
+cap n=4096 mode=3 ok=1 time=258us ctrl=80051000 index=00001000
+cap half0@0x3ffe8000 written=4096 first=0 last=4095
+cap half1@0x3fff0000 written=0 first=0 last=0
+stat ch=18 gain=-1 dc=-501.0,-484.4 wide=10.7dB narrow=9.9dB peak=511 clip=386 gainfield=0..128 high4=3248
+words 5008321c 5008321c 5008321c 5008321c
+done
+> ch 18
+ch=18 2440 MHz
+done
+> cap 4096 3
+cap n=4096 mode=3 ok=1 time=262us ctrl=80051000 index=00001000
+cap half0@0x3ffe8000 written=4096 first=0 last=4095
+cap half1@0x3fff0000 written=0 first=0 last=0
+stat ch=18 gain=-1 dc=-15.2,-10.2 wide=27.6dB narrow=20.3dB peak=187 clip=0 gainfield=62..72 high4=4055
+words b48f7c4b b48edbd9 b48d17ff b48f87f8
+done
+> gain 40
+gain=40 rxgain=28c048fc
+done
+> gain 64
+gain=64 rxgain=40c048fc
+done
+> cap 4096 3
+cap n=4096 mode=3 ok=1 time=257us ctrl=80051000 index=00001000
+cap half0@0x3ffe8000 written=4096 first=0 last=4095
+cap half1@0x3fff0000 written=0 first=0 last=0
+stat ch=18 gain=64 dc=-17.5,-14.0 wide=27.8dB narrow=19.1dB peak=81 clip=0 gainfield=64..64 high4=4055
+words 940fa3fa 940fe3ee 940fbfdf 940f87df
+done
+> gain -1
+gain=-1 rxgain=404048fc
+done
+> cap 4096 3
+cap n=4096 mode=3 ok=1 time=257us ctrl=80051000 index=00001000
+cap half0@0x3ffe8000 written=4096 first=0 last=4095
+cap half1@0x3fff0000 written=0 first=0 last=0
+stat ch=18 gain=-1 dc=-24.5,-14.7 wide=26.9dB narrow=18.2dB peak=83 clip=0 gainfield=63..63 high4=4096
+words 23ff87ec 23ff87ff 23ffdbf8 23ff57d5
+done

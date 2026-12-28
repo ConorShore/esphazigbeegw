@@ -1460,11 +1460,16 @@ static void spectrum(const char *tag)
  * before the run bit, 7: one write after it (8 to 11 below), which together give the delay of the loop. The register
  * changes of "tweak" apply. src 8 to 11 use the front end's own estimator (registers 0x3ff4607c and
  * 0x3ff460dc on, as the vendor's calibration does) instead of the capture, so the engine keeps the memory:
- * 8 the engine's 2.5 MHz tone, 9 the engine playing zeros, 10 the vendor's tone, 11 nothing. fe: 8 bits 13:12 of the front-end control set, 1 transmit forced on in the front-end control,
+ * 8 the engine's 2.5 MHz tone, 9 the engine playing zeros, 10 the vendor's tone, 11 nothing.
+ * Further fe bits, for what other projects report from the S3: 16 the chain is first keyed with the vendor's
+ * tone for 20 us, then the enable bit of all three tone generators is cleared and the rest stays as it is;
+ * 32 the same but the tone stays on (control); 64 the memory owner is set to fe bits 9:8 after that
+ * keying instead of 3 before it; 0x400 the engine is started with one write; 0x800 bit 19 is pulsed after
+ * the start. fe: 8 bits 13:12 of the front-end control set, 1 transmit forced on in the front-end control,
  * 2 receive forced on, 4 no loop-back switch (control). The power amplifier blocks (4,1) and (5,1) stay 0.
  * With fe bit 0 the sequencer is asked for transmit, so that counts as a transmission. */
 static struct {
-    uint32_t us, dac;
+    uint32_t us, dac, fe, owner, tone;
     int32_t i, q, p;
     bool ok;
 } est;
@@ -1512,6 +1517,19 @@ static void cmd_lb(unsigned rfrx, unsigned bb, unsigned gainv, unsigned src, uns
         wr(FE_CTRL, rd(FE_CTRL) | 0x3000u);
     tweaks_apply(1);
     esp_rom_delay_us(50);
+    if (fe & 0x30u) {
+        rom_start_tx_tone_step(1, 64, 28, 0, 0, 0);
+        esp_rom_delay_us(20);
+        if (fe & 0x10u) {
+            wr(0x3ff460b8u, rd(0x3ff460b8u) & ~BIT(18));
+            wr(0x3ff460bcu, rd(0x3ff460bcu) & ~BIT(18));
+            wr(0x3ff460c4u, rd(0x3ff460c4u) & ~BIT(18));
+        }
+    }
+    if (fe & 0x40u)
+        DPORT_REG_WRITE(DPORT_IRAM_DRAM_AHB_SEL_REG,
+                        (DPORT_REG_READ(DPORT_IRAM_DRAM_AHB_SEL_REG) & ~(uint32_t)DPORT_MAC_DUMP_MODE_M) |
+                            (((fe >> 8) & 3u) << DPORT_MAC_DUMP_MODE_S));
     wr(DAC_GUESS, 0);
     if (src == 1)
         rom_start_tx_tone_step(1, (int)arg, 28, 0, 0, 0);
@@ -1525,10 +1543,18 @@ static void cmd_lb(unsigned rfrx, unsigned bb, unsigned gainv, unsigned src, uns
         if (src == 10)
             rom_start_tx_tone_step(1, 64, 28, 0, 0, 0);
         if (src <= 9) {
-            wr(DAC_GUESS, 16380u | (arg & 0x0ff80000u));
+            if (!(fe & 0x400u))
+                wr(DAC_GUESS, 16380u | (arg & 0x0ff80000u));
             wr(DAC_GUESS, 16380u | (arg & 0x0ff80000u) | BIT(31));
+            if (fe & 0x800u) {
+                wr(DAC_GUESS, 16380u | (arg & 0x0ff80000u) | BIT(31) | BIT(19));
+                wr(DAC_GUESS, 16380u | (arg & 0x0ff80000u) | BIT(31));
+            }
         }
         esp_rom_delay_us(20);
+        est.fe = rd(FE_CTRL);
+        est.owner = DPORT_REG_READ(DPORT_IRAM_DRAM_AHB_SEL_REG);
+        est.tone = rd(0x3ff460b8u);
         const uint32_t nest = 4095;
         wr(0x3ff46060u, (rd(0x3ff46060u) & 0xf3ffffffu) | 0x04000000u);
         wr(0x3ff4607cu, (rd(0x3ff4607cu) & 0xffe7ffffu) | 0x00100000u);
@@ -1600,6 +1626,9 @@ static void cmd_lb(unsigned rfrx, unsigned bb, unsigned gainv, unsigned src, uns
                "with dc=%.1fdB without=%.1fdB (raw %" PRId32 " %" PRId32 " %" PRId32 ")\n",
                est.ok, est.us, est.dac, (double)di, (double)dq, (double)db(total), (double)db(total - di * di - dq * dq),
                est.i, est.q, est.p);
+        printf("lb while measuring: front-end control %08" PRIx32 ", memory owner %08" PRIx32 ", tone register %08" PRIx32
+               "\n",
+               est.fe, est.owner, est.tone);
         return;
     }
     if (src >= 3) {
