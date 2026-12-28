@@ -76,6 +76,17 @@ updates:
     groups:
       zigbee2mqtt:
         patterns: ['*']
+  # The Home Assistant that the update app is installed in for a test: Supervisor and Core in one pull request, because
+  # they are released to fit each other. app-install.yml then tries the app with the new ones.
+  - package-ecosystem: docker
+    directory: /scripts/ci/images/home-assistant
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      home-assistant:
+        patterns: ['*']
   # Container images, one pull request each: the base of the update app, ESP-IDF, and the system of the analysers.
   - package-ecosystem: docker
     directories:

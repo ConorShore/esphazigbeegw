@@ -1,0 +1,91 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Installs the update app in a real Home Assistant: starts the Supervisor and Home Assistant Core on the runner, adds
+# this commit as an app repository, lets the Supervisor build and install the app, and checks that its update entity
+# appears in Core. What is real and what is stood in: scripts/ci/ha_install.py. No board is attached, nothing is flashed.
+# docs/DEVELOPMENT.md, "Continuous integration".
+# A workflow of its own, not a job of "App image": that one is required for a merge, and this one depends on more
+# services of others (Home Assistant's version server, registry and app store), any of which can have a bad day.
+# It cannot be run locally: the Supervisor takes over the machine.
+name: App install
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Can this change affect the job? The rules are in scripts/ci/changed.py. Anything but a pull request runs it.
+  changes:
+    name: What changed
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      install: ${{ steps.changed.outputs.install }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the base commit is needed for the comparison
+      - name: Compare with the base of the pull request
+        id: changed
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then
+            python3 scripts/ci/changed.py "$BASE" "$HEAD"
+          else
+            python3 scripts/ci/changed.py --all
+          fi
+
+  install:
+    name: Install in Home Assistant
+    needs: changes
+    if: needs.changes.outputs.install == 'true'
+    runs-on: ubuntu-24.04 # amd64 only. "App image" builds for aarch64 too, the Raspberry Pi
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Start Home Assistant, install the app, check its entities
+        timeout-minutes: 15 # leaves time for the logs
+        run: scripts/ci/ha_install.py run
+      - name: Collect the logs
+        if: always()
+        run: scripts/ci/ha_install.py logs
+      - name: Upload the logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app-install-logs
+          path: build/ci-report/home-assistant/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # One check for the whole workflow, as in the others, so that branch protection could require it. A job that was
+  # skipped because the change cannot affect it counts as passed; a failed or cancelled one does not.
+  result:
+    name: 'App install: result'
+    if: always()
+    needs: [changes, install]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Fail if a job failed or was cancelled
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "results of the jobs: $RESULTS"
+          case " $RESULTS " in
+          *" failure "* | *" cancelled "*) exit 1 ;;
+          esac

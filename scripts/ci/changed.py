@@ -14,6 +14,7 @@ The workflows start a job only if its area is true (docs/DEVELOPMENT.md, "Contin
     app        the update app's tests of host-tests.yml, which also measure its coverage
     coverage   the coverage of the C code in host-tests.yml
     image      app-image.yml
+    install    app-install.yml, the app in a real Home Assistant
     fuzz       the C targets of fuzz.yml
     fuzz_app   the fuzzing of the update app's parsers in fuzz.yml
     analyze_*  the jobs of analysis.yml: c, python, shell, actions, image (ANALYSIS_RULES)
@@ -27,7 +28,7 @@ import os
 import subprocess
 import sys
 
-BUILDS = ("firmware", "host", "app", "coverage", "image", "fuzz", "fuzz_app")
+BUILDS = ("firmware", "host", "app", "coverage", "image", "install", "fuzz", "fuzz_app")
 ANALYSES = ("analyze_c", "analyze_python", "analyze_shell", "analyze_actions", "analyze_image")
 AREAS = BUILDS + ANALYSES
 ALL = frozenset(AREAS)
@@ -36,9 +37,11 @@ NONE = frozenset()
 # (pattern, areas). "*" also matches "/". Order matters.
 RULES = [
     # The app: its documentation and changelog are read by its tests, so they come before the rule for *.md.
-    ("host/gateway_firmware/*", {"app", "image", "fuzz_app"}),
+    # Home Assistant shows these texts and does nothing else with them, so no installation is tried for them.
+    ("host/gateway_firmware/*.md", {"app", "image", "fuzz_app"}),
+    ("host/gateway_firmware/*", {"app", "image", "install", "fuzz_app"}),
     ("tests/host/gateway_firmware/*", {"app", "fuzz_app"}),
-    ("repository.yaml", {"app", "image"}),
+    ("repository.yaml", {"app", "image", "install"}),
     # Text that nothing builds or tests. Lint always runs and reads it for local details.
     ("docs/*", NONE),
     ("*.md", NONE),
@@ -48,6 +51,7 @@ RULES = [
     (".github/workflows/firmware.yml", {"firmware"}),
     (".github/workflows/host-tests.yml", {"host", "app", "coverage"}),
     (".github/workflows/app-image.yml", {"image"}),
+    (".github/workflows/app-install.yml", {"install"}),
     (".github/workflows/lint.yml", NONE),
     (".github/workflows/release.yml", NONE),
     (".github/workflows/pins.yml", NONE),  # starts itself for its own files
@@ -66,6 +70,8 @@ RULES = [
     ("scripts/ci/images/esp-idf/*", {"firmware"}),  # release.yml names it too
     ("scripts/ci/firmware-options.sh", {"firmware"}),
     ("scripts/ci/app-image.sh", {"image"}),
+    ("scripts/ci/ha_install.py", {"install"}),
+    ("scripts/ci/images/home-assistant/*", {"install"}),  # another Home Assistant
     ("scripts/ci/host-tests.sh", {"host", "app"}),
     ("scripts/ci/coverage.sh", {"app", "coverage"}),
     ("scripts/ci/coverage_report.py", {"app", "coverage"}),
@@ -149,7 +155,11 @@ def self_test():
         (["README.md", "docs/HOME-ASSISTANT.md", "docs/measurements/M1-bringup.md", "LICENSE"], set()),
         (["host/ziggurat/README.md", "firmware/components/README.md"], set()),
         (["host/gateway_firmware/DOCS.md"], {"app", "image", "fuzz_app"}),
-        (["host/gateway_firmware/gateway_firmware/port.py"], {"app", "image", "fuzz_app"}),
+        (["host/gateway_firmware/gateway_firmware/port.py"], {"app", "image", "install", "fuzz_app"}),
+        (["host/gateway_firmware/config.yaml"], {"app", "image", "install", "fuzz_app"}),
+        (["repository.yaml"], {"app", "image", "install"}),
+        ([".github/workflows/app-install.yml"], {"install"}),
+        (["scripts/ci/ha_install.py"], {"install"}),
         (["tests/host/gateway_firmware/test_port.py"], {"app", "fuzz_app"}),
         (["firmware/rcp/main/main.c"], {"firmware", "host", "app"}),
         (["firmware/rcp/partitions.csv"], {"firmware", "host", "app", "fuzz_app"}),
@@ -184,13 +194,14 @@ def self_test():
         ([], set()),
         # What Dependabot changes, one line for each entry of .github/dependabot.yml and image. The actions of all
         # workflows are raised in one pull request; a workflow that is not in it has not changed either.
-        ([f".github/workflows/{w}.yml" for w in ("analysis", "app-image", "firmware", "fuzz", "host-tests", "lint", "release")],
+        ([f".github/workflows/{w}.yml" for w in ("analysis", "app-image", "app-install", "firmware", "fuzz", "host-tests", "lint", "release")],
          set(BUILDS)),
-        (["host/gateway_firmware/requirements.in", "host/gateway_firmware/requirements.txt"], {"app", "image", "fuzz_app"}),
-        (["host/gateway_firmware/Dockerfile"], {"app", "image", "fuzz_app"}),
+        (["host/gateway_firmware/requirements.in", "host/gateway_firmware/requirements.txt"], {"app", "image", "install", "fuzz_app"}),
+        (["host/gateway_firmware/Dockerfile"], {"app", "image", "install", "fuzz_app"}),
         (["host/tools/requirements.txt"], {"host", "app", "fuzz_app"}),
         (["host/z2m/package.json", "host/z2m/package-lock.json"], {"host"}),
         (["scripts/ci/images/esp-idf/Dockerfile"], {"firmware"}),
+        (["scripts/ci/images/home-assistant/Dockerfile"], {"install"}),
         (["scripts/ci/sbom/requirements.in", "scripts/ci/sbom/requirements.txt"], {"firmware", "image"}),
         (["scripts/ci/coverage/requirements.in", "scripts/ci/coverage/requirements.txt"], {"app"}),
     ]
