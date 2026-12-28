@@ -194,7 +194,7 @@ address on your network:
 | Route | State | Instructions |
 |---|---|---|
 | ZHA through the Ziggurat server | **Works.** Two devices joined, then an 8 h 17 min run ([M6](measurements/M6-zha-first-pairing.md), [M7](measurements/M7-soak.md)). Board on a Mac behind the bridge, Ziggurat on Home Assistant OS | [host/ziggurat/README.md](../host/ziggurat/README.md) |
-| Zigbee2MQTT with the `zoh` adapter | Starts and forms a network on the board. **No device has been joined this way** | [host/README.md](../host/README.md) |
+| Zigbee2MQTT with the `zoh` adapter | Starts and forms a network on the S3 board; no device has been joined there this way. With the original ESP32 as radio one device joined ([M16](measurements/M16-esp32-rcp.md)) | [host/README.md](../host/README.md) |
 | Board plugged into the Home Assistant machine | **Works** with ZHA and Ziggurat, without the bridge, observed for about 12 minutes ([M9](measurements/M9-on-the-pi.md)). **Untested** with Zigbee2MQTT | [host/ziggurat/README.md, section C](../host/ziggurat/README.md#c-board-plugged-into-the-home-assistant-machine-tested) |
 
 Step by step, for a user: [HOME-ASSISTANT.md](HOME-ASSISTANT.md). The host forms a network and the board then transmits on the channel the host chose: see the warning at the top. Use a test network, not one you

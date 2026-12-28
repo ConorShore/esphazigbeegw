@@ -12,7 +12,9 @@ This page covers the Zigbee2MQTT route. For ZHA, the route on which real devices
 - On the board, Zigbee2MQTT 2.14.4 with zoh starts, forms a network and stops cleanly, and the sniffer runs: 6 of 6 checks of
   `smoke.mjs --rcp`, directly on the serial port and through the serial bridge
   ([M4b](../docs/measurements/M4b-rcp-on-air.md#host-stack)).
-- **Not done: joining a device through Zigbee2MQTT**, a long run with it, and the Home Assistant steps below.
+- **Not done on the S3 board: joining a device through Zigbee2MQTT**, a long run with it, and the Home Assistant steps below.
+  With the original ESP32 as radio one device has joined this way
+  ([M16](../docs/measurements/M16-esp32-rcp.md#first-device-paired-2026-12-28-evening)).
 
 **Radio warning.** Starting a network makes the board transmit. The radio path is uncalibrated and has had no RF compliance
 testing. Choose a channel you may use (`advanced.channel`, default 25) and leave the power setting low.

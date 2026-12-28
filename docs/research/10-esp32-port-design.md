@@ -191,7 +191,7 @@ app writes the unused slot and one `otadata` sector, and refuses a board whose l
 | B. One layout for all boards | Shrink both slots to fit 4 MB everywhere | One table, one set of addresses in the app | Every installed S3 board has slot 1 at `0x310000`. Moving it means rewriting the partition table in the field, which the app does not do and which bricks the board if interrupted. Still needs a second release file, because the chips differ |
 | C. ESP32 without update slots | One application partition; updates only by cable | Nothing to change in the app | The app cannot update the board at all. Not a product |
 
-**Decided 2026-12-29: A**, two slots of 1,984 KiB; `firmware/rcp_esp32/partitions.csv` has it. The app, the
+**Decided 2026-12-28: A**, two slots of 1,984 KiB; `firmware/rcp_esp32/partitions.csv` has it. The app, the
 manifest and the release files are not adapted yet.
 
 **Recommendation at the time of writing: A**, and not before the radio works: until then the ESP32 builds are bring-up and test

@@ -1,6 +1,6 @@
 # M16: the RCP firmware on the original ESP32
 
-Date: 2026-12-28 and 2026-12-29. All numbers measured on the boards unless labelled **[calculated]** or
+Date: 2026-12-28. All numbers measured on the boards unless labelled **[calculated]** or
 **[inferred]**. Background: [M15](M15-esp32-bringup.md), which found the way to transmit on this chip.
 
 ## Verdict
@@ -16,8 +16,10 @@ Date: 2026-12-28 and 2026-12-29. All numbers measured on the boards unless label
   receiving board, which lies 18 dB below the signal. That is as far as this receiver can see.
 - **The S3 firmware is unchanged**: no file that goes into its build was touched, and the image built
   from this branch is octet for octet the one built from `main` ("The S3 image" below).
-- **Not a product yet.** One board pair, one channel, one distance, the lowest level, no Zigbee device, no
-  host stack, no update over the serial link. See "Not shown" and "What is needed next".
+- **A Zigbee device joined it**: a battery-powered knob, through Zigbee2MQTT on the bench computer, after
+  the transmit level had been raised by about 15 dB with the owner's agreement.
+- **Not a product yet.** One board pair, one channel, one distance, one device for one minute, no update
+  over the serial link. See "Not shown" and "What is needed next".
 
 ## Setup
 
@@ -125,7 +127,7 @@ segments of 512 samples lay inside a frame, 52 held noise only. Hann window, 31 
 - A first attempt with frames sent through the RCP firmware caught a frame in 1 snapshot of 30, and that
   one was another transmitter 6.7 MHz off. It is not used.
 
-## Raising the level (2026-12-29)
+## Raising the level (2026-12-28)
 
 Agreed by the owner: on channel 18, step by step, until the S3 reads the ESP32 as strongly as the ESP32
 reads the S3, and no further. Reference, taken first: the ESP32 firmware reports the S3's frames at
@@ -142,14 +144,82 @@ with the work-mode sequence, level at the S3 as sniffer ([log](logs/m16/run6-lev
 
 - The tone generator's level gives 7 dB, as its register says. **7 dB are still missing to the S3's
   -56 dBm**, and they have to come from the gain pair.
-- **The steps of the gain pair were not made.** The session's permission check stopped them, because the
-  agreement to raise the gain had reached it only through another session. They wait for the owner's word
-  in this session. The same holds for a repeat of the frame and acknowledgement counts at a raised level.
+- The steps of the gain pair were made later the same day, once the owner had agreed to them in the
+  session itself; next section.
 - The driver has build options for the tone level and the gain pair
   (`CONFIG_SDR_RADIO_ESP32_TONE_ATT_Q2`, `_TX_PA`, `_TX_BB`); their defaults are the level of the
   measurements above. The board on the bench has that default build.
 - One run of the step script failed before it reached either board (its shell lacked the Python
   environment); nothing was sent in it.
+
+### The gain pair
+
+After another 62 s without a frame on channel 18. Tone at full scale throughout
+([log](logs/m16/run7-gain-steps.log)).
+
+| Baseband code | RF code | Level at the S3, median |
+|---|---|---|
+| 0 | 0 | -66 dBm (-63 and -64 in the runs before and after) |
+| `0x08`, `0x10` | 0 | -61, -64 dBm |
+| `0x18` | 0 | -60 dBm, twice |
+| `0x20` to `0x38` | 0 | -61, -60, -60, -60 dBm |
+| `0x40` | 0 | -63 dBm |
+| `0x18` | 2, 4, 6, 8, 12, 16, 20, 24, 32 | -59, -60, then -59 seven times |
+
+- The reading stopped rising at -59 dBm, and the highest single frame in every step was -57 dBm. To tell
+  whether the transmitter or the reading had reached its end, the tone was lowered by 7 dB again:
+
+| Tone | Baseband | RF | Median |
+|---|---|---|---|
+| 7 dB below full scale | 0 | 0 | -71 dBm |
+| 7 dB below | `0x18` | 0 | -63 dBm |
+| 7 dB below | `0x18` | 32 | -59 dBm |
+
+- So the baseband code `0x18` adds 8 dB, and **the S3's reading ends at about -59 dBm**: with RF code 32
+  it stays there although the tone is 7 dB lower.
+- **The nine steps of the RF code went out at a level that could not be read.** The stop rule waited for
+  a reading of -57 dBm, which this receiver never gives. About 900 frames of 0.83 ms. From the last table
+  that level was at least 4 dB above what the S3 can show; how far above is not known. The RF code is not
+  used: it is 0 again.
+- **Setting chosen: tone at full scale, baseband code `0x18`, RF code 0.** From the two steps measured
+  where the reading still follows, 7 dB and 8 dB, the ESP32 arrives at the S3 at about -56 dBm
+  [calculated], the figure that the ESP32 shows for the S3.
+- That figure is probably the end of the ESP32's reading too: 275 of 300 frames read exactly -56 dBm. The
+  S3 may be stronger than that. The two levels cannot be compared more closely with these readings; a
+  lower receive gain on both sides or an attenuator would be needed.
+
+### Counts at the level chosen
+
+RCP firmware built with that setting, same tests as above
+([log](logs/m16/run8-acknowledged-raised-level.log)).
+
+| Sender | Frames | Delivered | Acknowledged at the sender |
+|---|---|---|---|
+| ESP32 | 1,000 x 20 octets, ack request, CSMA, no retries | 996 | **996** |
+| S3 | the same | 1,000 | **1,000** |
+| ESP32 | 200 x 127 octets, 3 retries | 200 | **200**, 6 on a second attempt |
+| S3 | the same | 200 | **200**, 9 on a second attempt |
+
+- Acknowledgements from the ESP32: 10 us to spare at the least, none late.
+
+## First device paired (2026-12-28, evening)
+
+Zigbee2MQTT 2.14.4 with zigbee-on-host on the bench computer, the ESP32 as its radio on its own serial
+port, channel 18, the level chosen above. Before it, 62 s without a frame on the channel
+([log](logs/m16/run9-first-pairing.log), addresses and keys taken out).
+
+| Step | Result |
+|---|---|
+| Start | Network started with 0 devices. The S3, asking for beacons on channel 18, got one answer: coordinator `0x0000`, joining closed |
+| Joining opened for 180 s | A battery-powered rotary knob (sold as HOBEIAN ZG-101ZD), in pairing mode next to the board, joined after 9 s |
+| Interview and configuration | Completed 8 s after the join; the device was recognised, reported its battery and one `hold` action, link quality 85 to 92 |
+| 16 s after the first join | The device left and joined again 9 s later; second interview and configuration completed within 8 s. It was probably put into pairing mode a second time [inferred] |
+| Joining closed | By request after 52 s; a beacon afterwards shows "joining closed" |
+
+- **This is the first device joined through Zigbee2MQTT in this project, and the first on this chip.**
+- It is a join, an interview, a configuration and a handful of reports within one minute, half a metre
+  from the board. It says nothing about hours, sleepy-device polling over time, routers, or distance.
+- Twice the stack rejected a frame as a replay just before a join. Not looked into.
 
 ## Flash layout: decided
 
@@ -160,14 +230,13 @@ the update app, the manifest and the release files need for a second board type 
 
 ## Prepared for a first pairing
 
-Nothing was transmitted for this, and no network was formed.
+Nothing was transmitted for the preparation. The pairing itself is the section before.
 
 | Item | State |
 |---|---|
 | Host stack | Zigbee2MQTT 2.14.4 with the `zoh` adapter, as in [host/README.md](../../host/README.md), installed with `npm ci` in `host/z2m` under Node 24. Its hardware-free test passes: 8 of 8 checks of `smoke.mjs` |
 | Why this route | ZHA through Ziggurat is the route on which devices were joined before, but it needs a Home Assistant of its own; this one runs on the bench computer alone. **No device has been joined through Zigbee2MQTT in this project yet**, with either chip |
 | Configuration | In an ignored folder with a fresh network key and PAN ID: channel 18, the ESP32's serial port directly (its bridge showed no write corruption, M15), frontend on 127.0.0.1:8080, the bundled broker on 127.0.0.1:1883. Both ports were free |
-| Not done | Starting it. That forms a network: the ESP32 then transmits on channel 18 for as long as it runs, which is more than the short tests agreed so far |
 
 ## The S3 image
 
@@ -191,10 +260,14 @@ tests above, 2.9 s on air; for the spectrum 3,000 frames of 127 octets through t
 attempt that was not used (12.8 s) and 480 from the bring-up firmware (2.0 s). By the S3 at its normal
 power on the same channel: about 2,200 frames and 1,700 acknowledgements.
 
+Later the same day, for the level steps and after them: about 2,800 frames of 20 octets from the bring-up
+firmware at the levels of the step tables (2.3 s), then with the chosen setting 1,200 frames, 1,200
+acknowledgements and the traffic of the pairing.
+
 ## Not shown
 
-- A Zigbee device, a host stack (zigbee-on-host, ZHA), a network.
-- Any transmit level but the lowest; range beyond half a metre.
+- More than one device for one minute: a long run, a router, a device further away, ZHA.
+- The transmit level in dBm, and how it compares with the S3's beyond what the readings allow.
 - A busy channel: lateness of frame ends there, clear-channel assessment against real traffic, the
   one-search-phase demodulator and what it costs in sensitivity.
 - Receive sensitivity and an error rate at a weak level.
@@ -206,13 +279,8 @@ power on the same channel: about 2,200 frames and 1,700 acknowledgements.
 
 ## What is needed next
 
-- **A higher transmit level, to reach a device across a room.** Proposal: raise the gain pair until the S3
-  at the same half metre reads the ESP32 as strongly as the ESP32 reads the S3, about 14 dB more than now,
-  and no further. That is the level of the gateway already in use, measured rather than taken from the
-  vendor's table. It needs the owner's agreement for the level and the channel.
-- **A Zigbee device and a host** for the first pairing, on a channel agreed for it.
-- The owner's word in this session for the two steps that are prepared: the gain pair, and forming a
-  network for a pairing.
+- A long run with the paired device, and one at a distance.
+- A way to compare the two boards' levels that does not end at the receivers' ceiling.
 - Merging the two radio loops into one with a chip layer, which changes the S3 image and so needs its own
   round of the S3 measurements.
 
