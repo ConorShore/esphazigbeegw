@@ -11,6 +11,7 @@ ncotx ch=18 variant=1 pa=0x0 bb=0x0 steps=13 att=4 chip=120 cycles invert=0: 100
 STEP att=4 pa=0 bb=0: received 99 of 100, level min/median/max -97 -65 -62 dBm
 ncotx ch=18 variant=1 pa=0x0 bb=0x0 steps=13 att=0 chip=120 cycles invert=0: 100 frames of
 STEP att=0 pa=0 bb=0: received 100 of 100, level min/median/max -95 -63 -60 dBm
+== the eight lines below are from the run that failed before reaching either board: no ncotx line, nothing was sent
 STEP att=0 pa=0 bb=0x08: received 0 of 100, level min/median/max - - - dBm
 STEP att=0 pa=0 bb=0x10: received 0 of 100, level min/median/max - - - dBm
 STEP att=0 pa=0 bb=0x18: received 0 of 100, level min/median/max - - - dBm
