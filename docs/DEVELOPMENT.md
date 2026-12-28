@@ -405,7 +405,7 @@ Results go in [`docs/measurements/`](measurements), one document per milestone o
 | [M10](measurements/M10-firmware-update.md) | the firmware update tool: a spare board from a Mac, and one update on the Home Assistant host |
 | [M11](measurements/M11-static-analysis.md) | static analysis: the first findings and what was decided about each |
 | [M12](measurements/M12-fuzzing.md) | fuzzing of the parsers and the simulated board: coverage, findings |
-| [M13](measurements/M13-compiler-warnings.md) | compiler warnings with every flag on, counted before any fix |
+| [M13](measurements/M13-compiler-warnings.md) | compiler warnings with every flag on: the count before any fix, the result, and the radio loop's timing on a board before and after the last fixes |
 | [M14](measurements/M14-coverage.md) | which lines and branches of the C code and of the update app the tests reach |
 
 Before committing logs, remove network keys, hardware addresses, LAN addresses and other people's traffic.
@@ -736,8 +736,9 @@ one script that compiles C, the `sdr_radio` host test's, reads the same lists.
   that hides a truncation or a wrong sign is not a fix. If the warning points at a defect, fix the defect and add a test.
 - In `sdr_radio` and on the receive and transmit path ([section 11](#11-rules-for-the-radio-loop)), compare the object file before
   and after (`xtensa-esp32s3-elf-objdump -dr` of both builds, made in the same directory). A fix that changes generated code there needs
-  a measurement on a board like any other change to that code; without one it waits, as two `switch` statements in `sdr_rt.c`
-  do.
+  a measurement on a board like any other change to that code; without one it waits, switched off at the place and listed. The last
+  three such places were done that way ([M13, "On a board"](measurements/M13-compiler-warnings.md#on-a-board-2026-12-28)), and the
+  measurement chose between two forms of one fix.
 
 **A legitimate exception.** Sometimes the warning is wrong for one place, or the code is right as it is and cannot say so.
 

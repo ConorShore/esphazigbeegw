@@ -16,7 +16,7 @@ What exists today: [Status and known limits](STATUS.md). How the project got her
 | 5 | [Static analysis](#5-static-analysis) | Free analysers in the pipeline, report only |
 | 6 | [Security fuzzing](#6-security-fuzzing) | Fuzz the frame parser that listens to the air |
 | 7 | [A gateway over Wi-Fi](#7-a-gateway-over-wi-fi) | From the original plan; needs a second chip |
-| 8 | [All compiler warnings on, none left](#8-all-compiler-warnings-on-none-left) | Reached on 2026-12-27, except two places in the radio loop that wait for a board: [M13](measurements/M13-compiler-warnings.md#result-after-the-fixes) |
+| 8 | [All compiler warnings on, none left](#8-all-compiler-warnings-on-none-left) | Reached on 2026-12-28, with the last two places in the radio loop measured on a board: [M13](measurements/M13-compiler-warnings.md#result-after-the-fixes) |
 | 9 | [Updates of everything the project pins](#9-updates-of-everything-the-project-pins) | Built: [who raises what](DEVELOPMENT.md#updates-of-what-the-project-pins). Open: one real update of each kind |
 | 10 | [A bill of materials with every build](#10-a-bill-of-materials-with-every-build) | In every build since 2026-12-27; the next release will be the first to carry it: [how](DEVELOPMENT.md#bills-of-materials) |
 | 11 | [Known vulnerabilities in what the project uses](#11-known-vulnerabilities-in-what-the-project-uses) | Watched daily since 2026-12-27: [VULNERABILITIES.md](VULNERABILITIES.md) |
@@ -266,9 +266,10 @@ did not treat warnings as errors. The count with everything on is in
 development machine; the exceptions fit on one page; and the radio path is either shown to be unchanged or listed as waiting for a board.
 
 **State (2026-12-27).** All of that holds: [M13, "Result after the fixes"](measurements/M13-compiler-warnings.md#result-after-the-fixes).
-The object files of the product are the same as before. The warnings found no defect in the product firmware and three elsewhere, one of which the static analysis of goal 5 found too. What
-is left: two warnings in `sdr_rt.c` whose fix changes the code of the radio loop. They are switched off at the place, listed, and wait
-for a board. How the rule is kept: [development guide, section 17](DEVELOPMENT.md#17-compiler-warnings).
+The object files of the product are the same as before. The warnings found no defect in the product firmware and three elsewhere, one of which the static analysis of goal 5 found too. Two
+warnings in `sdr_rt.c`, whose fix changes the code of the radio loop, waited for a board; on 2026-12-28 they were fixed with a
+measurement before and after ([M13, "On a board"](measurements/M13-compiler-warnings.md#on-a-board-2026-12-28)), and nothing is left
+switched off in the radio loop. How the rule is kept: [development guide, section 17](DEVELOPMENT.md#17-compiler-warnings).
 
 ## 9. Updates of everything the project pins
 

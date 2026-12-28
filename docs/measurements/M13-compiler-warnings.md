@@ -1,6 +1,7 @@
-# M13: compiler warnings with every flag on, before any fix and after (2026-12-27)
+# M13: compiler warnings with every flag on, before any fix and after (2026-12-27), and on a board (2026-12-28)
 
-The baseline for [roadmap goal 8](../ROADMAP.md#8-all-compiler-warnings-on-none-left). **Nothing here ran on a board.** Everything is a
+The baseline for [roadmap goal 8](../ROADMAP.md#8-all-compiler-warnings-on-none-left). **Nothing here ran on a board, except the last
+section, [On a board](#on-a-board-2026-12-28).** Everything is a
 count of what compilers print.
 
 The first part is the count before anything was fixed, as it was written then. [The result](#result-after-the-fixes) is at the end.
@@ -346,20 +347,16 @@ instruction, what they were. Two fixes were tried and taken back because the com
 
 ### Waiting for a board
 
-Both are in `firmware/components/sdr_radio/src/sdr_rt.c`, both are switched off by a pragma at the place, and both are in the README's
-table. Neither is a defect.
-
-| Warning | Where | What it needs |
-|---|---|---|
-| `-Wswitch-default` | `on_event`, `command` | A `default` label in each. It changes the code of the radio loop, so it needs the timing checks of [the development guide, section 11](../DEVELOPMENT.md#11-rules-for-the-radio-loop) |
-| `-Wconditional-uninitialized` (clang only; a false report) | the energy sum in `rx_block` | Initialising the sum in every block, also inside a frame. Costs stores where every cycle counts for the ACK; the same checks |
+Two warnings in `firmware/components/sdr_radio/src/sdr_rt.c` were switched off by a pragma at the place, because their fix changes the
+code of the radio loop: `-Wswitch-default` in `on_event` and `command`, and clang's `-Wconditional-uninitialized` (a false report) on
+the energy sum in `rx_block`. A day later a board was there: [On a board](#on-a-board-2026-12-28). Both are fixed and the pragmas are gone.
 
 ### Excluded
 
 All of it is on one page, [`firmware/warnings/README.md`](../../firmware/warnings/README.md): the warnings that are not taken, with
-count and reason; three flags that switch off a report about the installation; the two wrapper headers; and seven places in the source,
-of which the two above wait for a board, one is the test framework's registration, one the link experiment's status line, and three are
-in the bring-up projects.
+count and reason; three flags that switch off a report about the installation; the two wrapper headers; and the places in the source:
+on 2026-12-27 seven, of which two waited for a board, one is the test framework's registration, one the link experiment's status line,
+and three are in the bring-up projects.
 
 ### The optimisation level matters
 
@@ -378,3 +375,140 @@ A Release build of the bench (`-O3`) had shown one `-Wnonnull` in the simulator'
   one unit test, `zb_mac_test_mac_rx`, runs for about seven minutes with GCC's address sanitizer and hits its limit of 120 s, on `main`
   as well. On the pipeline's runners it passes.
 - Python warnings were looked for in the three test suites and in the lint's compile step, not in the scripts that have no tests.
+
+## On a board (2026-12-28)
+
+The two warnings that waited. First receive only; then, with the owner's agreement, the ACK self-test, which transmits.
+
+### Summary
+
+- The `default` labels in `on_event` and `command` are in, the energy sum of `rx_block` is no longer reported by clang, and
+  `sdr_rt.c` has no pragma left. The two rows are gone from the README's table.
+- With the final code the radio loop costs what it cost before, within what two runs of the same firmware differ by: 12,152 cycles
+  per block of 1,024 samples on a quiet channel in both runs, against 12,163 and 12,168 before. No bad seam, no capture stall and no
+  lost gain in any run; the sample rate is the same to five digits.
+- The first form of the second fix was measured and **not taken**: resetting the energy sum in every block cost about 40 cycles per
+  block (12,202 and 12,208) and more late blocks. The measurement chose the form.
+- The longest time from the end of a frame to its handling went from 68 to 69 us before to 71 to 72 us after, in all four runs with
+  frames. The average did not move (31 to 36 us in all runs).
+- The ACK self-test, 2,996 ACKs per run, twice per firmware: **no late ACK with either**. The smallest slack before the deadline was
+  66 and 65 us before and 63 and 64 us after. So the ACK lost 1 to 3 us of about 65, and nothing else changed.
+
+### Setup
+
+| | |
+|---|---|
+| Board | an ESP32-S3 (revision v0.2, 16 MB flash, 8 MB PSRAM, which the firmware does not use) with a CH343 USB bridge. Not the board of the earlier notes; the same board for every run here |
+| Host | macOS on Apple silicon; `host/tools/spinel_probe.py` at 921600 baud; flashed with `scripts/flash.sh` |
+| Base | `firmware/rcp` of commit `b94101a`, which was `main` when the runs were made, image 249,328 octets. `main` has moved to `c88e32a` since (coverage, two dependency updates) and this change is based on that; none of those commits touches a firmware source, and the image built from the rebased commit is, octet for octet, the final form that was measured |
+| First form | the base with `default: break;` in `on_event` and `command`, and `zb_energy_reset(&e)` in every block; image 249,408 octets. Not committed |
+| Final form | the commit of this change: the same two `default` labels, and the energy sum reached through a pointer that is `NULL` while the block is not measured; image 249,312 octets |
+| Channels | 15 (quiet here), 21 and 23 (busy with other people's networks). Listening only; the frames were counted and not kept |
+| A run | `spinel_probe.py PORT reset`, then `spinel_probe.py PORT sniff -c CHANNEL -t 300`. The firmware prints its counters every 30 s (`RCP:` lines); the numbers below are the last such line minus the first, 270 s, and for the cycle counts the mean of the nine 30 s values |
+| Order | base, first form, base, first form, final form, final form; the three channels in each, one after the other, 15 minutes a firmware |
+
+### The counters
+
+Zero in all 18 runs: bad seams (`seam`), capture stalls (`stall`), lost gain (`gain`), largest lag (`lag`), and frames damaged on the
+serial link. Blocks in 270 s on channel 15: 4,218,603, 4,218,603, 4,218,603, 4,218,635, 4,218,598 and 4,218,629, which is 15.9989 to
+15.9991 million samples per second. On the busy channels the number of blocks depends on the traffic, because the loop cuts a block at
+the end of a frame.
+
+| Channel | Firmware | Run | Cycles per 1,024 samples, whole loop | of which demodulator | Late blocks | Preambles seen | End of frame to handling, average / longest |
+|---|---|---:|---:|---:|---:|---:|---|
+| 15 | base | 1 | 12,168 | 11,557 | 0.707 % | 0 | |
+| 15 | base | 2 | 12,163 | 11,552 | 0.722 % | 1 | |
+| 15 | first form | 1 | 12,202 | 11,548 | 0.765 % | 0 | |
+| 15 | first form | 2 | 12,208 | 11,552 | 0.785 % | 1 | |
+| 15 | **final** | 1 | 12,152 | 11,544 | 0.685 % | 1 | |
+| 15 | **final** | 2 | 12,152 | 11,546 | 0.688 % | 1 | |
+| 21 | base | 1 | 12,126 | 11,511 | 0.635 % | 2,062 | 32 / 69 us |
+| 21 | base | 2 | 12,122 | 11,504 | 0.657 % | 2,016 | 34 / 68 us |
+| 21 | first form | 1 | 12,170 | 11,509 | 0.703 % | 2,133 | 34 / 74 us |
+| 21 | first form | 2 | 12,165 | 11,507 | 0.733 % | 2,045 | 36 / 70 us |
+| 21 | **final** | 1 | 12,120 | 11,511 | 0.660 % | 1,991 | 35 / 71 us |
+| 21 | **final** | 2 | 12,060 | 11,452 | 0.592 % | 1,881 | 36 / 72 us |
+| 23 | base | 1 | 12,138 | 11,520 | 0.693 % | 1,718 | 33 / 69 us |
+| 23 | base | 2 | 12,088 | 11,477 | 0.590 % | 628 | 32 / 68 us |
+| 23 | first form | 1 | 12,136 | 11,480 | 0.646 % | 490 | 33 / 74 us |
+| 23 | first form | 2 | 12,136 | 11,480 | 0.642 % | 895 | 32 / 70 us |
+| 23 | **final** | 1 | 12,092 | 11,484 | 0.570 % | 1,194 | 31 / 71 us |
+| 23 | **final** | 2 | 12,081 | 11,473 | 0.570 % | 1,191 | 32 / 72 us |
+
+- A cycle count is the firmware's own (`cyc/1024: all`), in steps of 16. The block lasts 15,360 cycles.
+- Channel 15 is the clean comparison: no traffic, and two runs of one firmware agree within 5 cycles. There the first form costs 34 to
+  45 cycles more than the base and the final form 11 to 16 less. The reason for the first is in the source: with nothing to send the
+  energy is measured in every 16th block only, and the first form cleared the sum in all of them.
+- On channels 21 and 23 the traffic differs from run to run (490 to 2,133 preambles in 270 s), and the demodulator's share moves with
+  it by up to 70 cycles. The final form is inside the range of the two base runs on channel 23 and below it on channel 21.
+- Frames delivered to the host in the 300 s of each run: 2,212, 2,016, 2,125, 2,002, 1,844 and 1,778 on channel 21, and 1,696, 639,
+  518, 889, 1,244 and 1,196 on channel 23, in the order of the table. No run delivered a damaged frame. The numbers follow the traffic
+  of other people's networks and say nothing about the firmware.
+- A "late block" is one whose samples were read later than the loop's own mark; the base has 0.59 to 0.72 % of them on this board.
+
+### The object files
+
+`sdr_rt.c` compared with the base, built in the same directory; every other object of ours is identical (15 of 16 in `rcp`, 16 of 17 in
+each link-experiment image). Product image:
+
+| Function | Base | First form | Final form |
+|---|---|---|---|
+| `on_event` | 225 octets, 79 instructions | the same size and count; the common exit and one alignment byte change places | as the first form |
+| `command` (the part the compiler keeps out of line) | 502 octets, 187 instructions | 502 octets, 189 instructions: a branch inverted, a jump added, some instructions in their short encoding | 502 octets, 190 instructions |
+| `rx_block` | 3,724 octets, 1,363 instructions | 3,800 octets, 1,393 instructions; registers allotted differently throughout | 3,704 octets, 1,361 instructions; registers allotted differently throughout |
+| `sdr_radio_task` | 2,599 octets | 2,611 octets | unchanged |
+| Free below the radio banks | 7,696 octets | 7,440 octets | 7,696 octets |
+
+So the difference of the final form is what was intended and no more: the three functions that were edited, 20 octets less in all. In
+the link-experiment images `sdr_radio_task`, into which part of `command` is built, also has instructions rearranged: at the same size
+in `xp0` and `xp1`, 4 octets more in `xp3`.
+
+### The ACK self-test
+
+Step 3 of the [development guide, section 11](../DEVELOPMENT.md#11-rules-for-the-radio-loop). **It transmits**: the firmware replaces
+the received samples by a synthetic frame to its own address every 20 ms and really sends the ACK.
+
+| | |
+|---|---|
+| Channel and power | channel 18, which the owner had agreed to for this, and the weakest step of the power ladder: both images were built with `CONFIG_SDR_RADIO_TX_STEP_MAX=0`, so no other step can be chosen |
+| Before every run | 60 s of listening on channel 18 with the image that was about to transmit (`sniff -c 18 -t 60`); the run was to be skipped if one frame was heard. Four such listens and one more before the images were built: 0 frames each |
+| Images | base (`main` at `c88e32a`) and the final form, each with `CONFIG_SDR_RADIO_ACK_SELFTEST=y`, `CONFIG_RCP_DIAG_PERIOD_S=5` and the step limit above |
+| A run | `docs/measurements/logs/m4b/scripts/ack.py 18 60`: 60 s of self-test |
+| Order | base, final, base, final; the product image of the final form was flashed back afterwards |
+
+| | Base, run 1 | Base, run 2 | Final, run 1 | Final, run 2 |
+|---|---:|---:|---:|---:|
+| Synthetic frames received / ACKs sent | 2,996 / 2,996 | 2,996 / 2,996 | 2,996 / 2,996 | 2,996 / 2,996 |
+| Sequence numbers missing | 0 | 0 | 0 | 0 |
+| Late ACKs (the first three bins of `ack slack`, and `ack_late`) | 0 | 0 | 0 | 0 |
+| ACKs with 60 to 69 us of slack | 147 | 129 | 197 | 154 |
+| with 70 to 79 us | 1,350 | 1,374 | 1,352 | 1,401 |
+| with 80 to 89 us | 1,488 | 1,487 | 1,441 | 1,431 |
+| with 90 us or more | 11 | 6 | 6 | 10 |
+| Smallest slack | 66 us | 65 us | 63 us | 64 us |
+| ACK not staged, ACK fault, jobs lost, transmit fault | 0 | 0 | 0 | 0 |
+| End of frame to handling, average / longest | 48 / 62 us | 49 / 63 us | 48 / 64 us | 48 / 63 us |
+| Cycles per 1,024 samples, whole loop | 12,318 | 12,310 | 12,328 | 12,336 |
+| Late blocks of about 1.97 million | 21,399 | 21,478 | 22,112 | 21,626 |
+| Largest lag of a block | 518 samples | 516 samples | 622 samples | 613 samples |
+| Bad seams, capture stalls, lost gain | 0 | 0 | 0 | 0 |
+
+- The guide's criterion, no ACK in the first three bins, holds for both.
+- The final form's ACKs are a little closer to the deadline: 7 to 68 more of 2,996 in the lowest occupied bin, and the smallest
+  slack 1 to 3 us less. That fits the 2 to 4 us by which the longest time from frame end to handling grew in the receive runs.
+- In this test the whole loop costs 10 to 26 cycles more with the final form (0.1 to 0.2 %), where the receive runs showed it 11 to
+  16 cycles cheaper on a quiet channel. Both are inside a few tenths of a percent; the test replaces the input in every block, which
+  the product never does.
+- The largest lag of a single block is about 100 samples (6 us) more. It is the one number here that moved by more than a few
+  percent, and what sets it was not looked into.
+
+### Not shown
+
+- The ACKs were sent at the weakest power step and nobody received them: the test shows when the board started to send, by its own
+  clock, not that another device would have accepted the ACK.
+- One board, one room, 90 minutes of receiving. Not the board the earlier measurements were made on.
+- Each firmware ran twice per channel. Two runs show that the cost of the first form on the quiet channel is not chance; they do not
+  give a distribution.
+- The link-experiment images were built and compared, not run.
+- The version text of the images was the same for all three, so which one was running rests on the flashing tool's verified hash of
+  what it wrote, not on an answer from the board.
