@@ -542,7 +542,7 @@ git tag -a fw-v0.2.0 -m "One line that says what this release is" -m "What chang
 git push origin fw-v0.2.0
 ```
 
-The workflow builds `firmware/rcp` with that version in the pinned ESP-IDF image, without a compiler cache, creates a draft
+The workflow builds every released target, today `firmware/rcp` alone, with that version in the pinned ESP-IDF image, without a compiler cache, creates a draft
 release, attaches the files and then publishes it. Nothing else publishes firmware, and a release that exists is never
 overwritten. [`release_assets.py`](../scripts/ci/release_assets.py) is the one place that defines the files:
 
@@ -555,22 +555,40 @@ overwritten. [`release_assets.py`](../scripts/ci/release_assets.py) is the one p
 | `esphazigbeegw-rcp-<v>.cdx.json`, `esphazigbeegw-update-app-aarch64.cdx.json`, `…-amd64.cdx.json` | the [bills of materials](#bills-of-materials) |
 | `esphazigbeegw-<v>.elf.gz`, `sdkconfig`, `LICENSE`, `THIRD-PARTY-NOTICES.txt`, `SHA256SUMS` | for crash decoding, licence compliance and verification |
 
+**More than one board.** One tag and one version cover all targets. The table `TARGETS` in `release_assets.py` lists them. The names above
+belong to the Waveshare ESP32-S3-LCD-1.28 and never change, because installed apps fetch `esphazigbeegw-manifest.json`. Every other target
+adds files of its own, with the board in the name. For the ESP32-DevKitC-V4 (`firmware/rcp_esp32`):
+
+| File | Content |
+|---|---|
+| `esphazigbeegw-manifest-esp32-devkitc-v4.json` | its manifest, with the same fields |
+| `esphazigbeegw-rcp-esp32-devkitc-v4-<v>.bin`, `esphazigbeegw-factory-esp32-devkitc-v4-<v>.zip` | its application image and its files for a cable |
+| `esphazigbeegw-esp32-devkitc-v4-<v>.elf.gz`, `esphazigbeegw-rcp-esp32-devkitc-v4-<v>.cdx.json`, `sdkconfig-esp32-devkitc-v4` | its ELF file, bill of materials and configuration |
+
+The source archive then holds the `sdkconfig` and build instructions of each target; it, the licence files, the lists of the update app and
+`SHA256SUMS` are shared. `Requires-cable-flash` and `Min-updater-version` in the tag message apply to every target.
+
+The ESP32-DevKitC-V4 is **not in releases yet** (`released=False`): its transmit level is not cleared for release, and as committed its
+firmware transmits on no channel ([M16](measurements/M16-esp32-rcp.md)). A dry run with `--all-targets`, as the workflow makes it, builds,
+packages and checks it with the same rules. Before it is switched on, its build must be given a channel list other than the default.
+
 It refuses to release if
 
 - the version is not SemVer without build metadata, is longer than 16 characters, is not above 0.1.0, or does not match the tag;
 - the version or the project name inside the image, the hash of the ELF file, the chip or the ESP-IDF version differ from the manifest;
-- the partition table differs from the one boards in the field have, unless the tag message has the line `Requires-cable-flash: yes`;
+- the application is larger than the board's slot, or the flash size is not the board's;
+- the partition table differs from the one that boards of that type in the field have, unless the tag message has the line `Requires-cable-flash: yes`;
 - `CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE` or a `CONFIG_BOOTLOADER_SKIP_VALIDATE_*` option is set;
 - a deliberate test fault is set: `CONFIG_RCP_TEST_FAULT_NONE=y` is required and no other `CONFIG_RCP_TEST_FAULT_*`;
 - the radio driver is not the unmodified commit that `scripts/fetch-deps.sh` pins, or the checkout is not clean.
 
 `Min-updater-version: X.Y.Z` in the tag message overrides the default of 0.1.0. The workflow also runs
-`python -m gateway_firmware check` on the manifest and the image, the check the app itself makes. It runs with the Python that
+`python -m gateway_firmware check` on the manifest and the image of each target, the check the app itself makes. It runs with the Python that
 ESP-IDF installs, whose pyserial is the only package it needs: keep the app's other dependencies out of what `check` imports.
 
 **Try it first.** A manual run of the workflow, a pull request that touches the release pipeline or the app's Python package, or
-`. scripts/env.sh && scripts/ci/release-build.sh 0.2.0-dry.1` on your machine is a dry run: the same build, files and checks,
-with the result in the job summary (locally in `build/release`), and nothing published. Your machine makes the bill of materials of the
+`. scripts/env.sh && scripts/ci/release-build.sh --all-targets 0.2.0-dry.1` on your machine is a dry run: the same build, files and checks,
+with the result in the job summary (locally in `build/release`), and nothing published. Without `--all-targets` a local dry run makes only the files a release would contain. Your machine makes the bill of materials of the
 update app for its own architecture only, with `scripts/ci/app-image.sh`; a local dry run says which one it goes without.
 
 ### Bills of materials

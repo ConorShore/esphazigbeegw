@@ -1,14 +1,15 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Firmware releases. docs/DEVELOPMENT.md, "Continuous integration".
 #
-#   A pushed tag fw-vX.Y.Z or fw-vX.Y.Z-rc.N   builds firmware/rcp with that version, checks it, creates a draft
-#                                               release, attaches the files and then publishes it.
+#   A pushed tag fw-vX.Y.Z or fw-vX.Y.Z-rc.N   builds the released targets with that version, checks them, creates
+#                                               a draft release, attaches the files and then publishes it.
 #   A manual run, or a pull request that        DRY RUN: the same build, files and checks, listed in the job
-#   touches the release pipeline                summary. Nothing is published and no binary is uploaded.
+#   touches the release pipeline                summary, also for the targets that are not released yet. Nothing is
+#                                               published and no binary is uploaded.
 #
-# What a release contains and which rules refuse one: scripts/ci/release_assets.py. The Home Assistant app
+# What a release contains, for which targets, and which rules refuse one: scripts/ci/release_assets.py. The Home Assistant app
 # reads that layout. The tag must be annotated; its message is the summary and the release notes.
-# Run the same locally (it publishes nothing):  . scripts/env.sh && scripts/ci/release-build.sh 0.2.0-dry.1
+# Run the same locally (it publishes nothing):  . scripts/env.sh && scripts/ci/release-build.sh --all-targets 0.2.0-dry.1
 name: Firmware release
 
 on:
@@ -32,6 +33,8 @@ on:
       - firmware/rcp/CMakeLists.txt
       - firmware/rcp/partitions.csv
       - firmware/rcp/sdkconfig.defaults
+      - firmware/rcp_esp32/** # not in a release yet: this dry run is what keeps its release build tested
+      - firmware/components_esp32/**
 
 permissions:
   contents: read
@@ -132,7 +135,11 @@ jobs:
           TAG: ${{ steps.what.outputs.tag }}
         run: |
           . "$IDF_PATH/export.sh" > /dev/null
-          scripts/ci/release-build.sh "$VERSION" ${TAG:+"$TAG"}
+          if [ -n "$TAG" ]; then
+            scripts/ci/release-build.sh "$VERSION" "$TAG"
+          else
+            scripts/ci/release-build.sh --all-targets "$VERSION"
+          fi
       - name: Upload the dry-run report (text only, no firmware)
         if: always() && steps.what.outputs.tag == ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -140,10 +147,10 @@ jobs:
           name: release-dry-run-report
           path: |
             build/release/report/
-            build/release/build.log
-            build/release/dist/esphazigbeegw-manifest.json
+            build/release/build*.log
+            build/release/dist/esphazigbeegw-manifest*.json
             build/release/dist/SHA256SUMS
-            build/release/dist/sdkconfig
+            build/release/dist/sdkconfig*
             build/release/dist/THIRD-PARTY-NOTICES.txt
             build/release/dist/*.cdx.json
           if-no-files-found: ignore
@@ -182,9 +189,16 @@ jobs:
         working-directory: release/dist
         run: |
           sha256sum --check --strict SHA256SUMS
-          test "$(find . -type f | wc -l)" -eq 12
-          test "$(jq -r .version esphazigbeegw-manifest.json)" = "$VERSION"
-          test "$(jq -r .source.commit esphazigbeegw-manifest.json)" = "$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)"
+          # Every file but SHA256SUMS itself is in it: 11 for the first target, 6 more for each other one.
+          test "$(find . -type f | wc -l)" -eq "$(($(wc -l < SHA256SUMS) + 1))"
+          COUNT=$(find . -name 'esphazigbeegw-manifest*.json' | wc -l)
+          test "$(wc -l < SHA256SUMS)" -eq "$((5 + 6 * COUNT))"
+          COMMIT=$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)
+          test -f esphazigbeegw-manifest.json
+          for manifest in esphazigbeegw-manifest*.json; do
+            test "$(jq -r .version "$manifest")" = "$VERSION"
+            test "$(jq -r .source.commit "$manifest")" = "$COMMIT"
+          done
       - name: Create the draft, attach everything, then publish
         working-directory: release/dist
         run: |

@@ -7,7 +7,7 @@
     scripts/ci/sbom/sbom.py validate FILE...
     scripts/ci/sbom/sbom.py --self-test
 
-firmware  reads a finished build of firmware/rcp; needs ESP-IDF active (IDF_PATH, ninja). Espressif's esp-idf-sbom names
+firmware  reads a finished build of firmware/rcp or firmware/rcp_esp32; needs ESP-IDF active (IDF_PATH, ninja). Espressif's esp-idf-sbom names
           the parts of ESP-IDF, this adds what it does not know: the origin of the radio driver, the compiler's
           libraries, the boot loader, and each closed library with its hash.
 image     reads a built image of host/gateway_firmware; needs Docker. syft names the Alpine, Python and Go packages, this
@@ -277,7 +277,7 @@ def source_part(build, path):
     below = inside(path, ROOT)
     if (below or "").startswith("firmware/warnings/idf_libc/"):
         return None                         # pragmas of ours around ESP-IDF's own headers, no code
-    m = re.match(r"firmware/(?:components/([^/]+)|rcp/(main)|rcp/managed_components/([^/]+))/", below or "")
+    m = re.match(r"firmware/(?:components(?:_esp32)?/([^/]+)|rcp(?:_esp32)?/(main)|rcp(?:_esp32)?/managed_components/([^/]+))/", below or "")
     need(m, f"{below or path.name} is compiled into the firmware and belongs to no known part")
     return component_ref(m[1] or m[2] or m[3])
 
@@ -354,7 +354,8 @@ def rename(doc, old, new):
 def firmware(args):
     app = Build(args.build_dir)
     loader = Build(app.folder / "bootloader", loader=True)
-    need(app.about["project_name"] == "rcp", "this is not a build of firmware/rcp")
+    project = app.about["project_name"]
+    need(project in ("rcp", "rcp_esp32"), "this is not a build of firmware/rcp or firmware/rcp_esp32")
     commit, version = git("rev-parse", "HEAD"), app.about["project_version"]
     driver = re.search(r"^REV=([0-9a-f]{40})$", (ROOT / "scripts/fetch-deps.sh").read_text(), re.M)[1]
     need(git("rev-parse", "HEAD", cwd=DRIVER) == driver and not git("status", "--porcelain", cwd=DRIVER),
@@ -362,7 +363,7 @@ def firmware(args):
 
     doc = espressif(app, "app")
     second = rename(espressif(loader, "bootloader"), "COMPONENT-main", "BOOTLOADER")
-    root = f"PROJECT-{app.about['project_name']}"
+    root = "PROJECT-" + project.replace("_", "-")
 
     # The boot loader is linked on its own, partly from the same components.
     known = by_ref(doc)
@@ -385,7 +386,7 @@ def firmware(args):
             need(name in DRIVER_LICENCES, f"{name} of the radio driver is linked, and its licence is not recorded here")
             part.update({"version": driver, "purl": f"{DRIVER_PURL}@{driver}#{inside(folder, DRIVER)}",
                          "licenses": licence(DRIVER_LICENCES[name]), "description": "Radio driver of the NoModem project"})
-        elif inside(folder, ROOT) and not inside(folder, ROOT / "firmware/rcp/managed_components"):
+        elif inside(folder, ROOT) and not inside(folder, ROOT / "firmware" / project / "managed_components"):
             part.update({"version": version, "purl": f"{OWN_PURL}@{commit}#{inside(folder, ROOT)}",
                          "licenses": licence("AGPL-3.0-or-later")})
     upstream = re.search(r"^Commit: ([0-9a-f]{40})", (DRIVER / "third_party/esp-sdr/UPSTREAM.txt").read_text(), re.M)[1]
@@ -396,14 +397,15 @@ def firmware(args):
     doc["components"] += [
         {"type": "library", "bom-ref": "ESP-SDR", "name": "esp-sdr", "version": upstream,
          "purl": f"pkg:github/espargos/esp-sdr@{upstream}", "licenses": licence("GPL-3.0-only"),
-         "description": "Origin of the radio driver; its tables are compiled in unchanged"},
+         "description": "Origin of the radio driver; its tables are compiled in unchanged" if project == "rcp" else
+                        "Origin of a linker script of the radio driver"},
         {"type": "library", "bom-ref": "ESP32S3-ZIGBEE-SDR", "name": "esp32s3-zigbee-sdr", "version": adapted,
          "purl": f"pkg:github/daniloc/esp32s3-zigbee-sdr@{adapted}", "licenses": licence("MIT"),
          "description": "zb_phy and sdr_radio contain code adapted from it"},
         {"type": "library", "bom-ref": "GCC-RUNTIME", "name": "gcc", "version": gcc,
          "description": "libgcc and libstdc++, linked from the toolchain", "cpe": f"cpe:2.3:a:gnu:gcc:{gcc}:*:*:*:*:*:*:*",
          "purl": toolchain["purl"] + "#gcc", "licenses": licence("GPL-3.0-or-later WITH GCC-exception-3.1")}]
-    edges.setdefault("COMPONENT-esp-sdr", set()).add("ESP-SDR")
+    edges.setdefault("COMPONENT-esp-sdr" if project == "rcp" else "COMPONENT-sdr-radio", set()).add("ESP-SDR")
     for ref in ("COMPONENT-zb-phy", "COMPONENT-sdr-radio"):
         edges.setdefault(ref, set()).add("ESP32S3-ZIGBEE-SDR")
     edges[root].add("GCC-RUNTIME")
@@ -426,9 +428,9 @@ def firmware(args):
                  "properties": [prop("form", "supplied as a binary, contents unknown")]})
             closed.append(f"FILE-{path.name}")
 
-    image = app.folder / "rcp.bin"
+    image = app.folder / f"{project}.bin"
     doc["metadata"]["component"].update(
-        {"type": "firmware", "name": "esphazigbeegw-rcp", "version": version, "purl": f"{OWN_PURL}@{commit}#firmware/rcp",
+        {"type": "firmware", "name": "esphazigbeegw-rcp", "version": version, "purl": f"{OWN_PURL}@{commit}#firmware/{project}",
          "licenses": licence("AGPL-3.0-or-later"), "hashes": [{"alg": "SHA-256", "content": sha256(image)}],
          "description": f"The hash is that of the application image ({image.name} of this build)"})
     doc["dependencies"] = [{"ref": ref, "dependsOn": sorted(on)} for ref, on in sorted(edges.items())]
@@ -626,6 +628,8 @@ def self_test():
         refused(text, lambda text=text: archive_part(build, text))
     expect("driver source", source_part(build, DRIVER / "components/esp_sdr/src/esp_sdr.c"), "COMPONENT-esp-sdr")
     expect("own source", source_part(build, ROOT / "firmware/components/zb_mac/src/x.c"), "COMPONENT-zb-mac")
+    expect("own source, ESP32", source_part(build, ROOT / "firmware/components_esp32/sdr_radio/src/x.c"), "COMPONENT-sdr-radio")
+    expect("own program, ESP32", source_part(build, ROOT / "firmware/rcp_esp32/main/main.c"), "COMPONENT-main")
     refused("unknown driver source", lambda: source_part(build, DRIVER / "third_party/srsran/x.c"))
     refused("unknown vendored source", lambda: source_part(build, ROOT / "third_party/new/x.c"))
     refused("source from elsewhere", lambda: source_part(build, pathlib.Path("/elsewhere/x.c")))
