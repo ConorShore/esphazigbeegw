@@ -1,0 +1,138 @@
+> ch 18
+ch=18 2440 MHz
+done
+> lb 0 0x1f9 0x20 11 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=11 arg=0x0 fe=4: cap=00000000 dac=00000000 fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb estimator: finished=1 after 51us, playback control then 00000000, dc=15.8,11.8 power with dc=25.9dB without=-1.7dB (raw 4133376 3097856 199142)
+lb while measuring: front-end control 4103c300, memory owner 00000060, tone register 2003a020
+done
+> lb 0 0x1f9 0x20 10 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=10 arg=0x0 fe=4: cap=00000000 dac=00000000 fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb estimator: finished=1 after 51us, playback control then 00000000, dc=14.7,11.2 power with dc=41.4dB without=41.3dB (raw 3866304 2939776 7110077)
+lb while measuring: front-end control 4103c300, memory owner 00000060, tone register 20079010
+done
+> lb 0 0x1f9 0x20 9 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=9 arg=0x0 fe=4: cap=00000000 dac=80003ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb estimator: finished=1 after 51us, playback control then 80003ffc, dc=15.5,11.6 power with dc=25.7dB without=-2.2dB (raw 4050368 3040832 191431)
+lb while measuring: front-end control 4103c300, memory owner 00000060, tone register 20039010
+done
+> lb 0 0x1f9 0x20 8 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=8 arg=0x0 fe=4: cap=00000000 dac=80003ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb estimator: finished=1 after 51us, playback control then 80003ffc, dc=15.6,11.8 power with dc=25.8dB without=-2.0dB (raw 4081792 3098752 196003)
+lb while measuring: front-end control 4103c300, memory owner 00000060, tone register 20039010
+done
+> lb 0 0x1f9 0x20 9 0 0x24
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=9 arg=0x0 fe=36: cap=00000000 dac=80003ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb estimator: finished=1 after 51us, playback control then 80003ffc, dc=15.1,11.2 power with dc=41.4dB without=41.3dB (raw 3958080 2925312 7108886)
+lb while measuring: front-end control 4103c300, memory owner 00000060, tone register 20079010
+done
+> lb 0 0x1f9 0x20 9 0 0x14
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=9 arg=0x0 fe=20: cap=00000000 dac=80003ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb estimator: finished=1 after 51us, playback control then 80003ffc, dc=15.5,11.8 power with dc=25.8dB without=-2.1dB (raw 4053568 3105280 194580)
+lb while measuring: front-end control 4103c300, memory owner 00000060, tone register 20039010
+done
+> lb 0 0x1f9 0x20 8 0 0x14
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=8 arg=0x0 fe=20: cap=00000000 dac=80003ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb estimator: finished=1 after 51us, playback control then 80003ffc, dc=15.4,11.7 power with dc=25.7dB without=-2.2dB (raw 4049216 3060928 192276)
+lb while measuring: front-end control 4103c300, memory owner 00000060, tone register 20039010
+done
+> lb 0 0x1f9 0x20 8 0 0x14
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=8 arg=0x0 fe=20: cap=00000000 dac=80003ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb estimator: finished=1 after 51us, playback control then 80003ffc, dc=15.3,11.8 power with dc=25.7dB without=-2.3dB (raw 4015040 3090624 191576)
+lb while measuring: front-end control 4103c300, memory owner 00000060, tone register 20039010
+done
+> lb 0 0x1f9 0x20 8 0 0x54
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=8 arg=0x0 fe=84: cap=00000000 dac=80003ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb estimator: finished=1 after 51us, playback control then 80003ffc, dc=15.5,11.9 power with dc=25.8dB without=-2.0dB (raw 4058560 3107136 194978)
+lb while measuring: front-end control 4103c300, memory owner 00000000, tone register 20039010
+done
+> lb 0 0x1f9 0x20 9 0 0x54
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=9 arg=0x0 fe=84: cap=00000000 dac=80003ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb estimator: finished=1 after 51us, playback control then 80003ffc, dc=15.4,11.7 power with dc=25.7dB without=-2.2dB (raw 4035584 3063872 191591)
+lb while measuring: front-end control 4103c300, memory owner 00000000, tone register 20039010
+done
+> lb 0 0x1f9 0x20 8 0 0x154
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=8 arg=0x0 fe=340: cap=00000000 dac=80003ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb estimator: finished=1 after 51us, playback control then 80003ffc, dc=15.5,11.6 power with dc=25.7dB without=-2.0dB (raw 4057280 3048320 192200)
+lb while measuring: front-end control 4103c300, memory owner 00000020, tone register 20039010
+done
+> lb 0 0x1f9 0x20 9 0 0x154
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=9 arg=0x0 fe=340: cap=00000000 dac=80003ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb estimator: finished=1 after 51us, playback control then 80003ffc, dc=15.5,11.7 power with dc=25.8dB without=-2.1dB (raw 4056000 3067456 192990)
+lb while measuring: front-end control 4103c300, memory owner 00000020, tone register 20039010
+done
+> lb 0 0x1f9 0x20 8 0 0x254
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=8 arg=0x0 fe=596: cap=00000000 dac=80003ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb estimator: finished=1 after 51us, playback control then 80003ffc, dc=15.6,11.6 power with dc=25.8dB without=-1.8dB (raw 4085632 3047744 193913)
+lb while measuring: front-end control 4103c300, memory owner 00000040, tone register 20039010
+done
+> lb 0 0x1f9 0x20 9 0 0x254
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=9 arg=0x0 fe=596: cap=00000000 dac=80003ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb estimator: finished=1 after 51us, playback control then 80003ffc, dc=15.4,11.7 power with dc=25.7dB without=-2.2dB (raw 4046144 3067648 192396)
+lb while measuring: front-end control 4103c300, memory owner 00000040, tone register 20039010
+done
+> lb 0 0x1f9 0x20 8 0 0x354
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=8 arg=0x0 fe=852: cap=00000000 dac=80003ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb estimator: finished=1 after 51us, playback control then 80003ffc, dc=15.5,11.7 power with dc=25.8dB without=-2.2dB (raw 4050176 3073792 192925)
+lb while measuring: front-end control 4103c300, memory owner 00000060, tone register 20039010
+done
+> lb 0 0x1f9 0x20 9 0 0x354
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=9 arg=0x0 fe=852: cap=00000000 dac=80003ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb estimator: finished=1 after 51us, playback control then 80003ffc, dc=15.4,11.6 power with dc=25.7dB without=-2.0dB (raw 4049280 3042112 191439)
+lb while measuring: front-end control 4103c300, memory owner 00000060, tone register 20039010
+done
+> lb 0 0x1f9 0x20 8 0 0x144
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=8 arg=0x0 fe=324: cap=00000000 dac=80003ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb estimator: finished=1 after 51us, playback control then 80003ffc, dc=15.5,11.8 power with dc=25.8dB without=-2.1dB (raw 4056128 3093440 194189)
+lb while measuring: front-end control 4103c300, memory owner 00000020, tone register 20039010
+done
+> lb 0 0x1f9 0x20 8 0 0x244
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=8 arg=0x0 fe=580: cap=00000000 dac=80003ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb estimator: finished=1 after 51us, playback control then 80003ffc, dc=15.4,11.6 power with dc=25.7dB without=-2.2dB (raw 4039040 3050048 191165)
+lb while measuring: front-end control 4103c300, memory owner 00000040, tone register 20039010
+done
+> lb 0 0x1f9 0x20 8 0 0x344
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=8 arg=0x0 fe=836: cap=00000000 dac=80003ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb estimator: finished=1 after 51us, playback control then 80003ffc, dc=15.4,11.7 power with dc=25.7dB without=-2.1dB (raw 4049920 3055488 192076)
+lb while measuring: front-end control 4103c300, memory owner 00000060, tone register 20039010
+done
+> lb 0 0x1f9 0x20 8 0 0x414
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=8 arg=0x0 fe=1044: cap=00000000 dac=80003ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb estimator: finished=1 after 51us, playback control then 80003ffc, dc=15.5,11.8 power with dc=25.8dB without=-2.1dB (raw 4057856 3082432 193792)
+lb while measuring: front-end control 4103c300, memory owner 00000060, tone register 20039010
+done
+> lb 0 0x1f9 0x20 8 0 0x814
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=8 arg=0x0 fe=2068: cap=00000000 dac=80003ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb estimator: finished=1 after 51us, playback control then 80003ffc, dc=15.5,11.6 power with dc=25.8dB without=-2.0dB (raw 4066880 3046912 192720)
+lb while measuring: front-end control 4103c300, memory owner 00000060, tone register 20039010
+done
+> lb 0 0x1f9 0x20 8 0x80000 0x14
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=8 arg=0x80000 fe=20: cap=00000000 dac=80083ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb estimator: finished=1 after 51us, playback control then 80083ffc, dc=15.4,11.6 power with dc=25.7dB without=-2.1dB (raw 4036672 3035904 190389)
+lb while measuring: front-end control 4103c300, memory owner 00000060, tone register 20039010
+done
+> lb 0 0x1f9 0x20 8 0x80000 0x414
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=8 arg=0x80000 fe=1044: cap=00000000 dac=80083ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb estimator: finished=1 after 51us, playback control then 80083ffc, dc=15.6,11.8 power with dc=25.9dB without=-1.9dB (raw 4100352 3098176 197112)
+lb while measuring: front-end control 4103c300, memory owner 00000060, tone register 20039010
+done
+> lb 0 0x1f9 0x20 8 0x100000 0x14
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=8 arg=0x100000 fe=20: cap=00000000 dac=80103ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb estimator: finished=1 after 51us, playback control then 80103ffc, dc=15.5,11.8 power with dc=25.8dB without=-2.2dB (raw 4054336 3089344 193884)
+lb while measuring: front-end control 4103c300, memory owner 00000060, tone register 20039010
+done
+> lb 0 0x1f9 0x20 8 0x180000 0x154
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=8 arg=0x180000 fe=340: cap=00000000 dac=80183ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb estimator: finished=1 after 51us, playback control then 80183ffc, dc=15.6,11.7 power with dc=25.8dB without=-2.0dB (raw 4083328 3066560 194616)
+lb while measuring: front-end control 4103c300, memory owner 00000020, tone register 20039010
+done
+> lb 0 0x1f9 0x20 8 0x80000 0x254
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=8 arg=0x80000 fe=596: cap=00000000 dac=80083ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb estimator: finished=1 after 51us, playback control then 80083ffc, dc=15.5,11.7 power with dc=25.8dB without=-2.1dB (raw 4054400 3060224 192564)
+lb while measuring: front-end control 4103c300, memory owner 00000040, tone register 20039010
+done
+> lb 0 0x1f9 0x20 10 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=10 arg=0x0 fe=4: cap=00000000 dac=00000000 fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb estimator: finished=1 after 51us, playback control then 00000000, dc=15.1,11.3 power with dc=41.4dB without=41.3dB (raw 3945856 2955648 7109007)
+lb while measuring: front-end control 4103c300, memory owner 00000060, tone register 20079010
+done

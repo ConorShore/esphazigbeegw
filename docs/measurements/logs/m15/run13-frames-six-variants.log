@@ -1,0 +1,18 @@
+== variant 0
+tx ch=18 variant=0 pa=0x0 bb=0x0 mode=3 count=14120: 30 bursts, done in 30, play avg=353us max=353us, tx_on=41us tx_off=22us, bursts this boot=30
+0 frames, 0 damaged on the serial link
+== variant 1
+tx ch=18 variant=1 pa=0x0 bb=0x0 mode=3 count=14120: 30 bursts, done in 30, play avg=353us max=353us, tx_on=40us tx_off=22us, bursts this boot=30
+0 frames, 0 damaged on the serial link
+== variant 2
+tx ch=18 variant=2 pa=0x0 bb=0x0 mode=3 count=14120: 30 bursts, done in 30, play avg=353us max=353us, tx_on=41us tx_off=22us, bursts this boot=30
+0 frames, 0 damaged on the serial link
+== variant 3
+tx ch=18 variant=3 pa=0x0 bb=0x0 mode=3 count=14120: 30 bursts, done in 30, play avg=353us max=353us, tx_on=41us tx_off=22us, bursts this boot=30
+0 frames, 0 damaged on the serial link
+== variant 4
+tx ch=18 variant=4 pa=0x0 bb=0x0 mode=3 count=14120: 30 bursts, done in 30, play avg=353us max=353us, tx_on=38us tx_off=22us, bursts this boot=30
+0 frames, 0 damaged on the serial link
+== variant 5
+tx ch=18 variant=5 pa=0x0 bb=0x0 mode=3 count=14120: 30 bursts, done in 30, play avg=353us max=353us, tx_on=37us tx_off=22us, bursts this boot=30
+0 frames, 0 damaged on the serial link

@@ -1,0 +1,256 @@
+> ch 18
+ch=18 2440 MHz
+done
+> lb 0 0x1f9 0x20 1 64 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=1 arg=0x40 fe=4: cap=80051000 dac=00000000 fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb dc=17.0,9.7 clipped=0 power without dc=41.3dB median bin=-22.2dB, strongest bins (kHz: dB): -2500.0: 41.3 +2500.0: 14.1 +2562.5: -12.5 -8000.0: -13.1 -2437.5: -13.7
+done
+> lb 0 0x1f9 0x20 0 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=0 arg=0x0 fe=4: cap=80051000 dac=00000000 fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb dc=17.4,10.4 clipped=0 power without dc=2.4dB median bin=-21.9dB, strongest bins (kHz: dB): +0.0: -16.8 +125.0: -18.8 -6500.0: -19.2 -7375.0: -19.3 -1000.0: -19.6
+done
+> lb 0 0x1f9 0x20 5 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=5 arg=0x0 fe=4: cap=80011000 dac=80043ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb tail: first stored word at 2004; I,Q of the next 48: -70,88 -30,111 16,120 63,111 101,90 127,53 138,10 129,-32 103,-67 63,-92 16,-100 -30,-94 -67,-69 -95,-34 -105,10 -96,52 -69,88 -30,113 16,120 63,111 101,90 127,52 138,10 129,-32 103,-69 63,-92 18,-102 -30,-92 -69,-67 -95,-32 -105,10 -96,53 -69,88 -30,111 18,120 63,111 101,88 127,53 138,10 127,-32 101,-69 63,-92 18,-100 -29,-92 -69,-69 -95,-32 -105,10 -96,52
+lb tail: power of the first 16 words 41.3dB, of words 1024 to 2047 41.3dB (mean 16.4,9.9 removed)
+done
+> lb 0 0x1f9 0x20 4 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=4 arg=0x0 fe=4: cap=80011000 dac=80043ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb tail: first stored word at 2004; I,Q of the next 48: 18,9 18,11 16,9 18,11 18,11 18,11 18,11 18,11 18,11 18,11 16,11 16,9 18,11 16,11 18,11 16,9 16,11 18,11 18,11 16,11 18,11 18,11 18,11 16,9 18,11 18,11 16,11 16,9 18,9 18,9 16,9 16,11 18,11 18,11 18,11 16,11 18,11 16,11 16,9 18,9 16,11 16,11 18,11 18,11 18,11 16,11 18,11 18,11
+lb tail: power of the first 16 words 2.2dB, of words 1024 to 2047 1.5dB (mean 17.4,10.8 removed)
+done
+> lb 0 0x1f9 0x20 3 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=3 arg=0x0 fe=4: cap=80011000 dac=80043ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb tail: first stored word at 2004; I,Q of the next 48: 18,9 18,11 18,11 18,11 16,9 18,11 16,11 18,9 18,11 16,11 18,11 18,11 16,11 18,11 18,11 18,9 18,9 16,9 16,9 18,11 16,11 18,11 18,11 18,9 18,9 18,11 18,11 18,9 16,11 18,9 18,11 16,11 16,9 16,11 18,11 18,9 16,11 18,9 18,11 18,11 18,9 20,11 16,11 18,9 18,11 18,9 16,11 18,11
+lb tail: power of the first 16 words 1.8dB, of words 1024 to 2047 1.9dB (mean 17.5,10.5 removed)
+done
+> lb 0 0x1f9 0x20 4 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=4 arg=0x0 fe=4: cap=80011000 dac=80043ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb tail: first stored word at 2004; I,Q of the next 48: 16,11 18,11 16,11 16,11 18,11 18,11 16,11 16,11 18,9 16,11 16,9 18,11 18,11 18,9 18,11 18,11 18,9 16,11 18,9 18,9 18,9 18,11 18,11 16,11 18,11 18,11 16,11 16,11 16,11 18,9 16,9 16,11 16,9 18,9 16,9 18,11 18,9 18,11 18,11 18,11 16,11 18,11 16,11 18,11 18,9 18,11 18,11 16,11
+lb tail: power of the first 16 words 2.3dB, of words 1024 to 2047 2.6dB (mean 17.3,10.4 removed)
+done
+> lb 0 0x1f9 0x20 3 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=3 arg=0x0 fe=4: cap=80011000 dac=80043ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb tail: first stored word at 2004; I,Q of the next 48: 16,11 16,11 18,11 16,11 18,11 16,11 16,9 18,9 18,11 18,11 18,9 18,9 18,11 18,9 16,11 16,9 18,9 18,11 18,11 18,9 18,11 16,11 18,11 16,11 16,9 16,11 18,9 18,11 18,11 18,9 16,11 18,11 16,9 18,9 16,9 18,9 18,9 16,11 18,9 18,11 18,11 18,11 18,11 16,11 18,9 16,9 16,11 16,11
+lb tail: power of the first 16 words 2.9dB, of words 1024 to 2047 3.0dB (mean 17.0,10.2 removed)
+done
+> lb 0 0x1f9 0x20 3 0 0
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=3 arg=0x0 fe=0: cap=80011000 dac=80043ffc fe_ctrl=4103c300 i2c 0x67 reg 0=40
+lb tail: first stored word at 2004; I,Q of the next 48: 15,4 15,6 15,4 15,6 15,6 15,7 15,6 16,6 16,6 16,6 15,7 16,6 15,6 15,6 15,6 15,4 15,6 15,7 15,6 15,6 15,6 15,6 15,6 15,6 15,6 15,6 15,6 15,7 15,6 15,7 15,4 16,6 15,6 15,6 16,7 15,6 16,6 16,6 15,7 15,6 16,6 15,6 15,6 15,4 16,6 16,6 15,4 15,6
+lb tail: power of the first 16 words 0.2dB, of words 1024 to 2047 -1.5dB (mean 15.4,5.9 removed)
+done
+> lb 0 0x1f9 0x20 4 0 0
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=4 arg=0x0 fe=0: cap=80011000 dac=80043ffc fe_ctrl=4103c300 i2c 0x67 reg 0=40
+lb tail: first stored word at 2004; I,Q of the next 48: 15,6 15,6 16,6 15,6 15,4 15,6 15,6 15,4 15,6 15,7 15,6 16,4 15,6 16,6 15,6 15,6 16,7 15,6 15,6 16,6 15,4 15,6 15,6 15,6 15,6 15,6 15,6 15,6 15,6 15,6 16,6 15,6 15,6 15,6 15,6 15,6 15,6 15,7 16,6 15,6 15,6 15,6 15,6 15,6 15,6 15,6 16,6 15,7
+lb tail: power of the first 16 words -0.3dB, of words 1024 to 2047 -1.6dB (mean 15.2,6.0 removed)
+done
+> ch 18
+ch=18 2440 MHz
+done
+> lb 0 0x1f9 0x20 6 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=6 arg=0x0 fe=4: cap=80011000 dac=80043ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb tail: first stored word at 2322; I,Q of the next 48: 16,12 16,12 16,12 16,12 16,12 16,12 18,12 18,11 18,11 16,11 16,12 18,12 16,11 16,11 18,12 18,11 16,12 16,11 18,11 18,12 18,12 16,11 18,12 18,12 18,12 18,11 18,11 16,11 18,12 18,12 18,12 16,12 16,12 16,12 16,12 16,12 18,11 18,11 16,11 16,11 18,12 18,12 16,12 16,12 18,12 18,12 16,11 16,11
+lb tail: power of the first 16 words 1.0dB, of words 1024 to 2047 1.2dB (mean 17.0,11.7 removed)
+done
+> lb 0 0x1f9 0x20 6 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=6 arg=0x0 fe=4: cap=80011000 dac=80043ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb tail: first stored word at 2322; I,Q of the next 48: 14,11 16,11 16,12 18,12 14,12 18,11 16,11 16,11 16,11 16,11 16,12 18,12 16,12 16,12 16,12 18,12 16,11 16,11 16,11 16,11 16,12 16,11 16,12 14,11 14,12 16,11 16,12 16,12 16,12 14,12 14,12 16,11 18,12 16,12 16,12 16,12 18,12 14,11 16,12 16,11 16,11 16,11 16,12 16,11 16,11 18,12 16,12 16,11
+lb tail: power of the first 16 words 2.5dB, of words 1024 to 2047 -1.7dB (mean 16.0,11.4 removed)
+done
+> lb 0 0x1f9 0x20 7 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=7 arg=0x0 fe=4: cap=80011000 dac=80043ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb tail: first stored word at 2376; I,Q of the next 48: 85,-83 39,-99 -7,-99 -51,-82 -85,-51 -104,-11 -103,34 -84,73 -52,105 -9,122 39,122 81,105 98,71 68,32 20,7 -4,6 9,14 25,19 22,14 15,11 15,12 18,12 18,12 15,11 15,11 16,14 18,12 16,12 16,12 15,12 16,12 16,12 16,11 15,12 15,12 15,12 16,12 15,11 15,12 15,11 16,12 15,12 16,12 16,12 15,12 16,11 16,12 16,11
+lb tail: power of the first 16 words 40.4dB, of words 1024 to 2047 -2.1dB (mean 15.7,11.8 removed)
+done
+> lb 0 0x1f9 0x20 7 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=7 arg=0x0 fe=4: cap=80011000 dac=80043ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb tail: first stored word at 2405; I,Q of the next 48: 16,12 16,12 16,11 14,11 15,11 16,12 16,12 16,12 16,11 16,12 16,11 16,12 16,11 16,11 16,12 16,11 16,11 15,12 15,12 16,11 16,11 16,12 16,12 16,11 16,12 16,11 16,12 16,12 16,12 16,12 16,12 16,11 15,12 16,12 16,12 18,12 16,11 16,11 16,12 16,12 15,12 16,12 16,12 16,12 16,12 16,12 16,12 15,12
+lb tail: power of the first 16 words -1.8dB, of words 1024 to 2047 -1.0dB (mean 16.1,11.7 removed)
+done
+> ch 18
+ch=18 2440 MHz
+done
+> lb 0 0x1f9 0x20 5 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=5 arg=0x0 fe=4: cap=80011000 dac=80043ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb tail: first stored word at 2323; I,Q of the next 48: -67,92 -29,115 20,122 65,112 102,89 128,52 136,9 125,-35 98,-70 58,-93 13,-101 -34,-93 -72,-68 -97,-29 -105,14 -96,56 -67,92 -29,115 18,122 65,114 102,89 128,52 136,11 125,-35 100,-70 58,-93 13,-99 -34,-91 -74,-66 -96,-31 -107,14 -95,55 -70,90 -31,113 17,121 62,111 102,88 127,52 136,7 127,-36 100,-69 62,-92 15,-99 -30,-91 -72,-66 -96,-31 -105,14 -97,55
+lb tail: power of the first 16 words 41.3dB, of words 1024 to 2047 41.3dB (mean 15.3,10.8 removed)
+done
+> lb 0 0x1f9 0x20 4 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=4 arg=0x0 fe=4: cap=80011000 dac=80043ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb tail: first stored word at 2163; I,Q of the next 48: 15,11 15,11 16,11 16,12 15,12 16,11 16,11 15,11 16,12 15,11 15,11 16,12 16,11 16,12 16,11 16,11 15,11 15,11 16,12 16,11 16,12 15,12 15,11 16,11 15,12 16,12 16,12 16,11 16,11 15,11 15,12 16,12 15,12 16,11 16,12 16,11 16,11 15,11 16,12 15,11 15,12 15,12 15,11 15,11 15,12 15,11 16,11 15,11
+lb tail: power of the first 16 words -3.3dB, of words 1024 to 2047 -2.7dB (mean 15.6,11.4 removed)
+done
+> lb 0 0x1f9 0x20 3 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=3 arg=0x0 fe=4: cap=80011000 dac=80043ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb tail: first stored word at 2163; I,Q of the next 48: 15,11 16,12 15,12 15,12 16,12 16,12 15,12 16,11 15,12 16,11 15,11 15,11 16,11 16,11 15,12 15,11 15,12 18,11 16,11 15,11 15,12 15,11 16,12 16,12 16,12 16,12 15,12 16,12 15,12 16,12 16,12 15,11 16,11 16,11 16,12 15,12 15,12 15,12 16,12 15,11 16,11 15,11 16,12 15,12 16,12 16,11 15,12 16,11
+lb tail: power of the first 16 words -2.8dB, of words 1024 to 2047 -2.8dB (mean 15.5,11.6 removed)
+done
+> lb 0 0x1f9 0x20 3 0x80000 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=3 arg=0x80000 fe=4: cap=80011000 dac=80083ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb tail: first stored word at 0; I,Q of the next 48: 15,11 16,12 16,11 16,12 15,11 16,12 15,12 15,11 16,11 16,12 16,11 16,12 16,11 16,11 16,11 15,12 16,12 16,11 16,11 16,12 16,11 16,11 16,11 16,12 16,12 15,11 16,11 16,11 16,11 15,11 16,12 16,12 16,11 16,12 16,12 16,11 16,11 16,11 16,12 16,12 16,11 16,11 16,11 16,11 16,11 16,11 15,12 15,12
+lb tail: power of the first 16 words -3.4dB, of words 1024 to 2047 -2.2dB (mean 15.7,11.5 removed)
+done
+> lb 0 0x1f9 0x20 3 0x100000 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=3 arg=0x100000 fe=4: cap=80011000 dac=80143ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb tail: first stored word at 2163; I,Q of the next 48: 16,12 15,12 15,11 15,12 16,12 15,11 15,11 15,11 16,12 15,12 15,11 16,12 15,12 16,12 16,11 15,12 16,12 16,12 16,11 16,11 16,12 16,12 15,11 15,12 15,11 16,11 16,12 15,12 16,11 16,12 16,11 15,12 15,12 16,11 16,12 16,12 16,11 16,11 18,11 16,12 16,12 16,12 15,11 16,12 15,11 15,12 15,11 15,11
+lb tail: power of the first 16 words -2.4dB, of words 1024 to 2047 -2.8dB (mean 15.6,11.4 removed)
+done
+> lb 0 0x1f9 0x20 3 0x200000 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=3 arg=0x200000 fe=4: cap=80011000 dac=80243ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb tail: first stored word at 2163; I,Q of the next 48: 16,11 16,12 15,11 16,12 16,11 16,12 16,11 15,12 15,12 16,11 16,11 15,11 15,11 15,12 15,9 16,11 16,11 15,12 15,12 16,11 16,12 16,11 15,12 16,11 16,12 18,11 16,12 16,11 15,12 16,11 16,12 16,11 16,11 15,11 16,12 15,12 16,12 16,11 16,12 15,11 15,11 15,11 16,11 16,12 16,11 16,11 16,11 16,11
+lb tail: power of the first 16 words -0.9dB, of words 1024 to 2047 -2.6dB (mean 15.6,11.3 removed)
+done
+> lb 0 0x1f9 0x20 3 0x300000 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=3 arg=0x300000 fe=4: cap=80011000 dac=80343ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb tail: first stored word at 2163; I,Q of the next 48: 16,11 16,11 16,12 15,11 15,12 16,11 16,11 15,12 15,12 16,12 15,12 16,11 16,11 15,11 16,12 15,11 16,11 16,11 16,11 15,12 16,11 15,12 16,11 16,11 15,11 15,11 16,11 15,11 15,12 15,12 16,12 18,11 16,11 15,12 15,11 16,12 15,12 15,12 15,11 15,11 15,12 15,12 16,12 15,11 16,12 15,12 16,12 15,12
+lb tail: power of the first 16 words -3.0dB, of words 1024 to 2047 -2.5dB (mean 15.6,11.4 removed)
+done
+> lb 0 0x1f9 0x20 3 0xff00000 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=3 arg=0xff00000 fe=4: cap=80011000 dac=8ff43ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb tail: first stored word at 2163; I,Q of the next 48: 16,12 16,11 16,12 16,11 16,11 16,11 15,11 15,11 16,12 18,12 15,11 15,11 16,12 15,11 15,11 15,11 16,12 16,12 18,11 16,12 16,11 16,11 15,11 16,12 16,11 16,12 16,12 16,11 18,12 16,12 16,12 16,12 16,12 16,12 16,12 15,12 16,12 18,12 16,12 16,12 16,12 16,12 16,12 16,11 16,12 16,11 18,12 16,12
+lb tail: power of the first 16 words -0.8dB, of words 1024 to 2047 -2.3dB (mean 15.6,11.5 removed)
+done
+> lb 0 0x1f9 0x20 3 0x180000 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=3 arg=0x180000 fe=4: cap=80011000 dac=801c3ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb tail: first stored word at 2163; I,Q of the next 48: 16,11 16,11 16,11 16,11 15,11 15,11 15,11 16,12 15,11 15,11 15,11 16,11 15,12 16,11 15,11 15,11 16,11 16,12 16,11 16,11 15,11 15,12 16,12 16,11 16,11 15,12 16,12 15,11 15,11 15,11 15,11 16,11 15,11 16,11 15,11 15,12 16,12 15,11 15,11 15,12 15,11 18,11 16,11 16,11 16,12 16,11 16,11 15,11
+lb tail: power of the first 16 words -3.3dB, of words 1024 to 2047 -2.9dB (mean 15.5,11.5 removed)
+done
+> lb 0 0x1f9 0x20 3 0 12
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=3 arg=0x0 fe=12: cap=80011000 dac=80043ffc fe_ctrl=4103f300 i2c 0x67 reg 0=00
+lb tail: first stored word at 2163; I,Q of the next 48: 16,11 16,12 15,12 15,12 16,11 16,12 15,11 15,11 15,11 15,12 15,11 15,11 16,12 16,11 15,11 16,11 15,11 15,11 15,11 16,11 15,12 16,11 15,11 15,11 15,11 15,11 16,11 15,12 16,11 15,11 15,11 15,11 16,11 16,11 15,11 15,12 16,11 15,11 16,11 15,12 16,11 16,11 15,11 15,11 16,12 15,11 15,11 15,11
+lb tail: power of the first 16 words -3.2dB, of words 1024 to 2047 -2.7dB (mean 15.5,11.4 removed)
+done
+> tweak 0 0x3ff450ec 0x08000000 0x08000000
+tweaks=1
+done
+> lb 0 0x1f9 0x20 3 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=3 arg=0x0 fe=4: cap=80011000 dac=80043ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+tweak 0 when=0 3ff450ec mask=08000000 value=08000000: was a7000040, read af000040 during the burst, a7000040 now
+lb tail: first stored word at 2163; I,Q of the next 48: 16,12 15,11 15,12 15,12 15,11 15,12 15,11 18,11 15,12 15,11 15,12 16,12 15,12 15,12 16,11 16,11 15,12 16,12 16,12 16,12 16,11 15,12 15,12 15,12 15,12 16,11 15,11 16,12 15,12 15,11 15,12 15,12 15,11 15,12 16,12 16,12 16,11 15,12 15,11 16,12 16,11 15,12 15,12 16,12 15,11 15,11 15,11 15,12
+lb tail: power of the first 16 words -0.6dB, of words 1024 to 2047 -2.5dB (mean 15.4,11.5 removed)
+done
+> tweak
+tweaks=0
+done
+> tweak 1 0x3ff450ec 0x08000000 0x08000000
+tweaks=1
+done
+> lb 0 0x1f9 0x20 3 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=3 arg=0x0 fe=4: cap=80011000 dac=80043ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+tweak 0 when=1 3ff450ec mask=08000000 value=08000000: was a7000040, read af000040 during the burst, a7000040 now
+lb tail: first stored word at 2163; I,Q of the next 48: 18,11 16,11 15,12 15,11 15,12 16,12 15,11 15,12 16,11 15,11 15,11 16,12 15,12 15,11 16,11 15,12 15,11 15,12 15,11 15,12 15,11 16,12 15,11 15,12 15,11 16,11 15,12 16,12 15,12 15,12 16,12 15,12 16,11 16,12 16,11 15,11 15,12 16,12 16,12 16,11 16,12 15,11 16,12 16,12 16,11 15,11 16,12 16,11
+lb tail: power of the first 16 words -0.5dB, of words 1024 to 2047 -2.7dB (mean 15.5,11.5 removed)
+done
+> tweak
+tweaks=0
+done
+> tweak 0 0x3ff450dc 0x20000000 0x20000000
+tweaks=1
+done
+> lb 0 0x1f9 0x20 3 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=3 arg=0x0 fe=4: cap=80011000 dac=80043ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+tweak 0 when=0 3ff450dc mask=20000000 value=20000000: was d85b1ffe, read f85b1ffe during the burst, d85b1ffe now
+lb tail: first stored word at 2163; I,Q of the next 48: 15,10 15,10 15,11 15,10 15,10 15,11 15,10 16,11 15,11 15,10 15,10 15,11 15,11 13,10 15,10 15,10 15,10 15,10 15,11 16,11 15,10 15,11 15,11 15,11 15,11 15,10 16,10 15,10 15,10 15,10 15,10 15,10 15,11 15,10 15,10 15,10 15,11 15,11 15,11 15,10 16,10 15,11 16,11 15,10 16,10 16,11 15,11 15,10
+lb tail: power of the first 16 words -1.3dB, of words 1024 to 2047 -2.9dB (mean 15.4,10.4 removed)
+done
+> tweak
+tweaks=0
+done
+> tweak 0 0x3ff450f4 0x100 0
+tweaks=1
+done
+> lb 0 0x1f9 0x20 3 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=3 arg=0x0 fe=4: cap=80011000 dac=80043ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+tweak 0 when=0 3ff450f4 mask=00000100 value=00000000: was 00000300, read 00000200 during the burst, 00000300 now
+lb tail: first stored word at 2163; I,Q of the next 48: 15,11 15,11 16,11 15,12 15,11 15,11 15,12 16,11 15,11 15,11 16,11 15,11 15,11 16,11 16,11 16,12 16,11 15,11 15,11 16,11 16,11 15,11 15,11 16,11 16,11 15,11 15,12 15,11 16,12 16,11 16,11 16,11 15,11 15,12 15,12 15,11 16,12 15,12 15,12 15,12 16,12 15,11 15,11 16,12 15,12 15,12 15,12 15,11
+lb tail: power of the first 16 words -3.8dB, of words 1024 to 2047 -3.0dB (mean 15.4,11.4 removed)
+done
+> tweak
+tweaks=0
+done
+> tweak 0 0x3ff450cc 0x400000 0
+tweaks=1
+done
+> lb 0 0x1f9 0x20 3 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=3 arg=0x0 fe=4: cap=80011000 dac=80043ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+tweak 0 when=0 3ff450cc mask=00400000 value=00000000: was 004fffff, read 000fffff during the burst, 004fffff now
+lb tail: first stored word at 2163; I,Q of the next 48: 15,12 15,11 15,11 16,11 16,11 15,12 15,12 15,11 16,12 16,12 15,12 15,12 16,12 16,11 16,12 15,11 16,12 16,12 15,12 15,12 16,12 15,12 16,11 15,12 15,11 16,12 15,12 15,11 15,12 16,11 15,11 16,11 15,11 15,11 16,12 16,12 16,11 15,11 15,12 16,12 15,12 16,12 15,11 15,12 16,12 15,12 15,12 16,11
+lb tail: power of the first 16 words -3.0dB, of words 1024 to 2047 -2.7dB (mean 15.5,11.6 removed)
+done
+> tweak
+tweaks=0
+done
+> tweak 1 0x3ff4609c 0x08000000 0x08000000
+tweaks=1
+done
+> lb 0 0x1f9 0x20 3 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=3 arg=0x0 fe=4: cap=80011000 dac=80043ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+tweak 0 when=1 3ff4609c mask=08000000 value=08000000: was 76ffdfff, read 7effdfff during the burst, 76ffdfff now
+lb tail: first stored word at 2163; I,Q of the next 48: 15,11 15,12 16,11 16,11 15,12 15,12 15,11 15,11 15,11 16,12 16,11 15,11 15,11 15,12 15,11 16,12 16,11 15,12 15,11 16,11 15,12 15,11 15,11 16,11 15,12 15,11 16,11 15,11 15,11 15,12 16,11 15,11 16,11 15,12 16,12 16,11 15,11 15,12 16,11 15,11 16,12 16,11 16,11 15,11 15,12 15,12 15,11 16,11
+lb tail: power of the first 16 words -3.1dB, of words 1024 to 2047 -2.8dB (mean 15.5,11.3 removed)
+done
+> tweak
+tweaks=0
+done
+> tweak 1 0x3ff46090 0x1e00 0x1a00
+tweaks=1
+done
+> lb 0 0x1f9 0x20 3 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=3 arg=0x0 fe=4: cap=80011000 dac=80043ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+tweak 0 when=1 3ff46090 mask=00001e00 value=00001a00: was 00000020, read 00000020 during the burst, 00000020 now
+lb tail: first stored word at 2163; I,Q of the next 48: 16,11 16,12 16,12 15,11 16,12 16,12 15,12 15,11 15,12 16,12 16,12 16,12 16,11 15,11 16,11 15,12 16,12 15,12 16,11 16,11 16,12 16,11 16,12 15,12 16,11 16,12 16,12 16,12 15,12 16,12 16,12 16,11 16,12 15,11 15,11 16,12 15,11 16,12 15,11 15,12 16,12 15,11 16,12 16,11 16,12 16,11 15,12 15,11
+lb tail: power of the first 16 words -2.9dB, of words 1024 to 2047 -2.5dB (mean 15.7,11.4 removed)
+done
+> tweak
+tweaks=0
+done
+> tweak 1 0x3ff450ec 0x06000000 0
+tweaks=1
+done
+> lb 0 0x1f9 0x20 3 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=3 arg=0x0 fe=4: cap=80011000 dac=80043ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+tweak 0 when=1 3ff450ec mask=06000000 value=00000000: was a7000040, read a1000040 during the burst, a7000040 now
+lb tail: first stored word at 2163; I,Q of the next 48: 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0
+lb tail: power of the first 16 words -30.0dB, of words 1024 to 2047 -30.0dB (mean 0.0,0.0 removed)
+done
+> tweak
+tweaks=0
+done
+> tweak 0 0x3ff450ec 0x08000000 0x08000000
+tweaks=1
+done
+> tweak 0 0x3ff450dc 0x20000000 0x20000000
+tweaks=2
+done
+> tweak 0 0x3ff450f4 0x100 0
+tweaks=3
+done
+> tweak 0 0x3ff450cc 0x400000 0
+tweaks=4
+done
+> lb 0 0x1f9 0x20 3 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=3 arg=0x0 fe=4: cap=80011000 dac=80043ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+tweak 0 when=0 3ff450ec mask=08000000 value=08000000: was a7000040, read af000040 during the burst, a7000040 now
+tweak 1 when=0 3ff450dc mask=20000000 value=20000000: was d85b1ffe, read f85b1ffe during the burst, d85b1ffe now
+tweak 2 when=0 3ff450f4 mask=00000100 value=00000000: was 00000300, read 00000200 during the burst, 00000300 now
+tweak 3 when=0 3ff450cc mask=00400000 value=00000000: was 004fffff, read 000fffff during the burst, 004fffff now
+lb tail: first stored word at 2163; I,Q of the next 48: 16,10 15,10 16,10 15,10 15,11 15,10 16,10 16,10 16,11 16,10 18,10 18,11 15,11 15,11 18,11 16,10 16,11 15,10 16,10 16,11 16,11 15,11 16,11 16,11 15,10 15,10 16,10 15,11 16,10 16,11 15,11 16,10 15,10 15,11 15,11 15,10 15,10 16,11 15,10 15,10 15,11 15,11 16,11 15,10 16,11 15,11 16,10 15,10
+lb tail: power of the first 16 words 2.0dB, of words 1024 to 2047 -2.5dB (mean 15.5,10.5 removed)
+done
+> lb 0 0x1f9 0x20 5 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=5 arg=0x0 fe=4: cap=80011000 dac=80043ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+tweak 0 when=0 3ff450ec mask=08000000 value=08000000: was a7000040, read af000040 during the burst, a7000040 now
+tweak 1 when=0 3ff450dc mask=20000000 value=20000000: was d85b1ffe, read f85b1ffe during the burst, d85b1ffe now
+tweak 2 when=0 3ff450f4 mask=00000100 value=00000000: was 00000300, read 00000200 during the burst, 00000300 now
+tweak 3 when=0 3ff450cc mask=00400000 value=00000000: was 004fffff, read 000fffff during the burst, 004fffff now
+lb tail: first stored word at 2424; I,Q of the next 48: 126,-36 98,-68 55,-89 9,-95 -37,-88 -75,-62 -100,-25 -105,15 -94,57 -65,90 -27,111 23,117 68,108 106,82 128,47 136,4 125,-36 96,-68 54,-91 7,-97 -37,-88 -75,-64 -97,-27 -105,15 -94,55 -67,90 -27,111 21,117 66,106 106,82 128,47 136,5 123,-35 96,-68 56,-91 9,-97 -39,-88 -75,-64 -100,-27 -107,17 -96,55 -67,90 -27,109 21,117 66,108 104,83 128,47 136,4
+lb tail: power of the first 16 words 41.2dB, of words 1024 to 2047 41.1dB (mean 14.6,10.3 removed)
+done
+> tweak
+tweaks=0
+done
+> lb 0 0x1f9 0x20 5 0 4
+lb rfrx=0x0 bb=0x1f9 gain=0x20 src=5 arg=0x0 fe=4: cap=80011000 dac=80043ffc fe_ctrl=4103c300 i2c 0x67 reg 0=00
+lb tail: first stored word at 2423; I,Q of the next 48: 126,-33 101,-70 60,-93 13,-101 -34,-91 -74,-66 -97,-29 -107,14 -96,56 -69,90 -29,115 18,122 65,114 102,89 128,52 136,9 125,-35 98,-70 60,-93 11,-101 -35,-93 -74,-66 -99,-31 -107,14 -96,56 -67,92 -29,115 20,124 65,114 101,87 128,52 136,9 125,-35 100,-70 58,-93 11,-99 -34,-91 -74,-66 -99,-29 -107,14 -96,56 -69,90 -29,114 18,122 65,114 102,87 128,52 136,9
+lb tail: power of the first 16 words 41.3dB, of words 1024 to 2047 41.3dB (mean 14.8,10.9 removed)
+done

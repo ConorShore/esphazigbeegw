@@ -1,0 +1,451 @@
+> ch 21
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317758 samples=319999999 rate=16.0000 MS/s late_blocks=32501 lag_max=2370 seam_bad=0 stalls=0 over=29603
+listen cost: feed avg=12532 max=38630 loop avg=13336 max=45935 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=31109
+listen signal: dc=-23.2,-27.1 power=42.6dB clip=16252/1307777 gain_other=0
+listen frames: sync=9826 sfd=201 good=189 bad=12 aborted=0 end_late samples min=367 avg=548 max=1141
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=318478 samples=319999999 rate=16.0000 MS/s late_blocks=32203 lag_max=1856 seam_bad=0 stalls=0 over=30019
+listen cost: feed avg=12508 max=41506 loop avg=13311 max=41989 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=11504
+listen signal: dc=-24.3,-26.3 power=42.7dB clip=17731/1306814 gain_other=0
+listen frames: sync=9866 sfd=209 good=196 bad=13 aborted=0 end_late samples min=354 avg=538 max=1615
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317048 samples=319999998 rate=16.0000 MS/s late_blocks=32345 lag_max=1863 seam_bad=0 stalls=0 over=29136
+listen cost: feed avg=12568 max=48744 loop avg=13374 max=49076 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=13191
+listen signal: dc=-25.4,-27.5 power=43.1dB clip=19911/1310080 gain_other=0
+listen frames: sync=9727 sfd=164 good=158 bad=6 aborted=0 end_late samples min=351 avg=553 max=1295
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=318204 samples=319999999 rate=16.0000 MS/s late_blocks=32207 lag_max=911 seam_bad=0 stalls=0 over=29762
+listen cost: feed avg=12511 max=27865 loop avg=13316 max=28216 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=8676
+listen signal: dc=-26.1,-30.7 power=42.7dB clip=17224/1307673 gain_other=0
+listen frames: sync=9786 sfd=202 good=191 bad=11 aborted=0 end_late samples min=351 avg=545 max=1044
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=318124 samples=319999999 rate=16.0000 MS/s late_blocks=32049 lag_max=2126 seam_bad=0 stalls=0 over=29787
+listen cost: feed avg=12524 max=46946 loop avg=13328 max=47304 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=14858
+listen signal: dc=-27.3,-30.2 power=42.5dB clip=15746/1307606 gain_other=0
+listen frames: sync=9835 sfd=202 good=192 bad=10 aborted=0 end_late samples min=363 avg=548 max=1398
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317315 samples=319999576 rate=15.9999 MS/s late_blocks=32579 lag_max=2123 seam_bad=0 stalls=0 over=29261
+listen cost: feed avg=12544 max=42940 loop avg=13351 max=50349 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=14672
+listen signal: dc=-27.4,-29.8 power=42.7dB clip=16775/1309876 gain_other=0
+listen frames: sync=9832 sfd=165 good=153 bad=12 aborted=0 end_late samples min=365 avg=554 max=1227
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317928 samples=319999999 rate=16.0000 MS/s late_blocks=32322 lag_max=862 seam_bad=0 stalls=0 over=29487
+listen cost: feed avg=12529 max=23582 loop avg=13333 max=25567 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=8571
+listen signal: dc=-27.3,-30.5 power=42.5dB clip=15511/1307795 gain_other=0
+listen frames: sync=9714 sfd=193 good=185 bad=8 aborted=0 end_late samples min=369 avg=542 max=1095
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=316960 samples=319999999 rate=16.0000 MS/s late_blocks=32484 lag_max=1709 seam_bad=0 stalls=0 over=29156
+listen cost: feed avg=12567 max=43022 loop avg=13373 max=43365 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=12308
+listen signal: dc=-27.2,-31.3 power=43.1dB clip=19008/1310129 gain_other=0
+listen frames: sync=9967 sfd=166 good=158 bad=8 aborted=0 end_late samples min=353 avg=548 max=1894
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=316998 samples=319999999 rate=16.0000 MS/s late_blocks=32174 lag_max=2686 seam_bad=0 stalls=0 over=29089
+listen cost: feed avg=12575 max=52847 loop avg=13381 max=53209 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=12703
+listen signal: dc=-24.8,-33.8 power=42.7dB clip=17466/1310598 gain_other=0
+listen frames: sync=9891 sfd=168 good=165 bad=3 aborted=0 end_late samples min=359 avg=552 max=1989
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=319231 samples=320000000 rate=16.0000 MS/s late_blocks=32020 lag_max=859 seam_bad=0 stalls=0 over=30255
+listen cost: feed avg=12478 max=25770 loop avg=13280 max=26115 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=8027
+listen signal: dc=-26.6,-33.0 power=42.7dB clip=16812/1305454 gain_other=0
+listen frames: sync=9706 sfd=232 good=223 bad=9 aborted=0 end_late samples min=361 avg=548 max=1031
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317842 samples=319999268 rate=15.9999 MS/s late_blocks=32186 lag_max=2320 seam_bad=0 stalls=0 over=29886
+listen cost: feed avg=12541 max=50168 loop avg=13346 max=50526 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=11729
+listen signal: dc=-25.6,-35.4 power=42.5dB clip=16487/1307872 gain_other=0
+listen frames: sync=10056 sfd=193 good=187 bad=6 aborted=0 end_late samples min=356 avg=551 max=1743
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317529 samples=320000000 rate=16.0000 MS/s late_blocks=32512 lag_max=1932 seam_bad=0 stalls=0 over=29371
+listen cost: feed avg=12548 max=43154 loop avg=13353 max=43493 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=10333
+listen signal: dc=-26.5,-32.9 power=42.5dB clip=16331/1308874 gain_other=0
+listen frames: sync=9807 sfd=185 good=178 bad=7 aborted=0 end_late samples min=354 avg=551 max=1540
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317943 samples=320000000 rate=16.0000 MS/s late_blocks=32071 lag_max=1903 seam_bad=0 stalls=0 over=29705
+listen cost: feed avg=12528 max=44774 loop avg=13333 max=45125 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=13392
+listen signal: dc=-26.8,-33.7 power=42.5dB clip=16408/1307952 gain_other=0
+listen frames: sync=9940 sfd=200 good=192 bad=8 aborted=0 end_late samples min=360 avg=550 max=1088
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=318114 samples=319999232 rate=15.9999 MS/s late_blocks=32354 lag_max=1903 seam_bad=0 stalls=0 over=29873
+listen cost: feed avg=12528 max=42715 loop avg=13332 max=43047 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=10407
+listen signal: dc=-29.0,-33.9 power=42.4dB clip=16255/1307452 gain_other=0
+listen frames: sync=9949 sfd=195 good=183 bad=12 aborted=0 end_late samples min=360 avg=550 max=1700
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=318542 samples=319999999 rate=16.0000 MS/s late_blocks=32048 lag_max=2043 seam_bad=0 stalls=0 over=30044
+listen cost: feed avg=12506 max=43852 loop avg=13309 max=44203 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=12416
+listen signal: dc=-29.7,-33.2 power=42.5dB clip=16249/1307284 gain_other=0
+listen frames: sync=9803 sfd=215 good=207 bad=7 aborted=1 end_late samples min=358 avg=551 max=1717
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317946 samples=320000000 rate=16.0000 MS/s late_blocks=31952 lag_max=1530 seam_bad=0 stalls=0 over=29470
+listen cost: feed avg=12522 max=34201 loop avg=13327 max=36231 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=11253
+listen signal: dc=-29.3,-33.3 power=42.5dB clip=17148/1308422 gain_other=0
+listen frames: sync=9686 sfd=192 good=183 bad=9 aborted=0 end_late samples min=368 avg=545 max=1411
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317228 samples=319999998 rate=16.0000 MS/s late_blocks=32299 lag_max=829 seam_bad=0 stalls=0 over=29125
+listen cost: feed avg=12549 max=27568 loop avg=13356 max=32665 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=9720
+listen signal: dc=-27.8,-31.6 power=43.1dB clip=19924/1310570 gain_other=0
+listen frames: sync=9611 sfd=165 good=160 bad=5 aborted=0 end_late samples min=354 avg=535 max=1007
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317427 samples=319999296 rate=16.0000 MS/s late_blocks=32237 lag_max=886 seam_bad=0 stalls=0 over=29290
+listen cost: feed avg=12546 max=27309 loop avg=13352 max=29882 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=8600
+listen signal: dc=-28.5,-31.3 power=42.4dB clip=15953/1309040 gain_other=0
+listen frames: sync=9660 sfd=181 good=173 bad=8 aborted=0 end_late samples min=355 avg=551 max=1057
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=318762 samples=319998974 rate=15.9999 MS/s late_blocks=32293 lag_max=1120 seam_bad=0 stalls=0 over=30097
+listen cost: feed avg=12494 max=32988 loop avg=13297 max=35341 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=10652
+listen signal: dc=-26.3,-30.3 power=42.9dB clip=17858/1305765 gain_other=0
+listen frames: sync=9713 sfd=223 good=209 bad=14 aborted=0 end_late samples min=362 avg=546 max=1400
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317353 samples=319999999 rate=16.0000 MS/s late_blocks=32312 lag_max=2882 seam_bad=0 stalls=0 over=29315
+listen cost: feed avg=12552 max=54546 loop avg=13358 max=54906 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=14727
+listen signal: dc=-25.5,-30.1 power=42.6dB clip=16750/1308934 gain_other=0
+listen frames: sync=9858 sfd=170 good=160 bad=10 aborted=0 end_late samples min=366 avg=549 max=2436
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317940 samples=319999215 rate=16.0000 MS/s late_blocks=32414 lag_max=2382 seam_bad=0 stalls=0 over=29391
+listen cost: feed avg=12507 max=51360 loop avg=13312 max=51692 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=15208
+listen signal: dc=-26.4,-31.7 power=43.1dB clip=18193/1307772 gain_other=0
+listen frames: sync=9553 sfd=201 good=193 bad=8 aborted=0 end_late samples min=370 avg=561 max=2058
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=318922 samples=319999998 rate=16.0000 MS/s late_blocks=32104 lag_max=1995 seam_bad=0 stalls=0 over=30250
+listen cost: feed avg=12496 max=44691 loop avg=13299 max=45032 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=11376
+listen signal: dc=-27.8,-32.2 power=42.9dB clip=18183/1305408 gain_other=0
+listen frames: sync=9890 sfd=217 good=202 bad=15 aborted=0 end_late samples min=355 avg=537 max=1439
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317278 samples=319999999 rate=16.0000 MS/s late_blocks=32135 lag_max=1336 seam_bad=0 stalls=0 over=29422
+listen cost: feed avg=12563 max=31414 loop avg=13370 max=31774 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=8755
+listen signal: dc=-27.0,-30.7 power=42.6dB clip=16793/1309647 gain_other=0
+listen frames: sync=9944 sfd=165 good=151 bad=14 aborted=0 end_late samples min=358 avg=559 max=998
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=318275 samples=319999202 rate=16.0000 MS/s late_blocks=32389 lag_max=2965 seam_bad=0 stalls=0 over=29891
+listen cost: feed avg=12514 max=62264 loop avg=13318 max=62603 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=17554
+listen signal: dc=-27.7,-31.1 power=42.9dB clip=17690/1306365 gain_other=0
+listen frames: sync=9871 sfd=216 good=198 bad=18 aborted=0 end_late samples min=366 avg=556 max=1907
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=318912 samples=319999998 rate=16.0000 MS/s late_blocks=31857 lag_max=1501 seam_bad=0 stalls=0 over=30314
+listen cost: feed avg=12501 max=43517 loop avg=13303 max=49691 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=14828
+listen signal: dc=-27.8,-31.7 power=42.9dB clip=18299/1305617 gain_other=0
+listen frames: sync=9946 sfd=224 good=214 bad=10 aborted=0 end_late samples min=351 avg=542 max=1821
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=315988 samples=319999204 rate=16.0000 MS/s late_blocks=32197 lag_max=2211 seam_bad=0 stalls=0 over=28454
+listen cost: feed avg=12606 max=39850 loop avg=13415 max=45791 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=14737
+listen signal: dc=-24.0,-30.0 power=42.6dB clip=16345/1313095 gain_other=0
+listen frames: sync=9822 sfd=131 good=128 bad=3 aborted=0 end_late samples min=360 avg=554 max=2009
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317089 samples=319998976 rate=15.9999 MS/s late_blocks=32236 lag_max=1715 seam_bad=0 stalls=0 over=29102
+listen cost: feed avg=12544 max=42101 loop avg=13351 max=42442 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=12219
+listen signal: dc=-23.5,-33.1 power=42.5dB clip=16362/1310252 gain_other=0
+listen frames: sync=9643 sfd=165 good=155 bad=10 aborted=0 end_late samples min=362 avg=545 max=1087
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=319722 samples=319999999 rate=16.0000 MS/s late_blocks=31898 lag_max=877 seam_bad=0 stalls=0 over=30517
+listen cost: feed avg=12460 max=36057 loop avg=13261 max=36389 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=8955
+listen signal: dc=-27.5,-30.3 power=42.7dB clip=17452/1303089 gain_other=0
+listen frames: sync=9655 sfd=241 good=233 bad=8 aborted=0 end_late samples min=371 avg=531 max=1237
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317523 samples=319999324 rate=16.0000 MS/s late_blocks=32130 lag_max=2541 seam_bad=0 stalls=0 over=29358
+listen cost: feed avg=12543 max=42877 loop avg=13349 max=54314 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=17345
+listen signal: dc=-29.1,-29.4 power=42.5dB clip=16605/1308955 gain_other=0
+listen frames: sync=9885 sfd=182 good=172 bad=10 aborted=0 end_late samples min=364 avg=555 max=2658
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=318336 samples=319999998 rate=16.0000 MS/s late_blocks=31969 lag_max=1295 seam_bad=0 stalls=0 over=29776
+listen cost: feed avg=12511 max=43472 loop avg=13315 max=48719 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=13742
+listen signal: dc=-29.0,-28.7 power=42.7dB clip=17106/1307308 gain_other=0
+listen frames: sync=9728 sfd=204 good=196 bad=8 aborted=0 end_late samples min=364 avg=544 max=2121
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=318491 samples=319999998 rate=16.0000 MS/s late_blocks=31905 lag_max=1545 seam_bad=0 stalls=0 over=29861
+listen cost: feed avg=12513 max=33210 loop avg=13317 max=36386 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=10724
+listen signal: dc=-28.7,-28.0 power=42.8dB clip=18312/1306414 gain_other=0
+listen frames: sync=9736 sfd=210 good=193 bad=17 aborted=0 end_late samples min=356 avg=546 max=1135
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317319 samples=319998974 rate=15.9999 MS/s late_blocks=32371 lag_max=2372 seam_bad=0 stalls=0 over=29278
+listen cost: feed avg=12550 max=52381 loop avg=13356 max=52712 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=14311
+listen signal: dc=-27.6,-30.7 power=42.7dB clip=17515/1309144 gain_other=0
+listen frames: sync=9962 sfd=170 good=166 bad=4 aborted=0 end_late samples min=360 avg=531 max=1014
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=319095 samples=320000000 rate=16.0000 MS/s late_blocks=32211 lag_max=2400 seam_bad=0 stalls=0 over=30270
+listen cost: feed avg=12482 max=52304 loop avg=13284 max=52653 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=13585
+listen signal: dc=-27.3,-30.0 power=42.5dB clip=16959/1304923 gain_other=0
+listen frames: sync=9913 sfd=231 good=220 bad=11 aborted=0 end_late samples min=362 avg=548 max=1568
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=318393 samples=319999999 rate=16.0000 MS/s late_blocks=32017 lag_max=2732 seam_bad=0 stalls=0 over=29920
+listen cost: feed avg=12515 max=48741 loop avg=13319 max=53149 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=17328
+listen signal: dc=-29.4,-28.5 power=42.8dB clip=18440/1306544 gain_other=0
+listen frames: sync=9812 sfd=207 good=197 bad=10 aborted=0 end_late samples min=361 avg=554 max=1397
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317154 samples=319999269 rate=15.9999 MS/s late_blocks=32195 lag_max=1784 seam_bad=0 stalls=0 over=29171
+listen cost: feed avg=12556 max=49518 loop avg=13363 max=49869 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=11775
+listen signal: dc=-27.8,-28.1 power=42.5dB clip=16666/1310432 gain_other=0
+listen frames: sync=9786 sfd=169 good=165 bad=4 aborted=0 end_late samples min=360 avg=562 max=1901
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317655 samples=320000000 rate=16.0000 MS/s late_blocks=32177 lag_max=2687 seam_bad=0 stalls=0 over=29535
+listen cost: feed avg=12550 max=53643 loop avg=13355 max=54005 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=14736
+listen signal: dc=-27.7,-26.7 power=43.0dB clip=19423/1307572 gain_other=0
+listen frames: sync=9948 sfd=189 good=173 bad=15 aborted=1 end_late samples min=359 avg=565 max=1719
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317521 samples=319998974 rate=15.9999 MS/s late_blocks=32410 lag_max=1932 seam_bad=0 stalls=0 over=29790
+listen cost: feed avg=12566 max=43376 loop avg=13371 max=43736 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=14534
+listen signal: dc=-28.7,-27.9 power=42.6dB clip=17411/1307922 gain_other=0
+listen frames: sync=10183 sfd=188 good=173 bad=15 aborted=0 end_late samples min=361 avg=562 max=1980
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317970 samples=319999225 rate=15.9999 MS/s late_blocks=32062 lag_max=917 seam_bad=0 stalls=0 over=29724
+listen cost: feed avg=12536 max=24965 loop avg=13340 max=27088 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=8393
+listen signal: dc=-26.0,-31.3 power=42.6dB clip=17518/1307655 gain_other=0
+listen frames: sync=9997 sfd=198 good=189 bad=8 aborted=1 end_late samples min=355 avg=540 max=964
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317406 samples=319999998 rate=16.0000 MS/s late_blocks=32292 lag_max=1424 seam_bad=0 stalls=0 over=29372
+listen cost: feed avg=12548 max=35139 loop avg=13353 max=35480 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=9044
+listen signal: dc=-25.3,-29.3 power=43.0dB clip=18784/1308817 gain_other=0
+listen frames: sync=9769 sfd=176 good=161 bad=15 aborted=0 end_late samples min=370 avg=557 max=1153
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317417 samples=319999997 rate=16.0000 MS/s late_blocks=32466 lag_max=2502 seam_bad=0 stalls=0 over=29546
+listen cost: feed avg=12555 max=67939 loop avg=13361 max=71065 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=21202
+listen signal: dc=-27.6,-28.6 power=43.0dB clip=18653/1308608 gain_other=0
+listen frames: sync=10154 sfd=179 good=166 bad=12 aborted=1 end_late samples min=364 avg=565 max=3155
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317457 samples=319998975 rate=15.9999 MS/s late_blocks=32315 lag_max=3081 seam_bad=0 stalls=0 over=29621
+listen cost: feed avg=12562 max=67762 loop avg=13368 max=68094 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=17227
+listen signal: dc=-25.1,-28.9 power=42.9dB clip=17736/1308947 gain_other=0
+listen frames: sync=9992 sfd=185 good=172 bad=13 aborted=0 end_late samples min=360 avg=567 max=2308
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=319712 samples=320000000 rate=16.0000 MS/s late_blocks=32366 lag_max=2540 seam_bad=0 stalls=0 over=30764
+listen cost: feed avg=12467 max=53408 loop avg=13268 max=56188 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=17374
+listen signal: dc=-28.3,-32.7 power=43.0dB clip=17462/1302465 gain_other=0
+listen frames: sync=10071 sfd=247 good=223 bad=23 aborted=1 end_late samples min=357 avg=547 max=1722
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317290 samples=319999998 rate=16.0000 MS/s late_blocks=32172 lag_max=1931 seam_bad=0 stalls=0 over=29307
+listen cost: feed avg=12552 max=40724 loop avg=13359 max=41065 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=11676
+listen signal: dc=-27.4,-31.4 power=43.0dB clip=17267/1310117 gain_other=0
+listen frames: sync=9769 sfd=170 good=152 bad=18 aborted=0 end_late samples min=368 avg=542 max=1344
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317327 samples=319999999 rate=16.0000 MS/s late_blocks=32449 lag_max=2582 seam_bad=0 stalls=0 over=29308
+listen cost: feed avg=12555 max=56497 loop avg=13361 max=56827 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=12316
+listen signal: dc=-27.1,-31.0 power=43.2dB clip=18533/1308738 gain_other=0
+listen frames: sync=9987 sfd=183 good=174 bad=8 aborted=1 end_late samples min=366 avg=556 max=1919
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317754 samples=319999997 rate=16.0000 MS/s late_blocks=32214 lag_max=3285 seam_bad=0 stalls=0 over=29721
+listen cost: feed avg=12541 max=61139 loop avg=13346 max=61499 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=16868
+listen signal: dc=-27.7,-31.7 power=43.1dB clip=17668/1308154 gain_other=0
+listen frames: sync=10201 sfd=200 good=186 bad=13 aborted=1 end_late samples min=362 avg=575 max=2533
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=316819 samples=319999273 rate=16.0000 MS/s late_blocks=32229 lag_max=1109 seam_bad=0 stalls=0 over=28948
+listen cost: feed avg=12571 max=29142 loop avg=13379 max=29476 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=8603
+listen signal: dc=-28.0,-30.7 power=43.0dB clip=17661/1311037 gain_other=0
+listen frames: sync=9866 sfd=153 good=143 bad=9 aborted=1 end_late samples min=360 avg=532 max=912
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=318301 samples=319999998 rate=16.0000 MS/s late_blocks=32065 lag_max=2791 seam_bad=0 stalls=0 over=29868
+listen cost: feed avg=12523 max=55924 loop avg=13326 max=56256 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=14894
+listen signal: dc=-26.7,-33.8 power=43.3dB clip=19155/1306511 gain_other=0
+listen frames: sync=9986 sfd=214 good=201 bad=13 aborted=0 end_late samples min=356 avg=559 max=1762
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=318073 samples=319999999 rate=16.0000 MS/s late_blocks=32115 lag_max=2476 seam_bad=0 stalls=0 over=29953
+listen cost: feed avg=12538 max=49668 loop avg=13342 max=49998 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=16508
+listen signal: dc=-27.2,-32.4 power=42.8dB clip=17083/1307738 gain_other=0
+listen frames: sync=10138 sfd=202 good=194 bad=8 aborted=0 end_late samples min=356 avg=557 max=2411
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317289 samples=319999998 rate=16.0000 MS/s late_blocks=32018 lag_max=1584 seam_bad=0 stalls=0 over=29271
+listen cost: feed avg=12563 max=48408 loop avg=13369 max=48740 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=13122
+listen signal: dc=-28.0,-34.5 power=42.8dB clip=17482/1309993 gain_other=0
+listen frames: sync=9989 sfd=173 good=165 bad=8 aborted=0 end_late samples min=352 avg=535 max=981
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=318065 samples=319999999 rate=15.9999 MS/s late_blocks=32003 lag_max=1524 seam_bad=0 stalls=0 over=29661
+listen cost: feed avg=12527 max=36399 loop avg=13332 max=39637 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=11275
+listen signal: dc=-27.5,-31.7 power=42.9dB clip=17429/1307193 gain_other=0
+listen frames: sync=9760 sfd=203 good=194 bad=9 aborted=0 end_late samples min=362 avg=553 max=1307
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=319266 samples=319999222 rate=15.9999 MS/s late_blocks=31843 lag_max=1933 seam_bad=0 stalls=0 over=30389
+listen cost: feed avg=12485 max=46517 loop avg=13287 max=55503 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=19089
+listen signal: dc=-27.1,-31.8 power=43.7dB clip=20651/1303589 gain_other=0
+listen frames: sync=9895 sfd=252 good=240 bad=12 aborted=0 end_late samples min=364 avg=561 max=2836
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317584 samples=319999793 rate=16.0000 MS/s late_blocks=32238 lag_max=2497 seam_bad=0 stalls=0 over=29371
+listen cost: feed avg=12533 max=50182 loop avg=13339 max=50542 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=13814
+listen signal: dc=-26.6,-34.4 power=43.0dB clip=18311/1309432 gain_other=0
+listen frames: sync=9803 sfd=174 good=167 bad=6 aborted=1 end_late samples min=366 avg=548 max=2111
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317426 samples=319999221 rate=15.9999 MS/s late_blocks=31954 lag_max=1121 seam_bad=0 stalls=0 over=29363
+listen cost: feed avg=12549 max=31791 loop avg=13355 max=32144 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=9865
+listen signal: dc=-28.1,-35.2 power=42.7dB clip=16744/1309260 gain_other=0
+listen frames: sync=9762 sfd=181 good=168 bad=13 aborted=0 end_late samples min=364 avg=558 max=1061
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317582 samples=319999999 rate=16.0000 MS/s late_blocks=32067 lag_max=2502 seam_bad=0 stalls=0 over=29500
+listen cost: feed avg=12542 max=53819 loop avg=13347 max=54151 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=15583
+listen signal: dc=-27.8,-34.6 power=42.9dB clip=17176/1308704 gain_other=0
+listen frames: sync=9984 sfd=198 good=190 bad=7 aborted=1 end_late samples min=370 avg=571 max=2396
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=318039 samples=319999999 rate=16.0000 MS/s late_blocks=32245 lag_max=1575 seam_bad=0 stalls=0 over=29522
+listen cost: feed avg=12515 max=36549 loop avg=13320 max=36879 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=11660
+listen signal: dc=-27.8,-36.5 power=42.7dB clip=17355/1308008 gain_other=0
+listen frames: sync=9622 sfd=191 good=182 bad=9 aborted=0 end_late samples min=362 avg=541 max=1165
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=318972 samples=319999998 rate=16.0000 MS/s late_blocks=31875 lag_max=1471 seam_bad=0 stalls=0 over=30136
+listen cost: feed avg=12481 max=37864 loop avg=13284 max=38198 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=9725
+listen signal: dc=-29.1,-35.7 power=42.8dB clip=17830/1304565 gain_other=0
+listen frames: sync=9728 sfd=226 good=208 bad=18 aborted=0 end_late samples min=358 avg=547 max=936
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317886 samples=319999998 rate=16.0000 MS/s late_blocks=32128 lag_max=2174 seam_bad=0 stalls=0 over=29685
+listen cost: feed avg=12529 max=58404 loop avg=13334 max=59499 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=18196
+listen signal: dc=-27.9,-35.9 power=42.9dB clip=18675/1308079 gain_other=0
+listen frames: sync=9860 sfd=199 good=189 bad=10 aborted=0 end_late samples min=369 avg=547 max=1153
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317733 samples=319999348 rate=16.0000 MS/s late_blocks=32133 lag_max=1737 seam_bad=0 stalls=0 over=29430
+listen cost: feed avg=12529 max=45922 loop avg=13335 max=46254 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=9298
+listen signal: dc=-28.5,-37.2 power=43.4dB clip=19105/1308937 gain_other=0
+listen frames: sync=9610 sfd=180 good=168 bad=12 aborted=0 end_late samples min=363 avg=543 max=1059
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317986 samples=319999228 rate=15.9999 MS/s late_blocks=32430 lag_max=1376 seam_bad=0 stalls=0 over=29588
+listen cost: feed avg=12523 max=38983 loop avg=13328 max=39313 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=10709
+listen signal: dc=-29.1,-33.4 power=43.0dB clip=19266/1307601 gain_other=0
+listen frames: sync=9876 sfd=202 good=189 bad=12 aborted=1 end_late samples min=359 avg=551 max=1318
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=319247 samples=320000000 rate=16.0000 MS/s late_blocks=32215 lag_max=1957 seam_bad=0 stalls=0 over=30512
+listen cost: feed avg=12481 max=44850 loop avg=13283 max=56081 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=16313
+listen signal: dc=-27.8,-32.6 power=43.0dB clip=19163/1303274 gain_other=0
+listen frames: sync=10044 sfd=239 good=230 bad=8 aborted=1 end_late samples min=365 avg=548 max=1449
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317401 samples=319999998 rate=16.0000 MS/s late_blocks=31937 lag_max=1420 seam_bad=0 stalls=0 over=29187
+listen cost: feed avg=12547 max=38767 loop avg=13353 max=39108 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=8769
+listen signal: dc=-29.5,-32.3 power=42.9dB clip=19084/1310356 gain_other=0
+listen frames: sync=9631 sfd=178 good=171 bad=7 aborted=0 end_late samples min=366 avg=540 max=982
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317774 samples=319999997 rate=16.0000 MS/s late_blocks=32073 lag_max=1996 seam_bad=0 stalls=0 over=29473
+listen cost: feed avg=12528 max=48987 loop avg=13333 max=49319 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=13108
+listen signal: dc=-28.9,-31.5 power=43.2dB clip=20036/1307986 gain_other=0
+listen frames: sync=9729 sfd=190 good=177 bad=13 aborted=0 end_late samples min=361 avg=552 max=1927
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317682 samples=319999233 rate=15.9999 MS/s late_blocks=32255 lag_max=1823 seam_bad=0 stalls=0 over=29483
+listen cost: feed avg=12542 max=41917 loop avg=13347 max=42260 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=10363
+listen signal: dc=-28.8,-33.4 power=43.0dB clip=19316/1307969 gain_other=0
+listen frames: sync=9893 sfd=185 good=175 bad=10 aborted=0 end_late samples min=368 avg=554 max=1528
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=316248 samples=319999998 rate=16.0000 MS/s late_blocks=32264 lag_max=1361 seam_bad=0 stalls=0 over=28928
+listen cost: feed avg=12604 max=37376 loop avg=13412 max=37708 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=9139
+listen signal: dc=-26.1,-35.1 power=42.9dB clip=18368/1312006 gain_other=0
+listen frames: sync=9947 sfd=139 good=132 bad=7 aborted=0 end_late samples min=357 avg=550 max=1077
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=318297 samples=319999998 rate=16.0000 MS/s late_blocks=32144 lag_max=3205 seam_bad=0 stalls=0 over=29977
+listen cost: feed avg=12524 max=67588 loop avg=13328 max=67920 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=18698
+listen signal: dc=-29.2,-34.8 power=42.8dB clip=18005/1306312 gain_other=0
+listen frames: sync=9962 sfd=217 good=201 bad=16 aborted=0 end_late samples min=365 avg=569 max=2371
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317435 samples=320000000 rate=16.0000 MS/s late_blocks=32364 lag_max=1688 seam_bad=0 stalls=0 over=29576
+listen cost: feed avg=12563 max=41216 loop avg=13369 max=41546 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=12404
+listen signal: dc=-33.7,-35.9 power=42.7dB clip=17584/1307947 gain_other=0
+listen frames: sync=10191 sfd=181 good=165 bad=16 aborted=0 end_late samples min=359 avg=559 max=1757
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=316848 samples=320000000 rate=16.0000 MS/s late_blocks=31987 lag_max=799 seam_bad=0 stalls=0 over=29018
+listen cost: feed avg=12579 max=23842 loop avg=13387 max=25440 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=8169
+listen signal: dc=-34.5,-31.3 power=43.0dB clip=18854/1311088 gain_other=0
+listen frames: sync=9824 sfd=157 good=148 bad=9 aborted=0 end_late samples min=360 avg=541 max=964
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317991 samples=319999999 rate=16.0000 MS/s late_blocks=32352 lag_max=2875 seam_bad=0 stalls=0 over=29629
+listen cost: feed avg=12520 max=56402 loop avg=13325 max=59612 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=16652
+listen signal: dc=-31.4,-31.7 power=43.1dB clip=18542/1307664 gain_other=0
+listen frames: sync=9826 sfd=202 good=190 bad=12 aborted=0 end_late samples min=374 avg=559 max=2538
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=318193 samples=319998975 rate=15.9999 MS/s late_blocks=32277 lag_max=889 seam_bad=0 stalls=0 over=29609
+listen cost: feed avg=12505 max=24267 loop avg=13310 max=25676 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=8585
+listen signal: dc=-32.8,-30.4 power=42.5dB clip=15695/1307861 gain_other=0
+listen frames: sync=9519 sfd=195 good=189 bad=6 aborted=0 end_late samples min=366 avg=534 max=874
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=318075 samples=319999039 rate=15.9999 MS/s late_blocks=32245 lag_max=3167 seam_bad=0 stalls=0 over=29810
+listen cost: feed avg=12528 max=62949 loop avg=13333 max=66492 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=20648
+listen signal: dc=-32.1,-31.2 power=42.7dB clip=16774/1307557 gain_other=0
+listen frames: sync=10002 sfd=203 good=198 bad=5 aborted=0 end_late samples min=352 avg=535 max=1050
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317498 samples=319999999 rate=16.0000 MS/s late_blocks=32197 lag_max=1803 seam_bad=0 stalls=0 over=29334
+listen cost: feed avg=12546 max=44602 loop avg=13353 max=44953 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=12936
+listen signal: dc=-32.6,-31.0 power=42.6dB clip=16584/1309691 gain_other=0
+listen frames: sync=9877 sfd=186 good=175 bad=11 aborted=0 end_late samples min=361 avg=551 max=1075
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317835 samples=319999998 rate=16.0000 MS/s late_blocks=32110 lag_max=1701 seam_bad=0 stalls=0 over=29586
+listen cost: feed avg=12544 max=42272 loop avg=13349 max=42613 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=10758
+listen signal: dc=-33.6,-28.8 power=42.6dB clip=17656/1308019 gain_other=0
+listen frames: sync=9890 sfd=183 good=172 bad=11 aborted=0 end_late samples min=352 avg=536 max=1063
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317831 samples=319999998 rate=16.0000 MS/s late_blocks=31896 lag_max=890 seam_bad=0 stalls=0 over=29371
+listen cost: feed avg=12531 max=27013 loop avg=13337 max=27358 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=8676
+listen signal: dc=-32.8,-28.2 power=42.6dB clip=17604/1308557 gain_other=0
+listen frames: sync=9593 sfd=183 good=171 bad=12 aborted=0 end_late samples min=361 avg=542 max=1071
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=318377 samples=319999999 rate=16.0000 MS/s late_blocks=32257 lag_max=1295 seam_bad=0 stalls=0 over=30027
+listen cost: feed avg=12527 max=32478 loop avg=13331 max=35204 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=11033
+listen signal: dc=-32.0,-29.1 power=42.7dB clip=17426/1306870 gain_other=0
+listen frames: sync=9989 sfd=205 good=197 bad=8 aborted=0 end_late samples min=363 avg=537 max=1269
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317410 samples=319999268 rate=15.9999 MS/s late_blocks=32203 lag_max=3779 seam_bad=0 stalls=0 over=29512
+listen cost: feed avg=12555 max=68682 loop avg=13361 max=69033 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=14912
+listen signal: dc=-31.4,-30.5 power=42.6dB clip=16168/1309043 gain_other=0
+listen frames: sync=10101 sfd=181 good=163 bad=18 aborted=0 end_late samples min=361 avg=560 max=2417
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317568 samples=319999999 rate=16.0000 MS/s late_blocks=32172 lag_max=1622 seam_bad=0 stalls=0 over=29505
+listen cost: feed avg=12548 max=45465 loop avg=13354 max=45825 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=10468
+listen signal: dc=-30.7,-28.1 power=42.9dB clip=17338/1308197 gain_other=0
+listen frames: sync=10035 sfd=183 good=167 bad=16 aborted=0 end_late samples min=358 avg=545 max=1475
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=318033 samples=319998976 rate=15.9999 MS/s late_blocks=32008 lag_max=875 seam_bad=0 stalls=0 over=29723
+listen cost: feed avg=12527 max=25242 loop avg=13331 max=26819 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=8129
+listen signal: dc=-30.7,-28.5 power=42.8dB clip=17417/1306765 gain_other=0
+listen frames: sync=9756 sfd=195 good=180 bad=15 aborted=0 end_late samples min=360 avg=528 max=1105
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317531 samples=319999998 rate=16.0000 MS/s late_blocks=32162 lag_max=1384 seam_bad=0 stalls=0 over=29423
+listen cost: feed avg=12551 max=32106 loop avg=13357 max=32715 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=9695
+listen signal: dc=-30.9,-26.4 power=42.8dB clip=17833/1308461 gain_other=0
+listen frames: sync=9823 sfd=175 good=171 bad=4 aborted=0 end_late samples min=351 avg=526 max=972
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=318972 samples=319999998 rate=16.0000 MS/s late_blocks=32035 lag_max=981 seam_bad=0 stalls=0 over=30202
+listen cost: feed avg=12494 max=31855 loop avg=13297 max=32196 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=9228
+listen signal: dc=-32.0,-28.5 power=42.9dB clip=18100/1306270 gain_other=0
+listen frames: sync=9946 sfd=228 good=217 bad=11 aborted=0 end_late samples min=364 avg=548 max=1122
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=318310 samples=320000000 rate=16.0000 MS/s late_blocks=32278 lag_max=2367 seam_bad=0 stalls=0 over=29901
+listen cost: feed avg=12522 max=48653 loop avg=13326 max=49013 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=11088
+listen signal: dc=-29.9,-30.5 power=42.5dB clip=16202/1306533 gain_other=0
+listen frames: sync=9801 sfd=205 good=199 bad=6 aborted=0 end_late samples min=364 avg=542 max=1162
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317907 samples=319999260 rate=16.0000 MS/s late_blocks=32176 lag_max=1955 seam_bad=0 stalls=0 over=29499
+listen cost: feed avg=12537 max=50920 loop avg=13342 max=51252 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=11364
+listen signal: dc=-30.4,-28.8 power=42.3dB clip=15729/1307888 gain_other=0
+listen frames: sync=9743 sfd=183 good=178 bad=5 aborted=0 end_late samples min=370 avg=548 max=1771
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317384 samples=319999740 rate=16.0000 MS/s late_blocks=32021 lag_max=1904 seam_bad=0 stalls=0 over=29211
+listen cost: feed avg=12556 max=45529 loop avg=13362 max=45861 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=13845
+listen signal: dc=-30.8,-30.8 power=42.7dB clip=16456/1309739 gain_other=0
+listen frames: sync=9810 sfd=177 good=168 bad=8 aborted=1 end_late samples min=354 avg=548 max=1605
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317566 samples=320000000 rate=16.0000 MS/s late_blocks=31770 lag_max=2563 seam_bad=0 stalls=0 over=29213
+listen cost: feed avg=12539 max=52652 loop avg=13345 max=52993 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=14252
+listen signal: dc=-32.3,-32.5 power=42.8dB clip=17145/1308857 gain_other=0
+listen frames: sync=9769 sfd=188 good=180 bad=8 aborted=0 end_late samples min=368 avg=550 max=1805
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317760 samples=319999999 rate=16.0000 MS/s late_blocks=32201 lag_max=989 seam_bad=0 stalls=0 over=29431
+listen cost: feed avg=12538 max=24707 loop avg=13343 max=27399 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=9232
+listen signal: dc=-32.3,-33.5 power=42.6dB clip=16282/1309088 gain_other=0
+listen frames: sync=9805 sfd=182 good=174 bad=8 aborted=0 end_late samples min=357 avg=541 max=1053
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=318201 samples=319999999 rate=16.0000 MS/s late_blocks=31991 lag_max=1731 seam_bad=0 stalls=0 over=29638
+listen cost: feed avg=12518 max=41416 loop avg=13322 max=41746 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=12597
+listen signal: dc=-32.6,-31.5 power=42.8dB clip=17338/1308043 gain_other=0
+listen frames: sync=9801 sfd=203 good=191 bad=11 aborted=1 end_late samples min=363 avg=547 max=1871
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317874 samples=319999181 rate=16.0000 MS/s late_blocks=32144 lag_max=1938 seam_bad=0 stalls=0 over=29524
+listen cost: feed avg=12523 max=39920 loop avg=13328 max=43308 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=14927
+listen signal: dc=-30.7,-31.6 power=42.5dB clip=15970/1307891 gain_other=0
+listen frames: sync=9671 sfd=198 good=190 bad=7 aborted=1 end_late samples min=364 avg=547 max=1980
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317551 samples=319999998 rate=16.0000 MS/s late_blocks=31949 lag_max=2145 seam_bad=0 stalls=0 over=29269
+listen cost: feed avg=12542 max=51701 loop avg=13348 max=62098 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=18814
+listen signal: dc=-31.1,-31.3 power=42.5dB clip=16150/1308935 gain_other=0
+listen frames: sync=9736 sfd=175 good=165 bad=10 aborted=0 end_late samples min=356 avg=560 max=2635
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=319094 samples=319999999 rate=16.0000 MS/s late_blocks=32190 lag_max=1467 seam_bad=0 stalls=0 over=30207
+listen cost: feed avg=12475 max=37203 loop avg=13278 max=37546 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=8834
+listen signal: dc=-31.9,-31.5 power=42.9dB clip=17595/1304810 gain_other=0
+listen frames: sync=9721 sfd=232 good=222 bad=10 aborted=0 end_late samples min=358 avg=545 max=1198
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=318163 samples=319999210 rate=16.0000 MS/s late_blocks=32034 lag_max=891 seam_bad=0 stalls=0 over=29540
+listen cost: feed avg=12515 max=23497 loop avg=13319 max=26660 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=8672
+listen signal: dc=-31.4,-31.5 power=42.5dB clip=16211/1307944 gain_other=0
+listen frames: sync=9632 sfd=199 good=195 bad=3 aborted=1 end_late samples min=347 avg=550 max=1081
+> listen 20000 1 1
+listen ch=21 gain=64 lpf=-1 20000ms: blocks=317225 samples=319999998 rate=16.0000 MS/s late_blocks=31972 lag_max=2381 seam_bad=0 stalls=0 over=28998
+listen cost: feed avg=12554 max=49922 loop avg=13361 max=56770 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=16501
+listen signal: dc=-31.5,-31.3 power=42.4dB clip=16771/1310211 gain_other=0
+listen frames: sync=9573 sfd=163 good=158 bad=5 aborted=0 end_late samples min=352 avg=544 max=1059

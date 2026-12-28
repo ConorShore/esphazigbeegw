@@ -1,0 +1,52 @@
+> fetch 0 0 8
+fetch owner=0 idle    txon=0 half0: cycles for 4096 reads min=20494 avg=20613 max=21449, sum=12345000 (untouched 12345000), control after=00000000
+fetch owner=0 idle    txon=0 half1: cycles for 4096 reads min=20494 avg=20494 max=20494, sum=12345000 (untouched 12345000), control after=00000000
+fetch owner=0 play    txon=0 half0: cycles for 4096 reads min=20494 avg=20494 max=20494, sum=12345000 (untouched 12345000), control after=80003ffc
+fetch owner=0 play    txon=0 half1: cycles for 4096 reads min=20494 avg=20494 max=20494, sum=12345000 (untouched 12345000), control after=80003ffc
+fetch owner=0 capture txon=0 half0: cycles for 4096 reads min=20494 avg=20494 max=20494, sum=12345000 (untouched 12345000), control after=8000bffc
+fetch owner=0 capture txon=0 half1: cycles for 4096 reads min=20494 avg=20494 max=20494, sum=12345000 (untouched 12345000), control after=8000bffc
+fetch owner=1 idle    txon=0 half0: cycles for 4096 reads min=20494 avg=20494 max=20494, sum=12345000 (untouched 12345000), control after=00000000
+fetch owner=1 idle    txon=0 half1: cycles for 4096 reads min=20494 avg=20494 max=20494, sum=12345000 (untouched 12345000), control after=00000000
+fetch owner=1 play    txon=0 half0: cycles for 4096 reads min=20494 avg=20494 max=20494, sum=12345000 (untouched 12345000), control after=80003ffc
+fetch owner=1 play    txon=0 half1: cycles for 4096 reads min=20494 avg=20494 max=20494, sum=12345000 (untouched 12345000), control after=80003ffc
+fetch owner=1 capture txon=0 half0: cycles for 4096 reads min=20494 avg=20494 max=20494, sum=12345000 (untouched 12345000), control after=8000bffc
+fetch owner=1 capture txon=0 half1: cycles for 4096 reads min=20494 avg=20494 max=20494, sum=12345000 (untouched 12345000), control after=8000bffc
+fetch owner=2 idle    txon=0 half0: cycles for 4096 reads min=20494 avg=20494 max=20494, sum=12345000 (untouched 12345000), control after=00000000
+fetch owner=2 idle    txon=0 half1: cycles for 4096 reads min=20494 avg=20494 max=20494, sum=12345000 (untouched 12345000), control after=00000000
+fetch owner=2 play    txon=0 half0: cycles for 4096 reads min=20494 avg=20494 max=20494, sum=12345000 (untouched 12345000), control after=80003ffc
+fetch owner=2 play    txon=0 half1: cycles for 4096 reads min=20494 avg=20494 max=20494, sum=12345000 (untouched 12345000), control after=80003ffc
+fetch owner=2 capture txon=0 half0: cycles for 4096 reads min=20494 avg=20494 max=20494, sum=12345000 (untouched 12345000), control after=8000bffc
+fetch owner=2 capture txon=0 half1: cycles for 4096 reads min=20494 avg=20494 max=20494, sum=12345000 (untouched 12345000), control after=8000bffc
+fetch owner=3 idle    txon=0 half0: cycles for 4096 reads min=20494 avg=20494 max=20494, sum=12345000 (untouched 12345000), control after=00000000
+fetch owner=3 idle    txon=0 half1: cycles for 4096 reads min=20494 avg=20494 max=20494, sum=12345000 (untouched 12345000), control after=00000000
+fetch owner=3 play    txon=0 half0: cycles for 4096 reads min=20494 avg=20494 max=20494, sum=12345000 (untouched 12345000), control after=80003ffc
+fetch owner=3 play    txon=0 half1: cycles for 4096 reads min=20494 avg=20494 max=20494, sum=12345000 (untouched 12345000), control after=80003ffc
+fetch owner=3 capture txon=0 half0: cycles for 4096 reads min=20494 avg=20494 max=20494, sum=12345000 (untouched 12345000), control after=8000bffc
+fetch owner=3 capture txon=0 half1: cycles for 4096 reads min=20494 avg=20494 max=20494, sum=12345000 (untouched 12345000), control after=8000bffc
+done
+> fetch 0 1 8
+fetch owner=0 idle    txon=0 half0: cycles for 4096 reads min=20494 avg=20494 max=20494, sum=12345000 (untouched 12345000), control after=00000000
+fetch owner=0 idle    txon=0 half1: cycles for 4096 reads min=20494 avg=20494 max=20494, sum=12345000 (untouched 12345000), control after=00000000
+fetch owner=0 play    txon=0 half0: cycles for 4096 reads min=20494 avg=20494 max=20494, sum=12345000 (untouched 12345000), control after=8000bffc
+fetch owner=0 play    txon=0 half1: cycles for 4096 reads min=20494 avg=20494 max=20494, sum=12345000 (untouched 12345000), control after=8000bffc
+fetch owner=0 capture txon=0 half0: cycles for 4096 reads min=20494 avg=20494 max=20494, sum=12345000 (untouched 12345000), control after=8000bffc
+fetch owner=0 capture txon=0 half1: cycles for 4096 reads min=20494 avg=20494 max=20494, sum=12345000 (untouched 12345000), control after=8000bffc
+fetch owner=1 idle    txon=0 half0: cycles for 4096 reads min=20494 avg=20494 max=20494, sum=12345000 (untouched 12345000), control after=00000000
+fetch owner=1 idle    txon=0 half1: cycles for 4096 reads min=20494 avg=20494 max=20494, sum=12345000 (untouched 12345000), control after=00000000
+fetch owner=1 play    txon=0 half0: cycles for 4096 reads min=20494 avg=20494 max=20494, sum=12345000 (untouched 12345000), control after=8000bffc
+fetch owner=1 play    txon=0 half1: cycles for 4096 reads min=20494 avg=20494 max=20494, sum=12345000 (untouched 12345000), control after=8000bffc
+fetch owner=1 capture txon=0 half0: cycles for 4096 reads min=20494 avg=20494 max=20494, sum=12345000 (untouched 12345000), control after=8000bffc
+fetch owner=1 capture txon=0 half1: cycles for 4096 reads min=20494 avg=20494 max=20494, sum=12345000 (untouched 12345000), control after=8000bffc
+fetch owner=2 idle    txon=0 half0: cycles for 4096 reads min=20494 avg=20494 max=20494, sum=12345000 (untouched 12345000), control after=00000000
+fetch owner=2 idle    txon=0 half1: cycles for 4096 reads min=20494 avg=20494 max=20494, sum=12345000 (untouched 12345000), control after=00000000
+fetch owner=2 play    txon=0 half0: cycles for 4096 reads min=20494 avg=20494 max=20494, sum=12345000 (untouched 12345000), control after=8000bffc
+fetch owner=2 play    txon=0 half1: cycles for 4096 reads min=20494 avg=20494 max=20494, sum=12345000 (untouched 12345000), control after=8000bffc
+fetch owner=2 capture txon=0 half0: cycles for 4096 reads min=20494 avg=20494 max=20494, sum=12345000 (untouched 12345000), control after=8000bffc
+fetch owner=2 capture txon=0 half1: cycles for 4096 reads min=20494 avg=20494 max=20494, sum=12345000 (untouched 12345000), control after=8000bffc
+fetch owner=3 idle    txon=0 half0: cycles for 4096 reads min=20494 avg=20494 max=20494, sum=12345000 (untouched 12345000), control after=00000000
+fetch owner=3 idle    txon=0 half1: cycles for 4096 reads min=20494 avg=20494 max=20494, sum=12345000 (untouched 12345000), control after=00000000
+fetch owner=3 play    txon=0 half0: cycles for 4096 reads min=20494 avg=20494 max=20494, sum=12345000 (untouched 12345000), control after=8000bffc
+fetch owner=3 play    txon=0 half1: cycles for 4096 reads min=20494 avg=20494 max=20494, sum=12345000 (untouched 12345000), control after=8000bffc
+fetch owner=3 capture txon=0 half0: cycles for 4096 reads min=20494 avg=20494 max=20494, sum=12345000 (untouched 12345000), control after=8000bffc
+fetch owner=3 capture txon=0 half1: cycles for 4096 reads min=20494 avg=20494 max=20494, sum=12345000 (untouched 12345000), control after=8000bffc
+done

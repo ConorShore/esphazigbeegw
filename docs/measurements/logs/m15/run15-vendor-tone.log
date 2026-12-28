@@ -1,0 +1,11 @@
+== baseline around 0 Hz
+snapshot 0: strongest tone bin 20.6 dB over the median reference bin, at +4 kHz, segment 0; reference bin 20.7 dB; power of that segment 23.1 dB
+snapshot 1: strongest tone bin 16.4 dB over the median reference bin, at +4 kHz, segment 0; reference bin 20.5 dB; power of that segment 22.4 dB
+== vendor tone, variant 0
+snapshot 0: strongest tone bin 39.4 dB over the median reference bin, at -59 kHz, segment 5; reference bin 20.7 dB; power of that segment 45.2 dB
+ESP32: tx variant=0 settle=25us
+ESP32: tx ch=18 variant=0 pa=0x0 bb=0x0 vendor tone att=28 step=0: 2000 bursts of 400us, tone regs 20039000 00000000, bursts this boot=2000
+== vendor tone, variant 1
+snapshot 0: strongest tone bin 39.5 dB over the median reference bin, at -59 kHz, segment 1; reference bin 20.2 dB; power of that segment 44.8 dB
+ESP32: tx variant=1 settle=25us
+ESP32: tx ch=18 variant=1 pa=0x0 bb=0x0 vendor tone att=28 step=0: 2000 bursts of 400us, tone regs 20039000 00000000, bursts this boot=2000

@@ -1,0 +1,95 @@
+== dac start mode 1
+snapshot 0: strongest tone bin 9.7 dB over the median reference bin, at -1023 kHz, segment 6; reference bin 28.0 dB; power of that segment 46.5 dB
+ESP32: tx variant=0 settle=25us dac_mode=1
+ESP32: tx ch=18 variant=0 pa=0x0 bb=0x0 mode=3 count=16380: 2000 bursts, done in 0, play avg=414us max=418us, tx_on=41us tx_off=30us, dac_mode=1, bursts this boot=2000
+== dac start mode 2
+snapshot 0: strongest tone bin 11.9 dB over the median reference bin, at +953 kHz, segment 3; reference bin 19.1 dB; power of that segment 28.7 dB
+ESP32: tx variant=0 settle=25us dac_mode=2
+ESP32: tx ch=18 variant=0 pa=0x0 bb=0x0 mode=3 count=16380: 2000 bursts, done in 2000, play avg=409us max=421us, tx_on=41us tx_off=30us, dac_mode=2, bursts this boot=2000
+== dac start mode 5
+snapshot 0: strongest tone bin 9.7 dB over the median reference bin, at -1008 kHz, segment 3; reference bin 17.1 dB; power of that segment 22.2 dB
+ESP32: tx variant=0 settle=25us dac_mode=5
+ESP32: tx ch=18 variant=0 pa=0x0 bb=0x0 mode=3 count=16380: 2000 bursts, done in 0, play avg=414us max=418us, tx_on=41us tx_off=30us, dac_mode=5, bursts this boot=2000
+== dac start mode 6
+snapshot 0: strongest tone bin 14.0 dB over the median reference bin, at +977 kHz, segment 2; reference bin 22.9 dB; power of that segment 27.4 dB
+ESP32: tx variant=0 settle=25us dac_mode=6
+ESP32: tx ch=18 variant=0 pa=0x0 bb=0x0 mode=3 count=16380: 2000 bursts, done in 2000, play avg=409us max=421us, tx_on=41us tx_off=30us, dac_mode=6, bursts this boot=2000
+== baseline
+   segment powers dB: 22 23 23 22 22 23 23 | loudest segment, top bins (kHz: dB): +6625: 30, -5062: 29, +0: 29, -5812: 28, +7250: 28, +1000: 28
+snapshot 0: strongest tone bin 9.6 dB over the median reference bin, at +1047 kHz, segment 2; reference bin 19.9 dB; power of that segment 22.8 dB
+== mode 1, tone
+   segment powers dB: 28 23 22 22 22 27 28 | loudest segment, top bins (kHz: dB): -62: 40, -125: 31, -6875: 29, +125: 28, +4000: 28, +2375: 28
+snapshot 0: strongest tone bin 10.2 dB over the median reference bin, at -984 kHz, segment 2; reference bin 17.8 dB; power of that segment 22.2 dB
+ESP32: tx variant=0 settle=25us dac_mode=1
+ESP32: tx ch=18 variant=0 pa=0x0 bb=0x0 mode=3 count=16380: 2000 bursts, done in 0, play avg=414us max=418us, tx_on=41us tx_off=26us, dac_mode=1, bursts this boot=2000
+== mode 1, zeros
+   segment powers dB: 22 22 23 22 28 29 29 | loudest segment, top bins (kHz: dB): -62: 41, +0: 34, -125: 31, -6375: 30, -7500: 30, +4000: 30
+snapshot 0: strongest tone bin 22.2 dB over the median reference bin, at -59 kHz, segment 5; reference bin 18.9 dB; power of that segment 28.6 dB
+ESP32: tx variant=0 settle=25us dac_mode=1
+ESP32: tx ch=18 variant=0 pa=0x0 bb=0x0 mode=3 count=16380: 2000 bursts, done in 0, play avg=414us max=418us, tx_on=41us tx_off=26us, dac_mode=1, bursts this boot=2000
+== mode 1, constant I=230
+   segment powers dB: 25 29 29 29 26 25 25 | loudest segment, top bins (kHz: dB): -62: 40, +0: 35, -812: 34, +688: 31, -562: 31, -7250: 31
+snapshot 0: strongest tone bin 22.2 dB over the median reference bin, at -59 kHz, segment 0; reference bin 21.2 dB; power of that segment 24.9 dB
+ESP32: tx variant=0 settle=25us dac_mode=1
+ESP32: tx ch=18 variant=0 pa=0x0 bb=0x0 mode=3 count=16380: 2000 bursts, done in 0, play avg=414us max=418us, tx_on=41us tx_off=26us, dac_mode=1, bursts this boot=2000
+== mode 0, constant I=230
+   segment powers dB: 28 28 29 29 28 24 25 | loudest segment, top bins (kHz: dB): -62: 42, -125: 32, +7188: 31, +6125: 31, -6812: 29, +4375: 29
+snapshot 0: strongest tone bin 25.4 dB over the median reference bin, at -59 kHz, segment 1; reference bin 18.8 dB; power of that segment 27.6 dB
+ESP32: tx variant=0 settle=25us dac_mode=0
+ESP32: tx ch=18 variant=0 pa=0x0 bb=0x0 mode=3 count=16380: 2000 bursts, done in 2000, play avg=409us max=421us, tx_on=41us tx_off=22us, dac_mode=0, bursts this boot=2000
+== extra 0x100000 start mode 0
+   segment powers dB: 22 22 27 29 29 28 22 | loudest segment, top bins (kHz: dB): -62: 43, -125: 34, +5188: 31, +5250: 30, +7312: 30, +0: 30
+snapshot 0: strongest tone bin 9.5 dB over the median reference bin, at -1055 kHz, segment 0; reference bin 19.0 dB; power of that segment 22.1 dB
+ESP32: tx ch=18 variant=0 pa=0x0 bb=0x0 mode=3 count=16380: 2000 bursts, done in 2000, play avg=409us max=421us, tx_on=41us tx_off=22us, dac_mode=0, bursts this boot=2000
+== extra 0x100000 start mode 1
+   segment powers dB: 29 26 22 22 23 25 29 | loudest segment, top bins (kHz: dB): -62: 44, +0: 42, -125: 33, -5812: 29, -188: 29, -6000: 28
+snapshot 0: strongest tone bin 10.2 dB over the median reference bin, at -938 kHz, segment 2; reference bin 18.0 dB; power of that segment 22.3 dB
+ESP32: tx ch=18 variant=0 pa=0x0 bb=0x0 mode=3 count=16380: 2000 bursts, done in 2000, play avg=414us max=426us, tx_on=41us tx_off=22us, dac_mode=1, bursts this boot=2000
+== extra 0x200000 start mode 0
+   segment powers dB: 22 23 29 29 29 26 22 | loudest segment, top bins (kHz: dB): -62: 43, -125: 34, +7312: 33, -5625: 30, +5938: 30, -250: 29
+snapshot 0: strongest tone bin 9.1 dB over the median reference bin, at +1047 kHz, segment 1; reference bin 19.5 dB; power of that segment 22.9 dB
+ESP32: tx ch=18 variant=0 pa=0x0 bb=0x0 mode=3 count=16380: 2000 bursts, done in 2000, play avg=409us max=417us, tx_on=41us tx_off=22us, dac_mode=0, bursts this boot=2000
+== extra 0x200000 start mode 1
+   segment powers dB: 31 25 27 23 25 29 29 | loudest segment, top bins (kHz: dB): -62: 43, +0: 38, -6875: 35, -562: 35, -6812: 35, +1938: 35
+snapshot 0: strongest tone bin 10.5 dB over the median reference bin, at +1062 kHz, segment 2; reference bin 23.5 dB; power of that segment 26.7 dB
+ESP32: tx ch=18 variant=0 pa=0x0 bb=0x0 mode=3 count=16380: 2000 bursts, done in 0, play avg=414us max=426us, tx_on=41us tx_off=22us, dac_mode=1, bursts this boot=2000
+== extra 0x300000 start mode 0
+   segment powers dB: 29 25 22 22 22 25 29 | loudest segment, top bins (kHz: dB): -62: 42, +0: 39, -7438: 33, -6438: 32, -188: 29, -5438: 29
+snapshot 0: strongest tone bin 11.7 dB over the median reference bin, at +1031 kHz, segment 2; reference bin 16.2 dB; power of that segment 22.5 dB
+ESP32: tx ch=18 variant=0 pa=0x0 bb=0x0 mode=3 count=16380: 2000 bursts, done in 2000, play avg=409us max=421us, tx_on=41us tx_off=22us, dac_mode=0, bursts this boot=2000
+== extra 0x300000 start mode 1
+   segment powers dB: 22 23 28 29 29 28 22 | loudest segment, top bins (kHz: dB): -62: 43, +0: 36, -125: 35, -7375: 31, +6375: 30, -7062: 30
+snapshot 0: strongest tone bin 11.3 dB over the median reference bin, at +938 kHz, segment 3; reference bin 17.2 dB; power of that segment 28.7 dB
+ESP32: tx ch=18 variant=0 pa=0x0 bb=0x0 mode=3 count=16380: 2000 bursts, done in 0, play avg=414us max=426us, tx_on=41us tx_off=22us, dac_mode=1, bursts this boot=2000
+== extra 0xff00000 start mode 0
+   segment powers dB: 24 25 29 29 29 24 23 | loudest segment, top bins (kHz: dB): -62: 42, +0: 37, -7000: 31, -4938: 31, -5938: 30, +62: 30
+snapshot 0: strongest tone bin 8.0 dB over the median reference bin, at -953 kHz, segment 5; reference bin 19.4 dB; power of that segment 24.4 dB
+ESP32: tx ch=18 variant=0 pa=0x0 bb=0x0 mode=3 count=16380: 2000 bursts, done in 2000, play avg=409us max=421us, tx_on=41us tx_off=22us, dac_mode=0, bursts this boot=2000
+== extra 0xff00000 start mode 1
+   segment powers dB: 51 51 50 46 46 32 27 | loudest segment, top bins (kHz: dB): -6875: 61, -5875: 61, -6812: 61, -5812: 61, -7000: 60, -6000: 60
+snapshot 0: strongest tone bin 9.1 dB over the median reference bin, at -1008 kHz, segment 3; reference bin 29.0 dB; power of that segment 45.6 dB
+ESP32: tx ch=18 variant=0 pa=0x0 bb=0x0 mode=3 count=16380: 2000 bursts, done in 0, play avg=414us max=426us, tx_on=41us tx_off=22us, dac_mode=1, bursts this boot=2000
+== memory mode / prep 1
+snapshot 0: strongest tone bin 9.3 dB over the median reference bin, at +969 kHz, segment 6; reference bin 19.4 dB; power of that segment 26.5 dB
+ESP32: tx variant=0 settle=25us dac_mode=0 extra=00000000 mem_mode=1 prep=0
+ESP32: tx ch=18 variant=0 pa=0x0 bb=0x0 mode=3 count=16380: 2000 bursts, done in 2000, play avg=409us max=425us, tx_on=41us tx_off=22us, dac_mode=0, bursts this boot=2000
+== memory mode / prep 2
+snapshot 0: strongest tone bin 8.9 dB over the median reference bin, at -969 kHz, segment 5; reference bin 19.1 dB; power of that segment 25.6 dB
+ESP32: tx variant=0 settle=25us dac_mode=0 extra=00000000 mem_mode=2 prep=0
+ESP32: tx ch=18 variant=0 pa=0x0 bb=0x0 mode=3 count=16380: 2000 bursts, done in 2000, play avg=409us max=425us, tx_on=41us tx_off=22us, dac_mode=0, bursts this boot=2000
+== memory mode / prep 0
+snapshot 0: strongest tone bin 10.8 dB over the median reference bin, at -1055 kHz, segment 4; reference bin 19.4 dB; power of that segment 25.4 dB
+ESP32: tx variant=0 settle=25us dac_mode=0 extra=00000000 mem_mode=0 prep=0
+ESP32: tx ch=18 variant=0 pa=0x0 bb=0x0 mode=3 count=16380: 2000 bursts, done in 2000, play avg=409us max=425us, tx_on=41us tx_off=22us, dac_mode=0, bursts this boot=2000
+== memory mode / prep 0x13
+snapshot 0: strongest tone bin 10.4 dB over the median reference bin, at +1062 kHz, segment 3; reference bin 17.7 dB; power of that segment 28.6 dB
+ESP32: tx variant=0 settle=25us dac_mode=0 extra=00000000 mem_mode=3 prep=1
+ESP32: tx ch=18 variant=0 pa=0x0 bb=0x0 mode=3 count=16380: 2000 bursts, done in 2000, play avg=409us max=425us, tx_on=41us tx_off=22us, dac_mode=0, bursts this boot=2000
+== memory mode / prep 0x23
+snapshot 0: strongest tone bin 7.6 dB over the median reference bin, at +938 kHz, segment 3; reference bin 19.1 dB; power of that segment 22.5 dB
+ESP32: tx variant=0 settle=25us dac_mode=0 extra=00000000 mem_mode=3 prep=2
+ESP32: tx ch=18 variant=0 pa=0x0 bb=0x0 mode=3 count=16380: 2000 bursts, done in 2000, play avg=409us max=425us, tx_on=41us tx_off=22us, dac_mode=0, bursts this boot=2000
+== memory mode / prep 0x43
+snapshot 0: strongest tone bin 8.4 dB over the median reference bin, at +977 kHz, segment 6; reference bin 20.9 dB; power of that segment 23.7 dB
+ESP32: tx variant=0 settle=25us dac_mode=0 extra=00000000 mem_mode=3 prep=4
+ESP32: tx ch=18 variant=0 pa=0x0 bb=0x0 mode=3 count=16380: 2000 bursts, done in 2000, play avg=409us max=425us, tx_on=41us tx_off=22us, dac_mode=0, bursts this boot=2000

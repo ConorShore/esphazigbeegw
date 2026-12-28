@@ -1,0 +1,60 @@
+txloop lanes=07060504 source=0 txon=0 play=0 pa=0x0 bb=0x0: cap=80051000 dac=00003ffc dc=100.0,49.9 power=41.2dB tone +1MHz=-8.0dB -1MHz=-8.0dB +3MHz=3.2dB
+txloop words 0001903e 0001903f 0001903e 0001903d 0001903f 0001903b 0001903e 0001903e
+txloop lanes=07060504 source=0 txon=0 play=1 pa=0x0 bb=0x0: cap=80051000 dac=80003ffc dc=92.3,46.5 power=42.1dB tone +1MHz=-20.8dB -1MHz=-9.8dB +3MHz=-11.0dB
+txloop words 0000031a 000f731d 000ee725 000e6333 000de746 000d775d 000d1b79 000ccf98
+txloop lanes=0b0a0908 source=0 txon=0 play=0 pa=0x0 bb=0x0: cap=80051000 dac=00003ffc dc=-418.0,-1.0 power=52.4dB tone +1MHz=-30.0dB -1MHz=-30.0dB +3MHz=-30.0dB
+txloop words 08197bff 08197bff 08197bff 08197bff 08197bff 08197bff 08197bff 08197bff
+txloop lanes=0b0a0908 source=0 txon=0 play=1 pa=0x0 bb=0x0: cap=80051000 dac=80003ffc dc=440.6,-1.1 power=53.3dB tone +1MHz=-8.4dB -1MHz=-8.2dB +3MHz=-12.6dB
+txloop words 0000031a 000f731d 000ee725 000e6333 000de746 000d775d 000d1b79 000ccf98
+txloop lanes=0f0e0d0c source=0 txon=0 play=0 pa=0x0 bb=0x0: cap=80051000 dac=00003ffc dc=0.0,166.0 power=44.4dB tone +1MHz=-30.0dB -1MHz=-30.0dB +3MHz=-30.0dB
+txloop words 000000a6 000000a6 000000a6 000000a6 000000a6 000000a6 000000a6 000000a6
+txloop lanes=0f0e0d0c source=0 txon=0 play=1 pa=0x0 bb=0x0: cap=80051000 dac=80003ffc dc=0.0,149.2 power=44.5dB tone +1MHz=-11.6dB -1MHz=-9.2dB +3MHz=-17.1dB
+txloop words 0000031a 000f731d 000ee725 000e6333 000de746 000d775d 000d1b79 000ccf98
+txloop lanes=13121110 source=0 txon=0 play=0 pa=0x0 bb=0x0: cap=80051000 dac=00003ffc dc=0.0,0.0 power=-30.0dB tone +1MHz=-30.0dB -1MHz=-30.0dB +3MHz=-30.0dB
+txloop words 00000000 00000000 00000000 00000000 00000000 00000000 00000000 80000000
+txloop lanes=13121110 source=0 txon=0 play=1 pa=0x0 bb=0x0: cap=80051000 dac=80003ffc dc=0.1,-0.2 power=36.1dB tone +1MHz=-16.4dB -1MHz=-15.6dB +3MHz=-21.7dB
+txloop words 0000031a 000f731d 000ee725 000e6333 000de746 000d775d 000d1b79 000ccf98
+txloop lanes=17161514 source=0 txon=0 play=0 pa=0x0 bb=0x0: cap=80051000 dac=00003ffc dc=0.0,0.0 power=-30.0dB tone +1MHz=-30.0dB -1MHz=-30.0dB +3MHz=-30.0dB
+txloop words 00000000 20000000 00000000 00000000 00000000 00000000 00000000 00000000
+txloop lanes=17161514 source=0 txon=0 play=1 pa=0x0 bb=0x0: cap=80051000 dac=80003ffc dc=0.1,-0.1 power=36.1dB tone +1MHz=-15.6dB -1MHz=-19.9dB +3MHz=-17.3dB
+txloop words 0000031a 000f731d 000ee725 000e6333 000de746 000d775d 000d1b79 000ccf98
+txloop lanes=1b1a1918 source=0 txon=0 play=0 pa=0x0 bb=0x0: cap=80051000 dac=00003ffc dc=0.0,128.0 power=42.1dB tone +1MHz=-30.0dB -1MHz=-30.0dB +3MHz=-30.0dB
+txloop words 00000080 00000080 00000080 00000080 00000080 00000080 00000080 00000080
+txloop lanes=1b1a1918 source=0 txon=0 play=1 pa=0x0 bb=0x0: cap=80051000 dac=80003ffc dc=0.1,117.9 power=42.8dB tone +1MHz=-22.8dB -1MHz=-21.4dB +3MHz=-29.2dB
+txloop words 0000031a 000f731d 000ee725 000e6333 000de746 000d775d 000d1b79 000ccf98
+txloop lanes=1f1e1d1c source=0 txon=0 play=0 pa=0x0 bb=0x0: cap=80051000 dac=00003ffc dc=0.0,0.0 power=-30.0dB tone +1MHz=-30.0dB -1MHz=-30.0dB +3MHz=-30.0dB
+txloop words 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+txloop lanes=1f1e1d1c source=0 txon=0 play=1 pa=0x0 bb=0x0: cap=80051000 dac=80003ffc dc=0.1,-0.2 power=36.1dB tone +1MHz=-16.4dB -1MHz=-15.6dB +3MHz=-21.7dB
+txloop words 0000031a 000f731d 000ee725 000e6333 000de746 000d775d 000d1b79 000ccf98
+txloop lanes=23222120 source=0 txon=0 play=0 pa=0x0 bb=0x0: cap=80051000 dac=00003ffc dc=0.0,0.0 power=-30.0dB tone +1MHz=-30.0dB -1MHz=-30.0dB +3MHz=-30.0dB
+txloop words 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+txloop lanes=23222120 source=0 txon=0 play=1 pa=0x0 bb=0x0: cap=80051000 dac=80003ffc dc=0.1,-0.2 power=36.1dB tone +1MHz=-16.4dB -1MHz=-15.6dB +3MHz=-21.7dB
+txloop words 0000031a 000f731d 000ee725 000e6333 000de746 000d775d 000d1b79 000ccf98
+txloop lanes=27262524 source=0 txon=0 play=0 pa=0x0 bb=0x0: cap=80051000 dac=00003ffc dc=0.0,0.0 power=-30.0dB tone +1MHz=-30.0dB -1MHz=-30.0dB +3MHz=-30.0dB
+txloop words 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+txloop lanes=27262524 source=0 txon=0 play=1 pa=0x0 bb=0x0: cap=80051000 dac=80003ffc dc=0.1,-0.2 power=36.1dB tone +1MHz=-16.4dB -1MHz=-15.6dB +3MHz=-21.7dB
+txloop words 0000031a 000f731d 000ee725 000e6333 000de746 000d775d 000d1b79 000ccf98
+txloop lanes=2b2a2928 source=0 txon=0 play=0 pa=0x0 bb=0x0: cap=80051000 dac=00003ffc dc=0.0,0.0 power=-30.0dB tone +1MHz=-30.0dB -1MHz=-30.0dB +3MHz=-30.0dB
+txloop words 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+txloop lanes=2b2a2928 source=0 txon=0 play=1 pa=0x0 bb=0x0: cap=80051000 dac=80003ffc dc=0.1,-0.2 power=36.1dB tone +1MHz=-16.4dB -1MHz=-15.6dB +3MHz=-21.7dB
+txloop words 0000031a 000f731d 000ee725 000e6333 000de746 000d775d 000d1b79 000ccf98
+txloop lanes=2f2e2d2c source=0 txon=0 play=0 pa=0x0 bb=0x0: cap=80051000 dac=00003ffc dc=0.0,0.0 power=-30.0dB tone +1MHz=-30.0dB -1MHz=-30.0dB +3MHz=-30.0dB
+txloop words 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+txloop lanes=2f2e2d2c source=0 txon=0 play=1 pa=0x0 bb=0x0: cap=80051000 dac=80003ffc dc=0.1,-0.2 power=36.1dB tone +1MHz=-16.4dB -1MHz=-15.6dB +3MHz=-21.7dB
+txloop words 0000031a 000f731d 000ee725 000e6333 000de746 000d775d 000d1b79 000ccf98
+txloop lanes=33323130 source=0 txon=0 play=0 pa=0x0 bb=0x0: cap=80051000 dac=00003ffc dc=0.0,0.0 power=-30.0dB tone +1MHz=-30.0dB -1MHz=-30.0dB +3MHz=-30.0dB
+txloop words 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+txloop lanes=33323130 source=0 txon=0 play=1 pa=0x0 bb=0x0: cap=80051000 dac=80003ffc dc=0.1,-0.2 power=36.1dB tone +1MHz=-16.4dB -1MHz=-15.6dB +3MHz=-21.7dB
+txloop words 0000031a 000f731d 000ee725 000e6333 000de746 000d775d 000d1b79 000ccf98
+txloop lanes=37363534 source=0 txon=0 play=0 pa=0x0 bb=0x0: cap=80051000 dac=00003ffc dc=0.0,0.0 power=-30.0dB tone +1MHz=-30.0dB -1MHz=-30.0dB +3MHz=-30.0dB
+txloop words 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+txloop lanes=37363534 source=0 txon=0 play=1 pa=0x0 bb=0x0: cap=80051000 dac=80003ffc dc=0.1,-0.2 power=36.1dB tone +1MHz=-16.4dB -1MHz=-15.6dB +3MHz=-21.7dB
+txloop words 0000031a 000f731d 000ee725 000e6333 000de746 000d775d 000d1b79 000ccf98
+txloop lanes=3b3a3938 source=0 txon=0 play=0 pa=0x0 bb=0x0: cap=80051000 dac=00003ffc dc=0.0,0.0 power=-30.0dB tone +1MHz=-30.0dB -1MHz=-30.0dB +3MHz=-30.0dB
+txloop words 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+txloop lanes=3b3a3938 source=0 txon=0 play=1 pa=0x0 bb=0x0: cap=80051000 dac=80003ffc dc=0.1,-0.2 power=36.1dB tone +1MHz=-16.4dB -1MHz=-15.6dB +3MHz=-21.7dB
+txloop words 0000031a 000f731d 000ee725 000e6333 000de746 000d775d 000d1b79 000ccf98
+txloop lanes=3f3e3d3c source=0 txon=0 play=0 pa=0x0 bb=0x0: cap=80051000 dac=00003ffc dc=0.0,0.0 power=-30.0dB tone +1MHz=-30.0dB -1MHz=-30.0dB +3MHz=-30.0dB
+txloop words 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+txloop lanes=3f3e3d3c source=0 txon=0 play=1 pa=0x0 bb=0x0: cap=80051000 dac=80003ffc dc=0.1,-0.2 power=36.1dB tone +1MHz=-16.4dB -1MHz=-15.6dB +3MHz=-21.7dB
+txloop words 0000031a 000f731d 000ee725 000e6333 000de746 000d775d 000d1b79 000ccf98

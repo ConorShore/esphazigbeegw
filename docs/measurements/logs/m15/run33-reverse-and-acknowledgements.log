@@ -1,0 +1,82 @@
+== 3 x 20 s on channel 18 before
+> gain 64
+gain=64 rxgain=40c048fc
+done
+> ch 18
+ch=18 2440 MHz
+done
+> listen 20000 1 1
+listen ch=18 gain=64 lpf=-1 20000ms: blocks=311632 samples=319999999 rate=16.0000 MS/s late_blocks=27477 lag_max=2514 seam_bad=0 stalls=0 over=25549
+listen cost: feed avg=12726 max=40404 loop avg=13569 max=46160 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=30758
+listen signal: dc=-28.5,-24.7 power=39.8dB clip=1870/1323849 gain_other=0
+listen frames: sync=8875 sfd=0 good=0 bad=0 aborted=0
+done
+> listen 20000 1 1
+listen ch=18 gain=64 lpf=-1 20000ms: blocks=311672 samples=319999999 rate=16.0000 MS/s late_blocks=27485 lag_max=847 seam_bad=0 stalls=0 over=25360
+listen cost: feed avg=12715 max=24261 loop avg=13558 max=26984 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=9079
+listen signal: dc=-28.7,-25.2 power=38.9dB clip=1446/1324223 gain_other=0
+listen frames: sync=8644 sfd=0 good=0 bad=0 aborted=0
+done
+> listen 20000 1 1
+listen ch=18 gain=64 lpf=-1 20000ms: blocks=311580 samples=319999998 rate=16.0000 MS/s late_blocks=27518 lag_max=832 seam_bad=0 stalls=0 over=25631
+listen cost: feed avg=12752 max=24086 loop avg=13595 max=28407 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=9048
+listen signal: dc=-26.7,-24.9 power=37.7dB clip=1096/1323677 gain_other=0
+listen frames: sync=9239 sfd=0 good=0 bad=0 aborted=0
+done
+== S3 sniffer in the same minute: 0 frames, 0 damaged on the serial link
+== S3 sends 500 frames, no acknowledgement request
+> gain 64
+gain=64 rxgain=40c048fc
+done
+> ch 18
+ch=18 2440 MHz
+done
+> listen 30000 1 1
+listen ch=18 gain=64 lpf=-1 30000ms: blocks=474186 samples=479999999 rate=16.0000 MS/s late_blocks=41264 lag_max=2497 seam_bad=0 stalls=0 over=42696
+listen cost: feed avg=12579 max=40755 loop avg=13409 max=45902 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=30758
+listen signal: dc=-26.6,-31.1 power=39.3dB clip=5941/1961449 gain_other=0
+listen frames: sync=13986 sfd=500 good=500 bad=0 aborted=0 end_late samples min=359 avg=445 max=537
+done
+S3: sent 500 frames of 20 octets, ar=0: status {'OK': 500}, acknowledged 0
+== S3 sends 200 frames with acknowledgement request
+> gain 64
+gain=64 rxgain=40c048fc
+done
+> ch 18
+ch=18 2440 MHz
+done
+> txallow 18
+transmit probes allowed on channel 18 only
+done
+> txcfg 1
+tx variant=1 settle=25us dac_mode=0 extra=00000000 mem_mode=3 prep=0
+done
+> listen 20000 1 1 1
+listen ch=18 gain=64 lpf=-1 20000ms: blocks=312616 samples=318215306 rate=15.9107 MS/s late_blocks=26921 lag_max=2499 seam_bad=0 stalls=0 over=26844
+listen cost: feed avg=12629 max=39394 loop avg=13464 max=45929 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=30767
+listen signal: dc=-21.9,-40.2 power=38.1dB clip=1601/1306379 gain_other=0
+listen frames: sync=8937 sfd=200 good=200 bad=0 aborted=0 end_late samples min=355 avg=444 max=538
+listen acks: sent=200, first chip after the frame end min=192 avg=192.3 max=258 us (192 wanted), started late 1, building the chips took at most 89 us
+done
+S3: sent 200 frames of 20 octets, ar=1: status {'OK': 199, 'NO_ACK': 1}, acknowledged 199
+== S3 sends 1000 frames with acknowledgement request
+> gain 64
+gain=64 rxgain=40c048fc
+done
+> ch 18
+ch=18 2440 MHz
+done
+> txallow 18
+transmit probes allowed on channel 18 only
+done
+> txcfg 1
+tx variant=1 settle=25us dac_mode=0 extra=00000000 mem_mode=3 prep=0
+done
+> listen 45000 1 1 1
+listen ch=18 gain=64 lpf=-1 45000ms: blocks=705749 samples=711093768 rate=15.8021 MS/s late_blocks=61361 lag_max=2554 seam_bad=0 stalls=0 over=64256
+listen cost: feed avg=12496 max=42615 loop avg=13320 max=46766 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=30731
+listen signal: dc=-15.6,-13.2 power=38.9dB clip=7567/2893785 gain_other=0
+listen frames: sync=20054 sfd=1001 good=1000 bad=0 aborted=1 end_late samples min=356 avg=445 max=567
+listen acks: sent=1000, first chip after the frame end min=192 avg=192.1 max=259 us (192 wanted), started late 1, building the chips took at most 89 us
+done
+S3: sent 1000 frames of 20 octets, ar=1: status {'OK': 986, 'NO_ACK': 14}, acknowledged 986

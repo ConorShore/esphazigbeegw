@@ -1,0 +1,25 @@
+> gain 64
+ch=15 gain=-1 (max 72) rate=16000000 heap free=143712 largest=77824
+gain=64 rxgain=40c048fc
+done
+> ch 18
+ch=18 2440 MHz
+done
+> listen 20000 1 1
+listen ch=18 gain=64 lpf=-1 20000ms: blocks=311826 samples=319999207 rate=15.9999 MS/s late_blocks=32975 lag_max=2405 seam_bad=0 stalls=0 over=26323
+listen cost: feed avg=12802 max=40806 loop avg=13619 max=47394 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=32129
+listen signal: dc=-22.0,-16.6 power=41.3dB clip=4900/1324272 gain_other=4
+listen frames: sync=10244 sfd=0 good=0 bad=0 aborted=0
+done
+> listen 20000 1 1
+listen ch=18 gain=64 lpf=-1 20000ms: blocks=311841 samples=319998976 rate=15.9999 MS/s late_blocks=32599 lag_max=792 seam_bad=0 stalls=0 over=26507
+listen cost: feed avg=12817 max=23062 loop avg=13634 max=25197 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=8507
+listen signal: dc=-23.2,-19.3 power=40.4dB clip=2252/1324528 gain_other=0
+listen frames: sync=10437 sfd=0 good=0 bad=0 aborted=0
+done
+> listen 20000 1 1
+listen ch=18 gain=64 lpf=-1 20000ms: blocks=311835 samples=319999998 rate=16.0000 MS/s late_blocks=32727 lag_max=836 seam_bad=0 stalls=0 over=26362
+listen cost: feed avg=12808 max=24648 loop avg=13625 max=25771 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=8798
+listen signal: dc=-23.9,-20.3 power=40.9dB clip=3766/1324576 gain_other=0
+listen frames: sync=10254 sfd=0 good=0 bad=0 aborted=0
+done

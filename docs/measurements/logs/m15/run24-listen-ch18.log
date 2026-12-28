@@ -1,0 +1,52 @@
+== while another board of ours ran an acknowledgement self-test on the channel
+> gain 64
+gain=64 rxgain=40c048fc
+done
+> ch 18
+ch=18 2440 MHz
+done
+> listen 20000 1 1
+listen ch=18 gain=64 lpf=-1 20000ms: blocks=311905 samples=319998974 rate=15.9999 MS/s late_blocks=32752 lag_max=2422 seam_bad=0 stalls=0 over=26206
+listen cost: feed avg=12794 max=40590 loop avg=13610 max=47652 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=31175
+listen signal: dc=-22.1,-14.0 power=40.9dB clip=0/1323205 gain_other=0
+listen frames: sync=9767 sfd=73 good=73 bad=0 aborted=0 end_late samples min=496 avg=639 max=913
+done
+> listen 20000 1 1
+listen ch=18 gain=64 lpf=-1 20000ms: blocks=312941 samples=319999999 rate=16.0000 MS/s late_blocks=33222 lag_max=880 seam_bad=0 stalls=0 over=27302
+listen cost: feed avg=12754 max=24103 loop avg=13565 max=26740 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=8978
+listen signal: dc=-21.1,-13.9 power=42.2dB clip=0/1310378 gain_other=0
+listen frames: sync=10695 sfd=998 good=998 bad=0 aborted=0 end_late samples min=439 avg=645 max=1095
+done
+> listen 20000 1 1
+listen ch=18 gain=64 lpf=-1 20000ms: blocks=312969 samples=320000000 rate=16.0000 MS/s late_blocks=33057 lag_max=780 seam_bad=0 stalls=0 over=27221
+listen cost: feed avg=12741 max=23997 loop avg=13552 max=25953 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=8262
+listen signal: dc=-21.4,-15.0 power=42.0dB clip=0/1309996 gain_other=0
+listen frames: sync=10490 sfd=998 good=998 bad=0 aborted=0 end_late samples min=433 avg=642 max=1071
+done
+== S3 sniffer in the same minute: 2123 frames, 0 damaged on the serial link
+== after it had ended, before transmitting
+> gain 64
+gain=64 rxgain=40c048fc
+done
+> ch 18
+ch=18 2440 MHz
+done
+> listen 20000 1 1
+listen ch=18 gain=64 lpf=-1 20000ms: blocks=311856 samples=319999999 rate=16.0000 MS/s late_blocks=32939 lag_max=2360 seam_bad=0 stalls=0 over=25951
+listen cost: feed avg=12763 max=39603 loop avg=13581 max=45786 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=31193
+listen signal: dc=-20.2,-20.5 power=40.8dB clip=3919/1324476 gain_other=0
+listen frames: sync=9562 sfd=0 good=0 bad=0 aborted=0
+done
+> listen 20000 1 1
+listen ch=18 gain=64 lpf=-1 20000ms: blocks=311895 samples=320000000 rate=16.0000 MS/s late_blocks=32957 lag_max=898 seam_bad=0 stalls=0 over=25968
+listen cost: feed avg=12765 max=24623 loop avg=13583 max=27190 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=8351
+listen signal: dc=-19.7,-21.1 power=40.7dB clip=3667/1324466 gain_other=0
+listen frames: sync=9566 sfd=0 good=0 bad=0 aborted=0
+done
+> listen 20000 1 1
+listen ch=18 gain=64 lpf=-1 20000ms: blocks=311850 samples=319999998 rate=16.0000 MS/s late_blocks=32651 lag_max=827 seam_bad=0 stalls=0 over=26256
+listen cost: feed avg=12788 max=23718 loop avg=13606 max=27329 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=8849
+listen signal: dc=-21.4,-22.9 power=40.6dB clip=3385/1324557 gain_other=0
+listen frames: sync=9744 sfd=0 good=0 bad=0 aborted=0
+done
+== S3 sniffer in the same minute: 0 frames, 0 damaged on the serial link

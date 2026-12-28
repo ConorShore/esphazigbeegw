@@ -5,6 +5,7 @@
 #   xp0 xp1 xp3    link-experiment images through scripts/build-xp.sh, which fails if fewer than 3,000 bytes
 #                  stay free below the radio banks. Mode 2 is refused here: it transmits above the tested power.
 #   bringup, bringup_coex   the bring-up projects
+#   bringup_esp32  the bring-up project for the original ESP32, which does not use the fetched radio driver
 #   target_check   tests/host/target_check, the pure C components compiled for the chip
 # Needs ESP-IDF v6.1.1 active (idf.py on PATH). Builds only: no board, no port, nothing is flashed.
 #
@@ -17,14 +18,17 @@ ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$ROOT"
 TARGET=${1:-}
 BANKS=0x3fcb0000 # the capture hardware owns 192 KiB from here (docs/DEVELOPMENT.md section 11)
+DEPS=1           # the fetched radio driver is needed
 MIN_FREE=3000    # the gate of scripts/build-xp.sh, repeated for the report
 case $TARGET in
 rcp) DIR=firmware/rcp; NAME=rcp; RADIO=1 ;;
 xp0 | xp1 | xp3) DIR=build/$TARGET; NAME=rcp; RADIO=1 ;;
 bringup | bringup_coex) DIR=firmware/$TARGET; NAME=$TARGET; RADIO=1 ;;
+# The ESP32's capture area is 64 KiB at another address (docs/research/09-esp32-wroom-32e.md).
+bringup_esp32) DIR=firmware/$TARGET; NAME=$TARGET; RADIO=1; DEPS=0; BANKS=0x3ffe8000 ;;
 target_check) DIR=tests/host/target_check; NAME=zb_target_check; RADIO=0 ;;
 xp2) echo "Mode 2 is not built in CI: it transmits above the highest power step tried (scripts/build-xp.sh)" >&2; exit 2 ;;
-*) echo "usage: $0 <rcp|xp0|xp1|xp3|bringup|bringup_coex|target_check>" >&2; exit 2 ;;
+*) echo "usage: $0 <rcp|xp0|xp1|xp3|bringup|bringup_coex|bringup_esp32|target_check>" >&2; exit 2 ;;
 esac
 B=$DIR/build
 command -v idf.py >/dev/null || { echo "ESP-IDF is not active: run  . scripts/env.sh  first" >&2; exit 1; }
@@ -37,7 +41,7 @@ R=$ROOT/build/ci-report/firmware/$TARGET
 rm -rf "$R"
 mkdir -p "$R"
 
-[ $RADIO = 0 ] || scripts/fetch-deps.sh
+[ $RADIO = 0 ] || [ $DEPS = 0 ] || scripts/fetch-deps.sh
 STATUS=0
 case $TARGET in
 xp*) scripts/build-xp.sh "${TARGET#xp}" > "$R/build.log" 2>&1 || STATUS=$? ;;

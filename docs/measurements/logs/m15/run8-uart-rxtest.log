@@ -1,0 +1,7 @@
+baud 115200 size 128 chunk all: got 128 bad 0 first -1 | got 128 bad 0 first -1 | got 128 bad 0 first -1 | got 128 bad 0 first -1 | got 128 bad 0 first -1 | got 128 bad 0 first -1
+baud 115200 size 320 chunk all: got 320 bad 0 first -1 | got 320 bad 0 first -1 | got 320 bad 0 first -1 | got 320 bad 0 first -1 | got 320 bad 0 first -1 | got 320 bad 0 first -1
+baud 115200 size 512 chunk all: got 512 bad 0 first -1 | got 512 bad 0 first -1 | got 512 bad 0 first -1 | got 512 bad 0 first -1 | got 512 bad 0 first -1 | got 512 bad 0 first -1
+baud 115200 size 1024 chunk all: got 1024 bad 0 first -1 | got 1024 bad 0 first -1 | got 1024 bad 0 first -1 | got 1024 bad 0 first -1 | got 1024 bad 0 first -1 | got 1024 bad 0 first -1
+baud 115200 size 2048 chunk all: got 2048 bad 0 first -1 | got 2048 bad 0 first -1 | got 2048 bad 0 first -1 | got 2048 bad 0 first -1 | got 2048 bad 0 first -1 | got 2048 bad 0 first -1
+(the script ended here with: serial.serialutil.SerialException: Could not configure port: (6, 'Device not configured'),
+ raised when it set the port back to 115200 baud during the first 4096-byte run)
