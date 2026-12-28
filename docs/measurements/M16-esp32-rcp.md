@@ -14,7 +14,8 @@ Date: 2026-12-28 and 2026-12-29. All numbers measured on the boards unless label
 - **The ESP32 hears the acknowledgement to its own frame** and assesses the channel before it sends.
 - **The signal's spectrum** has the main lobe and side lobes of MSK and nothing else above the noise of the
   receiving board, which lies 18 dB below the signal. That is as far as this receiver can see.
-- **The S3 firmware is unchanged**: no file that goes into its build was touched.
+- **The S3 firmware is unchanged**: no file that goes into its build was touched, and the image built
+  from this branch is octet for octet the one built from `main` ("The S3 image" below).
 - **Not a product yet.** One board pair, one channel, one distance, the lowest level, no Zigbee device, no
   host stack, no update over the serial link. See "Not shown" and "What is needed next".
 
@@ -124,6 +125,21 @@ segments of 512 samples lay inside a frame, 52 held noise only. Hann window, 31 
 - A first attempt with frames sent through the RCP firmware caught a frame in 1 snapshot of 30, and that
   one was another transmitter 6.7 MHz off. It is not used.
 
+## The S3 image
+
+`firmware/rcp` built twice in one directory, from `main` at `97e1c13` and from this branch at `8d548dc`,
+each from an empty build directory, with `SOURCE_DATE_EPOCH` set so that the build time in the image is
+the same:
+
+| File | SHA-256, both builds |
+|---|---|
+| `rcp.bin`, 249,280 bytes | `9079847f1fb262890fc8789f4032805868ac07d26eae6129c75941be72d3e388` |
+| `bootloader.bin` | `bbdfe2ed5b1a8c714e3e56bd0dd84f700b3c37591d992de2a2640d41d6bf8c07` |
+| `partition-table.bin` | `76765979e8593645be428978883e4eca2c09b98043abd86f0c7282897838cebc` |
+
+Without the fixed build time two builds of the same commit differ in the date and time that the image
+carries.
+
 ## How much was sent
 
 By the ESP32, channel 18, lowest gain pair [calculated from the counts]: frames and acknowledgements of the
@@ -143,8 +159,6 @@ power on the same channel: about 2,200 frames and 1,700 acknowledgements.
 - Wi-Fi coexistence. The Wi-Fi driver is started without a mode, as in the bring-up.
 - The update over the serial link, the pause that it needs, and the 4 MB layout in the update app.
 - RSSI and energy values in dBm: the offset is the S3's estimate.
-- That the S3 image is octet-identical was not checked by building it twice; it follows from no input of
-  its build having changed (`git diff main -- firmware/rcp firmware/components` is empty).
 
 ## What is needed next
 
