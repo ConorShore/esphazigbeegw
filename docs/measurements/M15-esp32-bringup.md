@@ -1,6 +1,7 @@
 # M15: radio bring-up on the original ESP32 (ESP32-DevKitC-V4)
 
-Date: 2026-12-27 (receive) and 2026-12-28 (transmit, three further leads, other projects' reports). All numbers measured on the board unless labelled
+Date: 2026-12-27 (receive) and 2026-12-28 (transmit, three further leads, other projects' reports, the
+stepped tone generator). All numbers measured on the board unless labelled
 **[calculated]** or **[inferred]**. Everything of the first day is receive only: the transmit chain was never
 switched on. The transmit tests of the second day are the section "Transmit" before "Not shown".
 
@@ -30,7 +31,7 @@ about other networks' frames removed.
 - **Transmit: the front end works, the playback engine does not reach it.** With a second board as
   receiver: the vendor's own tone generator and the carrier leak are received when the transmit chain is
   switched on at the lowest gain. Nothing that the playback engine plays is received, in any of about 30
-  configurations tried. As it stands this chip cannot send a frame, so it cannot be a gateway.
+  configurations tried. Through that engine the chip cannot send a frame.
 - **Three further leads, same result** ("Three further leads" below). The engine does walk through the
   capture memory, and an analog loop on the chip itself shows the vendor's tone at 41 dB and the engine's
   tone not at all, with every setting tried. No lead from the vendor code is left but one, which was not
@@ -40,6 +41,10 @@ about other networks' frames removed.
 - **What other projects report** was checked the same evening: four fixes known from the S3 change
   nothing in the loop. Two transmit paths that avoid the engine are reported for this chip; they are
   assessed on paper only.
+- **It transmits after all, by another path** ("Transmitting with the stepped tone generator"): the
+  processor steps the vendor's tone generator once per chip. Through the on-chip loop 5,000 of 5,000
+  frames decoded; on air at the lowest gain an ESP32-S3 with the gateway firmware received 497 of 500, and
+  it counted 1,185 of 1,200 acknowledgements, which start 192 us after the frame end.
 - **Not done:** sensitivity, and an error rate at more than one level.
 
 ## Setup
@@ -682,10 +687,125 @@ an I/Q word that goes to the converter and holds until the next write.
   [research/10](../research/10-esp32-port-design.md) (playback from memory, the small ring for
   acknowledgements) would be replaced.
 
+## Transmitting with the stepped tone generator (2026-12-28, night)
+
+Path A of the section before, built after the owner agreed: the playback engine is not used. The processor
+rewrites the frequency word of the vendor's tone generator once per 0.5 us chip. Derived from the
+measurements below and the ROM routine; no code of another project was used.
+
+**Result: the chip sends 802.15.4 frames, an ESP32-S3 with this project's gateway firmware receives them,
+and acknowledgements start 192 us after the frame end.**
+
+### The frequency word
+
+Measured in the loop with the capture, frequency taken from the mean rotation between samples
+([log](logs/m15/run30-tone-register.log)):
+
+| | |
+|---|---|
+| `0x3ff460b8` bits 8:0 | signed, 155.64 kHz per count: 1, 2, 3 give -155.6, -311.4, -467.1 kHz; `0x1ff` and `0x1fd` give +155.7 and +467.1 kHz |
+| bit 9 | not part of it: `0x200` gives no tone, `0x3ff` the same as `0x1ff` |
+| `0x3ff450a8` bits 1:0 | two finer bits, used when bit 29 of `0x3ff460b8` is set [read from the ROM's `rom_start_tx_tone_step`] |
+| One step of the ROM routine | 38.92 kHz: steps 1, 2, 3, 5, 13 give -38.9, -77.9, -116.8, -194.5, -506.1 kHz |
+| Negative steps through the ROM routine | no tone: it writes them over the attenuation field. Writing the registers directly works |
+| Bits 31:28 written 0, 1, 2, 3, 4, 8 | no change |
+| Bit 19 | two lines at plus and minus the frequency: not used |
+
+- The sign is that of the loop's receive path; the demodulator accepts either orientation.
+- 13 steps are 506 kHz, 1.2 % above the 500 kHz that a quarter turn per chip needs.
+
+### In the loop, nothing radiated
+
+Frames of type 7 (reserved) with a counter and a valid FCS, sent through the loop of "Three further leads"
+(amplifier blocks off, transmit not forced), one capture of 1.02 ms per frame, decoded by `zb_demod` on the
+same chip ([log](logs/m15/run31-stepped-tone-loop.log)). 120 cycles per chip, two register writes per chip.
+
+| Setting | Frames | Valid FCS, right content | Bad FCS | Not found |
+|---|---|---|---|---|
+| 13 steps, 5 octets | 1,000 | 1,000 | 0 | 0 |
+| 13 steps, 20 octets | 1,000 | 1,000 | 0 | 0 |
+| 12 steps (467 kHz), 14 steps (545 kHz) | 500 each | 500, 500 | 0 | 0 |
+| The two writes in the other order | 500 | 500 | 0 | 0 |
+| Tone 10 dB lower; loop gain `0` and `0x60` | 500 each | 500 each | 0 | 0 |
+| Control: 118 and 122 cycles per chip | 200 each | 0 | 0 | 200 |
+
+- Mean chip errors 0 in every decoded frame, and no chip written late (interrupts masked, loop in RAM).
+- So a frequency step is phase continuous, which the method needs.
+- The loop has no noise to speak of. It shows that the waveform is right, not how good it is.
+
+### On air
+
+Channel 18, lowest gain pair, tone 7 dB below full scale, each session after 60 s of listening with both
+boards without a start delimiter. Receiver: the ESP32-S3 with the gateway firmware 0.2.0-dev as sniffer,
+said to be about half a metre away ([log](logs/m15/run32-stepped-tone-on-air.log)).
+
+| Sent | Front-end sequence | Received with valid FCS |
+|---|---|---|
+| 200 frames of 5 octets, 100 of 20 | debug mode | 299 of 300 |
+| 50 frames of 127 octets (4.26 ms) | debug mode | 49 of 50 |
+| 50 of 20 octets, three times | debug mode, work mode, work mode with the ROM's switch-on routine | 149 of 150 |
+
+- Level at the S3: -79 dBm in the middle, -96 to -66 dBm at the ends. The lowest gain pair reaches half a
+  metre with about one frame in a hundred lost; it will not reach across a house.
+- **The receiver survives the work-mode sequence** (`txcfg 1`): a snapshot right after it shows normal
+  noise. After the debug-mode sequence it shows the idle converter's constant word, as before, and a
+  retune takes 588 us. The acknowledgement tests use the work-mode sequence.
+
+### The other direction, and acknowledgements
+
+The S3 sends data frames of 20 octets with its own modulator at its normal power; the ESP32 runs the
+continuous receive loop at gain index 64, default demodulator (two search phases)
+([log](logs/m15/run33-reverse-and-acknowledgements.log)).
+
+| S3 sends | ESP32 received, valid FCS | Bad FCS |
+|---|---|---|
+| 500 without acknowledgement request | 500 | 0 |
+| 300 each at receive gain index 30, 20, 14, 10, 6, 2, 0 ([log](logs/m15/run34-receive-gain.log)) | 300 each, but 299 at index 14 (one frame aborted) | 0 |
+
+With acknowledgement request: the receive loop notes the frame end, builds the acknowledgement's chips,
+switches the transmit chain on 50 us before the due time and starts the first chip 192 us after the frame
+end, counted in processor cycles from the sample position of the frame end. The S3's firmware, which keeps
+the standard's acknowledgement window, reports whether it got one. No retries.
+
+| Frames | ESP32 received and answered | First chip after the frame end | S3 reports acknowledged |
+|---|---|---|---|
+| 200 | 200 | 192 us at best, 192.3 on average, 258 at worst; 1 started late | 199 |
+| 1,000 | 1,000 | 192, 192.1, 259 us; 1 started late | 986 (98.6 %) |
+
+- Frame end to callback in these runs: 355 to 567 samples (22 to 35 us). Building the chips took up to
+  89 us; they could be prepared ahead, since only the sequence number and FCS differ.
+- **The deadline is met with the default demodulator on this quiet channel**: 2 late starts in 1,200. The
+  one-search-phase setting was therefore not used. On a busy channel the default demodulator reported frame
+  ends up to 198 us late (first day); there it would be needed. That could not be tested: the agreed
+  channel is quiet.
+- 14 of 1,000 acknowledgements did not count at the S3 although only one started late. One frame in a
+  hundred was also lost in the one-way tests at this gain, so most of these are the weak signal [inferred].
+- **What one search phase costs in sensitivity could not be measured here.** The S3 is so close that every
+  frame arrives even at receive gain index 0, so there is no edge to compare at.
+- After each acknowledgement the capture ring is restarted. What that costs in reception right after an
+  acknowledgement was not measured.
+
+### How much was sent
+
+By the ESP32, channel 18, lowest gain pair: 500 frames (0.49 s on air [calculated]) and 1,200
+acknowledgements (0.42 s). By the S3 at its normal power, on the same channel: 3,800 frames of 20 octets
+(3.2 s).
+
+### What this changes
+
+- The chip can be a transceiver for this protocol without the playback engine. One core is busy for the
+  length of each frame sent; no sample memory is needed for transmitting.
+- For a gateway it still needs: its own radio driver behind the chip layer of
+  [research/10](../research/10-esp32-port-design.md), whose transmit part is now this method; transmit
+  level control above the lowest pair, which needs a channel and a level agreed; clear-channel assessment
+  and receiving the acknowledgements to its own frames; the 4 MB flash layout; and a real device to pair.
+
 ## Not shown
 
-- A frame of ours on air, and with it everything a gateway needs after that: chaining, transmit gain
-  control beyond the lowest pair, the turnaround on air, the acknowledgement deadline.
+- With the stepped tone: reception of an acknowledgement to an own frame, clear-channel assessment, any
+  gain above the lowest pair, the spectrum of the signal (it was only decoded, never looked at on an
+  analyser), behaviour on a busy channel, and a real Zigbee device.
+- The playback engine's samples on air. The stepped tone replaces it; chaining is no longer a question.
 - Error rate and sensitivity, and what the analog filter does for them.
 - What the one-search-phase demodulator costs in sensitivity on this chip. On the S3 it was about 2 dB.
 - What stops the loop for 130 us about once in 20 s on a channel without frames (largest lag 2,149 and 2,202
@@ -785,7 +905,10 @@ Console at 115200 baud, one command per line, each answered with `done`:
 | `dacrb`, `dacrun mode value` | the playback register probes. They do not transmit |
 | `scan [snapshots]`, `gains [snapshots]` | energy per channel; noise per gain index |
 | `cost [snapshots] [block]` | demodulator cycles on captured samples |
-| `listen [ms] [short] [quiet]` | the continuous receive loop |
+| `listen [ms] [short] [quiet] [ack]` | the continuous receive loop; with `ack` 1 it **transmits** an acknowledgement to every frame that asks for one |
+| `ncocfg [steps] [att] [cycles] [invert] [order] [retune]` | settings of the stepped-tone transmitter |
+| `ncolb n [len] [gain] [show]` | n frames through the loop on the chip, decoded there. No transmission |
+| `ncotx n [len] [gap] [pa] [bb] [fcf]` | **transmits** n frames with the stepped tone |
 | `rxtest bytes baud` | the board's side of `scripts/uart_rxtest.py` (set `ESPPORT`) |
 | `txallow N` | names the one channel on which the commands below may transmit; without it they refuse |
 | `txcfg variant [settle] [start] [bits] [memory]` | which front-end sequence, settle time in us, how the engine is started, extra control bits, `MAC_DUMP_MODE` plus 16 times a preparation step |

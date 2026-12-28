@@ -17,7 +17,10 @@ Labels: **[M]** measured in M15. **[V]** read in code. **[D]** arithmetic. **[P]
 transmits, but nothing the playback engine plays was received. Sections 4 and 7 describe a transmit path
 that does not exist yet; risk 1 of section 8 has occurred. Three further leads were followed
 ([M15](../measurements/M15-esp32-bringup.md#three-further-leads-2026-12-28-later)) with the same result; one
-is left, and it needs a Wi-Fi channel. Until that is solved the rest of this design has
+is left, and it needs a Wi-Fi channel. Then a transmitter that does not use the engine was built and
+works ([M15](../measurements/M15-esp32-bringup.md#transmitting-with-the-stepped-tone-generator-2026-12-28-night)):
+the processor steps the vendor's tone generator once per chip. Sections 4 and 7 would have to be rewritten
+for it: no sample memory, no chaining, one core busy for the length of a frame. Until that is solved the rest of this design has
 no use beyond a receiver.
 
 - The portable components (`zb_phy`, `zb_mac`, `spinel`) and the boundary `rcp_radio_ops_t` stay as they are.

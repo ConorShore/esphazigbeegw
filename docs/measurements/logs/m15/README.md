@@ -37,3 +37,8 @@ commands sent.
 | `run27-loopback-tone-keying.log` | the loop with the chain keyed by the vendor tone first, owner values and start variants. No transmission | default |
 | `run28-receiver-after-loop.log` | registers and snapshots before and after a loop run, and after a retune | default |
 | `run29-loopback-tone-keying-transmit-forced.log` | 3 x 20 s on channel 18, then the keyed variants with transmit forced on, amplifier blocks off | default |
+| `run30-tone-register.log` | the tone generator's frequency word: ROM routine and direct writes, in the loop | default |
+| `run31-stepped-tone-loop.log` | own frames through the loop, decoded on the chip. No transmission | default |
+| `run32-stepped-tone-on-air.log` | 3 x 20 s on channel 18, then frames on air; `S3 sniffer` lines are the receiving side | default |
+| `run33-reverse-and-acknowledgements.log` | 3 x 20 s on channel 18; frames from the S3; acknowledgements. `S3:` lines are the sending side | default |
+| `run34-receive-gain.log` | frames from the S3 at receive gain index 30 down to 0 | default |

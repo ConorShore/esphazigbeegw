@@ -419,7 +419,7 @@ Separate ESP-IDF projects with a text console at 115200 baud. They are not gatew
 |---|---|
 | `firmware/bringup` | test a new board: tuning, energy, raw I/Q dumps, receiver comparison, serial link test. Commands: [M1](measurements/M1-bringup.md#reproduce), [M4a](measurements/M4a-demod-on-chip.md#reproduce). `br` transmits |
 | `firmware/bringup_coex` | repeat the Wi-Fi coexistence experiment ([M2](measurements/M2-wifi-coexistence.md)). Wi-Fi scans and SoftAP transmit |
-| `firmware/bringup_esp32` | probe the original ESP32 (ESP32-DevKitC-V4): capture engine, continuous receive, demodulator cost. It does not use the S3 radio driver. Its `tx*` commands transmit and refuse to run until `txallow` names a channel. Flash it with plain `idf.py -p PORT flash`; `scripts/flash.sh` is for the S3 board. Commands: [M15](measurements/M15-esp32-bringup.md#reproduce) |
+| `firmware/bringup_esp32` | probe the original ESP32 (ESP32-DevKitC-V4): capture engine, continuous receive, demodulator cost. It does not use the S3 radio driver. Its `tx*` and `ncotx` commands, and `listen` with acknowledgements, transmit and refuse to run until `txallow` names a channel. Flash it with plain `idf.py -p PORT flash`; `scripts/flash.sh` is for the S3 board. Commands: [M15](measurements/M15-esp32-bringup.md#reproduce) |
 
 ```sh
 (cd firmware/bringup && idf.py build)

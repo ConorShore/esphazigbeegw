@@ -1,0 +1,70 @@
+> ch 18
+ch=18 2440 MHz
+done
+> ncolb 20 5 0x20 2
+F len=5 fcs=1 chiperr16=0 end=6163 fcf=0007 seq=00
+F len=5 fcs=1 chiperr16=0 end=6163 fcf=0007 seq=01
+ncolb steps=13 att=28 chip=120 cycles invert=0 order=0 gain=0x20: 20 frames of 5 octets (704 chips, 353us): valid FCS 20 (other content 0), bad FCS 0, not found 0; mean chip errors x16 0; late chips in the last frame 0, worst by 0 cycles
+done
+> ncocfg 13 28 120 1
+nco steps=13 att=28 chip=120 cycles invert=1 order=0
+done
+> ncolb 20 5 0x20 2
+F len=5 fcs=1 chiperr16=0 end=6163 fcf=0007 seq=00
+F len=5 fcs=1 chiperr16=0 end=6163 fcf=0007 seq=01
+ncolb steps=13 att=28 chip=120 cycles invert=1 order=0 gain=0x20: 20 frames of 5 octets (704 chips, 353us): valid FCS 20 (other content 0), bad FCS 0, not found 0; mean chip errors x16 0; late chips in the last frame 0, worst by 0 cycles
+done
+> ch 18
+ch=18 2440 MHz
+done
+> ncolb 1000 5
+ncolb steps=13 att=28 chip=120 cycles invert=0 order=0 gain=0x20: 1000 frames of 5 octets (704 chips, 353us): valid FCS 1000 (other content 0), bad FCS 0, not found 0; mean chip errors x16 0; late chips in the last frame 0, worst by 0 cycles
+done
+> ncolb 1000 20
+ncolb steps=13 att=28 chip=120 cycles invert=0 order=0 gain=0x20: 1000 frames of 20 octets (1664 chips, 833us): valid FCS 1000 (other content 0), bad FCS 0, not found 0; mean chip errors x16 0; late chips in the last frame 0, worst by 0 cycles
+done
+> ncocfg 12
+nco steps=12 att=28 chip=120 cycles invert=0 order=0
+done
+> ncolb 500 20
+ncolb steps=12 att=28 chip=120 cycles invert=0 order=0 gain=0x20: 500 frames of 20 octets (1664 chips, 833us): valid FCS 500 (other content 0), bad FCS 0, not found 0; mean chip errors x16 0; late chips in the last frame 0, worst by 0 cycles
+done
+> ncocfg 14
+nco steps=14 att=28 chip=120 cycles invert=0 order=0
+done
+> ncolb 500 20
+ncolb steps=14 att=28 chip=120 cycles invert=0 order=0 gain=0x20: 500 frames of 20 octets (1664 chips, 833us): valid FCS 500 (other content 0), bad FCS 0, not found 0; mean chip errors x16 0; late chips in the last frame 0, worst by 0 cycles
+done
+> ncocfg 13 28 120 0 1
+nco steps=13 att=28 chip=120 cycles invert=0 order=1
+done
+> ncolb 500 20
+ncolb steps=13 att=28 chip=120 cycles invert=0 order=1 gain=0x20: 500 frames of 20 octets (1664 chips, 833us): valid FCS 500 (other content 0), bad FCS 0, not found 0; mean chip errors x16 0; late chips in the last frame 0, worst by 0 cycles
+done
+> ncocfg 13 28 118 0 0
+nco steps=13 att=28 chip=118 cycles invert=0 order=0
+done
+> ncolb 200 20
+ncolb steps=13 att=28 chip=118 cycles invert=0 order=0 gain=0x20: 200 frames of 20 octets (1664 chips, 819us): valid FCS 0 (other content 0), bad FCS 0, not found 200; mean chip errors x16 0; late chips in the last frame 0, worst by 0 cycles
+done
+> ncocfg 13 28 122
+nco steps=13 att=28 chip=122 cycles invert=0 order=0
+done
+> ncolb 200 20
+ncolb steps=13 att=28 chip=122 cycles invert=0 order=0 gain=0x20: 200 frames of 20 octets (1664 chips, 847us): valid FCS 0 (other content 0), bad FCS 0, not found 200; mean chip errors x16 0; late chips in the last frame 0, worst by 0 cycles
+done
+> ncocfg 13 68 120
+nco steps=13 att=68 chip=120 cycles invert=0 order=0
+done
+> ncolb 500 20
+ncolb steps=13 att=68 chip=120 cycles invert=0 order=0 gain=0x20: 500 frames of 20 octets (1664 chips, 833us): valid FCS 500 (other content 0), bad FCS 0, not found 0; mean chip errors x16 0; late chips in the last frame 0, worst by 0 cycles
+done
+> ncocfg 13 28 120
+nco steps=13 att=28 chip=120 cycles invert=0 order=0
+done
+> ncolb 500 20 0
+ncolb steps=13 att=28 chip=120 cycles invert=0 order=0 gain=0x0: 500 frames of 20 octets (1664 chips, 833us): valid FCS 500 (other content 0), bad FCS 0, not found 0; mean chip errors x16 0; late chips in the last frame 0, worst by 0 cycles
+done
+> ncolb 500 20 0x60
+ncolb steps=13 att=28 chip=120 cycles invert=0 order=0 gain=0x60: 500 frames of 20 octets (1664 chips, 833us): valid FCS 500 (other content 0), bad FCS 0, not found 0; mean chip errors x16 0; late chips in the last frame 0, worst by 0 cycles
+done

@@ -1,0 +1,98 @@
+== receive gain index 30, S3 sends 300 frames
+> gain 30
+gain=30 rxgain=1ec048fc
+done
+> ch 18
+ch=18 2440 MHz
+done
+> listen 14000 1 1
+listen ch=18 gain=30 lpf=-1 14000ms: blocks=222539 samples=224000000 rate=15.9999 MS/s late_blocks=16902 lag_max=2525 seam_bad=0 stalls=0 over=19042
+listen cost: feed avg=12422 max=40710 loop avg=13252 max=46325 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=30812
+listen signal: dc=-3.0,-5.1 power=28.2dB clip=0/912792 gain_other=0
+listen frames: sync=5051 sfd=300 good=300 bad=0 aborted=0 end_late samples min=361 avg=444 max=544
+done
+S3: sent 300 frames of 20 octets, ar=0: status {'OK': 300}, acknowledged 0
+== receive gain index 20, S3 sends 300 frames
+> gain 20
+gain=20 rxgain=14c048fc
+done
+> ch 18
+ch=18 2440 MHz
+done
+> listen 14000 1 1
+listen ch=18 gain=20 lpf=-1 14000ms: blocks=222186 samples=223999998 rate=15.9999 MS/s late_blocks=18551 lag_max=2457 seam_bad=0 stalls=0 over=20566
+listen cost: feed avg=12607 max=39885 loop avg=13433 max=45311 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=30773
+listen signal: dc=-1.4,-3.5 power=17.0dB clip=0/911778 gain_other=0
+listen frames: sync=6899 sfd=300 good=300 bad=0 aborted=0 end_late samples min=358 avg=443 max=560
+done
+S3: sent 300 frames of 20 octets, ar=0: status {'OK': 300}, acknowledged 0
+== receive gain index 14, S3 sends 300 frames
+> gain 14
+gain=14 rxgain=0ec048fc
+done
+> ch 18
+ch=18 2440 MHz
+done
+> listen 14000 1 1
+listen ch=18 gain=14 lpf=-1 14000ms: blocks=222560 samples=223999915 rate=16.0000 MS/s late_blocks=17018 lag_max=2487 seam_bad=0 stalls=0 over=19036
+listen cost: feed avg=12426 max=40905 loop avg=13255 max=45761 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=30794
+listen signal: dc=-1.8,-3.2 power=11.7dB clip=0/913003 gain_other=0
+listen frames: sync=5051 sfd=300 good=299 bad=0 aborted=1 end_late samples min=363 avg=441 max=560
+done
+S3: sent 300 frames of 20 octets, ar=0: status {'OK': 300}, acknowledged 0
+== receive gain index 10, S3 sends 300 frames
+> gain 10
+gain=10 rxgain=0ac048fc
+done
+> ch 18
+ch=18 2440 MHz
+done
+> listen 14000 1 1
+listen ch=18 gain=10 lpf=-1 14000ms: blocks=222236 samples=223999999 rate=15.9999 MS/s late_blocks=18095 lag_max=2530 seam_bad=0 stalls=0 over=20186
+listen cost: feed avg=12569 max=41853 loop avg=13397 max=46403 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=30812
+listen signal: dc=-7.5,-9.2 power=10.2dB clip=0/912538 gain_other=0
+listen frames: sync=6481 sfd=300 good=300 bad=0 aborted=0 end_late samples min=357 avg=451 max=553
+done
+S3: sent 300 frames of 20 octets, ar=0: status {'OK': 300}, acknowledged 0
+== receive gain index 6, S3 sends 300 frames
+> gain 6
+gain=6 rxgain=06c048fc
+done
+> ch 18
+ch=18 2440 MHz
+done
+> listen 14000 1 1
+listen ch=18 gain=6 lpf=-1 14000ms: blocks=222634 samples=223999997 rate=15.9999 MS/s late_blocks=16789 lag_max=2526 seam_bad=0 stalls=0 over=18882
+listen cost: feed avg=12402 max=40619 loop avg=13233 max=46334 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=30812
+listen signal: dc=-3.4,-6.2 power=6.9dB clip=0/913005 gain_other=0
+listen frames: sync=4878 sfd=300 good=300 bad=0 aborted=0 end_late samples min=359 avg=444 max=565
+done
+S3: sent 300 frames of 20 octets, ar=0: status {'OK': 300}, acknowledged 0
+== receive gain index 2, S3 sends 300 frames
+> gain 2
+gain=2 rxgain=02c048fc
+done
+> ch 18
+ch=18 2440 MHz
+done
+> listen 14000 1 1
+listen ch=18 gain=2 lpf=-1 14000ms: blocks=222596 samples=223999258 rate=15.9999 MS/s late_blocks=16803 lag_max=2581 seam_bad=0 stalls=0 over=18780
+listen cost: feed avg=12383 max=40190 loop avg=13214 max=47171 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=30809
+listen signal: dc=-4.1,-3.9 power=5.2dB clip=0/913510 gain_other=0
+listen frames: sync=4582 sfd=300 good=300 bad=0 aborted=0 end_late samples min=371 avg=445 max=545
+done
+S3: sent 300 frames of 20 octets, ar=0: status {'OK': 300}, acknowledged 0
+== receive gain index 0, S3 sends 300 frames
+> gain 0
+gain=0 rxgain=00c048fc
+done
+> ch 18
+ch=18 2440 MHz
+done
+> listen 14000 1 1
+listen ch=18 gain=0 lpf=-1 14000ms: blocks=222714 samples=223999998 rate=15.9999 MS/s late_blocks=16627 lag_max=2501 seam_bad=0 stalls=0 over=17855
+listen cost: feed avg=12227 max=38655 loop avg=13060 max=45959 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=30800
+listen signal: dc=-2.0,-3.4 power=4.5dB clip=0/914572 gain_other=0
+listen frames: sync=3228 sfd=300 good=300 bad=0 aborted=0 end_late samples min=359 avg=441 max=531
+done
+S3: sent 300 frames of 20 octets, ar=0: status {'OK': 300}, acknowledged 0

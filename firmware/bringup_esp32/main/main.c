@@ -598,6 +598,16 @@ static struct {
 } lframes[NFRAMES];
 static unsigned lcount, lseen, lgood;
 static TaskHandle_t main_task;
+/* Acknowledgements from the receive loop: the frame end fixes the cycle at which the first chip is due. */
+static struct {
+    bool on;
+    volatile bool pending;
+    uint8_t seq;
+    uint32_t due, sent, missed, build_max;
+    int32_t start_min, start_max;
+    int64_t start_sum;
+} A;
+static void ack_send(void);
 
 static inline uint32_t *half_of(unsigned h) { return (uint32_t *)0x3ffe8000 + h * HALF; }
 static inline void IRAM_ATTR select_half(unsigned h)
@@ -621,6 +631,12 @@ static IRAM_ATTR bool listen_event(void *ctx, const zb_demod_event_t *ev)
         L.end_late_min = late;
     lseen++;
     lgood += ev->fcs_ok;
+    if (A.on && ev->fcs_ok && ev->len >= 5 && (ev->psdu[0] & 0x20u) && (ev->psdu[0] & 7u) != 2u) {
+        const uint32_t left = late < ZB_TURNAROUND_US * 16u ? ZB_TURNAROUND_US * 16u - late : 0u;
+        A.due = esp_cpu_get_cycle_count() + left * CYC_SAMPLE;
+        A.seq = ev->psdu[2];
+        A.pending = true;
+    }
     if (lcount < NFRAMES) {
         lframes[lcount].len = ev->len;
         lframes[lcount].ok = ev->fcs_ok;
@@ -774,6 +790,10 @@ static void listen_task(void *arg)
     uint32_t last = esp_cpu_get_cycle_count(), ms = 0, c0 = last;
     while (ms * 1000u < us) {
         listen_block();
+        if (A.pending) {
+            ack_send();
+            listen_start();
+        }
         while (esp_cpu_get_cycle_count() - last >= 1000u * CYC_US)
             last += 1000u * CYC_US, ms++;
     }
@@ -788,8 +808,17 @@ static void listen_task(void *arg)
     vTaskDelete(NULL);
 }
 
-static void cmd_listen(unsigned ms, unsigned short_blocks, bool quiet)
+static void cmd_listen(unsigned ms, unsigned short_blocks, bool quiet, bool ack);
+
+static bool tx_allowed(unsigned n);
+
+static void cmd_listen(unsigned ms, unsigned short_blocks, bool quiet, bool ack)
 {
+    if (ack && !tx_allowed(0))
+        return;
+    memset(&A, 0, sizeof A);
+    A.on = ack;
+    A.start_min = INT32_MAX, A.start_max = INT32_MIN;
     zb_demod_stats_t base = demod.stats;
     L.us = ms * 1000u;
     L.short_blocks = short_blocks;
@@ -827,6 +856,12 @@ static void cmd_listen(unsigned ms, unsigned short_blocks, bool quiet)
         printf(" end_late samples min=%" PRIu32 " avg=%.0f max=%" PRIu32, L.end_late_min, (double)L.end_late_sum / L.ends,
                L.end_late_max);
     printf("\n");
+    if (A.on)
+        printf("listen acks: sent=%" PRIu32 ", first chip after the frame end min=%" PRId32 " avg=%.1f max=%" PRId32
+               " us (192 wanted), started late %" PRIu32 ", building the chips took at most %" PRIu32 " us\n",
+               A.sent, A.sent ? A.start_min : 0, A.sent ? (double)A.start_sum / A.sent : 0.0, A.sent ? A.start_max : 0,
+               A.missed, A.build_max / CYC_US);
+    A.on = false;
 }
 
 /* Noise against the gain index, as M1 did on the S3. The quietest snapshot is the one to read: traffic only
@@ -1438,8 +1473,16 @@ static void spectrum(const char *tag)
             sorted[b] = sorted[b - 1];
         sorted[b] = v;
     }
-    printf("%s dc=%.1f,%.1f clipped=%u power without dc=%.1fdB median bin=%.1fdB, strongest bins (kHz: dB):", tag,
-           (double)di, (double)dq, clipped, (double)db(total), (double)db(sorted[128]));
+    float ar = 0, ai = 0; /* mean rotation from one sample to the next: the frequency of a single tone */
+    for (unsigned k = 0; k + 1 < 4096; k++) {
+        const int i0 = rx_i(mem[k]), q0 = rx_q(mem[k]), i1 = rx_i(mem[k + 1]), q1 = rx_q(mem[k + 1]);
+        const float a = (float)i0 - di, b = (float)q0 - dq, c = (float)i1 - di, d = (float)q1 - dq;
+        ar += c * a + d * b;
+        ai += d * a - c * b;
+    }
+    printf("%s dc=%.1f,%.1f clipped=%u power without dc=%.1fdB median bin=%.1fdB, rotation %.2f kHz, strongest bins (kHz: dB):",
+           tag, (double)di, (double)dq, clipped, (double)db(total), (double)db(sorted[128]),
+           (double)(atan2f(ai, ar) * 16000.0f / 6.2831853f));
     for (unsigned t = 0; t < 5; t++) {
         unsigned best = 0;
         for (unsigned b = 1; b < 256; b++)
@@ -1478,6 +1521,9 @@ static void cmd_lb(unsigned rfrx, unsigned bb, unsigned gainv, unsigned src, uns
 {
     if ((fe & 1u) && !tx_allowed(1))
         return;
+    const bool direct = src == 12;
+    if (direct)
+        src = 0;
     for (unsigned j = 0; j < WORDS; j++) {
         const float ph = 6.2831853f * 1e6f * (float)j / 40e6f;
         mem[j] = zb_port_tx_word((int32_t)lroundf(230.0f * cosf(ph)), (int32_t)lroundf(230.0f * sinf(ph)));
@@ -1533,6 +1579,13 @@ static void cmd_lb(unsigned rfrx, unsigned bb, unsigned gainv, unsigned src, uns
     wr(DAC_GUESS, 0);
     if (src == 1)
         rom_start_tx_tone_step(1, (int)arg, 28, 0, 0, 0);
+    if (direct) { /* the tone register written directly: arg replaces its bits 9:0 and 31:19 */
+        rom_start_tx_tone_step(1, 0, 28, 0, 0, 0);
+        wr(0x3ff460b8u, (rd(0x3ff460b8u) & 0x0007fc00u) | (arg & 0xfff803ffu));
+    }
+    uint32_t fe_regs[12];
+    for (unsigned k = 0; k < 12; k++)
+        fe_regs[k] = rd(0x3ff460a0u + 4u * k);
     if (src == 2) {
         wr(DAC_GUESS, 16380u | (arg & 0x0ff80000u));
         wr(DAC_GUESS, 16380u | (arg & 0x0ff80000u) | BIT(31));
@@ -1659,7 +1712,240 @@ static void cmd_lb(unsigned rfrx, unsigned bb, unsigned gainv, unsigned src, uns
                (double)db(early), (double)db(late), (double)mi, (double)mq);
         return;
     }
+    printf("lb registers from 0x3ff460a0:");
+    for (unsigned k = 0; k < 12; k++)
+        printf(" %08" PRIx32, fe_regs[k]);
+    printf("\n");
     spectrum("lb");
+}
+
+/* ---- transmit without the playback engine: the tone generator stepped once per chip ---------------- */
+/*
+ * O-QPSK with half-sine pulses is MSK: a carrier of constant amplitude that turns a quarter of a circle per
+ * 0.5 us chip, forwards or backwards. The vendor's tone generator has a frequency word of 11 bits in steps
+ * of 38.9 kHz (measured): nine in 0x3ff460b8 bits 8:0 and, when bit 29 of that register is set, two more
+ * below them in 0x3ff450a8 bits 1:0 (read from the ROM's rom_start_tx_tone_step). 13 steps are 506 kHz.
+ * The processor writes both registers every 120 cycles. Derived from those measurements; other projects
+ * report the same method.
+ */
+#define NCO_TONE 0x3ff460b8u
+#define NCO_FINE 0x3ff450a8u
+#define NCO_CHIPS_MAX ((6u + ZB_PSDU_MAX) * 64u)
+static uint8_t nco_dir[NCO_CHIPS_MAX]; /* 1: the phase turns forwards during this chip period */
+static unsigned nco_chips;
+static int nco_steps = 13;
+static unsigned nco_att = 28, nco_chip_cycles = 120, nco_order;
+static bool nco_invert, nco_retune = true;
+static uint32_t nco_late, nco_worst;
+
+static void nco_build(const uint8_t *psdu, unsigned len)
+{
+    uint8_t octets[6 + ZB_PSDU_MAX] = {0, 0, 0, 0, 0xa7, (uint8_t)len};
+    memcpy(octets + 6, psdu, len);
+    unsigned c = 0;
+    bool prev = true;
+    for (unsigned o = 0; o < 6 + len; o++)
+        for (unsigned half = 0; half < 2; half++) {
+            const uint32_t seq = zb_chip_seq(((unsigned)octets[o] >> (4u * half)) & 15u);
+            for (unsigned k = 0; k < 32; k++, c++) {
+                /* Chip c peaks one chip period after it starts: on the I axis for even c, on Q for odd c.
+                 * From the peak of chip c-1 to the peak of chip c the phase turns forwards if both have the
+                 * same sign and c is odd, or different signs and c is even. */
+                const bool a = (seq >> (31u - k)) & 1u;
+                nco_dir[c] = (uint8_t)(((a == prev) == ((c & 1u) != 0)) != nco_invert);
+                prev = a;
+            }
+        }
+    nco_chips = c;
+}
+
+/* The chain must be on. Interrupts masked by the caller. */
+static IRAM_ATTR void nco_emit(void)
+{
+    const uint32_t base = (rd(NCO_TONE) & 0xf0000000u) | BIT(29) | (((0u - nco_att) & 0xffu) << 10);
+    const uint32_t fine0 = rd(NCO_FINE) & ~3u;
+    const uint32_t up = (uint32_t)nco_steps, down = 0u - up;
+    const uint32_t tone[2] = {base | BIT(18) | ((down >> 2) & 0x1ffu), base | BIT(18) | ((up >> 2) & 0x1ffu)};
+    const uint32_t fine[2] = {fine0 | (down & 3u), fine0 | (up & 3u)};
+    const uint32_t cyc = nco_chip_cycles;
+    uint32_t late = 0, worst = 0;
+    uint32_t t = esp_cpu_get_cycle_count() + 240u;
+    while ((int32_t)(esp_cpu_get_cycle_count() - t) < 0) {
+    }
+    for (unsigned k = 0; k < nco_chips; k++) {
+        const unsigned d = nco_dir[k];
+        if (nco_order) {
+            wr(NCO_TONE, tone[d]);
+            wr(NCO_FINE, fine[d]);
+        } else {
+            wr(NCO_FINE, fine[d]);
+            wr(NCO_TONE, tone[d]);
+        }
+        t += cyc;
+        const uint32_t over = esp_cpu_get_cycle_count() - t;
+        if ((int32_t)over > 0) {
+            late++;
+            if (over > worst)
+                worst = over;
+        }
+        while ((int32_t)(esp_cpu_get_cycle_count() - t) < 0) {
+        }
+    }
+    wr(NCO_TONE, base);
+    wr(NCO_FINE, fine0);
+    nco_late = late;
+    nco_worst = worst;
+}
+
+/* Called from the receive loop with interrupts masked, once the block that held the frame end is done. */
+static void ack_send(void)
+{
+    uint8_t psdu[5] = {0x02, 0x00, A.seq};
+    const uint32_t c0 = esp_cpu_get_cycle_count();
+    zb_psdu_set_fcs(psdu, sizeof psdu);
+    nco_build(psdu, sizeof psdu);
+    const uint32_t built = esp_cpu_get_cycle_count() - c0;
+    if (built > A.build_max)
+        A.build_max = built;
+    wr(DUMP_CTRL, 0);
+    const uint32_t start = A.due - 240u; /* nco_emit waits 240 cycles before the first chip */
+    while ((int32_t)(esp_cpu_get_cycle_count() - (start - 50u * CYC_US)) < 0) {
+    }
+    tx_on(0, 0);
+    if ((int32_t)(esp_cpu_get_cycle_count() - start) > 0)
+        A.missed++;
+    while ((int32_t)(esp_cpu_get_cycle_count() - start) < 0) {
+    }
+    const int32_t us = (int32_t)(esp_cpu_get_cycle_count() + 240u - (A.due - ZB_TURNAROUND_US * 16u * CYC_SAMPLE)) /
+                       (int32_t)CYC_US;
+    nco_emit();
+    tx_off();
+    tx_bursts++;
+    A.sent++;
+    A.start_sum += us;
+    if (us < A.start_min)
+        A.start_min = us;
+    if (us > A.start_max)
+        A.start_max = us;
+    A.pending = false;
+}
+
+/* Our own frames through the loop on the chip: amplifier blocks off, transmit not forced, nothing radiated.
+ * One snapshot of 1.02 ms holds a frame of up to 20 octets; the project's demodulator then decodes it. */
+static void cmd_ncolb(unsigned n, unsigned len, unsigned gainv, unsigned show)
+{
+    if (len < 5 || len > 20)
+        len = 5;
+    unsigned good = 0, bad = 0, none = 0, wrong = 0, errsum = 0;
+    uint32_t emit_us = 0;
+    for (unsigned r = 0; r < n; r++) {
+        uint8_t psdu[20] = {0x07, 0x00, (uint8_t)r};
+        for (unsigned k = 3; k < len; k++)
+            psdu[k] = (uint8_t)(r * 7u + k * 29u);
+        zb_psdu_set_fcs(psdu, len);
+        nco_build(psdu, len);
+        uint32_t irq = XTOS_SET_INTLEVEL(XCHAL_EXCM_LEVEL);
+        engine_begin(3);
+        const uint32_t fe_saved = rd(FE_CTRL);
+        rom_stop_tx_tone(0);
+        rom_pbus_debugmode();
+        rom_pbus_force_test(4, 1, 0);
+        rom_pbus_force_test(5, 1, 0);
+        rom_pbus_force_test(0, 1, 0);
+        rom_pbus_force_test(1, 1, 0x1f9);
+        rom_pbus_force_test(1, 2, (uint16_t)(gainv & 0x1ffu));
+        ram_set_txclk_en(1);
+        rom_set_rxclk_en(1);
+        esp_rom_delay_us(50);
+        const uint32_t ctrl = 16380u | BIT(16);
+        wr(DUMP_CTRL, ctrl | BIT(31));
+        wr(DUMP_CTRL, ctrl | BIT(31) | BIT(19));
+        wr(DUMP_CTRL, ctrl | BIT(31));
+        const uint32_t c = esp_cpu_get_cycle_count();
+        esp_rom_delay_us(30);
+        const uint32_t c1 = esp_cpu_get_cycle_count();
+        nco_emit();
+        emit_us = (esp_cpu_get_cycle_count() - c1) / CYC_US;
+        while (!(rd(DUMP_CTRL) & BIT(18)) && esp_cpu_get_cycle_count() - c < 3000u * CYC_US) {
+        }
+        rom_stop_tx_tone(0);
+        wr(DUMP_CTRL, 0);
+        rom_pbus_xpd_tx_off();
+        ram_set_txclk_en(0);
+        wr(FE_CTRL, (rd(FE_CTRL) & ~0x33f00u) | (fe_saved & 0x33f00u));
+        rom_pbus_workmode();
+        rom_pbus_xpd_tx_off();
+        rom_pbus_xpd_rx_on(1);
+        rom_set_rxclk_en(1);
+        apply_gain();
+        engine_end();
+        XTOS_RESTORE_INTLEVEL(irq);
+        last_n = 16380;
+        const zb_demod_stats_t base = demod.stats;
+        nframes = 0;
+        zb_demod_reset(&demod);
+        (void)zb_demod_feed(&demod, (const uint32_t *)(uintptr_t)mem, 16380, 0);
+        if (demod.stats.good - base.good) {
+            good++;
+            errsum += frames[0].err;
+            wrong += frames[0].len != len || memcmp(frames[0].psdu, psdu, len) != 0;
+        } else if (demod.stats.bad_fcs - base.bad_fcs)
+            bad++;
+        else
+            none++;
+        if (show && r < show)
+            flush_frames();
+        nframes = 0;
+        if ((r & 15u) == 15u)
+            vTaskDelay(1);
+    }
+    printf("ncolb steps=%d att=%u chip=%u cycles invert=%d order=%u gain=0x%x: %u frames of %u octets (%u chips, %" PRIu32
+           "us): valid FCS %u (other content %u), bad FCS %u, not found %u; mean chip errors x16 %u; late chips in the "
+           "last frame %" PRIu32 ", worst by %" PRIu32 " cycles\n",
+           nco_steps, nco_att, nco_chip_cycles, nco_invert, nco_order, gainv, n, len, nco_chips, emit_us, good, wrong, bad,
+           none, good ? errsum / good : 0, nco_late, nco_worst);
+    tune(channel); /* the receiver needs it after debug mode */
+}
+
+/* The same on air: n frames, gap_ms apart, frame type 7 (reserved, nobody answers) unless fcf is given. */
+static void cmd_ncotx(unsigned n, unsigned len, unsigned gap_ms, unsigned pa, unsigned bb, unsigned fcf)
+{
+    if (n > 2000)
+        n = 2000;
+    if (len < 5 || len > ZB_PSDU_MAX)
+        len = 5;
+    if (!tx_allowed(n))
+        return;
+    uint32_t emit_us = 0, late = 0, worst = 0;
+    for (unsigned r = 0; r < n; r++) {
+        uint8_t psdu[ZB_PSDU_MAX] = {(uint8_t)(fcf ? fcf : 0x07u), (uint8_t)(fcf >> 8), (uint8_t)r};
+        for (unsigned k = 3; k < len; k++)
+            psdu[k] = (uint8_t)(r * 7u + k * 29u);
+        zb_psdu_set_fcs(psdu, len);
+        nco_build(psdu, len);
+        uint32_t irq = XTOS_SET_INTLEVEL(XCHAL_EXCM_LEVEL);
+        tx_on(pa, bb);
+        const uint32_t c1 = esp_cpu_get_cycle_count();
+        nco_emit();
+        emit_us = (esp_cpu_get_cycle_count() - c1) / CYC_US;
+        tx_off();
+        XTOS_RESTORE_INTLEVEL(irq);
+        tx_bursts++;
+        late += nco_late;
+        if (nco_worst > worst)
+            worst = nco_worst;
+        vTaskDelay(pdMS_TO_TICKS(gap_ms ? gap_ms : 1));
+    }
+    printf("ncotx ch=%d variant=%u pa=0x%x bb=0x%x steps=%d att=%u chip=%u cycles invert=%d: %u frames of %u octets, %" PRIu32
+           "us each, tx_on=%" PRIu32 "us tx_off=%" PRIu32 "us, late chips %" PRIu32 " worst by %" PRIu32
+           " cycles, bursts this boot=%u\n",
+           channel, tx_variant, pa, bb, nco_steps, nco_att, nco_chip_cycles, nco_invert, n, len, emit_us,
+           tx_on_cycles / CYC_US, tx_off_cycles / CYC_US, late, worst, tx_bursts);
+    if (nco_retune) {
+        const int64_t t0 = esp_timer_get_time();
+        tune(channel);
+        printf("retune %lldus\n", (long long)(esp_timer_get_time() - t0));
+    }
 }
 
 /* ---- serial link test: host-to-board bytes at another baud rate (scripts/uart_rxtest.py) ----------- */
@@ -1729,7 +2015,7 @@ static void execute(char *line)
         printf("lpf=%d regs %u %u (calibrated %u %u)\n", lpf, rom_chip_i2c_readReg(0x67, 1, 1),
                rom_chip_i2c_readReg(0x67, 1, 2), lpf_cal[0], lpf_cal[1]);
     } else if (IS("listen"))
-        cmd_listen(n >= 1 ? a[0] : 1000, n >= 2 ? a[1] : 1, n >= 3 && a[2]);
+        cmd_listen(n >= 1 ? a[0] : 1000, n >= 2 ? a[1] : 1, n >= 3 && a[2], n >= 4 && a[3]);
     else if (IS("txallow") && n >= 1) {
         tx_channel = (int)a[0];
         printf("transmit probes allowed on channel %d only\n", tx_channel);
@@ -1775,6 +2061,26 @@ static void execute(char *line)
                n >= 6 ? (unsigned)a[5] : 0);
     else if (IS("share") && n >= 3)
         cmd_share((unsigned)a[0], (unsigned)a[1], (unsigned)a[2], n >= 4 ? (unsigned)a[3] : 0);
+    else if (IS("ncocfg")) { /* steps, attenuation in quarter dB, cycles per chip, invert, order of the two writes */
+        if (n >= 1)
+            nco_steps = (int)(long)a[0];
+        if (n >= 2)
+            nco_att = (unsigned)a[1] & 0xffu;
+        if (n >= 3 && a[2] >= 60)
+            nco_chip_cycles = (unsigned)a[2];
+        if (n >= 4)
+            nco_invert = a[3] != 0;
+        if (n >= 5)
+            nco_order = (unsigned)a[4] & 1u;
+        if (n >= 6)
+            nco_retune = a[5] != 0;
+        printf("nco steps=%d att=%u chip=%u cycles invert=%d order=%u\n", nco_steps, nco_att, nco_chip_cycles, nco_invert,
+               nco_order);
+    } else if (IS("ncolb") && n >= 1)
+        cmd_ncolb((unsigned)a[0], n >= 2 ? (unsigned)a[1] : 5, n >= 3 ? (unsigned)a[2] : 0x20, n >= 4 ? (unsigned)a[3] : 0);
+    else if (IS("ncotx") && n >= 1)
+        cmd_ncotx((unsigned)a[0], n >= 2 ? (unsigned)a[1] : 5, n >= 3 ? (unsigned)a[2] : 20, n >= 4 ? (unsigned)a[3] : 0,
+                  n >= 5 ? (unsigned)a[4] : 0, n >= 6 ? (unsigned)a[5] : 0);
     else if (IS("spec") && last_n >= 4096)
         spectrum("spec");
     else if (IS("regs")) {
@@ -1840,6 +2146,7 @@ static void execute(char *line)
                "[pulse] | rot a b [us1] [us2] [count] | modes | dacrb | dacrun mode value | cost [reps] [block] | "
                "txallow ch | txcfg variant [settle] | txframe n pa bb [amp] [seq] | txtone n pa bb [amp] [khz] | "
                "txloop source [txon] [pa] [bb] [play] | loopmarks 0|1 | fetch [txon] [rate80] [reps] | "
+               "ncocfg [steps] [att] [cycles] [invert] [order] | ncolb n [len] [gain] [show] | ncotx n [len] [gap] [pa] [bb] [fcf] | "
                "share owner play cap [how] | lb rfrx bb gain src [arg] [fe] | spec | regs | tweak [when addr mask value] | rxtest bytes baud | rx [ms] | listen [ms] [short] [quiet] | gains [bursts] | lpf N | frames 0|1 | peek a [n] | poke a v | dump [n]\n");
     printf("done\n");
 }
