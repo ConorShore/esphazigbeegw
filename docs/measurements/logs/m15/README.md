@@ -1,6 +1,6 @@
 # Logs of M15
 
-Console output of `firmware/bringup_esp32` on the ESP32-DevKitC-V4, 2026-12-27, second session and later.
+Console output of `firmware/bringup_esp32` on the ESP32-DevKitC-V4, 2026-12-27 from the second session on, and of the transmit tests of 2026-12-28, where lines of the receiving side are mixed in.
 The first session was not logged.
 
 Removed before committing: the per-frame lines (`F ...`: frames of other people's networks), the boot
@@ -18,3 +18,11 @@ commands sent.
 | `run8-uart-rxtest.log` | `scripts/uart_rxtest.py`, host-to-board bytes. Ends where the port dropped | default |
 | `run9-uart-rxtest.log` | the same, complete, with the board on a port of the host | default |
 | `run10-soak-ch21.log` | 90 x 20 s of continuous receive on channel 21 | default |
+| `run11-listen-ch18.log` | 3 x 20 s on channel 18 before transmitting | default |
+| `run12-first-frames.log` | the first 20 frames, and the receive run after them | default |
+| `run13-frames-six-variants.log` | 30 frames per variant of the front-end sequence; last line of each: what the S3 sniffed | default |
+| `run14-tone-s3-fft.log` | tone trains; `snapshot` lines are the S3's raw capture analysed on the host | default |
+| `run15-vendor-tone.log` | the vendor tone generator as reference | default |
+| `run16-start-modes-and-memory.log` | start modes, control bits, constant words, memory modes, preparation steps | default |
+| `run17-own-receiver.log` | own receiver on while transmitting; see the note for how to read it | default |
+| `run18-lanes.log` | capture of other byte lanes, engine idle and playing. No transmission | default |

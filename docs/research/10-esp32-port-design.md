@@ -12,6 +12,12 @@ Labels: **[M]** measured in M15. **[V]** read in code. **[D]** arithmetic. **[P]
 
 ## 0. Summary
 
+**Since this note was written** the first transmit tests were made
+([M15](../measurements/M15-esp32-bringup.md#transmit-2026-12-28)): the front-end sequence of section 4
+transmits, but nothing the playback engine plays was received. Sections 4 and 7 describe a transmit path
+that does not exist yet; risk 1 of section 8 has occurred. Until that is solved the rest of this design has
+no use beyond a receiver.
+
 - The portable components (`zb_phy`, `zb_mac`, `spinel`) and the boundary `rcp_radio_ops_t` stay as they are.
 - `sdr_radio` today is two things in one file: the radio loop (blocks, frames, acknowledgements, CSMA,
   commands) and the chip (registers, memory banks, front end). The proposal is to split it there, into a

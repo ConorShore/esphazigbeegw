@@ -1,0 +1,20 @@
+== baseline
+snapshot 0: strongest tone bin 10.0 dB over the median reference bin, at +992 kHz, segment 2; reference bin 18.4 dB; power of that segment 22.3 dB
+snapshot 1: strongest tone bin 10.9 dB over the median reference bin, at -977 kHz, segment 3; reference bin 15.0 dB; power of that segment 22.2 dB
+snapshot 2: strongest tone bin 10.4 dB over the median reference bin, at -1008 kHz, segment 4; reference bin 16.9 dB; power of that segment 22.5 dB
+== variant 0
+snapshot 0: strongest tone bin 11.3 dB over the median reference bin, at +977 kHz, segment 4; reference bin 18.9 dB; power of that segment 27.4 dB
+ESP32: tx variant=0 settle=25us
+ESP32: tx ch=18 variant=0 pa=0x0 bb=0x0 mode=3 count=16380: 2000 bursts, done in 2000, play avg=409us max=409us, tx_on=41us tx_off=26us, bursts this boot=2000
+== variant 1
+snapshot 0: strongest tone bin 8.3 dB over the median reference bin, at +1000 kHz, segment 6; reference bin 17.9 dB; power of that segment 22.3 dB
+ESP32: tx variant=1 settle=25us
+ESP32: tx ch=18 variant=1 pa=0x0 bb=0x0 mode=3 count=16380: 2000 bursts, done in 2000, play avg=409us max=409us, tx_on=40us tx_off=26us, bursts this boot=2000
+== variant 4
+snapshot 0: strongest tone bin 9.2 dB over the median reference bin, at +992 kHz, segment 4; reference bin 20.7 dB; power of that segment 24.4 dB
+ESP32: tx variant=4 settle=25us
+ESP32: tx ch=18 variant=4 pa=0x0 bb=0x0 mode=3 count=16380: 2000 bursts, done in 2000, play avg=409us max=409us, tx_on=38us tx_off=26us, bursts this boot=2000
+== variant 5
+snapshot 0: strongest tone bin 9.2 dB over the median reference bin, at +945 kHz, segment 4; reference bin 18.7 dB; power of that segment 23.0 dB
+ESP32: tx variant=5 settle=25us
+ESP32: tx ch=18 variant=5 pa=0x0 bb=0x0 mode=3 count=16380: 2000 bursts, done in 2000, play avg=409us max=409us, tx_on=37us tx_off=26us, bursts this boot=2000

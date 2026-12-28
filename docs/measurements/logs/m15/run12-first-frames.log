@@ -1,0 +1,29 @@
+> gain 64
+ch=15 gain=-1 (max 72) rate=16000000 heap free=143712 largest=77824
+gain=64 rxgain=40c048fc
+done
+> ch 18
+ch=18 2440 MHz
+done
+> txallow 18
+transmit probes allowed on channel 18 only
+done
+> txcfg 0 25
+tx variant=0 settle=25us
+done
+> txframe 20 0 0 230 0x5a
+txframe seq=5a amp=230 words=14120
+tx ch=18 variant=0 pa=0x0 bb=0x0 mode=3 count=14120: 20 bursts, done in 20, play avg=353us max=357us, tx_on=41us tx_off=22us, bursts this boot=20
+done
+> peek 0x3ff460a0
+peek 3ff460a0 = 0100c000
+done
+> peek 0x3ff46000
+peek 3ff46000 = 01b9b840
+done
+> listen 2000 1
+listen ch=18 gain=64 lpf=-1 2000ms: blocks=31245 samples=31999999 rate=15.9996 MS/s late_blocks=3801 lag_max=2278 seam_bad=0 stalls=0 over=1953
+listen cost: feed avg=11345 max=34450 loop avg=12180 max=44555 cycles per block (a 1024-sample block lasts 15360), statistics block overhead max=31223
+listen signal: dc=-512.0,-488.0 power=-30.0dB clip=132809/132809 gain_other=0
+listen frames: sync=0 sfd=0 good=0 bad=0 aborted=0
+done

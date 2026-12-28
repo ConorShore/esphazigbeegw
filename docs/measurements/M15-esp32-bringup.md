@@ -1,8 +1,8 @@
 # M15: radio bring-up on the original ESP32 (ESP32-DevKitC-V4)
 
-Date: 2026-12-27. All numbers measured on the board unless labelled **[calculated]** or **[inferred]**.
-Receive only: the transmit chain was never switched on. The firmware has transmit probes since the second
-session; they were not run.
+Date: 2026-12-27 (receive) and 2026-12-28 (transmit). All numbers measured on the board unless labelled
+**[calculated]** or **[inferred]**. Everything of the first day is receive only: the transmit chain was never
+switched on. The transmit tests of the second day are the section "Transmit" before "Not shown".
 
 Firmware: `firmware/bringup_esp32` (uncommitted working tree on top of `9a236b4`), ESP-IDF 6.1.1. It does
 not link the S3 radio driver; it drives the capture registers itself, following upstream esp-sdr `18edfec`.
@@ -27,8 +27,11 @@ about other networks' frames removed.
   (about 400 frames). The S3 reports them after 20 to 27 us.
 - **The place is busy.** Zigbee frames were received on 11 of the 16 channels. Channels 13, 14, 15, 17 and 18
   stayed silent for 80 s each.
-- **Not done:** error rate against a known transmitter, anything that transmits. There was no second board
-  to receive or send.
+- **Transmit: the front end works, the playback engine does not reach it.** With a second board as
+  receiver: the vendor's own tone generator and the carrier leak are received when the transmit chain is
+  switched on at the lowest gain. Nothing that the playback engine plays is received, in any of about 30
+  configurations tried. As it stands this chip cannot send a frame, so it cannot be a gateway.
+- **Not done:** error rate against a known transmitter.
 
 ## Setup
 
@@ -326,10 +329,105 @@ With 1,024-sample blocks throughout (channel 21, 218 frames): 44 / 59 / 75 us.
 - Valid FCS in these runs: 127 of 149, 53 of 58, 123 of 136, 131 of 144, and 206 of 218 with long blocks.
   Unknown senders; the default build was not run on the same frames.
 
+## Transmit (2026-12-28)
+
+Channel 18 (2440 MHz), agreed by the owner of the boards, lowest gain pair (`pa` 0, `bb` 0) throughout.
+Receiver: an ESP32-S3 board (rev v0.2, CH343 bridge) on the same host, said to be about half a metre away;
+the distance was not measured. The ESP32 was on a port of the host itself.
+
+**Before each of the two sessions:** 60 s of listening on channel 18 with both boards at once: no start
+delimiter in 3 x 20 s on the ESP32 ([log](logs/m15/run11-listen-ch18.log)), 0 frames on the S3.
+
+**Front-end sequence** (`tx_on` in the bring-up firmware, rebuilt from vendor routines,
+[research/09](../research/09-esp32-wroom-32e.md) section 3.3): gain table set to the pair, gain index
+forced, `rom_pbus_debugmode`, `ram_pbus_xpd_tx_on`, transmit clock on, receive forced off and transmit
+forced on. It takes 37 to 41 us including a settle time of 25 us; the way back takes 22 to 30 us.
+
+### What the S3 received
+
+Two detectors. With the RCP firmware 0.2.0-dev: `spinel_probe.py sniff` and the PHY counters (start
+delimiters). With `firmware/bringup`: one raw snapshot of 16,380 samples taken while the ESP32 sends a train
+of bursts, cut into 2,048-sample segments, power in 7.8 kHz bins (script not in the repository). In that
+second detector the strongest of 34 bins around the expected frequency lies 8 to 12 dB above the median
+reference bin when nothing is sent.
+
+| Sent by the ESP32 | Detector | Result |
+|---|---|---|
+| Nothing | snapshot | 22 to 23 dB per segment; strongest bin at 1 MHz 9.6 to 10.9 dB over the reference (4 snapshots) |
+| Vendor tone generator, 400 us bursts, 7 dB below full scale | snapshot | **received**: 45 dB in the segment, a line 39.4 and 39.5 dB over the reference at -59 kHz (2 of 2) |
+| Transmit chain on, playback of zeros | snapshot | a line at -62 kHz, 41 dB in its bin, segments at 28 to 29 dB: **the carrier leak** |
+| Playback: 5-octet frames, six variants of the sequence, 20 + 180 frames | sniff, PHY counters | 0 frames, 0 start delimiters |
+| Playback: 1 MHz tone, amplitude 230 of 511, four variants of the sequence | snapshot | carrier leak only; at +-1 MHz 8.3 to 11.3 dB over the reference, as with nothing sent |
+| The same with the engine started in four other ways (bit 19 held or pulsed, bits 27:20 set) | snapshot | carrier leak only |
+| The same with bits 20, 21, 20 and 21, 20 to 27 of the control set | snapshot | carrier leak only |
+| The same with `MAC_DUMP_MODE` 0, 1, 2 instead of 3 | snapshot | carrier leak only |
+| The same after `force_wifi_mode(1)`; after a reset of the front-end data path (`0x3ff450ec` bits 26:25); with all modem clocks on (`0x3ff000cc`) | snapshot | carrier leak only |
+| Playback of a constant word | snapshot | carrier leak only |
+
+Logs: [frames](logs/m15/run12-first-frames.log), [frames, six variants](logs/m15/run13-frames-six-variants.log),
+[tone](logs/m15/run14-tone-s3-fft.log), [vendor tone](logs/m15/run15-vendor-tone.log),
+[start modes, control bits, memory modes](logs/m15/run16-start-modes-and-memory.log).
+
+- The offset of -59 to -62 kHz between the boards is 24 to 25 ppm at 2440 MHz [calculated].
+- **The transmit chain works**, and at the lowest gain it is strong enough: the vendor tone arrives 22 dB
+  above the S3's noise in 16 MHz. A frame at that level would be decoded.
+- **The playback engine's samples are not in what is transmitted.** A tone, a constant and zeros give the
+  same result. The engine reports "done" after the right time in every case (409 us for 16,380 words).
+- Two snapshots showed 46 and 51 dB with broad lines 5 to 7 MHz off the centre. They did not repeat with the
+  same settings and look like other transmitters in the band [inferred].
+- With bit 19 held, the engine reported "done" only when bits 27:20 held 1; with 0, 2, 3, `0xfc` and `0xff`
+  it did not within one pass. [inferred] Bit 19 repeats the playback and bits 27:20 count the passes.
+
+### Seen on the ESP32 itself, without the S3
+
+- **The receiver does not come back** after the sequence above. A 2 s receive run right after a burst train
+  read (-512, -488) in every sample, all 132,809 sampled words clipped, no preamble lock
+  ([log](logs/m15/run12-first-frames.log)). After a reset it worked. [inferred] `ram_pbus_xpd_tx_on` sets the
+  four DC-offset registers of the front end to mid scale and the way back does not restore them; the ROM
+  routine of that name leaves them alone (variants 4 and 5 use it; the receiver was not checked after those).
+- **Capture sources.** The capture control has a source field. Values 0 to 7 all gave what looks like the
+  receiver's noise (30.5 to 32.5 dB), with the engine idle and playing, transmit chain off.
+- **Byte lanes.** `0x60033dc4` selects which four bytes of a wider bus the capture stores
+  ([log](logs/m15/run18-lanes.log)). Bytes 4 to 7 hold a slowly changing value (`0x0001903e`), 8 to 11
+  `0x08197bff`, 12 to 15 `0xa6`, 24 to 27 `0x80`, all others up to 63 zero. None was identified.
+- **The engine does touch the memory** [inferred]. In those lane captures, words 100 to 107 held captured
+  values while the engine was idle and still held the tone written before while it was playing, at every
+  lane setting: the capture did not get to write them. An earlier test with the own receiver on while
+  transmitting ([log](logs/m15/run17-own-receiver.log)) fits: with the engine playing, 3.9 % of the 4,096
+  captured words (160) behave as not written. That log's first reading, a shift of the saturated samples
+  caused by our own signal, was wrong.
+- The engine does not write to memory: sentinels in all 16,384 words survive a run in modes 1, 2 and 3.
+
+### How much was sent
+
+All on channel 18 at the lowest gain pair, in bursts of 0.35 to 0.41 ms: 200 frames, about 900 tone bursts
+10 ms apart, and 28 trains of 2,000 bursts 1 ms apart (3 s each, about a quarter of that time on air).
+About 23 s on air in total [calculated], over about two hours. No frame of another network was seen on the
+channel in the two 60 s checks; the S3's energy scan showed -57 dBm on it before any transmission, which is
+Wi-Fi.
+
+### Where that leaves the port
+
+The chip can listen and has a working transmit chain, but no way is known to put our own samples into it.
+The vendor code contains none: no library or ROM routine for this chip references `0x60033d98`, and on the
+chips that have the vendor's `dactrig` nothing else is set for it either.
+
+Not tried, in the order a second reading of the vendor code suggests:
+
+1. Timing processor reads of each memory half while the engine runs, to see which half it fetches from.
+2. `0x3ff450ec` bit 27 (the DAC rate on the S2 and S3), `0x3ff450dc` bit 29, `0x3ff450f4` bit 8,
+   `0x3ff450cc` bit 22, `0x3ff4609c` bit 27 without debug mode: front-end settings that the S2 and S3 code
+   makes and this chip's code never does.
+3. Playing while the modem transmits a real Wi-Fi frame. That occupies a Wi-Fi channel and was not agreed.
+4. The ROM's analog loop-back (`rom_loopback_mode_en`) with the power amplifier off, to test without a
+   second board.
+
+If those fail too, the engine has to be taken as not connected to the converter on this chip.
+
 ## Not shown
 
-- Any transmission, and with it: whether the playback engine drives the antenna, which memory it reads,
-  transmit gain control, the turnaround time, the acknowledgement deadline.
+- A frame of ours on air, and with it everything a gateway needs after that: which memory the engine reads,
+  chaining, transmit gain control beyond the lowest pair, the turnaround on air, the acknowledgement deadline.
 - Error rate and sensitivity, and what the analog filter does for them.
 - What the one-search-phase demodulator costs in sensitivity on this chip. On the S3 it was about 2 dB.
 - What stops the loop for 130 us about once in 20 s on a channel without frames (largest lag 2,149 and 2,202
@@ -431,5 +529,9 @@ Console at 115200 baud, one command per line, each answered with `done`:
 | `cost [snapshots] [block]` | demodulator cycles on captured samples |
 | `listen [ms] [short] [quiet]` | the continuous receive loop |
 | `rxtest bytes baud` | the board's side of `scripts/uart_rxtest.py` (set `ESPPORT`) |
-| `txallow N`, `txcfg`, `txframe`, `txtone` | **transmit.** They refuse to run until `txallow` names the channel. Not run yet |
+| `txallow N` | names the one channel on which the commands below may transmit; without it they refuse |
+| `txcfg variant [settle] [start] [bits] [memory]` | which front-end sequence, settle time in us, how the engine is started, extra control bits, `MAC_DUMP_MODE` plus 16 times a preparation step |
+| `txframe n pa bb [amp] [seq]`, `txtone n pa bb [amp] [khz]`, `txtrain ...`, `txword n pa bb word` | **transmit** from the playback engine: frames, tone bursts 10 ms or 1 ms apart, a constant word |
+| `txvt n pa bb [att] [step]` | **transmits** the vendor's tone generator in 400 us bursts |
+| `txloop source [txon] [pa] [bb] [play]`, `lanes value` | capture while the engine plays; `txon` 1 or 2 **transmits** |
 | `frames 1` | print frame contents. Other people's traffic: do not publish it |

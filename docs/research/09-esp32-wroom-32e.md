@@ -261,7 +261,7 @@ it can be a receiver but not a gateway.
 |---|---|---|
 | 1 | Does bit 17 give an endless ring? **Yes** (M15) | Continuous receive |
 | 2 | What do `MAC_DUMP_MODE` 1 and 2 select, and does the index survive a switch? **1 the upper half, 2 the lower; yes** (M15) | Continuous receive without reading live memory |
-| 3 | Is there a playback engine at `0x60033d98`? **One runs there; not shown that it transmits** (M15) | Everything beyond a receiver |
+| 3 | Is there a playback engine at `0x60033d98`? **One runs there, but nothing it plays was received although the transmit chain works** (M15) | Everything beyond a receiver |
 | 4 | Transmit gain and transmit enable without the S3's functions | Power control, turnaround time |
 | 5 | Demodulator cost on the LX6. **12,247 cycles a block, 80 %; the loop around it is late in 12 % of blocks** (M15) | Whether the default demodulator fits a block |
 | 6 | PHY tracking: the option exists (section 4); does it do on this chip what it does on the S3? | Parameters changing behind the receiver once per second |
