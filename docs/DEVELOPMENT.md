@@ -310,7 +310,8 @@ scripts/ci/coverage.sh summary            # the tables, as Markdown
 **Compile check of the pure C components for the chip** (needs ESP-IDF, not a board):
 `. scripts/env.sh && idf.py -C tests/host/target_check build`.
 
-Continuous integration runs all of these on every pull request and builds the app's container image ([section 15](#15-continuous-integration)). Run the first three
+Continuous integration runs all of these on every pull request, builds the app's container image and installs the app in a real Home Assistant
+([section 15](#15-continuous-integration)). Run the first three
 yourself before proposing a change, and the update app's tests if you touch it, `partitions.csv` or the version text.
 
 ## 10. Source layout
@@ -460,11 +461,11 @@ python scripts/uart_rxtest.py                # is your host affected by the CH34
 
 ## 15. Continuous integration
 
-GitHub Actions runs six workflows ([`.github/workflows`](../.github/workflows)) on every pull request and every push to `main`.
-A seventh one makes firmware releases ([below](#firmware-releases)). Two more run on a schedule and are no check of a pull request: one looks
+GitHub Actions runs seven workflows ([`.github/workflows`](../.github/workflows)) on every pull request and every push to `main`.
+An eighth one makes firmware releases ([below](#firmware-releases)). Two more run on a schedule and are no check of a pull request: one looks
 every day for known vulnerabilities in what the project uses ([VULNERABILITIES.md](VULNERABILITIES.md)), one compares pinned versions
 with upstream once a week ([below](#updates-of-what-the-project-pins)).
-Each step is a script in [`scripts/ci`](../scripts/ci), so the same checks run on your machine:
+Each step is a script in [`scripts/ci`](../scripts/ci), so the same checks run on your machine, except "App install":
 
 | Workflow | Checks | Locally |
 |---|---|---|
@@ -472,6 +473,7 @@ Each step is a script in [`scripts/ci`](../scripts/ci), so the same checks run o
 | Host tests | Section 9 on Linux with GCC: `ctest` with the address and undefined-behaviour sanitizers and again with the thread sanitizer; the `sdr_radio` host test as product, with `RETRY_GAP_US=3000` and in link-experiment modes 0, 1 and 3; the unit tests, the simulator and the `sdr_radio` host test (product and link-experiment mode 1) built and run with clang 18 and `-Weverything`; Zigbee2MQTT of `host/z2m` against a fake RCP; `pytest` on the host tools; `pytest` on the update app with Python 3.14, its hashed requirements and `rcp_sim` (tests that need an ESP-IDF build are skipped; they are dealt out over four parts that run side by side, each on its own runner, see `SHARD` in `tests/host/gateway_firmware/conftest.py`). The app's tests also measure their coverage, which one more job combines from the four parts, and a job of its own measures that of the C code | `scripts/ci/host-tests.sh`; the thread sanitizer, clang and the app are steps of their own: `scripts/ci/host-tests.sh tsan`, `... clang`, `... app`; coverage: section 9 |
 | Firmware | In the `espressif/idf:v6.1.1` image: `firmware/rcp`, the link-experiment images 0, 1 and 3 through `scripts/build-xp.sh` with its limit of 3,000 bytes, both bring-up projects and `tests/host/target_check`; and our components once more with the build options that are off in all of those (`scripts/ci/firmware-options.sh`, compiled and not linked). Each build job puts image size and the bytes free below `0x3FCB0000` in its summary. For `rcp` also the [bill of materials](#bills-of-materials) | `. scripts/env.sh && scripts/ci/firmware-build.sh rcp` |
 | App image | The update app's container image, built from its `Dockerfile` with the build arguments of the Home Assistant Supervisor, natively for aarch64 and amd64; then the program is started in it without network or board, and the image's [bill of materials](#bills-of-materials) is made | `scripts/ci/app-image.sh` (needs Docker; your machine's architecture only) |
+| App install | The update app in a real Home Assistant, on amd64: the Supervisor and Home Assistant Core are started on the runner, the commit is added as an app repository, the Supervisor builds and installs the app next to the official Mosquitto app, and its update entity, status sensor and enabled buttons have to appear in Core, go when the app is stopped and come back with it. What it does not test: [below](#the-app-in-a-real-home-assistant) | Not possible: it takes over the machine, so [`ha_install.py`](../scripts/ci/ha_install.py) refuses to run elsewhere |
 | Analysis | Tools that read the code without running it: cppcheck, clang-tidy and GCC's `-fanalyzer` on the C code that compiles without ESP-IDF; ruff with its security rules on Python; shellcheck; actionlint and zizmor on the workflows. CodeQL for C and Python, as a second opinion. If the container image of `analyze.sh docker` or the script changes, all but CodeQL once more in that container | `scripts/ci/analyze.sh docker` (needs Docker), or on Linux `scripts/ci/analyze.sh`. `python`, `shell` and `actions` alone also run on a Mac without Docker |
 | Fuzzing | The targets of section 9, each in a job of its own, with clang on Linux: 90 seconds each on a pull request that touches the fuzzed code and on `main`, an hour each every night; the update app's parsers for the same time | `scripts/ci/fuzz.sh run 90`, `scripts/ci/fuzz.sh python 90` |
 
@@ -482,7 +484,7 @@ Each step is a script in [`scripts/ci`](../scripts/ci), so the same checks run o
   shows up there. When a job starts to depend on a new file, add the file to `RULES` in that script; `scripts/ci/changed.py --self-test`
   runs with the lint.
 - **Branch protection requires one check per workflow:** `Firmware: result`, `Host tests: result`, `App image: result`, and the lint job
-  `Syntax and local details`. `Analysis: result` and `Fuzzing: result` have had green runs on GitHub and are not required yet (2026-12-28);
+  `Syntax and local details`. `Analysis: result`, `Fuzzing: result` and `App install: result` have had green runs on GitHub and are not required yet (2026-12-28);
   until they are, a failure there is shown but does not prevent a merge. A result job fails if a job of its workflow
   failed or was cancelled; a skipped job counts as passed. Jobs can therefore be renamed or added without touching the protection.
 - **Every finding of an analyser fails its job, except CodeQL's**, which are listed under "Security", "Code scanning" on GitHub. By GitHub's
@@ -514,7 +516,7 @@ Each step is a script in [`scripts/ci`](../scripts/ci), so the same checks run o
   below that red. shields.io and GitHub keep a picture for some minutes.
 - **There is no board in it.** Nothing is flashed and nothing is measured. A green run means that the code builds and the logic
   tests pass on Linux; a radio change still needs the measurement that [CONTRIBUTING.md](../CONTRIBUTING.md) asks for.
-- **These six upload no firmware image.** They upload reports only: sizes, an excerpt of the link map, build, test and analysis logs,
+- **These seven upload no firmware image.** They upload reports only: sizes, an excerpt of the link map, build, test and analysis logs,
   coverage data, fuzzing inputs.
   `UPLOAD_FIRMWARE_BINARIES` at the top of [`firmware.yml`](../.github/workflows/firmware.yml) is `'false'`: an image may be handed out
   only together with its source ([Licensing](LICENSING.md)), and a release does that.
@@ -530,6 +532,23 @@ Each step is a script in [`scripts/ci`](../scripts/ci), so the same checks run o
 - The compiler cache of the firmware jobs is saved by runs on `main`; a branch saves one only if it found none.
 - **The runners are Linux only.** macOS remains the system the project is developed on (sections 1 to 5), and the scripts in
   `scripts/ci` run there unchanged, except the coverage of the C code, which takes Docker there; GitHub just does not run them on macOS for you.
+
+### The app in a real Home Assistant
+
+[`app-install.yml`](../.github/workflows/app-install.yml) runs [`ha_install.py`](../scripts/ci/ha_install.py) when the app (its Markdown files
+apart), `repository.yaml` or the job itself changes. It takes about three minutes and follows the steps that the app's [DOCS.md](../host/gateway_firmware/DOCS.md) gives a user.
+
+| Real | Stood in | Not tested |
+|---|---|---|
+| Supervisor and Core, in pinned versions; the Supervisor's reading of `repository.yaml` and `config.yaml`, its build of the image, options, start and health check; its API as the app uses it; Mosquitto and the login from the Supervisor; the MQTT integration, discovery, and the entities as Core's API shows them | The repository is served by git on the runner, not by GitHub. The option `device` is a serial port of the runner with nothing behind it, because the app does not start without one. Home Assistant has its first user already, made with Core's own command instead of the welcome pages | Everything that needs a board or a Zigbee app: reading a version, stopping and starting the Zigbee app, flashing. The buttons are not pressed. aarch64, Home Assistant OS, and an update of the app from an older version |
+
+- It also fails if Core logs a warning or an error about one of the app's MQTT messages: Core drops a message that it does not like, and
+  the unit tests cannot know which it likes.
+- Supervisor and Core stay at their pinned versions only because of four settings that the script makes before the first start
+  (`start_supervisor`). Without them a Supervisor that is not the newest replaces itself, or refuses to install apps.
+- The logs of all containers are in the artifact `app-install-logs`, without tokens and passwords.
+- It needs more of other people's services than the other workflows: GitHub's and Docker's registries, the version server of Home Assistant,
+  and the app repositories that every new Supervisor fetches. If one is down, the job is red without a fault here; start it again.
 
 ### Firmware releases
 
@@ -622,6 +641,7 @@ Dependabot opens pull requests on GitHub, weekly, for releases that are at least
 | ESP-IDF, tag and digest | `scripts/ci/images/esp-idf/Dockerfile` | Dependabot | All firmware builds and the release dry run. **Needs a board**, see below |
 | Base image of the update app, digest | `host/gateway_firmware/Dockerfile` | Dependabot, new builds of the same versions only | The app's tests, image and fuzzing |
 | Python and Alpine version of that image | the same line | By hand; `pins.py` reports | The same |
+| Home Assistant Supervisor and Core that the app is installed in, tag and digest | `scripts/ci/images/home-assistant/Dockerfile` | Dependabot, both in one pull request | App install |
 | Python packages of the update app, with hashes | `host/gateway_firmware/requirements.in`, `.txt` | Dependabot | The app's tests, image and fuzzing |
 | Analysers from PyPI, with hashes | `scripts/ci/analysis/requirements.in`, `.txt` | Dependabot | All analysers |
 | pyserial and pytest of the host tools | `host/tools/requirements.txt` | Dependabot | Host tests, the app's tests |
@@ -638,17 +658,21 @@ Dependabot opens pull requests on GitHub, weekly, for releases that are at least
 
 Not pinned, so a change comes without a commit here: what the runners have installed (among it clang 18); what `apt` installs (Ninja, cppcheck, GCC 14, clang with its libFuzzer: the
 version hardly changes within an Ubuntu release; `libclang-rt-18-dev` in `fuzz.yml` carries the LLVM version of the release in its name); the packages that pytest needs; pip itself. CodeQL's version belongs to the pinned action.
+In "App install" the Supervisor itself fetches the newest Mosquitto app, its own helper containers and the `docker` image it builds with; the
+logs name their versions.
 
 - **One place for each image.** Dependabot reads neither the `container:` line of a workflow nor a script. The images are therefore in a
-  `Dockerfile` that nothing is built from, and `firmware.yml`, `release.yml`, `vulnerabilities.yml`, `release_assets.py`, `analyze.sh` and `coverage.sh` read its `FROM` line.
+  `Dockerfile` that nothing is built from, and `firmware.yml`, `release.yml`, `vulnerabilities.yml`, `release_assets.py`, `analyze.sh`, `coverage.sh` and `ha_install.py` read its `FROM` line.
 - **The lint checks the pins** (`pins.py --consistent`, offline). It fails if a workflow names an image itself, if a `Dockerfile`,
   requirements file or `package.json` has no entry in `dependabot.yml`, or if two places that must agree do not.
 - **A new ESP-IDF fails the lint on purpose**, because Dependabot's pull request is not complete: after the board check, raise the version in
   `scripts/env.sh` and sections 1 and 2 as well.
+- **A red pull request for a new Home Assistant is a warning for users of the app**: they get that version too. Look at the logs before you
+  change the script. The app's lowest version of Core, `homeassistant` in its `config.yaml`, is a different thing and stays.
 - **A new Python for the update app** is raised in its `Dockerfile`, in `host-tests.yml` (two jobs), `fuzz.yml` and in `dependabot.yml`, and `requirements.txt` is
   made again ([section 16](#rules-for-the-app)).
 - **What may be merged on green checks alone:** actions, analysers, coverage.py, the tools of the bills of materials, host tools,
-  the analysers' container, `host/z2m`, and new builds of the app's base image. Read the release notes of an action that `release.yml` uses. The app's Python packages too, except
+  the analysers' container, the Home Assistant of "App install", `host/z2m`, and new builds of the app's base image. Read the release notes of an action that `release.yml` uses. The app's Python packages too, except
   `esptool` and `pyserial`, which write the flash of a real board: run `rehearse` and `update` on a spare one first, also for a new Python.
   Users get none of the app's changes until its version is raised.
 - **What needs a board:** ESP-IDF, the radio driver and the PHY sources. The radio path depends on timing and on private functions of the
@@ -668,7 +692,8 @@ its [DOCS.md](../host/gateway_firmware/DOCS.md). `board.py` is the only module t
 
 **State (2026-12-26):** the command line tool and the app's service have updated a spare board from macOS, the service also from a test
 Home Assistant with a simulated Supervisor. Installed on a Home Assistant host, the app has made one update, to the pre-release
-0.2.0-rc.1 ([M10](measurements/M10-firmware-update.md)). No cable-pull or power-loss test was made, and one rare fault of a running firmware cannot be repaired
+0.2.0-rc.1 ([M10](measurements/M10-firmware-update.md)). Continuous integration installs the app in a real Home Assistant
+without a board ([section 15](#the-app-in-a-real-home-assistant)). No cable-pull or power-loss test was made, and one rare fault of a running firmware cannot be repaired
 by the app (M10, "Still open").
 
 ### Command line
