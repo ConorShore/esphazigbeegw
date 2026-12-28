@@ -10,6 +10,7 @@ function(zb_fuzz_target name) # <sources and libraries, separated by LIBS>
     add_executable(${t} ${t}.c ${A_SOURCES})
     target_include_directories(${t} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${A_INCLUDES})
     target_link_libraries(${t} PRIVATE ${A_LIBS})
+    zb_warnings(${t})
     if(ZB_FUZZ)
         target_link_options(${t} PRIVATE -fsanitize=fuzzer)
         return()
@@ -24,7 +25,7 @@ function(zb_fuzz_target name) # <sources and libraries, separated by LIBS>
 endfunction()
 
 zb_fuzz_target(mac_rx SOURCES ../zb_mac/mac_model.c INCLUDES ../zb_mac LIBS zb_mac zb_phy)
-zb_fuzz_target(hdlc LIBS spinel zb_phy)
+zb_fuzz_target(hdlc LIBS spinel)
 zb_fuzz_target(spinel LIBS spinel zb_mac zb_phy)
 zb_fuzz_target(demod SOURCES ../zb_phy/refmod.c INCLUDES ../zb_phy LIBS zb_mac zb_phy m)
 zb_fuzz_target(rcp_sim SOURCES ${SIM}/core.c ${SIM}/air.c ${SIM}/radio.c ${SIM}/peer.c

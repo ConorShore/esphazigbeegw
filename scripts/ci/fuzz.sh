@@ -16,7 +16,10 @@
 # Targets: mac_rx hdlc spinel demod rcp_sim. New inputs collect in build/ci-fuzz-corpus and are used by the next run.
 # Logs go to build/ci-report/fuzz, crashes to build/ci-report/fuzz/crashes. To keep a crash as a regression test, copy
 # it to tests/host/fuzz/corpus/<target>/regress-<what>. FUZZ_SEED: seed of the Python run, default the time.
+# Compiler warnings are errors, and a compiler the code has not been checked with stops the configuration
+# (firmware/warnings/README.md). ZB_WERROR=off to go on with another version of LLVM.
 set -eu
+export ZB_WERROR="${ZB_WERROR:-on}"
 cd "$(dirname "$0")/../.."
 ROOT=$(pwd)
 WHAT=${1:-}
@@ -32,7 +35,7 @@ programs() { # the --target options for all fuzz programs
 }
 
 do_regress() {
-    cmake -S tests/host -B build/ci-fuzz-replay -G Ninja > "$REPORT/regress-build.log"
+    cmake -S tests/host -B build/ci-fuzz-replay -G Ninja -DZB_WERROR="$ZB_WERROR" > "$REPORT/regress-build.log"
     # shellcheck disable=SC2046  # a list of words
     cmake --build build/ci-fuzz-replay $(programs) >> "$REPORT/regress-build.log" ||
         { cat "$REPORT/regress-build.log"; exit 1; }
@@ -40,7 +43,8 @@ do_regress() {
 }
 
 do_build() {
-    cmake -S tests/host -B build/ci-fuzz -G Ninja -DCMAKE_C_COMPILER="$CC" -DZB_FUZZ=ON > "$REPORT/build.log"
+    cmake -S tests/host -B build/ci-fuzz -G Ninja -DCMAKE_C_COMPILER="$CC" -DZB_FUZZ=ON \
+        -DZB_WERROR="$ZB_WERROR" > "$REPORT/build.log"
     # shellcheck disable=SC2046  # a list of words
     cmake --build build/ci-fuzz $(programs) >> "$REPORT/build.log" || { cat "$REPORT/build.log"; exit 1; }
 }
@@ -108,11 +112,12 @@ do_python() { # <seconds>
     [ -x "$d/bin/python" ] || python3 -m venv "$d"
     "$d/bin/python" -m pip install --quiet --disable-pip-version-check --require-hashes \
         -r host/gateway_firmware/requirements.txt
-    "$d/bin/python" -m pip install --quiet --disable-pip-version-check pytest # as in host-tests.sh
+    "$d/bin/python" -m pip install --quiet --disable-pip-version-check pytest \
+        -c host/tools/requirements.txt # as in host-tests.sh
     mkdir -p "$REPORT/crashes/python"
     status=0
     FUZZ_SECONDS=$1 FUZZ_SEED=${FUZZ_SEED:-$(date +%s)} FUZZ_CRASHES=$REPORT/crashes/python \
-        "$d/bin/python" -m pytest tests/host/gateway_firmware/test_fuzz.py -p no:cacheprovider -s \
+        PYTHONWARNINGS=error "$d/bin/python" -W error -m pytest -W error tests/host/gateway_firmware/test_fuzz.py -p no:cacheprovider -s \
         > "$REPORT/python.log" 2>&1 || status=$?
     grep -E '^(fuzz |=+ .* in |E  )' "$REPORT/python.log" || true
     rmdir "$REPORT/crashes/python" 2> /dev/null || true
@@ -129,7 +134,7 @@ do_coverage() {
     profdata=$(llvm llvm-profdata)
     cov=$(llvm llvm-cov)
     [ -n "$profdata" ] && [ -n "$cov" ] || { echo "coverage: no llvm-profdata or llvm-cov" >&2; exit 1; }
-    cmake -S tests/host -B "$b" -G Ninja -DCMAKE_C_COMPILER="$CC" -DZB_SANITIZE= \
+    cmake -S tests/host -B "$b" -G Ninja -DCMAKE_C_COMPILER="$CC" -DZB_SANITIZE= -DZB_WERROR="$ZB_WERROR" \
         -DCMAKE_C_FLAGS="-fprofile-instr-generate -fcoverage-mapping" > "$REPORT/coverage-build.log"
     # shellcheck disable=SC2046  # a list of words
     cmake --build "$b" $(programs) >> "$REPORT/coverage-build.log" || { cat "$REPORT/coverage-build.log"; exit 1; }

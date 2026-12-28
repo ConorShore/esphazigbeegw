@@ -12,6 +12,9 @@ Leave out network keys, hardware addresses and other people's radio traffic.
 
 This is a hobby project in the state of a proof of concept. There is no promised time for an answer and no reward.
 
+A published vulnerability in somebody else's code that the project uses (ESP-IDF, Python packages, the base image of the update app) is
+watched for separately: [docs/VULNERABILITIES.md](docs/VULNERABILITIES.md).
+
 ## Supported versions
 
 Only the newest firmware release, the newest version of the update app, and the branch `main`.

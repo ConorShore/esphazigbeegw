@@ -1,7 +1,7 @@
 # Known vulnerabilities in what the project uses
 
 How a published vulnerability in somebody else's code that this project ships or builds with is found, and what happens then. Reporting a
-vulnerability in the project itself is the subject of the security policy (`SECURITY.md`).
+vulnerability in the project itself is the subject of the security policy ([SECURITY.md](../SECURITY.md)).
 
 ## What is watched, and by whom
 

@@ -60,7 +60,15 @@ static inline void fuzz_bytes(fuzz_in_t *in, uint8_t *out, size_t n)
         out[i] = fuzz_u8(in);
 }
 
-/** A heap block of exactly n octets, so that the address sanitizer sees an access one octet outside. */
+/**
+ * A heap block of exactly n octets, so that the address sanitizer sees an access one octet outside.
+ * Apple's clang says of it that it "might be an allocator wrapper" and wants it marked for Apple's typed allocator.
+ * It is one on purpose, and a test program; switched off for this function alone. No other compiler has the warning.
+ */
+#if defined(__clang__)
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wallocator-wrappers"
+#endif
 static inline void *fuzz_alloc(size_t n)
 {
     void *p = malloc(n ? n : 1);
@@ -68,5 +76,8 @@ static inline void *fuzz_alloc(size_t n)
         abort();
     return p;
 }
+#if defined(__clang__)
+#pragma clang diagnostic pop
+#endif
 
 #endif /* ZB_FUZZ_H */

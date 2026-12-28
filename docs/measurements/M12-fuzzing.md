@@ -15,7 +15,8 @@
 
 ## Setup
 
-- Base commit `7d57638`, plus the targets and the fix that this note is committed with.
+- Base commit `7d57638`, plus the targets and the fix that this note is committed with. The numbers are from before the work on compiler
+  warnings ([M13](M13-compiler-warnings.md)), which changed casts and `default` labels in the fuzzed sources; the long runs were not repeated after it.
 - C targets: Docker container on an Apple silicon Mac, Ubuntu 24.04 for aarch64, clang 18.1.3 with libFuzzer, `-fsanitize=address,undefined`.
   Components compiled as for the unit tests (`RelWithDebInfo`), not with the compiler or options of the chip.
 - Update app: Python 3.14.6 on macOS, no additional packages. Atheris was not tried.
@@ -174,4 +175,5 @@ text; and a negative number packed as unsigned.
   length and the source-match tables there are explicit checks instead, for other struct members there are none.
 - Raw samples (`demod`) found nothing that the frame target did not. At about 150 executions per second it is also by far the slowest.
 - The fake GitHub answers at once and completely: slow or broken connections are left to the unit tests. TLS and Python's own HTTP and JSON code are not targets.
-- The workflow `fuzz.yml` has not run on GitHub yet.
+- On GitHub the workflow `fuzz.yml` has passed its short runs on the pull request (2026-12-27). The nightly run of an hour, and with it the
+  keeping of found inputs from one night to the next, has not taken place yet.
