@@ -89,7 +89,9 @@ extern void ram_chip_i2c_writeReg(unsigned, unsigned, unsigned, unsigned);
 #define FRONT_END_US 70u    /* the switch to transmit takes up to 56 us, 25 of them settling */
 #define CHIP_CYCLES 120u    /* 0.5 us */
 #define TONE_STEPS 13u      /* 506 kHz: a quarter turn per chip needs 500 */
-#define TONE_ATT_Q2 28u     /* 7 dB below full scale */
+#define TONE_ATT_Q2 ((unsigned)CONFIG_SDR_RADIO_ESP32_TONE_ATT_Q2)
+#define TX_PA ((uint16_t)CONFIG_SDR_RADIO_ESP32_TX_PA)
+#define TX_BB ((uint16_t)CONFIG_SDR_RADIO_ESP32_TX_BB)
 #define TX_DBM_ESTIMATE (-45) /* UNVERIFIED-HW: from the level a second board showed at half a metre */
 
 /* dBm = 10 log10(LSB^2) + offset - slope * (gain index - 64). Slope from the noise sweep of M15, 0.87 dB per
@@ -199,7 +201,7 @@ static uint32_t rng(void *ctx)
     return g.rnd = x;
 }
 
-/* One level only: the lowest gain pair of the vendor's table. Anything above it needs a level agreed. */
+/* One level per build: the gain pair and tone level of the configuration, by default the lowest. */
 int sdr_tx_step_dbm(int step)
 {
     (void)step;
@@ -232,7 +234,7 @@ static void gain_force(void)
     esp_rom_delay_us(2);
 }
 
-/* Receive to transmit in work mode, lowest gain pair. After the debug-mode sequence of the vendor's test
+/* Receive to transmit in work mode, at the gain pair of the build (the lowest unless configured). After the debug-mode sequence of the vendor's test
  * code the converter stays idle until a retune; after this one the receiver comes back (M15). */
 static void tx_on(void)
 {
@@ -240,11 +242,11 @@ static void tx_on(void)
     rom_stop_tx_tone(0);
     g.gain_en_saved = force_tx_gain_en;
     force_tx_gain_en = 1;
-    set_tx_gain_table(0, 0);
+    set_tx_gain_table(TX_PA, TX_BB);
     const uint32_t fg = rd(FE_GAIN);
     wr(FE_GAIN, (fg & ~(0xffu << 10)) | (((fg >> 18) & 0xffu) << 10));
     wr(FE_GAIN, rd(FE_GAIN) | 2u);
-    ram_pbus_xpd_tx_on(0, 0);
+    ram_pbus_xpd_tx_on(TX_PA, TX_BB);
     ram_set_txclk_en(1);
     wr(FE_CTRL, (rd(FE_CTRL) & ~0xf00u) | 0xe00u);
     esp_rom_delay_us(25);

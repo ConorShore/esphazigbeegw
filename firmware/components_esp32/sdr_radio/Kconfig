@@ -10,6 +10,29 @@ menu "SDR radio (802.15.4 on the Wi-Fi front end of the original ESP32)"
             fail and no acknowledgement is sent. 0 makes a receive-only build. Set it to a channel you
             may use where the board is.
 
+    config SDR_RADIO_ESP32_TONE_ATT_Q2
+        int "Transmit: tone level below full scale, in quarter dB"
+        range 0 80
+        default 28
+        help
+            The transmitter is the vendor's tone generator. 28 (7 dB below full scale) is the level of the
+            first measurements; 0 is full scale, 7 dB more at a second board
+            (docs/measurements/M16-esp32-rcp.md).
+
+    config SDR_RADIO_ESP32_TX_PA
+        int "Transmit: RF gain code of the vendor's table (0 = lowest)"
+        range 0 127
+        default 0
+        help
+            Not calibrated. Raise it only to a level measured at a second board and agreed for the place.
+
+    config SDR_RADIO_ESP32_TX_BB
+        int "Transmit: baseband gain code of the vendor's table (0 = lowest)"
+        range 0 255
+        default 0
+        help
+            Not calibrated; as above.
+
     config SDR_RADIO_RX_GAIN
         int "Fixed receive gain index"
         range 0 72

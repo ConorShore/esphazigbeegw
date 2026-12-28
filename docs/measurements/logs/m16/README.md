@@ -11,3 +11,4 @@ are the counters that the firmware of the sending side reports every 30 s. Per-f
 | `run3-frames-to-the-s3.log` | 200 frames from the ESP32 to the S3 without acknowledgement request |
 | `run4-acknowledged-both-ways.log` | frames with acknowledgement request in both directions, two builds |
 | `run5-spectrum.log`, `run5-spectrum.csv` | spectrum of the ESP32's signal from raw snapshots of the S3 |
+| `run6-level-steps.log` | the tone level raised in steps, level at the S3 after each |

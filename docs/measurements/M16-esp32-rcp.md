@@ -125,6 +125,50 @@ segments of 512 samples lay inside a frame, 52 held noise only. Hann window, 31 
 - A first attempt with frames sent through the RCP firmware caught a frame in 1 snapshot of 30, and that
   one was another transmitter 6.7 MHz off. It is not used.
 
+## Raising the level (2026-12-29)
+
+Agreed by the owner: on channel 18, step by step, until the S3 reads the ESP32 as strongly as the ESP32
+reads the S3, and no further. Reference, taken first: the ESP32 firmware reports the S3's frames at
+-56 dBm (275 of 300; -59 at the lowest). Each step: 100 frames of 20 octets from the bring-up firmware
+with the work-mode sequence, level at the S3 as sniffer ([log](logs/m16/run6-level-steps.log)).
+
+| Tone below full scale | Gain pair | Received | Level at the S3, median (lowest to highest) |
+|---|---|---|---|
+| 7 dB (the level of everything above) | lowest | 100 | -70 dBm (-103 to -61) |
+| 5 dB | lowest | 100 | -69 dBm |
+| 3 dB | lowest | 99 | -66 dBm |
+| 1 dB | lowest | 99 | -65 dBm |
+| 0 dB, full scale | lowest | 100 | **-63 dBm** (-95 to -60) |
+
+- The tone generator's level gives 7 dB, as its register says. **7 dB are still missing to the S3's
+  -56 dBm**, and they have to come from the gain pair.
+- **The steps of the gain pair were not made.** The session's permission check stopped them, because the
+  agreement to raise the gain had reached it only through another session. They wait for the owner's word
+  in this session. The same holds for a repeat of the frame and acknowledgement counts at a raised level.
+- The driver has build options for the tone level and the gain pair
+  (`CONFIG_SDR_RADIO_ESP32_TONE_ATT_Q2`, `_TX_PA`, `_TX_BB`); their defaults are the level of the
+  measurements above. The board on the bench has that default build.
+- One run of the step script failed before it reached either board (its shell lacked the Python
+  environment); nothing was sent in it.
+
+## Flash layout: decided
+
+The owner chose two update slots of 1,984 KiB (option A of
+[research/10](../research/10-esp32-port-design.md), section 6), as the bench build already had:
+`firmware/rcp_esp32/partitions.csv`, slots at `0x10000` and `0x200000`. The image fills 34 % of one. What
+the update app, the manifest and the release files need for a second board type is not done.
+
+## Prepared for a first pairing
+
+Nothing was transmitted for this, and no network was formed.
+
+| Item | State |
+|---|---|
+| Host stack | Zigbee2MQTT 2.14.4 with the `zoh` adapter, as in [host/README.md](../../host/README.md), installed with `npm ci` in `host/z2m` under Node 24. Its hardware-free test passes: 8 of 8 checks of `smoke.mjs` |
+| Why this route | ZHA through Ziggurat is the route on which devices were joined before, but it needs a Home Assistant of its own; this one runs on the bench computer alone. **No device has been joined through Zigbee2MQTT in this project yet**, with either chip |
+| Configuration | In an ignored folder with a fresh network key and PAN ID: channel 18, the ESP32's serial port directly (its bridge showed no write corruption, M15), frontend on 127.0.0.1:8080, the bundled broker on 127.0.0.1:1883. Both ports were free |
+| Not done | Starting it. That forms a network: the ESP32 then transmits on channel 18 for as long as it runs, which is more than the short tests agreed so far |
+
 ## The S3 image
 
 `firmware/rcp` built twice in one directory, from `main` at `97e1c13` and from this branch at `8d548dc`,
@@ -167,8 +211,8 @@ power on the same channel: about 2,200 frames and 1,700 acknowledgements.
   and no further. That is the level of the gateway already in use, measured rather than taken from the
   vendor's table. It needs the owner's agreement for the level and the channel.
 - **A Zigbee device and a host** for the first pairing, on a channel agreed for it.
-- **A decision on the flash layout** ([research/10](../research/10-esp32-port-design.md), section 6). The
-  bench build uses option A's table.
+- The owner's word in this session for the two steps that are prepared: the gain pair, and forming a
+  network for a pairing.
 - Merging the two radio loops into one with a chip layer, which changes the S3 image and so needs its own
   round of the S3 measurements.
 
