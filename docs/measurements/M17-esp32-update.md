@@ -1,5 +1,8 @@
 # M17: the update app on the ESP32-DevKitC-V4 (2026-12-28/29)
 
+**Added on 2026-12-29:** the ESP32-S3 board of this note is an ESP32-S3-DevKit N16R8 (hardware address ending in 36bc), not the
+Waveshare ESP32-S3-LCD-1.28. The app takes it for that board, because it tells boards apart by chip and flash size.
+
 ## Verdict
 
 - **The update app updates the ESP32-DevKitC-V4 through its ROM loader**, with the same serial sequence as

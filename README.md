@@ -36,13 +36,22 @@ flowchart LR
 | Zigbee2MQTT | Starts and forms a network. No device paired yet |
 | Range, many devices, long runs | Not tested |
 
-All of this comes from one board and two devices. The details, the numbers and the known limits are in
+The Zigbee results come from one kind of board, the Waveshare ESP32-S3-LCD-1.28, and two devices. The details, the numbers and the known limits are in
 [Status and known limits](docs/STATUS.md).
 
 ## Getting started
 
-You need a **Waveshare ESP32-S3-LCD-1.28**, a USB data cable, Home Assistant OS, and a computer for the first installation. Each step
-is described in full in the [Home Assistant guide](docs/HOME-ASSISTANT.md).
+You need an ESP32-S3 board, a USB data cable, Home Assistant OS, and a computer for the first installation. Each step is described in
+full in the [Home Assistant guide](docs/HOME-ASSISTANT.md).
+
+**The board.** Tested in Home Assistant: the **Waveshare ESP32-S3-LCD-1.28**. The released firmware also runs unchanged on the
+**ESP32-S3-DevKit N16R8**, tested with two of them on a Mac only and without a Zigbee device. Another ESP32-S3 board needs at least:
+
+- 16 MB of quad SPI flash; PSRAM is not used;
+- a USB-UART bridge on UART0 (GPIO43 and GPIO44) that works at 921600 baud. The chip's own USB port is not supported;
+- a reset and boot circuit on the bridge's DTR and RTS lines, for updates without pressing buttons.
+
+[All requirements, and what was tested](docs/HOME-ASSISTANT.md#supported-boards-and-minimum-requirements).
 
 ### 1. Put the firmware on the board
 

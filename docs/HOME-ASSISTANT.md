@@ -8,6 +8,7 @@ concept: use it for a test network, not for one your home depends on.
 
 - [How the parts fit together](#how-the-parts-fit-together)
 - [What you need](#what-you-need)
+  - [Supported boards and minimum requirements](#supported-boards-and-minimum-requirements)
 - [1. Put the firmware on the board](#1-put-the-firmware-on-the-board)
 - [2. Plug the board into Home Assistant](#2-plug-the-board-into-home-assistant)
 - [3. Install the Ziggurat app](#3-install-the-ziggurat-app)
@@ -54,7 +55,7 @@ inside the board.
 
 | | |
 |---|---|
-| Board | **Waveshare ESP32-S3-LCD-1.28**. No other board has been tested |
+| Board | **Waveshare ESP32-S3-LCD-1.28**, or another ESP32-S3 board that meets the [minimum requirements](#supported-boards-and-minimum-requirements). Only the Waveshare board has been tested with Home Assistant |
 | Cable | A USB data cable |
 | Home Assistant | Home Assistant OS on `aarch64` or `amd64`. Tested on a Raspberry Pi 5 with Home Assistant 2026.12.3 and Home Assistant OS 18.5 |
 | For the Ziggurat app | Home Assistant 2026.11.0b0 or newer |
@@ -63,6 +64,44 @@ inside the board.
 | A backup | A recent Home Assistant backup, before you change anything |
 
 Ziggurat calls itself beta and its app experimental.
+
+### Supported boards and minimum requirements
+
+The firmware does not need the Waveshare board. It uses the ESP32-S3 itself, its flash and one serial port, and nothing else on the board:
+no display, no motion sensor, no other pin. There is one set of files for the ESP32-S3. The files, and the board name that the update app
+shows in Home Assistant, are those of the Waveshare ESP32-S3-LCD-1.28. A generic board that meets the requirements uses the same files and
+is shown under that name.
+
+**What was tested.** Everything not listed here is untested, and so is every other board.
+
+| | Waveshare ESP32-S3-LCD-1.28 | ESP32-S3-DevKit N16R8, two boards |
+|---|---|---|
+| Hardware | ESP32-S3 revision v0.2, 16 MB flash, 2 MB PSRAM, CH343P bridge | ESP32-S3 revision v0.2, 40 MHz crystal, 16 MB quad flash (3.3 V), 8 MB PSRAM, bridge of the CH343 family with the same USB ID `1A86:55D3` |
+| Released firmware, unchanged | Yes | Yes, on one of the two: 0.2.0-rc.2 and 0.2.0 ([M18](measurements/M18-release-0.2.0.md)) |
+| Frames sent and received | Yes, with Zigbee devices | Yes, between the two boards: 20 of 20 each way ([M18](measurements/M18-release-0.2.0.md)). The timing of acknowledgements was measured on one of them ([M13](measurements/M13-compiler-warnings.md#on-a-board-2026-12-28)) |
+| Update tool, without pressing a button | Yes | Yes, from a Mac with the command line |
+| A Zigbee device joined | Yes | **Not tested** |
+| Plugged into a Home Assistant machine (Linux) | Yes | **Not tested** |
+| Update from the card in Home Assistant | Yes | **Not tested** |
+| Range | Not tested | Not tested |
+
+**What a board needs.** "Firmware" means that the released firmware does not work without it, "update app" that the
+[firmware update app](../host/gateway_firmware/DOCS.md) does not.
+
+| Part | Minimum | Needed by | Notes |
+|---|---|---|---|
+| Chip | ESP32-S3 | Firmware, update app | The firmware uses both cores, one for the radio alone. The image accepts chip revisions v0.0 to v0.99; only v0.2 was tested |
+| Flash size | 16 MB | Firmware, update app | The image is built for 16 MB and by the source of ESP-IDF does not start on a smaller flash (not tried), although its partition table ends at about 6.1 MB. The update app accepts exactly 16 MB, not more. A build for another size is not tested |
+| Flash type | Quad SPI, at 80 MHz | Firmware | Octal flash is not configured and not tested |
+| Flash protection | No secure boot, no flash encryption | Update app | It refuses a protected chip |
+| PSRAM | None | – | The firmware leaves PSRAM off. Boards with 2 MB and 8 MB were tested. Nothing in the source needs it, but a board without PSRAM was **not tested** |
+| Crystal | 40 MHz | Firmware | The only frequency that the build tools support for this chip |
+| Serial connection | A USB-UART bridge on UART0: GPIO43 is the chip's transmit pin, GPIO44 its receive pin. 921600 baud, 8N1, no flow control | Firmware, update app | Only bridges with the USB ID `1A86:55D3` were tested with an ESP32-S3. Nothing else on the board may drive these two pins |
+| The chip's own USB port (GPIO19 and GPIO20) | **Not supported** | – | The firmware talks on UART0 only, so the gateway does not answer there. On a board with two USB sockets use the one that leads to the bridge |
+| Reset and boot circuit | The bridge's DTR and RTS lines drive reset and GPIO0, in the [usual two-transistor circuit](research/03-waveshare-board.md#auto-download-circuit) | Update app | The app starts the chip's boot loader this way and has no other. For the first installation over the cable, BOOT and RESET buttons do as well |
+| Antenna | One for 2.4 GHz | Firmware | Signal strength and transmit power are uncalibrated on every board. There are no range figures and no calibration data for any board, and another antenna or layout can change both reception and what is transmitted |
+| Power | A 3.3 V supply on the board that holds when the radio starts | Firmware | Current was not measured. If a board restarts again and again, suspect the supply first |
+| Computer or Home Assistant machine | A driver that shows the bridge as a serial device | Update app, Ziggurat | For `1A86:55D3` macOS and Home Assistant OS have one built in. On macOS use the paced tools: see step 1. Other bridges are not tested with an ESP32-S3 |
 
 ## 1. Put the firmware on the board
 

@@ -12,7 +12,9 @@ an update has not been tested.
 
 You need:
 
-- a Waveshare ESP32-S3-LCD-1.28 or an ESP32-DevKitC-V4 (4 MB of flash) that already runs firmware from this project and is used by the **Ziggurat Zigbee Server** app;
+- a Waveshare ESP32-S3-LCD-1.28, another ESP32-S3 board that meets the
+  [minimum requirements](https://github.com/ConorShore/esphazigbeegw/blob/main/docs/HOME-ASSISTANT.md#supported-boards-and-minimum-requirements),
+  or an ESP32-DevKitC-V4 (4 MB of flash), that already runs firmware from this project and is used by the **Ziggurat Zigbee Server** app;
 - the **Mosquitto broker** app and the MQTT integration.
 
 The app has the role "manager", because it must stop and start the Ziggurat app. That role allows much more: control of other apps, backups,

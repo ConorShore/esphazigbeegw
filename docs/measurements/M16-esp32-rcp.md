@@ -3,6 +3,9 @@
 Date: 2026-12-28. All numbers measured on the boards unless labelled **[calculated]** or
 **[inferred]**. Background: [M15](M15-esp32-bringup.md), which found the way to transmit on this chip.
 
+**Added on 2026-12-29:** the ESP32-S3 peer is an ESP32-S3-DevKit N16R8 (hardware address ending in 36bc), not the Waveshare
+ESP32-S3-LCD-1.28.
+
 ## Verdict
 
 - **The gateway firmware runs on the ESP32-DevKitC-V4.** The same program as on the ESP32-S3, with a radio
