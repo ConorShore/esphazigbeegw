@@ -678,7 +678,8 @@ Dependabot opens pull requests on GitHub, weekly, for releases that are at least
 | Python 3.12 and Node 24 of the jobs | `host-tests.yml`, `lint.yml`, `host/z2m/package.json` | By hand; `pins.py` reports | The host tests |
 
 Not pinned, so a change comes without a commit here: what the runners have installed (among it clang 18); what `apt` installs (Ninja, cppcheck, GCC 14, clang with its libFuzzer: the
-version hardly changes within an Ubuntu release; `libclang-rt-18-dev` in `fuzz.yml` carries the LLVM version of the release in its name); the packages that pytest needs; pip itself. CodeQL's version belongs to the pinned action.
+version hardly changes within an Ubuntu release; `libclang-rt-18-dev` in `fuzz.yml` carries the LLVM version of the release in its name); the packages that pytest needs; pip itself; the Alpine packages that the update app's
+`Dockerfile` raises, which have a lowest version only (see below). CodeQL's version belongs to the pinned action.
 In "App install" the Supervisor itself fetches the newest Mosquitto app, its own helper containers and the `docker` image it builds with; the
 logs name their versions.
 
@@ -692,6 +693,12 @@ logs name their versions.
   change the script. The app's lowest version of Core, `homeassistant` in its `config.yaml`, is a different thing and stays.
 - **A new Python for the update app** is raised in its `Dockerfile`, in `host-tests.yml` (two jobs), `fuzz.yml` and in `dependabot.yml`, and `requirements.txt` is
   made again ([section 16](#rules-for-the-app)).
+- **The Alpine packages in the update app's `Dockerfile`** (`apk add`, eight of them since app 0.1.3) are corrections that its base image does not
+  have yet. Each has a lowest version, because Alpine keeps no older build to pin. The list is changed by hand, and nothing reports
+  that a line should be raised or can go: Dependabot and `pins.py` do not read them, and the daily search for vulnerabilities stays green
+  when Alpine corrects one of these packages again ([why](VULNERABILITIES.md#what-to-do-with-a-finding)). So look at them with every new
+  build of the base image: `docker run --rm --entrypoint apk IMAGE list -I` prints the versions in it, and a line whose version it has
+  reached can go. A raised line reaches users only with a new version of the app.
 - **What may be merged on green checks alone:** actions, analysers, coverage.py, the tools of the bills of materials, host tools,
   the analysers' container, the Home Assistant of "App install", `host/z2m`, and new builds of the app's base image. Read the release notes of an action that `release.yml` uses. The app's Python packages too, except
   `esptool` and `pyserial`, which write the flash of a real board: run `rehearse` and `update` on a spare one first, also for a new Python.
