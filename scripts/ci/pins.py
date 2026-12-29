@@ -96,6 +96,18 @@ def not_above(name):
     return find(rf"dependency-name: {name}\n +versions: \['> ([\d.]+)'\]", DEPENDABOT_YML)
 
 
+def home_assistant_ignored(dependabot):
+    """The active lines of the list of versions that Dependabot ignores for home-assistant/*, in the entry for the folder
+    of that Dockerfile. Empty if the list is anywhere else, is a comment, or is written in another way."""
+    folder = HOME_ASSISTANT.rpartition("/")[0]
+    for entry in re.split(r"^(?=  - )", dependabot, flags=re.M):
+        if entry.startswith(f"  - package-ecosystem: docker\n    directory: /{folder}\n"):
+            m = re.search(r"^    ignore:\n(?: +#.*\n)*      - dependency-name: home-assistant/\*\n        versions:\n"
+                          r"((?: {10}[-#].*\n)*)", entry, re.M)
+            return m.group(1).splitlines() if m else []
+    return []
+
+
 def home_assistant_faults(dockerfile, dependabot):
     """What is wrong with the pinned Home Assistant, from the text of both files. Dependabot has proposed a nightly build
     of Core, and all checks were green with it."""
@@ -106,10 +118,11 @@ def home_assistant_faults(dockerfile, dependabot):
     if len(tags) != 2 or len(core) != 1:
         return [*wrong, f"{HOME_ASSISTANT} does not name one Supervisor and one Core"]
     pinned = re.match(r"(\d{4})\.(\d{1,2})\.", core[0])
+    ignored = home_assistant_ignored(dependabot)
     for ahead in (1, 2, 3) if pinned else ():  # nightly builds are up to two releases ahead
         years, month = divmod(int(pinned[2]) - 1 + ahead, 12)
         release = f"{int(pinned[1]) + years}.{month + 1}.0"
-        if f"- '>= {release}.a, < {release}'\n" not in dependabot:
+        if f"          - '>= {release}.a, < {release}'" not in ignored:
             wrong.append(f"{DEPENDABOT_YML}: the entry for Home Assistant does not ignore what comes before {release}. "
                          f"Continue its list: '>= {release}.a, < {release}'")
     return wrong
@@ -342,10 +355,13 @@ def consistent():
 def self_test():
     hold = ("26", "a reason")
 
-    def faults(core, supervisor="2026.12.4", months=("2026.12", "2027.1", "2027.2", "2027.3")):
+    def faults(core, supervisor="2026.12.4", months=("2026.12", "2027.1", "2027.2", "2027.3"), change=("", "")):
+        entry = (f"  - package-ecosystem: docker\n    directory: /{HOME_ASSISTANT.rpartition('/')[0]}\n    ignore:\n      # why\n"
+                 "      - dependency-name: home-assistant/*\n        versions:\n"
+                 + "".join(f"          - '>= {m}.0.a, < {m}.0'\n" for m in months))
         return len(home_assistant_faults(
             f"FROM ghcr.io/x/amd64-hassio-supervisor:{supervisor}@sha256:0\nFROM ghcr.io/x/qemux86-64-homeassistant:{core}@sha256:0\n",
-            "".join(f"          - '>= {m}.0.a, < {m}.0'\n" for m in months)))
+            entry.replace(*change)))
     cases = [
         (version("v6.1.1") > version("v6.1"), True),
         (version("v6.2-beta1"), None),
@@ -367,6 +383,13 @@ def self_test():
         (faults("latest"), 1),
         (faults("2027.1.0"), 1),  # the list ends one month too early
         (faults("2026.12.4", months=()), 3),
+        # The list is there, but Dependabot would not go by it
+        (faults("2026.12.4", change=("- '>= 2027.2", "# - '>= 2027.2")), 1),
+        (faults("2026.12.4", change=("          - '>=", "#          - '>=")), 3),
+        (faults("2026.12.4", change=("home-assistant/*", "nothing/*")), 3),
+        (faults("2026.12.4", change=("    ignore:", "    allow:")), 3),
+        (faults("2026.12.4", change=("    ignore:", "  - package-ecosystem: npm\n    ignore:")), 3),
+        (faults("2026.12.4", change=("images/home-assistant", "images/analysis")), 3),
     ]
     wrong = [f"case {i}: {got!r}, expected {want!r}" for i, (got, want) in enumerate(cases) if got != want]
     for line in wrong:
