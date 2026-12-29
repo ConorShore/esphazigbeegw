@@ -125,7 +125,8 @@ From a release, without building anything:
 
 1. Open the [releases](https://github.com/ConorShore/esphazigbeegw/releases) and download `esphazigbeegw-factory-<version>.zip` and
    `SHA256SUMS`. Take the one marked "Latest". Those marked "Pre-release" are test versions.
-2. Check the download: `sha256sum -c SHA256SUMS --ignore-missing`.
+2. Check the download: `sha256sum -c SHA256SUMS --ignore-missing`. This finds damage only, because the sums come from the same place as the file. The
+   update app also checks who made the firmware; on this way nobody does.
 3. Install [esptool](https://github.com/espressif/esptool), for example with `pip install esptool`.
 4. Unpack the archive. In the unpacked folder run
 

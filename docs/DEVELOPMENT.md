@@ -479,10 +479,10 @@ Each step is a script in [`scripts/ci`](../scripts/ci), so the same checks run o
 
 | Workflow | Checks | Locally |
 |---|---|---|
-| Lint | `sh -n` on shell scripts, Python compiled without running it and with warnings as errors, `node --check`, the check that no build file or source escapes the warning rule ([section 17](#17-compiler-warnings)), and the guard below | `scripts/ci/lint.sh` |
+| Lint | `sh -n` on shell scripts, Python compiled without running it and with warnings as errors, `node --check`, the check that no build file or source escapes the warning rule ([section 17](#17-compiler-warnings)), the guard below, and that no private key is in the tree and no workflow but `release.yml` names the [release key](#the-release-key) | `scripts/ci/lint.sh` |
 | Host tests | Section 9 on Linux with GCC: `ctest` with the address and undefined-behaviour sanitizers and again with the thread sanitizer; the `sdr_radio` host test as product, with `RETRY_GAP_US=3000` and in link-experiment modes 0, 1 and 3; the unit tests, the simulator and the `sdr_radio` host test (product and link-experiment mode 1) built and run with clang 18 and `-Weverything`; Zigbee2MQTT of `host/z2m` against a fake RCP; `pytest` on the host tools; `pytest` on the update app with Python 3.14, its hashed requirements and `rcp_sim` (tests that need an ESP-IDF build are skipped; they are dealt out over four parts that run side by side, each on its own runner, see `SHARD` in `tests/host/gateway_firmware/conftest.py`). The app's tests also measure their coverage, which one more job combines from the four parts, and a job of its own measures that of the C code | `scripts/ci/host-tests.sh`; the thread sanitizer, clang and the app are steps of their own: `scripts/ci/host-tests.sh tsan`, `... clang`, `... app`; coverage: section 9 |
 | Firmware | In the `espressif/idf:v6.1.1` image: `firmware/rcp`, the link-experiment images 0, 1 and 3 through `scripts/build-xp.sh` with its limit of 3,000 bytes, both bring-up projects and `tests/host/target_check`; and our components once more with the build options that are off in all of those (`scripts/ci/firmware-options.sh`, compiled and not linked). Each build job puts image size and the bytes free below `0x3FCB0000` in its summary. For `rcp` also the [bill of materials](#bills-of-materials) | `. scripts/env.sh && scripts/ci/firmware-build.sh rcp` |
-| App image | The update app's container image, built from its `Dockerfile` with the build arguments of the Home Assistant Supervisor, natively for aarch64 and amd64; then the program is started in it without network or board, and the image's [bill of materials](#bills-of-materials) is made | `scripts/ci/app-image.sh` (needs Docker; your machine's architecture only) |
+| App image | The update app's container image, built from its `Dockerfile` with the build arguments of the Home Assistant Supervisor, natively for aarch64 and amd64; then the program is started in it without network or board and checks one signature made on the spot, and the image's [bill of materials](#bills-of-materials) is made | `scripts/ci/app-image.sh` (needs Docker; your machine's architecture only) |
 | App install | The update app in a real Home Assistant, on amd64: the Supervisor and Home Assistant Core are started on the runner, the commit is added as an app repository, the Supervisor builds and installs the app next to the official Mosquitto app, and its update entity, status sensor and enabled buttons have to appear in Core, go when the app is stopped and come back with it. What it does not test: [below](#the-app-in-a-real-home-assistant) | Not possible: it takes over the machine, so [`ha_install.py`](../scripts/ci/ha_install.py) refuses to run elsewhere |
 | Analysis | Tools that read the code without running it: cppcheck, clang-tidy and GCC's `-fanalyzer` on the C code that compiles without ESP-IDF; ruff with its security rules on Python; shellcheck; actionlint and zizmor on the workflows. CodeQL for C and Python, as a second opinion. If the container image of `analyze.sh docker` or the script changes, all but CodeQL once more in that container | `scripts/ci/analyze.sh docker` (needs Docker), or on Linux `scripts/ci/analyze.sh`. `python`, `shell` and `actions` alone also run on a Mac without Docker |
 | Fuzzing | The targets of section 9, each in a job of its own, with clang on Linux: 90 seconds each on a pull request that touches the fuzzed code and on `main`, an hour each every night; the update app's parsers for the same time | `scripts/ci/fuzz.sh run 90`, `scripts/ci/fuzz.sh python 90` |
@@ -577,8 +577,17 @@ git tag -a fw-v0.3.0 -m "One line that says what this release is" -m "What chang
 git push origin fw-v0.3.0
 ```
 
-The workflow builds every released target, today `firmware/rcp` alone, with that version in the pinned ESP-IDF image, without a compiler cache, creates a draft
-release, attaches the files and then publishes it. Nothing else publishes firmware, and a release that exists is never
+Four jobs do it, one after the other:
+
+| Job | Does | Secret |
+|---|---|---|
+| `build` | builds every released target, today `firmware/rcp` alone, with that version in the pinned ESP-IDF image, without a compiler cache, checks and assembles the files | none |
+| `sign` | waits until the owner has approved it. Then it checks that the files belong to this tag and to a commit of `main`, and signs them with [`sign-release.sh`](../scripts/ci/sign-release.sh) | the [release key](#the-release-key), in one step |
+| `verify` | checks the signature and all files with the app's own code and the keys that the app lists at this tag. A secret that does not fit the listed key stops the release here | none |
+| `publish` | compares the files once more, creates a draft release, attaches them and then publishes it. It runs no code from the repository | the token that may write releases |
+
+**The key does not exist yet, so a tag is refused at the moment.** The jobs `sign`, `verify` and `publish` have not run in this form: a dry run does not reach them.
+Nothing else publishes firmware, and a release that exists is never
 overwritten. [`release_assets.py`](../scripts/ci/release_assets.py) is the one place that defines the files:
 
 | File | Content |
@@ -588,7 +597,9 @@ overwritten. [`release_assets.py`](../scripts/ci/release_assets.py) is the one p
 | `esphazigbeegw-factory-<v>.zip` | boot loader, partition table, OTA data, application, `flash_args` and instructions, for a cable, and for a new board through the app |
 | `esphazigbeegw-source-<v>.tar.gz` | this repository at the commit, the radio driver at its pinned commit, the `sdkconfig`, build instructions |
 | `esphazigbeegw-rcp-<v>.cdx.json`, `esphazigbeegw-update-app-aarch64.cdx.json`, `…-amd64.cdx.json` | the [bills of materials](#bills-of-materials) |
-| `esphazigbeegw-<v>.elf.gz`, `sdkconfig`, `LICENSE`, `THIRD-PARTY-NOTICES.txt`, `SHA256SUMS` | for crash decoding, licence compliance and verification |
+| `esphazigbeegw-<v>.elf.gz`, `sdkconfig`, `LICENSE`, `THIRD-PARTY-NOTICES.txt`, `SHA256SUMS` | for crash decoding, licence compliance and finding damage |
+| `esphazigbeegw-release.json` | the statement: version, commit, and the SHA-256 of every other file. `SHA256SUMS` does not name it |
+| `esphazigbeegw-release.sig` | the signature of the statement, one line for each key. Made by the job `sign`, not by `release_assets.py` |
 
 **More than one board.** One tag and one version cover all targets. The table `TARGETS` in `release_assets.py` lists them. The names above
 belong to the Waveshare ESP32-S3-LCD-1.28 and never change, because installed apps fetch `esphazigbeegw-manifest.json`.
@@ -603,7 +614,7 @@ adds files of its own, with the board in the name. For the ESP32-DevKitC-V4 (`fi
 | `esphazigbeegw-esp32-devkitc-v4-<v>.elf.gz`, `esphazigbeegw-rcp-esp32-devkitc-v4-<v>.cdx.json`, `sdkconfig-esp32-devkitc-v4` | its ELF file, bill of materials and configuration |
 
 The source archive then holds the `sdkconfig` and build instructions of each target; it, the licence files, the lists of the update app and
-`SHA256SUMS` are shared. `Requires-cable-flash` and `Min-updater-version` in the tag message apply to every target.
+`SHA256SUMS`, the statement and the signature are shared. `Requires-cable-flash` and `Min-updater-version` in the tag message apply to every target.
 
 The ESP32-DevKitC-V4 is **not in releases yet** (`released=False`): its transmit level is not cleared for release, and as committed its
 firmware transmits on no channel ([M16](measurements/M16-esp32-rcp.md)). A dry run with `--all-targets`, as the workflow makes it, builds,
@@ -611,6 +622,7 @@ packages and checks it with the same rules. Before it is switched on, its build 
 
 It refuses to release if
 
+- the update app lists no release key (`KEYS` in [`trust.py`](../host/gateway_firmware/gateway_firmware/trust.py)). This is checked before the build;
 - the version is not SemVer without build metadata, is longer than 16 characters, is not above 0.1.0, or does not match the tag;
 - the version or the project name inside the image, the hash of the ELF file, the chip or the ESP-IDF version differ from the manifest;
 - the application is larger than the board's slot, or the flash size is not the board's;
@@ -621,12 +633,88 @@ It refuses to release if
 
 `Min-updater-version: X.Y.Z` in the tag message overrides the default of 0.1.0. The workflow also runs
 `python -m gateway_firmware check` on the manifest and the image of each target, and `check-factory` on its factory package, the checks the app itself makes. They run with the Python that
-ESP-IDF installs, whose pyserial is the only package they need: keep the app's other dependencies out of what they import.
+ESP-IDF installs, whose pyserial is the only package they need: keep the app's other dependencies out of what they import. `check-signature` in the job `verify` needs `cryptography` as well,
+which is there too.
 
 **Try it first.** A manual run of the workflow, a pull request that touches the release pipeline or the app's Python package, or
 `. scripts/env.sh && scripts/ci/release-build.sh --all-targets 0.3.0-dry.1` on your machine is a dry run: the same build, files and checks,
-with the result in the job summary (locally in `build/release`), and nothing published. Without `--all-targets` a local dry run makes only the files a release would contain. Your machine makes the bill of materials of the
+with the result in the job summary (locally in `build/release`), and nothing published. The workflow then signs a copy with a key that it makes for this and throws away, and
+four altered copies have to be refused. That tests the script and the check, not the environment, the secret and the last three jobs. Without `--all-targets` a local dry run makes only the files a release would contain. Your machine makes the bill of materials of the
 update app for its own architecture only, with `scripts/ci/app-image.sh`; a local dry run says which one it goes without.
+
+### The release key
+
+The update app installs only firmware that this project has signed. **State (2026-12-29): the code is there, the key is not.** Nobody has made it, the environment on GitHub
+does not exist, and no release is signed. Until the steps below are done, the app installs release 0.2.0 only, and a tag `fw-v*` is refused. What has run so far
+used keys made by the tests.
+
+**What is signed.** `esphazigbeegw-release.json`, the statement, names version, commit and the SHA-256 of every other file, for all boards and with the bills of materials.
+`esphazigbeegw-release.sig` has one to four lines, each with the name of a key and a plain Ed25519 signature (base64) over the exact octets of the statement. One valid signature by a listed
+key is enough.
+
+**What the app trusts** is in [`trust.py`](../host/gateway_firmware/gateway_firmware/trust.py): `KEYS`, the public keys with their names, and `RELEASES`, the SHA-256 of the
+files of 0.2.0, the one release that needs no signature. [`signature.py`](../host/gateway_firmware/gateway_firmware/signature.py) checks
+
+1. when a release is offered, before anything in its manifest is read. Without a valid signature it is shown, and there is no Install button and no older release in its place;
+2. after the download, for a file from the cache, too;
+3. in the child process that writes, on the octets that it writes, before the port is opened.
+
+A signature for another version is refused, so an old release under a new tag is, too. If `cryptography` does not work, everything but 0.2.0 is refused.
+
+**By hand**, with OpenSSL 3 or later, in a folder with all files of a release and the public key of its signature:
+
+```sh
+sed -n 's/^fw-1 //p' esphazigbeegw-release.sig | openssl base64 -d -A > signature.bin
+openssl pkeyutl -verify -rawin -pubin -inkey fw-1.public.pem -sigfile signature.bin -in esphazigbeegw-release.json
+jq -r '.files | to_entries[] | "\(.value)  \(.key)"' esphazigbeegw-release.json | sha256sum -c
+```
+
+#### Making the key
+
+Steps for the owner of the repository, once, before the next firmware tag. **None of them has been done or tried.**
+
+1. **Make the key** on your own computer, in a folder outside the repository. `openssl version` must say OpenSSL 3 or later. macOS has LibreSSL in `/usr/bin`, which will not do.
+
+   ```sh
+   umask 077
+   mkdir /path/outside/the/repository/release-key && cd /path/outside/the/repository/release-key
+   openssl genpkey -algorithm ed25519 -out fw-1.private.pem
+   openssl pkey -in fw-1.private.pem -pubout -out fw-1.public.pem
+   ```
+
+2. **Keep a copy** of `fw-1.private.pem` in a password manager or on an offline medium, and check that you can read it back. GitHub never shows a secret again.
+3. **Make the environment.** On GitHub: Settings, Environments, New environment, with the name `release-signing`.
+   - Required reviewers: on, yourself. Leave "Prevent self-review" off, or you cannot approve your own release.
+   - "Allow administrators to bypass configured protection rules": off.
+   - Deployment branches and tags: "Selected branches and tags", with one rule of the type tag: `fw-v*`. No rule for a branch.
+4. **Store the secret** in the environment, not in the repository:
+
+   ```sh
+   gh secret set FIRMWARE_SIGNING_KEY --repo ConorShore/esphazigbeegw --env release-signing < fw-1.private.pem
+   gh secret list --repo ConorShore/esphazigbeegw --env release-signing    # must show it
+   gh secret list --repo ConorShore/esphazigbeegw                          # must not show it
+   ```
+
+5. **Protect the tags.** Settings, Rules, Rulesets, New tag ruleset: active, for `fw-v*`, restrict creations, updates and deletions, with a bypass for the repository admin only.
+   Also switch on immutable releases in the settings of the repository.
+6. **List the public key.** Put the middle line of `fw-1.public.pem`, 60 characters, into `KEYS` in `trust.py`: `"fw-1": "<that line>"`. Raise the version of the app, add to
+   `CHANGELOG.md`, open a pull request and merge it when the checks are green. The public key is no secret. Do steps 3 and 4 first.
+7. **Remove** the working copy of the private key from the computer, once you have read back the copy of step 2.
+8. **Make the first signed release a pre-release:** an annotated tag such as `fw-v0.3.0-rc.1` on a commit of `main` that contains step 6. Add `Min-updater-version:` with the app version of
+   step 6 to its message. Apps from before then ask for an update of the app first. The workflow waits at `sign`. Before you approve, check that the tag names the commit you meant, that it is on `main`, and that you know every change to `release.yml`
+   and `sign-release.sh` in it. Install the pre-release on a spare board, then publish the full version.
+
+Later releases need step 8 only: tag, look, approve.
+
+#### Replacing the key
+
+An app can only learn of a new key through an update of the app. So the app always comes first.
+
+- **Planned.** Publish an app that lists `fw-1` and `fw-2`. Then sign with both: a second secret, and a second `NAME=KEYFILE` for `sign-release.sh` in `release.yml`. The lint allows the secret in one place only and has to be changed with it.
+  Apps that know only one of the two accept such a release. Later publish an app without `fw-1`, and stop signing with it.
+- **Lost, with no copy left.** Make a new key, publish an app that lists it, then firmware. An app from before refuses that firmware until it is updated. The gateways go on working.
+- **Stolen.** At once: delete the secret, and every release that is not yours. Then publish an app without that key. If the newest good release was signed with it, add its SHA-256 sums to
+  `RELEASES`; a test pins that table and has to be changed with it. Then make a new key, and publish a security advisory. **The limit:** an app that is never updated goes on trusting the stolen key.
 
 ### Bills of materials
 
@@ -759,20 +847,26 @@ cd host/gateway_firmware
 P=/dev/cu.usbmodemXXXX
 RCP=../../firmware/rcp/build/rcp.bin
 ../../.venv/bin/python -m gateway_firmware info --port $P
+../../.venv/bin/python -m gateway_firmware rehearse --port $P --file $RCP --unsigned    # a build of your own has no signature
 ```
 
 | Command | Does | Writes flash |
 |---|---|---|
 | `info --port P` | version of the running firmware | no |
 | `probe --port P` | enters the loader and checks chip, flash layout and slots | no |
-| `rehearse --port P --file $RCP` | everything except the change to the new firmware | unused slot |
-| `update --port P --file $RCP` | writes, switches, checks, and goes back if the check fails | unused slot, `otadata` |
+| `rehearse --port P --file $RCP --unsigned` | everything except the change to the new firmware | unused slot |
+| `update --port P --file $RCP --unsigned` | writes, switches, checks, and goes back if the check fails | unused slot, `otadata` |
 | `return --port P` | back to the previous firmware, if it is still in the other slot | `otadata` |
 | `examine --port P --board B` | enters the loader and says what is on the flash of a new board | no |
 | `new --port P --board B --release-dir DIR` | installs a release on a [new board](#a-new-board). If the flash is not empty: only with `--erase LAST4` | **all of it** |
-| `check --manifest M --file F` | checks a release file. Needs no board | no |
-| `check-factory --release-dir DIR --board B` | checks the factory package of a release. Needs no board | no |
+| `check --manifest M --file F` | checks a release file, but not its signature. Needs no board | no |
+| `check-factory --release-dir DIR --board B` | checks the factory package of a release, but not its signature. Needs no board | no |
+| `check-signature --release-dir DIR` | checks the signature and every file of a release, which must all be in the folder. Needs no board. `--tag T` compares the version, too; `--trust-key NAME=FILE` takes another public key than the listed ones | no |
 | `service --fake-supervisor URL --port P` | the app itself, for development only | on request |
+
+**Where the firmware is from.** For a file of a release give `update` and `rehearse` its manifest with `--manifest`. The statement and the signature have to be in the same folder as the
+manifest; release 0.2.0 needs neither. `new` looks for them in `--release-dir`. `--unsigned` leaves this check out, and only this one. It exists for builds of your own, on the command line only: the
+app in Home Assistant has no such option. `service --unsigned` works only with `--fake-supervisor` and `--release-dir`.
 
 `rehearse` and `update` may also write `otadata` once to make the present choice of slot explicit. Without `--manifest` the version comes from the
 image; all checks of the image still apply. `--stop-at STAGE` ends the process at a stage, for interruption tests.
@@ -805,7 +899,7 @@ The job "Install on a new board" writes a whole flash: boot loader, partition ta
 
 After a crash the app only restarts and tests the board. It never goes on writing by itself.
 
-For a bench test download the manifest, `SHA256SUMS` and the factory package of one release into a folder of their own:
+For a bench test download the manifest, `SHA256SUMS`, the factory package and, for a release after 0.2.0, the statement and the signature into a folder of their own:
 
 ```sh
 B=waveshare-esp32-s3-lcd-1.28
@@ -835,12 +929,15 @@ the three.
 How a release is made, and what it contains: [Firmware releases](#firmware-releases) in section 15. App versions never use the `fw-v` prefix.
 
 1. Run the tests of section 9 and, after a change to the radio, the checks of section 11.
-2. Publish a pre-release first and install it on a spare board. The app offers it only with `include_prereleases` on. Publish the final
+2. If the release is signed with a key that the published app does not list yet, or needs anything else from a newer app: publish the app first, the firmware later, and name the
+   app's version with `Min-updater-version:` in the tag message. This is so for the first signed release ([the release key](#the-release-key)).
+3. Publish a pre-release first and install it on a spare board. The app offers it only with `include_prereleases` on. Publish the final
    version once it has worked there.
-3. Afterwards, set the default `PROJECT_VER` in `firmware/rcp/CMakeLists.txt` and `firmware/rcp_esp32/CMakeLists.txt` to the next `-dev` version, and
+4. Afterwards, set the default `PROJECT_VER` in `firmware/rcp/CMakeLists.txt` and `firmware/rcp_esp32/CMakeLists.txt` to the next `-dev` version, and
    the version of a dry run in `release.yml` and in section 15.
 
-Whoever controls the GitHub account can install firmware on every gateway that follows it. Use two-factor login and immutable releases.
+Whoever controls the GitHub account can approve a signature, and can change the app itself. So the signature does not replace a well-protected account. Use two-factor login and
+immutable releases.
 
 ## 17. Compiler warnings
 

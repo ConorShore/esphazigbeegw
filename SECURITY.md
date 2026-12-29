@@ -25,11 +25,11 @@ Only the newest firmware release, the newest version of the update app, and the 
 |---|---|---|
 | Radio frames | anyone within radio range, without pairing | `firmware/components/zb_phy`, `zb_mac`, `sdr_radio` |
 | Bytes on the serial port | the host and whatever runs on it | `firmware/components/spinel`, `board`, `firmware/rcp` |
-| Release list, manifest and firmware file | GitHub, or someone between | `host/gateway_firmware`: `feed`, `image`, `job` |
+| Release list, manifest and firmware file | GitHub, or someone between | `host/gateway_firmware`: `feed`, `signature`, `image`, `factory`, `job` |
 | MQTT commands and answers of the Supervisor | the local Home Assistant | `host/gateway_firmware`: `mqtt`, `service`, `supervisor` |
 
 Of interest above all: memory errors; a frame or a command that stops the gateway until it is restarted by hand; an acknowledgement for
-a frame that was not for us; and anything that makes the update app write something other than the firmware file of the release, or
+a frame that was not for us; and anything that makes the update app write something other than the firmware file of a release with a valid signature, or
 overwrite the only working firmware.
 
 ## Known limits, not findings
@@ -38,8 +38,14 @@ overwrite the only working firmware.
 - **Address filtering is not authentication.** At this level sender addresses can be forged. Encryption and authentication of Zigbee are the task of
   the Zigbee stack on the host (Ziggurat, Zigbee2MQTT and others); please report faults there to those projects.
 - **Whoever can open the serial port owns the gateway.** The link has no login, and the chip's boot loader accepts new firmware over it.
-- **Firmware releases are not signed.** The update app checks SHA-256 sums that come from the same GitHub repository as the file. Someone who can
-  publish releases there can publish firmware. Secure boot and flash encryption are not used.
+- **No signed firmware release exists yet.** Since version 0.1.5 the update app refuses firmware without a valid signature of this project, except
+  release 0.2.0, whose SHA-256 sums it carries. The release key has not been made yet, so until then the app installs nothing but 0.2.0
+  ([how it works](docs/DEVELOPMENT.md#the-release-key)). Versions up to 0.1.4 check no signature.
+- **What the signature does not protect against:** someone who has the release key, or who can use the release workflow as its owner; someone who changes the
+  update app itself, which Home Assistant takes from this repository without a signature; a newer release that is hidden, so that a new board gets an
+  older genuine one; an update app that is never updated and goes on trusting a key that was stolen; and firmware written by cable, where only
+  `SHA256SUMS` is compared, which finds damage and nothing else.
+- **The board itself accepts any firmware.** Secure boot and flash encryption are not used.
 
 ## What is tested
 

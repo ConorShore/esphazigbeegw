@@ -18,9 +18,9 @@ What exists today: [Status and known limits](STATUS.md). How the project got her
 | 7 | [A gateway over Wi-Fi](#7-a-gateway-over-wi-fi) | From the original plan; needs a second chip |
 | 8 | [All compiler warnings on, none left](#8-all-compiler-warnings-on-none-left) | Reached on 2026-12-28, with the last two places in the radio loop measured on a board: [M13](measurements/M13-compiler-warnings.md#result-after-the-fixes) |
 | 9 | [Updates of everything the project pins](#9-updates-of-everything-the-project-pins) | Built: [who raises what](DEVELOPMENT.md#updates-of-what-the-project-pins). Three kinds have had a real update. Open: one of each other kind |
-| 10 | [A bill of materials with every build](#10-a-bill-of-materials-with-every-build) | In every build since 2026-12-27, and in releases since 0.2.0: [how](DEVELOPMENT.md#bills-of-materials). Open: whether the lists are signed |
+| 10 | [A bill of materials with every build](#10-a-bill-of-materials-with-every-build) | In every build since 2026-12-27, and in releases since 0.2.0: [how](DEVELOPMENT.md#bills-of-materials). Open: the first signed release, whose signature covers them |
 | 11 | [Known vulnerabilities in what the project uses](#11-known-vulnerabilities-in-what-the-project-uses) | Watched daily since 2026-12-27, and the [first findings](VULNERABILITIES.md#the-first-findings) are dealt with. The lists of the latest release are searched too. Open: whether a finding becomes an issue or an alert |
-| 12 | [Secure boot and flash encryption](#12-secure-boot-and-flash-encryption) | The update app checks a signature on what it downloads; no fuse is burned for that |
+| 12 | [Secure boot and flash encryption](#12-secure-boot-and-flash-encryption) | The update app checks a signature before it writes: the code is there since 2026-12-29. Open: the release key, the first signed release, and an update with it. No fuse is burned for that |
 
 A possible order is at the [end](#a-possible-order).
 
@@ -357,7 +357,9 @@ writes CycloneDX; what it misses is added. The first releases with lists are the
 [0.2.0](https://github.com/ConorShore/esphazigbeegw/releases/tag/fw-v0.2.0), both of 2026-12-29: one for the firmware, with 64 components, and two for
 the update app. 0.2.0-rc.1 was made before and has none. So what "Done when" asks for is reached.
 
-**Still open.** Whether the lists are signed. Nothing in a release is signed today. The text below is the plan as it was.
+**Decided on 2026-12-29:** the lists are signed together with the rest. The signed statement of a release names every file with its SHA-256, the lists
+included ([how](DEVELOPMENT.md#the-release-key)). That begins with the first signed release, which does not exist yet; nothing in a release up to 0.2.0
+is signed. The text below is the plan as it was.
 
 **Today.** `THIRD-PARTY-NOTICES` in a release names the parts for a reader. Nothing lists them for a program.
 
@@ -439,6 +441,15 @@ and reads it back to check, and development flashes a board many times a day.
    the firmware. It also forces the questions of step 4 (where the key lives, who can sign) while a mistake is still cheap.
    **To find out:** which signature scheme, with the app's pinned packages or the fewest new ones; how a key is replaced when the
    app already carries the old one; what the app does with the releases that exist and have no signature.
+
+   **The code is there (2026-12-29),** in update app 0.1.5 and in the release workflow: [how it works](DEVELOPMENT.md#the-release-key). The answers:
+   - *Scheme:* Ed25519 over one small file, the statement, which names the version and the SHA-256 of every other file. `cryptography`, which the app had
+     already as a part of `esptool`, checks it, and OpenSSL makes it. No new package.
+   - *A new key:* the app has a list of keys with names, and a release can carry several signatures. During a change it is signed with both keys.
+   - *Old releases:* the app carries the SHA-256 of the files of 0.2.0 and accepts exactly those. The pre-releases before it are refused.
+
+   **Still open:** the owner has to make the release key and store it; the first signed release; and an update with it through Home Assistant and on a
+   board. Everything so far was tested with throwaway keys on a computer. Until the key exists, no firmware can be released, and the app installs 0.2.0 only.
 2. A research note, no code and no fuse. **To find out**, each from Espressif's documentation for the ESP32-S3 and then on a board
    that may be lost:
    - what the serial loader still does once secure boot or flash encryption is on (secure download mode), and so whether the update
@@ -468,8 +479,8 @@ has gone through the whole path and the way back for development is documented.
 As of 2026-12-29, after the first full release (0.2.0). What comes next:
 
 1. **Flashing a blank board (1):** the code is there and has worked from a Mac; what is left is a board on a Home Assistant machine.
-2. **The signature check in the update app (step 1 of 12):** no fuse is burned for it. It also forces the question where a release
-   key lives, which signing the bills of materials (10) needs as well.
+2. **The signature check in the update app (step 1 of 12):** the code is there. It waits for the owner, who has to make the
+   [release key](DEVELOPMENT.md#the-release-key), and then for the first signed release. That one also signs the bills of materials (10).
 3. **The research notes for 2 and 3:** no product code. They decide how large those goals are.
 4. **The MISRA count (step 2 of 4):** one run of a checker, report only. The analysers of goal 5 are in place, and the number decides how the rest
    is planned.
@@ -478,7 +489,7 @@ As of 2026-12-29, after the first full release (0.2.0). What comes next:
 **Reached, and kept up by the pipeline:** fuzzing (6) and compiler warnings (8).
 
 **Built, with something left over:** static analysis (5) waits for the owner's decision about the required check, updates (9) for one real update of
-each mechanism, bills of materials (10) for the decision about signing, and vulnerabilities (11) for the decision about issues or alerts. None of
+each mechanism, bills of materials (10) for the first signed release, and vulnerabilities (11) for the decision about issues or alerts. None of
 them holds up the list above.
 
 **The rest of secure boot and flash encryption (12)** comes last and begins with its note: nothing in it can be taken back on a board.
