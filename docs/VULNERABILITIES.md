@@ -32,7 +32,7 @@ release made before there were lists it compares ESP-IDF and radio driver in the
 | the firmware, of `main` or of the latest release; any severity | the run fails |
 | a package that the update app pins; any severity | the run fails |
 | the app's base image, in Python or a library that the app's program loads; high, critical or unrated | the run fails |
-| anything else in the base image | listed in the summary. The program does not load it, or the severity is lower, and only Home Assistant can correct it |
+| anything else in the base image | listed in the summary. The program does not load it, or the severity is lower. Alpine's packages can be raised in the app's `Dockerfile`; the rest only Home Assistant can correct |
 
 The result is in the summary of the run. GitHub sends an e-mail about a failed scheduled run to whoever last changed the schedule in the
 workflow file, if that account's notifications for Actions are on. No pull request fails because of a finding: only one that changes this check
@@ -45,12 +45,34 @@ starts it, and then findings are shown without failing. GitHub stops schedules i
 2. **It applies.** Raise the part and let the pipeline test it. For the firmware make a release, for a critical one at once; a new ESP-IDF also needs
    the measurements of [CONTRIBUTING.md](../CONTRIBUTING.md) on a board. For the update app raise its version, or Home Assistant does not build
    it again, and users keep the old image.
-3. **It is in the base image.** Look for a newer base image and proceed as for the update app. If there is none, wait for it, or enter the
-   finding as in 4 with a date a few weeks ahead.
+3. **It is in the base image.** Look for a newer base image and proceed as for the update app. If there is none and it is a package of
+   Alpine that Alpine has corrected, raise that package in the app's [`Dockerfile`](../host/gateway_firmware/Dockerfile): one line with the
+   lowest version that will do. The line goes when the base image has caught up. For anything else read whether it applies; if it does not,
+   enter it as in 4 with a date a few weeks ahead. If it does, the run stays red until there is a correction.
 4. **It does not apply.** Add it to [`reviewed.json`](../scripts/ci/sbom/reviewed.json) with the reason, by pull request. An entry holds for one version of
    one part and until its date; after that the finding is back.
 
 Espressif's own statements about ESP-IDF's versions of FreeRTOS and Mbed TLS come with the list and count as reviewed.
+
+**A limit of the raised packages.** Alpine keeps only its newest build of a package, so the `Dockerfile` can name a lowest version and not an exact
+one. For the packages named there the daily run therefore sees what somebody who installs the app today gets, not what was installed
+earlier. If Alpine corrects one of them once more, the run stays green, and earlier installations keep the older build until the app's version is
+raised. Every other package is still the one of the pinned base image, and a finding in it shows.
+
+## The first findings
+
+The first scheduled run, on 2026-12-28, failed with 11 findings in the app's image, the same on both architectures. Another 113
+were only listed. The newest base image was already in use. State of 2026-12-29:
+
+| Part | Findings: failing / listed | Result |
+|---|---|---|
+| OpenSSL (`libcrypto3`, `libssl3`) | 10 / 4 | raised in the `Dockerfile` |
+| `busybox`, `busybox-binsh`, `ssl_client`, `krb5-libs`, `sqlite-libs`, `libxml2` | 0 / 49 | raised in the `Dockerfile`; the program loads none of them |
+| Python 3.14.10, CVE-2026-119170 | 1 / 0 | does not apply: it needs OpenSSL in FIPS mode, and the image has no FIPS module. In `reviewed.json` until 2027-02-28 |
+| Python 3.14.10, in `poplib`, `imaplib`, `tarfile`, `http.cookiejar`, `http.cookies` and `ssl.get_server_certificate()` | 0 / 7 | neither the program nor a package it pins uses these |
+| Python 3.14.10, in `http.client` (CVE-2026-103995, CVE-2026-147483) and `socket.getaddrinfo()` (CVE-2026-116566) | 0 / 3 | low and medium. The program does use these, to talk to GitHub, the Supervisor and the broker. Waits for a base image with 3.14.11, and 3.14.12 for CVE-2026-147483 |
+| `tempio`: Go's library and `golang.org/x/crypto` | 0 / 49 | nothing the app adds starts `tempio`, a tool for filling in templates. The base image has its newest release |
+| `libz.so.1.3.2`, left behind beside the package `zlib` 1.4 | 0 / 1 | the program loads the package's file |
 
 ## How the scanner was chosen
 

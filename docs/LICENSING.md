@@ -65,7 +65,8 @@ What the lists cannot know:
 - **Changes by Espressif.** ESP-IDF carries its own versions of FreeRTOS, Mbed TLS and others. The list has the version they started from
   and Espressif's commit; a correction that Espressif took over without raising the version does not show.
 - **Copied code** inside a part, if nothing in its source says so.
-- **The image on your machine.** Home Assistant builds the update app itself, from the same base image, which is pinned by digest.
+- **The image on your machine.** Home Assistant builds the update app itself, from the same base image, which is pinned by digest,
+  and a few packages that it raises to what Alpine offers on that day.
   The list describes the image as the pipeline built it.
 - **The version of jemalloc** in the base image: the file does not contain it. And single scripts or data files in the base image that
   no package owns and that are not executable: only programs and libraries are searched for.
