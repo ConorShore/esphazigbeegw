@@ -16,6 +16,7 @@
 static char ring[RING];
 static uint32_t head, tail; /* free running, under lock */
 static uint32_t dropped, lines;
+static bool refused; /* text was dropped since the reader last took some */
 static portMUX_TYPE lock = portMUX_INITIALIZER_UNLOCKED;
 
 /* Any core, any context: the PHY library prints from core 1 with interrupts masked. */
@@ -24,6 +25,7 @@ static IRAM_ATTR void put(const char *s, size_t n)
     portENTER_CRITICAL_SAFE(&lock);
     if (n > RING - (head - tail)) {
         dropped++;
+        refused = true;
     } else {
         for (size_t k = 0; k < n; k++) {
             ring[head++ & (RING - 1u)] = s[k];
@@ -60,8 +62,9 @@ bool board_log_line(char *dst, size_t cap)
     size_t n = 0;
     bool done = false, escape = false;
     portENTER_CRITICAL(&lock);
-    /* A full ring without a line end is handed out as it is, or it would stay full for ever. */
-    if (lines || head - tail == RING) {
+    /* A ring without a line end that has no room for more is handed out as it is, or it would stay like that for ever. */
+    if (lines || refused || head - tail == RING) {
+        refused = false;
         while (tail != head && !done && n + 1u < cap) {
             const char c = ring[tail++ & (RING - 1u)];
             if (c == '\n') {

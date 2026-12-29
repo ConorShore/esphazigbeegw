@@ -13,7 +13,7 @@
 #   scripts/ci/fuzz.sh coverage            lines and branches of the firmware's sources that the corpora reach, those
 #                                          of earlier runs included. Needs llvm-profdata and llvm-cov
 #   scripts/ci/fuzz.sh summary             what the logs so far say, as Markdown (for the job summary)
-# Targets: mac_rx hdlc spinel demod rcp_sim. New inputs collect in build/ci-fuzz-corpus and are used by the next run.
+# Targets: mac_rx hdlc spinel demod rcp_sim sdr_radio board rcp_main. New inputs collect in build/ci-fuzz-corpus and are used by the next run.
 # Logs go to build/ci-report/fuzz, crashes to build/ci-report/fuzz/crashes. To keep a crash as a regression test, copy
 # it to tests/host/fuzz/corpus/<target>/regress-<what>. FUZZ_SEED: seed of the Python run, default the time.
 # Compiler warnings are errors, and a compiler the code has not been checked with stops the configuration
@@ -26,7 +26,7 @@ WHAT=${1:-}
 REPORT=$ROOT/build/ci-report/fuzz
 FUZZ=$ROOT/tests/host/fuzz
 FOUND=$ROOT/build/ci-fuzz-corpus
-ALL="mac_rx hdlc spinel demod rcp_sim"
+ALL="mac_rx hdlc spinel demod rcp_sim sdr_radio board rcp_main"
 CC=${CC:-clang}
 mkdir -p "$REPORT"
 
@@ -54,7 +54,7 @@ run_one() { # <target> <seconds>
     crashes=$REPORT/crashes/$1
     mkdir -p "$FOUND/$1" "$crashes"
     dict=$FUZZ/dict/$1.dict
-    [ "$1" != rcp_sim ] || dict=$FUZZ/dict/spinel.dict
+    case $1 in rcp_sim | rcp_main) dict=$FUZZ/dict/spinel.dict ;; esac
     set -- "$1" "$2" -max_len=2048 -timeout=20 -rss_limit_mb=1024
     [ ! -f "$dict" ] || set -- "$@" "-dict=$dict"
     target=$1 seconds=$2

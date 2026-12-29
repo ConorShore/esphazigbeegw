@@ -171,13 +171,107 @@ def demod():
     return seeds
 
 
+def sdr_radio():
+    """What the host test of sdr_radio does, in the operations of the target. 4: configured and receiving."""
+    def start(options=4, before=0):
+        return bytes((options, before & 255, before >> 8, 57, 1, 0))
+
+    def config(field, value=b""):
+        return bytes((6 | field << 4,)) + value
+
+    def wait(blocks):
+        return bytes((1, blocks))
+
+    def usual(answer, body=3):
+        return bytes((0x15, answer, 0x71, body))
+    on = b"\x1b"
+    every = b"".join(bytes((3, what, 0x50 + what, 2)) for what in range(8))  # one of each kind that plausible() makes
+    seeds = {
+        "receive": start() + every,
+        "receive-others": start() + bytes((3, 8, 1, 2, 3, 16, 2, 2, 3, 0x18, 3, 2)),
+        "receive-longest": start() + bytes((3, 0, 1, 127, 3, 1, 2, 127)),
+        "receive-cycle-counter-wraps": start(5, 3000) + every,
+        "receive-microseconds-wrap": start(6, 3000) + every,
+        "source-match": start() + bytes((0x17, 3, 1, 0)) + every + bytes((0x37, 3, 1, 0)) + every,
+        "tables-over-full": start() + bytes((0x17, 64, 0, 0, 0x17, 66, 9, 1, 0x37, 65, 0, 0, 0x17, 2, 200, 2)),
+        "send-acknowledged": start() + usual(1) + wait(60) + usual(5, 100) + wait(150),
+        "send-no-ack": start() + usual(0) + wait(200),
+        "send-wrong-ack": start() + usual(3) + wait(200),
+        "send-queue-full": start() + usual(1) * 16 + wait(255),
+        "send-while-receiving": start() + bytes((2 | 1 << 4, 20, 40)) + b"\x61\x88\x07\x62\x10\0\0\x34\x12" + bytes(36) +
+        usual(1, 60) + wait(200),
+        "send-timed": start() + bytes((0x14, 32, 20, 0xD0, 7, 3, 0x41, 0x88, 9)) + wait(100),
+        "send-other-channel": start() + bytes((0x14, 3, 20, 20, 21, 3, 0x41, 0x88, 9)) + wait(200) + every,
+        "send-refused": start() + bytes((0x14, 0, 128, 0, 0x14, 1, 20, 10, 0, 0x14, 8, 20, 7, 0, 0x14, 16, 20, 9, 0)),
+        "busy-channel": start() + b"\x4a\x3c" + usual(1) + wait(100) + b"\x4a\0" + wait(60),
+        "scan": start() + bytes((0x28, 20)) + config(0, b"\x14") + usual(1) + wait(200) + bytes((0x18, 9, 0x08, 15)),
+        "scan-broken-off": start() + bytes((0x78, 20)) + wait(20) + b"\x0b" + wait(9) + on,
+        "configuration": start(0) + config(0, b"\x0f") + config(0, b"\x09") + config(2, b"\x62\x10") + config(3, b"\1\0") +
+        config(4, bytes(range(8))) + config(5, b"\2") + config(6, b"\0") + config(7, b"\x80") + config(9) + on + every,
+        "off-while-sending": start() + usual(0, 90) + wait(30) + b"\x0b" + wait(3) + on + usual(1) + wait(60),
+        "reset-while-sending": start() + usual(0, 90) * 3 + wait(30) + b"\x0c" + wait(3) + on,
+        "pause": start() + usual(1) + b"\x0d\x20" + every + b"\x1d\x05",
+        "readings": start() + wait(9) + b"\x0e" + b"\x0b\x0e",
+        "engine-stands-still": start() + b"\x09\x60" + wait(130) + every,
+        "gain-lost": start() + b"\x19\x30" + wait(255) + every,
+        "tuning-fails": start() + b"\x29\x04" + config(0, b"\x14") + wait(200) + b"\x39\x02" + config(0, b"\x15"),
+        "front-end-fails": start() + b"\x49\x03" + every + usual(1) + wait(200),
+        "dac-dies": start() + b"\x59\x03" + every + usual(1) + wait(200),
+        "too-slow": start() + b"\x69\x1f" + every + usual(1) + wait(200),
+        "renderer-late": start() + b"\x79\xff" + every + usual(1, 100) + wait(200),
+        "samples-written-out": start() + b"\x1a" + bytes(range(0, 256, 8)) + b"\xff" + every,
+        "no-driver": start(8),
+        "length-too-long": start() + bytes((2 | 3 << 4, 5, 200, 9)) + bytes(9) + wait(40) + every,
+        "two-at-once": start() + bytes((2 | 1 << 4, 5, 30)) + bytes(35) + bytes((2 | 0xD << 4, 30)) + bytes(35) + b"\x30" + wait(60),
+    }
+    return seeds
+
+
+def board():
+    text = b"A log line."
+    return {
+        "receive-and-read": b"\0\x28" + bytes(range(40)) + b"\1\x40\0" + b"\x20\x64\x05" + bytes(100) + b"\xf1",
+        "ring-runs-over": b"\x20\xff\x1f" + bytes(range(255)) + b"\1\0\x10",
+        "interrupt-too-late": b"\x10\xff" + bytes(range(255)) + b"\1\xff\0",
+        "write": b"\x02\x20\x12\x05\x04\x10\x02\xff\xf4\xff",
+        "write-until-full": b"\x13\0\x0c\x03\0\x04\x13\0\x04\x13\1\0\x04\x80\x13\x88\x13",
+        "flush": b"\x13\0\2\x15\x32\x13\0\2\x35\x32",
+        "line-errors": b"\x05\x25\0\3abc\x05\x01\x10\0",
+        "log": b"".join(bytes((how << 4 | 6, len(text), 0, 15)) + text for how in (0, 1, 2)) + b"\7\xc8\7\x05\7\0",
+        "log-colours": b"\x26\x0c\0\x0c\x1b[0;31mE a\x1b[\7\xc8",
+        "log-full-without-an-end": b"\6\xc6x\0" * 12 + b"\7\xc8" * 3,
+        "log-line-cut": b"\x26\xffy\0\7\xc8\7\xc8",
+    }
+
+
+def rcp_main():
+    def config(channel):
+        return b"".join(bytes((len(c),)) + c for c in (
+            b"\x81\x03\x20\x01", bytes((0x81, 3, 0x21, channel)), b"\x81\x03\x37\x01", b"\x81\x03\x36\x62\x10",
+            b"\x81\x03\x35\0\0"))
+    seeds = {f"reset-kind-{k}": config(15) + bytes((0x82, k)) + b"\x03\x81\x02\x21" for k in range(13)}
+    seeds["crashes-again-and-again"] = config(20) + b"\x82\0" * 5
+    seeds["crash-after-a-minute"] = config(20) + (b"\x82\0" * 2 + b"\x81\xf4\x8f") * 3
+    seeds["memory-damaged"] = config(20) + b"\x83\0\x40\0" + config(21) + b"\x83\0\x02\1"
+    seeds["core-1-stands-still"] = config(20) + b"\x84\x81\x09\x8f\x8f"
+    seeds["reset-by-the-host"] = config(20) + b"\x03\x80\x01\x01" + config(21) + b"\x02\x80\x01" + b"\x03\x80\x01\x02"
+    seeds["radio-does-not-start"] = b"\xad\x82\0" + config(20)
+    seeds["adapter-takes-nothing"] = config(15) + b"\x95\x03\x81\x02\x02\x8c\x13\x8c\x13\x8c\x13" + b"\x03\x80\x01\x01"
+    seeds["diagnosis"] = b"\x81\x7c" + b"\x8f" * 8
+    seeds["log"] = b"\x99\x05hello" + b"\x89\x05hello" + b"\x8f"
+    seeds["radio-events"] = config(15) + b"\x86\x14\x55" + b"\x8a\x14\x01\4\3\0\x61\x88\1" + b"\x87" + \
+        b"\x05\x81\x03\x31\x0f\0" + b"\x04\x81\x03\x30\x02" + b"\x88"
+    seeds["raw-octets-and-errors"] = b"\x80\x08\x7e\x7d\x7e\x11\x13\x81\x02\x7e\x8e" + match_tables(0x8B)
+    return seeds
+
+
 def main(argv):
     check = argv == ["--check"]
     if argv and not check:
         print(__doc__, file=sys.stderr)
         return 2
     wrong = 0
-    for make in (mac_rx, hdlc, spinel, rcp_sim, demod):
+    for make in (mac_rx, hdlc, spinel, rcp_sim, demod, sdr_radio, board, rcp_main):
         folder = CORPUS / make.__name__
         want = {"seed-" + name: data for name, data in make().items()}
         have = {p.name: p.read_bytes() for p in folder.glob("seed-*")}
