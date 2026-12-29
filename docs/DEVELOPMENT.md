@@ -662,7 +662,7 @@ Dependabot opens pull requests on GitHub, weekly, for releases that are at least
 | ESP-IDF, tag and digest | `scripts/ci/images/esp-idf/Dockerfile` | Dependabot | All firmware builds and the release dry run. **Needs a board**, see below |
 | Base image of the update app, digest | `host/gateway_firmware/Dockerfile` | Dependabot, new builds of the same versions only | The app's tests, image and fuzzing |
 | Python and Alpine version of that image | the same line | By hand; `pins.py` reports | The same |
-| Home Assistant Supervisor and Core that the app is installed in, tag and digest | `scripts/ci/images/home-assistant/Dockerfile` | Dependabot, both in one pull request | App install |
+| Home Assistant Supervisor and Core that the app is installed in, tag and digest | `scripts/ci/images/home-assistant/Dockerfile` | Dependabot, both in one pull request, releases only (see below) | App install |
 | Python packages of the update app, with hashes | `host/gateway_firmware/requirements.in`, `.txt` | Dependabot | The app's tests, image and fuzzing |
 | Analysers from PyPI, with hashes | `scripts/ci/analysis/requirements.in`, `.txt` | Dependabot | All analysers |
 | pyserial and pytest of the host tools | `host/tools/requirements.txt` | Dependabot | Host tests, the app's tests |
@@ -685,9 +685,16 @@ logs name their versions.
 - **One place for each image.** Dependabot reads neither the `container:` line of a workflow nor a script. The images are therefore in a
   `Dockerfile` that nothing is built from, and `firmware.yml`, `release.yml`, `vulnerabilities.yml`, `release_assets.py`, `analyze.sh`, `coverage.sh` and `ha_install.py` read its `FROM` line.
 - **The lint checks the pins** (`pins.py --consistent`, offline). It fails if a workflow names an image itself, if a `Dockerfile`,
-  requirements file or `package.json` has no entry in `dependabot.yml`, or if two places that must agree do not.
+  requirements file or `package.json` has no entry in `dependabot.yml`, if two places that must agree do not, or if the pinned Home Assistant
+  is not a release.
 - **A new ESP-IDF fails the lint on purpose**, because Dependabot's pull request is not complete: after the board check, raise the version in
   `scripts/env.sh` and sections 1 and 2 as well.
+- **Only releases of Home Assistant** (`2026.12.4`), no nightly builds (`2027.1.0.dev...`) and no betas (`2027.1.0b3`). Dependabot does propose
+  those for Core when it is not told otherwise, because the image's tag `latest` names an old version. It has no rule for "no pre-releases", so
+  `dependabot.yml` ignores what comes before each monthly release, one line a month. The lint fails if one is pinned all the same, and if
+  the list does not reach three months beyond the pinned Core: then add lines, in Dependabot's pull request or before it. Do not merge a pull
+  request for a nightly build or a beta, even if "App install" is green. No date is known for these images, so a release is proposed without
+  the wait of seven days.
 - **A red pull request for a new Home Assistant is a warning for users of the app**: they get that version too. Look at the logs before you
   change the script. The app's lowest version of Core, `homeassistant` in its `config.yaml`, is a different thing and stays.
 - **A new Python for the update app** is raised in its `Dockerfile`, in `host-tests.yml` (two jobs), `fuzz.yml` and in `dependabot.yml`, and `requirements.txt` is
