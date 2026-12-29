@@ -181,6 +181,7 @@ class Link:
 
 class Hardware:
     """The board, as far as the guard needs it."""
+    sysfs = pathlib.Path("/sys/dev/char")
 
     def __init__(self, path, boot_area_dir=None):
         self.path, self._boot_area_dir = path, boot_area_dir
@@ -206,13 +207,24 @@ class Hardware:
         except serial_port.PortError:
             return False
 
+    def usb_file(self, name):
+        """What the kernel says about the USB device behind the port: "idVendor", "idProduct", "devnum". OSError if there is
+        none, as on macOS. The device is the nearest folder above the port that has an ID: one step up from a ttyACM, two
+        from a ttyUSB, whose port has a folder of its own below the USB interface."""
+        major, minor = serial_port.device_number(self.path)
+        port = (self.sysfs / f"{major}:{minor}" / "device").resolve(strict=True)
+        for folder in (port, *port.parents):
+            if (folder / "idVendor").is_file():
+                return (folder / name).read_text().strip()
+        raise FileNotFoundError(errno.ENOENT, "not a USB device")
+
     def connection(self):
         """A text that changes when the board is unplugged and plugged in, None while it is missing.
         UNVERIFIED-HW: that the number of the USB device is found this way in a container."""
         try:
             major, minor = serial_port.device_number(self.path)
             try:
-                number = pathlib.Path(f"/sys/dev/char/{major}:{minor}/device/../devnum").read_text().strip()
+                number = self.usb_file("devnum")
             except OSError:
                 number = f"inode {os.stat(self.path).st_ino}"
         except OSError:

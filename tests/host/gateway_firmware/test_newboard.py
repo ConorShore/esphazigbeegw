@@ -245,7 +245,8 @@ def test_a_package_for_another_board():
 
 @pytest.mark.parametrize("address", [0x20, 0x1100, 0x8010, 0x10100, 0xD000, 0x500000, S3.flash_size - 1])
 def test_damage_during_the_writing_is_noticed(address):
-    """Whatever changes in the flash, before the boot loader is there it is found, and everything is written again."""
+    """Whatever changes in the flash is found, and everything is written again. Before the first sector of the boot loader is
+    written, unless that is the damaged one: until then nothing can start."""
     flash = flash_with("blank")
     fakes = []
 
@@ -260,6 +261,7 @@ def test_damage_during_the_writing_is_noticed(address):
     with session(open_device) as b:
         b.install(PACKAGE, None, yes)
     assert len(fakes) == 2 and (0, 4096) in fakes[1].writes
+    assert ((0, 4096) in fakes[0].writes) == (address == 0x20)
     check_installed(flash)
 
 

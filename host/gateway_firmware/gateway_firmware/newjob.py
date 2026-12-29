@@ -20,7 +20,6 @@ Journal stages, each written before the step it names:
 import dataclasses
 import hmac
 import logging
-import pathlib
 import secrets
 
 from . import flashproc, job, last4, mqtt, newproc, profile as profiles, redact
@@ -122,9 +121,7 @@ class Hardware(job.Hardware):
         """"1a86:55d3" of the USB device behind the port, "" if it cannot be found out, as on macOS.
         UNVERIFIED-HW: that a container shows it here."""
         try:
-            major, minor = serial_port.device_number(self.path)
-            folder = pathlib.Path(f"/sys/dev/char/{major}:{minor}/device/..")
-            return ":".join((folder / name).read_text().strip().lower() for name in ("idVendor", "idProduct"))
+            return ":".join(self.usb_file(name).lower() for name in ("idVendor", "idProduct"))
         except (OSError, ValueError):
             return ""
 
@@ -145,15 +142,15 @@ class Guard(job.Guard):
 
     @property
     def pending(self):
-        """The Pending that can be confirmed now, or None."""
+        """The Pending that can be confirmed now, or None: its time is over, or the board was unplugged since."""
         waiting = self._pending
-        return waiting if waiting and self.clock.monotonic() < waiting.until else None
+        return waiting if waiting and self.clock.monotonic() < waiting.until and \
+            self.hw.connection() == waiting.connection else None
 
     def may_erase(self, token):
-        """Whether this is the token of a confirmation that is still open, for the board that is still plugged in."""
+        """Whether this is the token of a confirmation that is still open."""
         waiting = self.pending
-        return bool(waiting and hmac.compare_digest(waiting.token.encode(), token.encode("utf-8", "surrogatepass")) and
-                    self.hw.connection() == waiting.connection)
+        return bool(waiting and hmac.compare_digest(waiting.token.encode(), token.encode("utf-8", "surrogatepass")))
 
     @property
     def result_text(self):

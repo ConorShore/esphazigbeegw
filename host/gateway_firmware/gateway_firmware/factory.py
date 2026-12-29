@@ -100,7 +100,7 @@ def _members(data, limits):
             if sorted(e.filename for e in entries) != sorted(limits):
                 raise _damaged("the archive does not hold the files that it should")
             places = {e.header_offset for e in entries}
-            if len(places) != len(entries) or max(places) >= archive.start_dir:  # zipfile only warns of that
+            if len(places) != len(entries) or max(places) >= archive.start_dir:  # zipfile may warn first
                 raise _damaged("files in the archive overlap")
             found = {}
             for entry in entries:
