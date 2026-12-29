@@ -38,7 +38,8 @@ class ImageError(ValueError):
 
 class ManifestError(ValueError):
     """kind "invalid": damaged or malformed. "wrong": for something else. "newer_app": this app is too
-    old. "cable": must be installed by cable. "no_release": there is none for this board."""
+    old. "cable": must be installed by cable. "no_release": there is none for this board.
+    "signature": not shown to be a release of this project, see signature.py."""
 
     def __init__(self, kind, message):
         self.kind = kind
