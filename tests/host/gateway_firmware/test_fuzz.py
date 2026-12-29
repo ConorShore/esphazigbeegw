@@ -13,6 +13,7 @@ An input that once failed becomes an ordinary test at the end of this file.
 """
 import copy
 import dataclasses
+import gc
 import hashlib
 import io
 import itertools
@@ -49,11 +50,15 @@ ONLY_CASE = os.environ.get("FUZZ_CASE")
 def campaign(name, cases, one):
     """one(rng) -> a word for what happened. The number of each is printed."""
     seen, count, begin = {}, 0, time.monotonic()
+    collected = begin
     limit = SECONDS * SHARES[name] / sum(SHARES.values())
     numbers = [int(ONLY_CASE)] if ONLY_CASE else itertools.count() if SECONDS else range(cases)
     for number in numbers:
         if not ONLY_CASE and SECONDS and time.monotonic() - begin > limit:
             break
+        if time.monotonic() - collected > 5:  # Python counts objects, and one simulated board is a few with megabytes
+            gc.collect()
+            collected = time.monotonic()
         try:
             what = one(random.Random(f"{SEED}/{name}/{number}"))
         except Exception as e:
@@ -66,6 +71,22 @@ def campaign(name, cases, one):
     print(f"\nfuzz {name}: {count} cases in {time.monotonic() - begin:.0f} s, seed {SEED}: "
           + ", ".join(f"{n} {what}" for what, n in sorted(seen.items(), key=lambda s: -s[1])))
     return seen
+
+
+@pytest.fixture(autouse=True)
+def errors():
+    """The texts that the app logs as errors, and nothing for pytest, which holds every record until the test ends. A record
+    with a traceback holds all that its frames do, here a whole simulated board, and long runs ran out of memory."""
+    texts, log = [], logging.getLogger("gateway_firmware")
+
+    def take(record):
+        text = record.getMessage()
+        if record.levelno >= logging.ERROR:
+            texts.append(text)
+        return False  # a filter: no handler gets it, not even one that pytest adds by itself
+    log.addFilter(take)
+    yield texts
+    log.removeFilter(take)
 
 
 # ---- mutations ----------------------------------------------------------------------------------------------
@@ -421,7 +442,7 @@ def test_otadata():
 
 # ---- the local Home Assistant ----------------------------------------------------------------------------------
 
-def test_supervisor(monkeypatch):
+def test_supervisor():
     genuine = {"result": "ok", "data": {"state": "started", "options": {"device": "/dev/x"}, "host": "broker",
                                         "port": 1883, "username": "u", "password": "p", "watchdog": True}}
 
@@ -432,7 +453,8 @@ def test_supervisor(monkeypatch):
         s = supervisor.Supervisor("core_x", "token", "http://127.0.0.1:1")
         answer = Answers(mutate_json(rng, genuine, 4))
         answer.status = rng.choice([200, 200, 200, 201, 400, 500])
-        monkeypatch.setattr(s, "_opener", type("Opener", (), {"open": lambda *_, **__: answer})())
+        # Not with monkeypatch: it would keep the objects of every case until the end of the test.
+        s._opener = types.SimpleNamespace(open=lambda *_, **__: answer)
         try:
             data = rng.choice([s.info, s.self_info, s.mqtt])()
         except supervisor.SupervisorError as e:
@@ -446,11 +468,11 @@ def test_supervisor(monkeypatch):
 class DamagedSupervisor(FakeSupervisor):
     """The fake one, but what it says goes through the real client, half of the time damaged."""
 
-    def __init__(self, clock, rng, monkeypatch, **options):
+    def __init__(self, clock, rng, **options):
         super().__init__(clock, **options)
         self.rng, self.damaged = rng, 0
         self.client = supervisor.Supervisor("core_x", "token", "http://127.0.0.1:1")
-        monkeypatch.setattr(self.client, "_opener", self)
+        self.client._opener = self  # not with monkeypatch, see test_supervisor
         self.broker["ssl"] = False
 
     def open(self, _request, timeout):
@@ -474,19 +496,17 @@ class DamagedSupervisor(FakeSupervisor):
         return self.client.mqtt()
 
 
-def test_broker(tmp_path, monkeypatch, caplog):
+def test_broker(tmp_path, errors):
     """The app with a damaged Supervisor and the real MQTT client, which connects to nothing: starting, looking for the
     broker and reading the version raise nothing, not in the background either, and write nothing to the board."""
-    caplog.set_level(logging.ERROR)
-
     def one(rng):
-        caplog.clear()
+        errors.clear()
         for old in tmp_path.glob("*.json"):
             old.unlink()
         a, clients = App(tmp_path, releases=()), []
         try:
             a.supervisor = a.board.supervisor = DamagedSupervisor(
-                a.clock, rng, monkeypatch, state=rng.choice(["started", "stopped"]))
+                a.clock, rng, state=rng.choice(["started", "stopped"]))
             a.new_process()
 
             def make_client(login):
@@ -502,7 +522,7 @@ def test_broker(tmp_path, monkeypatch, caplog):
             a.until_idle()
             for call in (a.service._mqtt_call, a.service._watchdog_call, a.service._check_call):
                 assert call.error is None, repr(call.error)
-            unexpected = [r.getMessage() for r in caplog.records if "job failed" in r.getMessage()]
+            unexpected = [text for text in errors if "job failed" in text]
             assert not unexpected, unexpected
             assert bytes(a.board.flash_data) == before and a.service.view().status
             for client in clients:
