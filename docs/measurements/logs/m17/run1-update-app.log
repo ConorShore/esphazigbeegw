@@ -1,0 +1,642 @@
+== probe1: probe -> exit 0, 12.6 s
+2026-12-28 23:40:19 INFO probe: preparing
+2026-12-28 23:40:19 INFO probe: stopping
+2026-12-28 23:40:19 INFO probe: stopped
+2026-12-28 23:40:19 INFO probe: stopped
+2026-12-28 23:40:19 INFO probe: loader
+2026-12-28 23:40:31 INFO probe: starting
+2026-12-28 23:40:31 INFO The connection test passed with firmware 0.2.0-dev on 28 Dec, 23:40.
+slot 0: ESPHAZIGBEEGW/0.2.0-dev; ESP32; Dec 28 2026 (runs)
+slot 1: not an ESP image
+chip revision 300, 921600 baud
+The connection test passed with firmware 0.2.0-dev on 28 Dec, 23:40.
+== probe2: probe -> exit 0, 12.1 s
+2026-12-28 23:40:32 INFO probe: preparing
+2026-12-28 23:40:32 INFO probe: stopping
+2026-12-28 23:40:32 INFO probe: stopped
+2026-12-28 23:40:32 INFO probe: stopped
+2026-12-28 23:40:32 INFO probe: loader
+2026-12-28 23:40:44 INFO probe: starting
+2026-12-28 23:40:44 INFO The connection test passed with firmware 0.2.0-dev on 28 Dec, 23:40.
+slot 0: ESPHAZIGBEEGW/0.2.0-dev; ESP32; Dec 28 2026 (runs)
+slot 1: not an ESP image
+chip revision 300, 921600 baud
+The connection test passed with firmware 0.2.0-dev on 28 Dec, 23:40.
+== probe3: probe -> exit 0, 12.2 s
+2026-12-28 23:40:44 INFO probe: preparing
+2026-12-28 23:40:44 INFO probe: stopping
+2026-12-28 23:40:44 INFO probe: stopped
+2026-12-28 23:40:44 INFO probe: stopped
+2026-12-28 23:40:44 INFO probe: loader
+2026-12-28 23:40:56 INFO probe: starting
+2026-12-28 23:40:56 INFO The connection test passed with firmware 0.2.0-dev on 28 Dec, 23:40.
+slot 0: ESPHAZIGBEEGW/0.2.0-dev; ESP32; Dec 28 2026 (runs)
+slot 1: not an ESP image
+chip revision 300, 921600 baud
+The connection test passed with firmware 0.2.0-dev on 28 Dec, 23:40.
+== probe4: probe -> exit 0, 13.2 s
+2026-12-28 23:40:56 INFO probe: preparing
+2026-12-28 23:40:56 INFO probe: stopping
+2026-12-28 23:40:56 INFO probe: stopped
+2026-12-28 23:40:56 INFO probe: stopped
+2026-12-28 23:40:56 INFO probe: loader
+2026-12-28 23:41:09 INFO probe: starting
+2026-12-28 23:41:09 INFO The connection test passed with firmware 0.2.0-dev on 28 Dec, 23:41.
+slot 0: ESPHAZIGBEEGW/0.2.0-dev; ESP32; Dec 28 2026 (runs)
+slot 1: not an ESP image
+chip revision 300, 921600 baud
+The connection test passed with firmware 0.2.0-dev on 28 Dec, 23:41.
+== probe5: probe -> exit 0, 12.8 s
+2026-12-28 23:41:09 INFO probe: preparing
+2026-12-28 23:41:09 INFO probe: stopping
+2026-12-28 23:41:09 INFO probe: stopped
+2026-12-28 23:41:09 INFO probe: stopped
+2026-12-28 23:41:09 INFO probe: loader
+2026-12-28 23:41:22 INFO probe: starting
+2026-12-28 23:41:22 INFO The connection test passed with firmware 0.2.0-dev on 28 Dec, 23:41.
+slot 0: ESPHAZIGBEEGW/0.2.0-dev; ESP32; Dec 28 2026 (runs)
+slot 1: not an ESP image
+chip revision 300, 921600 baud
+The connection test passed with firmware 0.2.0-dev on 28 Dec, 23:41.
+== probe6: probe -> exit 0, 13.2 s
+2026-12-28 23:41:22 INFO probe: preparing
+2026-12-28 23:41:22 INFO probe: stopping
+2026-12-28 23:41:22 INFO probe: stopped
+2026-12-28 23:41:22 INFO probe: stopped
+2026-12-28 23:41:22 INFO probe: loader
+2026-12-28 23:41:35 INFO probe: starting
+2026-12-28 23:41:35 INFO The connection test passed with firmware 0.2.0-dev on 28 Dec, 23:41.
+slot 0: ESPHAZIGBEEGW/0.2.0-dev; ESP32; Dec 28 2026 (runs)
+slot 1: not an ESP image
+chip revision 300, 921600 baud
+The connection test passed with firmware 0.2.0-dev on 28 Dec, 23:41.
+== probe7: probe -> exit 0, 12.5 s
+2026-12-28 23:41:35 INFO probe: preparing
+2026-12-28 23:41:35 INFO probe: stopping
+2026-12-28 23:41:35 INFO probe: stopped
+2026-12-28 23:41:35 INFO probe: stopped
+2026-12-28 23:41:35 INFO probe: loader
+2026-12-28 23:41:48 INFO probe: starting
+2026-12-28 23:41:48 INFO The connection test passed with firmware 0.2.0-dev on 28 Dec, 23:41.
+slot 0: ESPHAZIGBEEGW/0.2.0-dev; ESP32; Dec 28 2026 (runs)
+slot 1: not an ESP image
+chip revision 300, 921600 baud
+The connection test passed with firmware 0.2.0-dev on 28 Dec, 23:41.
+== probe8: probe -> exit 0, 12.5 s
+2026-12-28 23:41:48 INFO probe: preparing
+2026-12-28 23:41:48 INFO probe: stopping
+2026-12-28 23:41:48 INFO probe: stopped
+2026-12-28 23:41:48 INFO probe: stopped
+2026-12-28 23:41:48 INFO probe: loader
+2026-12-28 23:42:00 INFO probe: starting
+2026-12-28 23:42:00 INFO The connection test passed with firmware 0.2.0-dev on 28 Dec, 23:42.
+slot 0: ESPHAZIGBEEGW/0.2.0-dev; ESP32; Dec 28 2026 (runs)
+slot 1: not an ESP image
+chip revision 300, 921600 baud
+The connection test passed with firmware 0.2.0-dev on 28 Dec, 23:42.
+== probe9: probe -> exit 0, 12.9 s
+2026-12-28 23:42:00 INFO probe: preparing
+2026-12-28 23:42:00 INFO probe: stopping
+2026-12-28 23:42:00 INFO probe: stopped
+2026-12-28 23:42:00 INFO probe: stopped
+2026-12-28 23:42:00 INFO probe: loader
+2026-12-28 23:42:13 INFO probe: starting
+2026-12-28 23:42:13 INFO The connection test passed with firmware 0.2.0-dev on 28 Dec, 23:42.
+slot 0: ESPHAZIGBEEGW/0.2.0-dev; ESP32; Dec 28 2026 (runs)
+slot 1: not an ESP image
+chip revision 300, 921600 baud
+The connection test passed with firmware 0.2.0-dev on 28 Dec, 23:42.
+== probe10: probe -> exit 0, 12.7 s
+2026-12-28 23:42:13 INFO probe: preparing
+2026-12-28 23:42:13 INFO probe: stopping
+2026-12-28 23:42:13 INFO probe: stopped
+2026-12-28 23:42:13 INFO probe: stopped
+2026-12-28 23:42:13 INFO probe: loader
+2026-12-28 23:42:26 INFO probe: starting
+2026-12-28 23:42:26 INFO The connection test passed with firmware 0.2.0-dev on 28 Dec, 23:42.
+slot 0: ESPHAZIGBEEGW/0.2.0-dev; ESP32; Dec 28 2026 (runs)
+slot 1: not an ESP image
+chip revision 300, 921600 baud
+The connection test passed with firmware 0.2.0-dev on 28 Dec, 23:42.
+== rehearse-a: rehearse --file build/m17/a/build/rcp_esp32.bin -> exit 0, 36.1 s
+2026-12-28 23:42:34 INFO rehearse: preparing
+2026-12-28 23:42:34 INFO rehearse: preparing
+2026-12-28 23:42:34 INFO rehearse: stopping
+2026-12-28 23:42:34 INFO rehearse: stopped
+2026-12-28 23:42:34 INFO rehearse: stopped
+2026-12-28 23:42:39 INFO rehearse: loader
+2026-12-28 23:42:52 INFO rehearse: writing
+2026-12-28 23:43:04 INFO rehearse: verifying
+2026-12-28 23:43:10 INFO rehearse: starting
+2026-12-28 23:43:10 INFO The rehearsal with 0.2.0-dev.a passed. 0.2.0-dev keeps running. Finished on 28 Dec, 23:43.
+slot 0: ESPHAZIGBEEGW/0.2.0-dev; ESP32; Dec 28 2026 (runs)
+slot 1: ESPHAZIGBEEGW/0.2.0-dev.a; ESP32; Dec 28 2026
+chip revision 300, 921600 baud
+The rehearsal with 0.2.0-dev.a passed. 0.2.0-dev keeps running. Finished on 28 Dec, 23:43.
+== info: info -> exit 0, 0.1 s
+2026-12-28 23:43:10 INFO read: preparing
+2026-12-28 23:43:10 INFO read: stopping
+2026-12-28 23:43:10 INFO read: stopped
+2026-12-28 23:43:10 INFO read: starting
+2026-12-28 23:43:10 INFO The board runs firmware 0.2.0-dev, read on 28 Dec, 23:43.
+HWADDR ...
+The board runs firmware 0.2.0-dev, read on 28 Dec, 23:43.
+== update-a: update --file build/m17/a/build/rcp_esp32.bin -> exit 1, 11.7 s
+2026-12-28 23:43:10 INFO install: preparing
+2026-12-28 23:43:10 INFO install: preparing
+2026-12-28 23:43:10 INFO install: stopping
+2026-12-28 23:43:10 INFO install: stopped
+2026-12-28 23:43:10 INFO install: stopped
+2026-12-28 23:43:15 INFO install: loader
+2026-12-28 23:43:19 INFO flash session: 921600 baud: SerialException: read failed: [Errno 6] Device not configured
+2026-12-28 23:43:19 INFO flash session: port: [Errno 2] the serial port cannot be opened: No such file or directory
+2026-12-28 23:43:19 WARNING flash session: port
+2026-12-28 23:43:19 WARNING reset: [Errno 2] the serial port cannot be opened: No such file or directory
+2026-12-28 23:43:20 WARNING reset: [Errno 2] the serial port cannot be opened: No such file or directory
+2026-12-28 23:43:22 INFO install: starting
+2026-12-28 23:43:22 INFO Not installed: the board could not be switched to update mode. The old firmware is running.
+Not installed: the board could not be switched to update mode. The old firmware is running.
+== update-b: update --file build/m17/b/build/rcp_esp32.bin -> exit 0, 36.9 s
+2026-12-28 23:43:22 INFO install: preparing
+2026-12-28 23:43:22 INFO install: preparing
+2026-12-28 23:43:22 INFO install: stopping
+2026-12-28 23:43:22 INFO install: stopped
+2026-12-28 23:43:22 INFO install: stopped
+2026-12-28 23:43:27 INFO install: loader
+2026-12-28 23:43:39 INFO install: writing
+2026-12-28 23:43:51 INFO install: switching
+2026-12-28 23:43:52 INFO install: verifying
+2026-12-28 23:43:58 INFO install: starting
+2026-12-28 23:43:58 INFO Updated to 0.2.0-dev.b on 28 Dec, 23:43.
+Updated to 0.2.0-dev.b on 28 Dec, 23:43.
+== update-a-1: update --file build/m17/a/build/rcp_esp32.bin -> exit 0, 37.3 s
+2026-12-28 23:48:53 INFO install: preparing
+2026-12-28 23:48:53 INFO install: preparing
+2026-12-28 23:48:53 INFO install: stopping
+2026-12-28 23:48:53 INFO install: stopped
+2026-12-28 23:48:54 INFO install: stopped
+2026-12-28 23:48:59 INFO install: loader
+2026-12-28 23:49:12 INFO install: writing
+2026-12-28 23:49:23 INFO install: switching
+2026-12-28 23:49:25 INFO install: verifying
+2026-12-28 23:49:31 INFO install: starting
+2026-12-28 23:49:31 INFO Updated to 0.2.0-dev.a on 28 Dec, 23:49.
+Updated to 0.2.0-dev.a on 28 Dec, 23:49.
+== update-b-1: update --file build/m17/b/build/rcp_esp32.bin -> exit 0, 26.6 s
+2026-12-28 23:49:31 INFO install: preparing
+2026-12-28 23:49:31 INFO install: preparing
+2026-12-28 23:49:31 INFO install: stopping
+2026-12-28 23:49:31 INFO install: stopped
+2026-12-28 23:49:31 INFO install: stopped
+2026-12-28 23:49:36 INFO install: loader
+2026-12-28 23:49:49 INFO install: writing
+2026-12-28 23:49:50 INFO install: switching
+2026-12-28 23:49:51 INFO install: verifying
+2026-12-28 23:49:57 INFO install: starting
+2026-12-28 23:49:57 INFO Updated to 0.2.0-dev.b on 28 Dec, 23:49.
+Updated to 0.2.0-dev.b on 28 Dec, 23:49.
+== update-a-2: update --file build/m17/a/build/rcp_esp32.bin -> exit 0, 28.3 s
+2026-12-28 23:49:57 INFO install: preparing
+2026-12-28 23:49:57 INFO install: preparing
+2026-12-28 23:49:57 INFO install: stopping
+2026-12-28 23:49:57 INFO install: stopped
+2026-12-28 23:49:57 INFO install: stopped
+2026-12-28 23:50:03 INFO install: loader
+2026-12-28 23:50:17 INFO install: writing
+2026-12-28 23:50:18 INFO install: switching
+2026-12-28 23:50:20 INFO install: verifying
+2026-12-28 23:50:26 INFO install: starting
+2026-12-28 23:50:26 INFO Updated to 0.2.0-dev.a on 28 Dec, 23:50.
+Updated to 0.2.0-dev.a on 28 Dec, 23:50.
+== update-b-2: update --file build/m17/b/build/rcp_esp32.bin -> exit 0, 26.6 s
+2026-12-28 23:50:26 INFO install: preparing
+2026-12-28 23:50:26 INFO install: preparing
+2026-12-28 23:50:26 INFO install: stopping
+2026-12-28 23:50:26 INFO install: stopped
+2026-12-28 23:50:26 INFO install: stopped
+2026-12-28 23:50:31 INFO install: loader
+2026-12-28 23:50:44 INFO install: writing
+2026-12-28 23:50:45 INFO install: switching
+2026-12-28 23:50:46 INFO install: verifying
+2026-12-28 23:50:52 INFO install: starting
+2026-12-28 23:50:52 INFO Updated to 0.2.0-dev.b on 28 Dec, 23:50.
+Updated to 0.2.0-dev.b on 28 Dec, 23:50.
+== update-a-3: update --file build/m17/a/build/rcp_esp32.bin -> exit 0, 26.5 s
+2026-12-28 23:50:52 INFO install: preparing
+2026-12-28 23:50:52 INFO install: preparing
+2026-12-28 23:50:52 INFO install: stopping
+2026-12-28 23:50:52 INFO install: stopped
+2026-12-28 23:50:52 INFO install: stopped
+2026-12-28 23:50:58 INFO install: loader
+2026-12-28 23:51:10 INFO install: writing
+2026-12-28 23:51:12 INFO install: switching
+2026-12-28 23:51:13 INFO install: verifying
+2026-12-28 23:51:19 INFO install: starting
+2026-12-28 23:51:19 INFO Updated to 0.2.0-dev.a on 28 Dec, 23:51.
+Updated to 0.2.0-dev.a on 28 Dec, 23:51.
+== update-b-3: update --file build/m17/b/build/rcp_esp32.bin -> exit 0, 26.6 s
+2026-12-28 23:51:19 INFO install: preparing
+2026-12-28 23:51:19 INFO install: preparing
+2026-12-28 23:51:19 INFO install: stopping
+2026-12-28 23:51:19 INFO install: stopped
+2026-12-28 23:51:19 INFO install: stopped
+2026-12-28 23:51:24 INFO install: loader
+2026-12-28 23:51:37 INFO install: writing
+2026-12-28 23:51:38 INFO install: switching
+2026-12-28 23:51:39 INFO install: verifying
+2026-12-28 23:51:45 INFO install: starting
+2026-12-28 23:51:45 INFO Updated to 0.2.0-dev.b on 28 Dec, 23:51.
+Updated to 0.2.0-dev.b on 28 Dec, 23:51.
+== return: return -> exit 0, 33.7 s
+2026-12-28 23:51:46 INFO return: preparing
+2026-12-28 23:51:46 INFO return: preparing
+2026-12-28 23:51:46 INFO return: stopping
+2026-12-28 23:51:46 INFO return: stopped
+2026-12-28 23:51:46 INFO return: stopped
+2026-12-28 23:51:51 INFO return: loader
+2026-12-28 23:52:12 INFO return: switching
+2026-12-28 23:52:13 INFO return: verifying
+2026-12-28 23:52:19 INFO return: starting
+2026-12-28 23:52:19 INFO Returned to 0.2.0-dev.a on 28 Dec, 23:52.
+Returned to 0.2.0-dev.a on 28 Dec, 23:52.
+== info: info -> exit 0, 0.2 s
+2026-12-28 23:52:19 INFO read: preparing
+2026-12-28 23:52:19 INFO read: stopping
+2026-12-28 23:52:19 INFO read: stopped
+2026-12-28 23:52:19 INFO read: starting
+2026-12-28 23:52:19 INFO The board runs firmware 0.2.0-dev.a, read on 28 Dec, 23:52.
+HWADDR ...
+The board runs firmware 0.2.0-dev.a, read on 28 Dec, 23:52.
+== return2: return -> exit 0, 33.4 s
+2026-12-28 23:52:20 INFO return: preparing
+2026-12-28 23:52:20 INFO return: preparing
+2026-12-28 23:52:20 INFO return: stopping
+2026-12-28 23:52:20 INFO return: stopped
+2026-12-28 23:52:20 INFO return: stopped
+2026-12-28 23:52:25 INFO return: loader
+2026-12-28 23:52:46 INFO return: switching
+2026-12-28 23:52:47 INFO return: verifying
+2026-12-28 23:52:53 INFO return: starting
+2026-12-28 23:52:53 INFO Returned to 0.2.0-dev.b on 28 Dec, 23:52.
+Returned to 0.2.0-dev.b on 28 Dec, 23:52.
+== info: info -> exit 0, 0.2 s
+2026-12-28 23:52:53 INFO read: preparing
+2026-12-28 23:52:53 INFO read: stopping
+2026-12-28 23:52:53 INFO read: stopped
+2026-12-28 23:52:53 INFO read: starting
+2026-12-28 23:52:53 INFO The board runs firmware 0.2.0-dev.b, read on 28 Dec, 23:52.
+HWADDR ...
+The board runs firmware 0.2.0-dev.b, read on 28 Dec, 23:52.
+== crash: update --file build/m17/crash/build/rcp_esp32.bin -> exit 1, 89.8 s
+2026-12-28 23:52:58 INFO install: preparing
+2026-12-28 23:52:58 INFO install: preparing
+2026-12-28 23:52:58 INFO install: stopping
+2026-12-28 23:52:58 INFO install: stopped
+2026-12-28 23:52:58 INFO install: stopped
+2026-12-28 23:53:04 INFO install: loader
+2026-12-28 23:53:16 INFO install: writing
+2026-12-28 23:53:28 INFO install: switching
+2026-12-28 23:53:29 INFO install: verifying
+2026-12-28 23:53:44 WARNING test of the new firmware: no answer from the firmware
+2026-12-28 23:53:59 WARNING test of the new firmware: no answer from the firmware
+2026-12-28 23:54:15 WARNING test of the new firmware: no answer from the firmware
+2026-12-28 23:54:15 INFO install: switching back
+2026-12-28 23:54:28 INFO install: starting
+2026-12-28 23:54:28 INFO 0.2.0-dev.crash did not start correctly, so 0.2.0-dev.b was restored. Please report this.
+0.2.0-dev.crash did not start correctly, so 0.2.0-dev.b was restored. Please report this.
+== info: info -> exit 0, 0.2 s
+2026-12-28 23:54:28 INFO read: preparing
+2026-12-28 23:54:28 INFO read: stopping
+2026-12-28 23:54:28 INFO read: stopped
+2026-12-28 23:54:28 INFO read: starting
+2026-12-28 23:54:28 INFO The board runs firmware 0.2.0-dev.b, read on 28 Dec, 23:54.
+HWADDR ...
+The board runs firmware 0.2.0-dev.b, read on 28 Dec, 23:54.
+== hang: update --file build/m17/hang/build/rcp_esp32.bin -> exit 1, 89.7 s
+2026-12-28 23:54:28 INFO install: preparing
+2026-12-28 23:54:28 INFO install: preparing
+2026-12-28 23:54:28 INFO install: stopping
+2026-12-28 23:54:28 INFO install: stopped
+2026-12-28 23:54:28 INFO install: stopped
+2026-12-28 23:54:34 INFO install: loader
+2026-12-28 23:54:46 INFO install: writing
+2026-12-28 23:54:58 INFO install: switching
+2026-12-28 23:54:59 INFO install: verifying
+2026-12-28 23:55:14 WARNING test of the new firmware: no answer from the firmware
+2026-12-28 23:55:30 WARNING test of the new firmware: no answer from the firmware
+2026-12-28 23:55:45 WARNING test of the new firmware: no answer from the firmware
+2026-12-28 23:55:45 INFO install: switching back
+2026-12-28 23:55:58 INFO install: starting
+2026-12-28 23:55:58 INFO 0.2.0-dev.hang did not start correctly, so 0.2.0-dev.b was restored. Please report this.
+0.2.0-dev.hang did not start correctly, so 0.2.0-dev.b was restored. Please report this.
+== info: info -> exit 0, 0.2 s
+2026-12-28 23:55:58 INFO read: preparing
+2026-12-28 23:55:58 INFO read: stopping
+2026-12-28 23:55:58 INFO read: stopped
+2026-12-28 23:55:58 INFO read: starting
+2026-12-28 23:55:58 INFO The board runs firmware 0.2.0-dev.b, read on 28 Dec, 23:55.
+HWADDR ...
+The board runs firmware 0.2.0-dev.b, read on 28 Dec, 23:55.
+== probe: probe -> exit 0, 21.3 s
+2026-12-28 23:55:58 INFO probe: preparing
+2026-12-28 23:55:58 INFO probe: stopping
+2026-12-28 23:55:58 INFO probe: stopped
+2026-12-28 23:55:58 INFO probe: stopped
+2026-12-28 23:55:58 INFO probe: loader
+2026-12-28 23:56:19 INFO probe: starting
+2026-12-28 23:56:19 INFO The connection test passed with firmware 0.2.0-dev.b on 28 Dec, 23:56.
+slot 0: ESPHAZIGBEEGW/0.2.0-dev.hang; ESP32; Dec 28 2026
+slot 1: ESPHAZIGBEEGW/0.2.0-dev.b; ESP32; Dec 28 2026 (runs)
+chip revision 300, 921600 baud
+The connection test passed with firmware 0.2.0-dev.b on 28 Dec, 23:56.
+== stop-loader: update --file build/m17/a/build/rcp_esp32.bin --stop-at loader -> exit 70, 5.6 s
+2026-12-28 23:56:25 INFO install: preparing
+2026-12-28 23:56:25 INFO install: preparing
+2026-12-28 23:56:25 INFO install: stopping
+2026-12-28 23:56:25 INFO install: stopped
+2026-12-28 23:56:25 INFO install: stopped
+2026-12-28 23:56:31 INFO install: loader
+== after-loader: info -> exit 0, 1.0 s
+2026-12-28 23:56:31 INFO unfinished job: install, loader
+2026-12-28 23:56:32 INFO install: starting
+2026-12-28 23:56:32 INFO The update was interrupted. The gateway is running 0.2.0-dev.b. Press Install to try again.
+2026-12-28 23:56:32 INFO read: preparing
+2026-12-28 23:56:32 INFO read: stopping
+2026-12-28 23:56:32 INFO read: stopped
+2026-12-28 23:56:32 INFO read: starting
+2026-12-28 23:56:32 INFO The board runs firmware 0.2.0-dev.b, read on 28 Dec, 23:56.
+Earlier job: The update was interrupted. The gateway is running 0.2.0-dev.b. Press Install to try again.
+HWADDR ...
+The board runs firmware 0.2.0-dev.b, read on 28 Dec, 23:56.
+== stop-write: update --file build/m17/a/build/rcp_esp32.bin --stop-at write -> exit 70, 18.3 s
+2026-12-28 23:56:32 INFO install: preparing
+2026-12-28 23:56:32 INFO install: preparing
+2026-12-28 23:56:32 INFO install: stopping
+2026-12-28 23:56:32 INFO install: stopped
+2026-12-28 23:56:32 INFO install: stopped
+2026-12-28 23:56:37 INFO install: loader
+== after-write: info -> exit 0, 1.0 s
+2026-12-28 23:56:50 INFO unfinished job: install, loader
+2026-12-28 23:56:51 INFO install: starting
+2026-12-28 23:56:51 INFO The update was interrupted. The gateway is running 0.2.0-dev.b. Press Install to try again.
+2026-12-28 23:56:51 INFO read: preparing
+2026-12-28 23:56:51 INFO read: stopping
+2026-12-28 23:56:51 INFO read: stopped
+2026-12-28 23:56:51 INFO read: starting
+2026-12-28 23:56:51 INFO The board runs firmware 0.2.0-dev.b, read on 28 Dec, 23:56.
+Earlier job: The update was interrupted. The gateway is running 0.2.0-dev.b. Press Install to try again.
+HWADDR ...
+The board runs firmware 0.2.0-dev.b, read on 28 Dec, 23:56.
+== stop-writing: update --file build/m17/a/build/rcp_esp32.bin --stop-at writing -> exit 70, 18.0 s
+2026-12-28 23:56:51 INFO install: preparing
+2026-12-28 23:56:51 INFO install: preparing
+2026-12-28 23:56:51 INFO install: stopping
+2026-12-28 23:56:51 INFO install: stopped
+2026-12-28 23:56:51 INFO install: stopped
+2026-12-28 23:56:57 INFO install: loader
+2026-12-28 23:57:09 INFO install: writing
+== after-writing: info -> exit 0, 2.0 s
+2026-12-28 23:57:09 INFO unfinished job: install, writing
+2026-12-28 23:57:11 INFO install: starting
+2026-12-28 23:57:11 INFO The update was interrupted. The gateway is running 0.2.0-dev.b. Press Install to try again.
+2026-12-28 23:57:11 INFO read: preparing
+2026-12-28 23:57:11 INFO read: stopping
+2026-12-28 23:57:11 INFO read: stopped
+2026-12-28 23:57:11 INFO read: starting
+2026-12-28 23:57:11 INFO The board runs firmware 0.2.0-dev.b, read on 28 Dec, 23:57.
+Earlier job: The update was interrupted. The gateway is running 0.2.0-dev.b. Press Install to try again.
+HWADDR ...
+The board runs firmware 0.2.0-dev.b, read on 28 Dec, 23:57.
+== stop-verify: update --file build/m17/a/build/rcp_esp32.bin --stop-at verify -> exit 70, 29.0 s
+2026-12-28 23:57:11 INFO install: preparing
+2026-12-28 23:57:11 INFO install: preparing
+2026-12-28 23:57:11 INFO install: stopping
+2026-12-28 23:57:11 INFO install: stopped
+2026-12-28 23:57:11 INFO install: stopped
+2026-12-28 23:57:17 INFO install: loader
+2026-12-28 23:57:29 INFO install: writing
+== after-verify: info -> exit 0, 1.0 s
+2026-12-28 23:57:40 INFO unfinished job: install, writing
+2026-12-28 23:57:41 INFO install: starting
+2026-12-28 23:57:41 INFO The update was interrupted. The gateway is running 0.2.0-dev.b. Press Install to try again.
+2026-12-28 23:57:41 INFO read: preparing
+2026-12-28 23:57:41 INFO read: stopping
+2026-12-28 23:57:41 INFO read: stopped
+2026-12-28 23:57:41 INFO read: starting
+2026-12-28 23:57:41 INFO The board runs firmware 0.2.0-dev.b, read on 28 Dec, 23:57.
+Earlier job: The update was interrupted. The gateway is running 0.2.0-dev.b. Press Install to try again.
+HWADDR ...
+The board runs firmware 0.2.0-dev.b, read on 28 Dec, 23:57.
+== stop-switching: update --file build/m17/a/build/rcp_esp32.bin --stop-at switching -> exit 70, 20.9 s
+2026-12-28 23:57:41 INFO install: preparing
+2026-12-28 23:57:41 INFO install: preparing
+2026-12-28 23:57:41 INFO install: stopping
+2026-12-28 23:57:41 INFO install: stopped
+2026-12-28 23:57:41 INFO install: stopped
+2026-12-28 23:57:47 INFO install: loader
+2026-12-28 23:58:01 INFO install: writing
+2026-12-28 23:58:02 INFO install: switching
+== after-switching: info -> exit 0, 1.0 s
+2026-12-28 23:58:02 INFO unfinished job: install, switching
+2026-12-28 23:58:02 INFO install: verifying
+2026-12-28 23:58:03 WARNING test of the new firmware: another firmware version answered
+2026-12-28 23:58:03 INFO install: starting
+2026-12-28 23:58:03 INFO The update was interrupted. The gateway is running 0.2.0-dev.b. Press Install to try again.
+2026-12-28 23:58:03 INFO read: preparing
+2026-12-28 23:58:03 INFO read: stopping
+2026-12-28 23:58:03 INFO read: stopped
+2026-12-28 23:58:03 INFO read: starting
+2026-12-28 23:58:03 INFO The board runs firmware 0.2.0-dev.b, read on 28 Dec, 23:58.
+Earlier job: The update was interrupted. The gateway is running 0.2.0-dev.b. Press Install to try again.
+HWADDR ...
+The board runs firmware 0.2.0-dev.b, read on 28 Dec, 23:58.
+== stop-verifying: update --file build/m17/a/build/rcp_esp32.bin --stop-at verifying -> exit 70, 20.4 s
+2026-12-28 23:58:03 INFO install: preparing
+2026-12-28 23:58:03 INFO install: preparing
+2026-12-28 23:58:03 INFO install: stopping
+2026-12-28 23:58:03 INFO install: stopped
+2026-12-28 23:58:03 INFO install: stopped
+2026-12-28 23:58:09 INFO install: loader
+2026-12-28 23:58:21 INFO install: writing
+2026-12-28 23:58:23 INFO install: switching
+2026-12-28 23:58:24 INFO install: verifying
+== after-verifying: info -> exit 0, 6.3 s
+2026-12-28 23:58:24 INFO unfinished job: install, verifying
+2026-12-28 23:58:24 INFO install: verifying
+2026-12-28 23:58:30 INFO install: starting
+2026-12-28 23:58:30 INFO Updated to 0.2.0-dev.a on 28 Dec, 23:58.
+2026-12-28 23:58:30 INFO read: preparing
+2026-12-28 23:58:30 INFO read: stopping
+2026-12-28 23:58:30 INFO read: stopped
+2026-12-28 23:58:30 INFO read: starting
+2026-12-28 23:58:30 INFO The board runs firmware 0.2.0-dev.a, read on 28 Dec, 23:58.
+Earlier job: Updated to 0.2.0-dev.a on 28 Dec, 23:58.
+HWADDR ...
+The board runs firmware 0.2.0-dev.a, read on 28 Dec, 23:58.
+== stop-starting: update --file build/m17/a/build/rcp_esp32.bin --stop-at starting -> exit 70, 36.8 s
+2026-12-28 23:58:30 INFO install: preparing
+2026-12-28 23:58:30 INFO install: preparing
+2026-12-28 23:58:30 INFO install: stopping
+2026-12-28 23:58:30 INFO install: stopped
+2026-12-28 23:58:30 INFO install: stopped
+2026-12-28 23:58:36 INFO install: loader
+2026-12-28 23:58:48 INFO install: writing
+2026-12-28 23:59:00 INFO install: switching
+2026-12-28 23:59:01 INFO install: verifying
+2026-12-28 23:59:07 INFO install: starting
+== after-starting: info -> exit 0, 0.2 s
+2026-12-28 23:59:07 INFO Updated to 0.2.0-dev.a on 28 Dec, 23:59.
+2026-12-28 23:59:07 INFO read: preparing
+2026-12-28 23:59:07 INFO read: stopping
+2026-12-28 23:59:07 INFO read: stopped
+2026-12-28 23:59:07 INFO read: starting
+2026-12-28 23:59:07 INFO The board runs firmware 0.2.0-dev.a, read on 28 Dec, 23:59.
+Earlier job: Updated to 0.2.0-dev.a on 28 Dec, 23:59.
+HWADDR ...
+The board runs firmware 0.2.0-dev.a, read on 28 Dec, 23:59.
+== probe: probe -> exit 0, 21.5 s
+2026-12-28 23:59:07 INFO probe: preparing
+2026-12-28 23:59:07 INFO probe: stopping
+2026-12-28 23:59:07 INFO probe: stopped
+2026-12-28 23:59:07 INFO probe: stopped
+2026-12-28 23:59:07 INFO probe: loader
+2026-12-28 23:59:29 INFO probe: starting
+2026-12-28 23:59:29 INFO The connection test passed with firmware 0.2.0-dev.a on 28 Dec, 23:59.
+slot 0: ESPHAZIGBEEGW/0.2.0-dev.a; ESP32; Dec 28 2026
+slot 1: ESPHAZIGBEEGW/0.2.0-dev.a; ESP32; Dec 28 2026 (runs)
+chip revision 300, 921600 baud
+The connection test passed with firmware 0.2.0-dev.a on 28 Dec, 23:59.
+== s3-image-on-esp32: update --file firmware/rcp/build/rcp.bin -> exit 1, 0.2 s
+2026-12-28 23:59:37 INFO install: preparing
+2026-12-28 23:59:37 INFO install: preparing
+2026-12-28 23:59:37 INFO install: stopping
+2026-12-28 23:59:37 INFO install: stopped
+2026-12-28 23:59:37 INFO install: starting
+2026-12-28 23:59:37 INFO Not installed: this file is not firmware for this gateway. Nothing was changed.
+Not installed: this file is not firmware for this gateway. Nothing was changed.
+== info: info -> exit 0, 0.1 s
+2026-12-28 23:59:37 INFO read: preparing
+2026-12-28 23:59:37 INFO read: stopping
+2026-12-28 23:59:37 INFO read: stopped
+2026-12-28 23:59:37 INFO read: starting
+2026-12-28 23:59:37 INFO The board runs firmware 0.2.0-dev.a, read on 28 Dec, 23:59.
+HWADDR ...
+The board runs firmware 0.2.0-dev.a, read on 28 Dec, 23:59.
+== fresh-s3-image-on-esp32: update --file firmware/rcp/build/rcp.bin -> exit 1, 0.1 s
+2026-12-28 23:59:46 INFO install: preparing
+2026-12-28 23:59:46 INFO install: preparing
+2026-12-28 23:59:46 INFO install: stopping
+2026-12-28 23:59:46 INFO install: stopped
+2026-12-28 23:59:46 INFO install: starting
+2026-12-28 23:59:46 INFO Not installed: this file is not firmware for this gateway. Nothing was changed.
+Not installed: this file is not firmware for this gateway. Nothing was changed.
+== fresh-info: info -> exit 0, 0.1 s
+2026-12-28 23:59:47 INFO read: preparing
+2026-12-28 23:59:47 INFO read: stopping
+2026-12-28 23:59:47 INFO read: stopped
+2026-12-28 23:59:47 INFO read: starting
+2026-12-28 23:59:47 INFO The board runs firmware 0.2.0-dev.a, read on 28 Dec, 23:59.
+HWADDR ...
+The board runs firmware 0.2.0-dev.a, read on 28 Dec, 23:59.
+== probe-after: probe -> exit 0, 21.4 s
+2026-12-28 23:59:47 INFO probe: preparing
+2026-12-28 23:59:47 INFO probe: stopping
+2026-12-28 23:59:47 INFO probe: stopped
+2026-12-28 23:59:47 INFO probe: stopped
+2026-12-28 23:59:47 INFO probe: loader
+2026-12-29 00:00:08 INFO probe: starting
+2026-12-29 00:00:08 INFO The connection test passed with firmware 0.2.0-dev.a on 29 Dec, 00:00.
+slot 0: ESPHAZIGBEEGW/0.2.0-dev.a; ESP32; Dec 28 2026
+slot 1: ESPHAZIGBEEGW/0.2.0-dev.a; ESP32; Dec 28 2026 (runs)
+chip revision 300, 921600 baud
+The connection test passed with firmware 0.2.0-dev.a on 29 Dec, 00:00.
+== S3-info: info -> exit 0, 0.1 s
+2026-12-29 00:00:08 INFO read: preparing
+2026-12-29 00:00:08 INFO read: stopping
+2026-12-29 00:00:08 INFO read: stopped
+2026-12-29 00:00:08 INFO read: starting
+2026-12-29 00:00:08 INFO The board runs firmware 0.2.0-dev, read on 29 Dec, 00:00.
+HWADDR ...
+The board runs firmware 0.2.0-dev, read on 29 Dec, 00:00.
+== S3-probe: probe -> exit 0, 6.5 s
+2026-12-29 00:00:08 INFO probe: preparing
+2026-12-29 00:00:08 INFO probe: stopping
+2026-12-29 00:00:08 INFO probe: stopped
+2026-12-29 00:00:08 INFO probe: stopped
+2026-12-29 00:00:08 INFO probe: loader
+2026-12-29 00:00:15 INFO probe: starting
+2026-12-29 00:00:15 INFO The connection test passed with firmware 0.2.0-dev on 29 Dec, 00:00.
+slot 0: ESPHAZIGBEEGW/0.2.0-dev; ESP32S3; Dec 28 2026 (runs)
+slot 1: not an ESP image
+chip revision 2, 921600 baud
+The connection test passed with firmware 0.2.0-dev on 29 Dec, 00:00.
+== S3-esp32-image: update --file build/m17/a/build/rcp_esp32.bin -> exit 1, 0.1 s
+2026-12-29 00:00:15 INFO install: preparing
+2026-12-29 00:00:15 INFO install: preparing
+2026-12-29 00:00:15 INFO install: stopping
+2026-12-29 00:00:15 INFO install: stopped
+2026-12-29 00:00:15 INFO install: starting
+2026-12-29 00:00:15 INFO Not installed: this file is not firmware for this gateway. Nothing was changed.
+Not installed: this file is not firmware for this gateway. Nothing was changed.
+== S3-update: update --file build/release/build/rcp.bin -> exit 0, 23.3 s
+2026-12-29 00:00:15 INFO install: preparing
+2026-12-29 00:00:15 INFO install: preparing
+2026-12-29 00:00:15 INFO install: stopping
+2026-12-29 00:00:15 INFO install: stopped
+2026-12-29 00:00:15 INFO install: stopped
+2026-12-29 00:00:20 INFO install: loader
+2026-12-29 00:00:27 INFO install: writing
+2026-12-29 00:00:31 INFO install: switching
+2026-12-29 00:00:32 INFO install: verifying
+2026-12-29 00:00:38 INFO install: starting
+2026-12-29 00:00:38 INFO Updated to 0.2.0-dry.1 on 29 Dec, 00:00.
+Updated to 0.2.0-dry.1 on 29 Dec, 00:00.
+== S3-return: return -> exit 0, 21.7 s
+2026-12-29 00:00:38 INFO return: preparing
+2026-12-29 00:00:38 INFO return: preparing
+2026-12-29 00:00:38 INFO return: stopping
+2026-12-29 00:00:38 INFO return: stopped
+2026-12-29 00:00:38 INFO return: stopped
+2026-12-29 00:00:44 INFO return: loader
+2026-12-29 00:00:53 INFO return: switching
+2026-12-29 00:00:54 INFO return: verifying
+2026-12-29 00:01:00 INFO return: starting
+2026-12-29 00:01:00 INFO Returned to 0.2.0-dev on 29 Dec, 00:01.
+Returned to 0.2.0-dev on 29 Dec, 00:01.
+== S3-info: info -> exit 0, 0.1 s
+2026-12-29 00:01:00 INFO read: preparing
+2026-12-29 00:01:00 INFO read: stopping
+2026-12-29 00:01:00 INFO read: stopped
+2026-12-29 00:01:00 INFO read: starting
+2026-12-29 00:01:00 INFO The board runs firmware 0.2.0-dev, read on 29 Dec, 00:01.
+HWADDR ...
+The board runs firmware 0.2.0-dev, read on 29 Dec, 00:01.
+== manifest-update: update --file build/release/dist/esphazigbeegw-rcp-esp32-devkitc-v4-0.2.0-dry.1.bin --manifest build/release/dist/esphazigbeegw-manifest-esp32-devkitc-v4.json -> exit 0, 37.3 s
+2026-12-29 00:01:08 INFO install: preparing
+2026-12-29 00:01:08 INFO install: preparing
+2026-12-29 00:01:08 INFO install: stopping
+2026-12-29 00:01:08 INFO install: stopped
+2026-12-29 00:01:08 INFO install: stopped
+2026-12-29 00:01:13 INFO install: loader
+2026-12-29 00:01:26 INFO install: writing
+2026-12-29 00:01:38 INFO install: switching
+2026-12-29 00:01:39 INFO install: verifying
+2026-12-29 00:01:45 INFO install: starting
+2026-12-29 00:01:45 INFO Updated to 0.2.0-dry.1 on 29 Dec, 00:01.
+Updated to 0.2.0-dry.1 on 29 Dec, 00:01.
+== s3-manifest-on-esp32: update --file build/release/dist/esphazigbeegw-rcp-0.2.0-dry.1.bin --manifest build/release/dist/esphazigbeegw-manifest.json -> exit 1, 0.2 s
+2026-12-29 00:01:45 INFO install: preparing
+2026-12-29 00:01:45 INFO install: preparing
+2026-12-29 00:01:45 INFO install: stopping
+2026-12-29 00:01:45 INFO install: stopped
+2026-12-29 00:01:45 INFO install: starting
+2026-12-29 00:01:45 INFO Not installed: this file is not firmware for this gateway. Nothing was changed.
+Not installed: this file is not firmware for this gateway. Nothing was changed.
+== info: info -> exit 0, 0.1 s
+2026-12-29 00:01:45 INFO read: preparing
+2026-12-29 00:01:45 INFO read: stopping
+2026-12-29 00:01:45 INFO read: stopped
+2026-12-29 00:01:45 INFO read: starting
+2026-12-29 00:01:45 INFO The board runs firmware 0.2.0-dry.1, read on 29 Dec, 00:01.
+HWADDR ...
+The board runs firmware 0.2.0-dry.1, read on 29 Dec, 00:01.
