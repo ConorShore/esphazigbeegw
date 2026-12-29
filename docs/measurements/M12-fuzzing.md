@@ -1,4 +1,4 @@
-# M12: fuzzing the parsers (2026-12-27)
+# M12: fuzzing the parsers (2026-12-27, continued on 2026-12-29)
 
 ## Summary
 
@@ -10,6 +10,9 @@
   then asked GitHub again at every round of its main loop instead of waiting. MQTT settings or a baud rate from the Supervisor that make no sense raised
   errors, too, and an infinite baud rate ended the app at its start.
 - In 5,003,315 cases, and 2,722,920 more after the extension, no input made the app write anything but the genuine file to the simulated board.
+- On 2026-12-29 the first nightly run on GitHub found no crash in the C targets, and stopped early in the update app's part for lack of memory, a fault of the
+  test. Three more targets cover `sdr_radio`, `board` and `firmware/rcp`; they found one defect of low severity in the log
+  ([below](#the-first-nightly-run-2026-12-29)).
 - Seven faults were planted in the C code to test the targets. Six were found within 60 seconds each; the seventh was missed, the target was
   extended, and then it was found, too. A later review planted two more, which were missed for up to 300 seconds; after another extension both are found.
 
@@ -164,16 +167,125 @@ Five failures in the first runs were faults of the test, not of the app: header 
 revision that only one of two compared calls was given; a rehearsal after an installation, which rightly writes the other slot; octets handed to a helper that wanted
 text; and a negative number packed as unsigned.
 
+## The first nightly run (2026-12-29)
+
+Run [52492234085](https://github.com/ConorShore/esphazigbeegw/actions/runs/52492234085) of `fuzz.yml`, started by the schedule at 09:34 UTC on commit
+`866b4a8`. GitHub's Ubuntu 24.04 runner for x86-64, clang 18, 3,600 seconds per C target, from the seeds alone because there was no earlier corpus.
+
+| Target | Executions | Seconds | Coverage points, seeds → end | Found inputs, reduced to | Crashes |
+|---|---|---|---|---|---|
+| `mac_rx` | 27,105,718 | 3,601 | 280 → 353 | 712 → 518 | 0 |
+| `hdlc` | 661,799,968 | 3,601 | 148 → 219 | 362 → 314 | 0 |
+| `spinel` | 7,380,218 | 3,601 | 502 → 802 | 1,992 → 1,765 | 0 |
+| `demod` | 445,172 | 3,601 | 434 → 578 | 654 → 511 | 0 |
+| `rcp_sim` | 3,997,938 | 3,601 | 802 → 1,164 | 2,204 → 1,782 | 0 |
+
+Coverage points of clang 18 on x86-64 cannot be compared with those in the tables above. All five reduced corpora were saved for the next night.
+
+**The update app's part did not finish**, so the run as a whole is red. GitHub shut the runner down after 41 minutes, with no finding and no log. The time
+fits the campaign "broker". It was repeated on a Mac, where the test process reached 13 GB in 28 seconds: pytest keeps every log
+record until a test ends, a record with a traceback keeps the frames of the calls, and those held a simulated board with its whole flash. After the fix the
+process stays below 0.5 GB over 16,013 cases in 150 seconds. The app itself was not at fault. That the runner stopped for lack of memory is
+a conclusion from this; GitHub's log only says that it received a shutdown signal.
+
+## Three more targets (2026-12-29)
+
+They compile the firmware's own files that need ESP-IDF, with stand-ins for it.
+
+| Target | Compiles | Input | Checked besides the sanitizers |
+|---|---|---|---|
+| `sdr_radio` | `sdr_rt.c`, `sdr_render.c`, `sdr_ops.c` on a simulated receive engine, DAC and scheduler | frames, interference and written-out samples on air; every radio operation; an engine that stands still, a DAC that does not finish, tuning that fails, too much load; clocks about to wrap | an ACK goes out only for a frame that must have one, by the model of the unit tests, 192 us after it; frames of the host go on air as given; one report each; every sample comes from the right place; at the end, without a reset, the radio receives, acknowledges and sends |
+| `board` | `board_uart.c`, `board_log.c` | octets with late interrupts and line errors, writes of any size, log text | both directions against a model of the rings; the interrupt handler ends; log lines are clean strings |
+| `rcp_main` | `main.c` with `board` and `spinel`, and a radio that only answers | host octets, resets of 13 kinds, damaged RTC memory, a radio core that stands still, a blocked serial line | everything sent is a good frame; the right reset reason; the configuration is restored exactly when it should be; the version is still answered at the end |
+
+An hour per target on GitHub, run [52513899215](https://github.com/ConorShore/esphazigbeegw/actions/runs/52513899215), started by hand on commit `e5e8df2`. All nine
+jobs passed. The five older targets went on from the corpora that the nightly run had saved:
+
+| Target | Executions | Seconds | Coverage points, start → end | Crashes |
+|---|---|---|---|---|
+| `mac_rx` | 35,854,075 | 3,601 | 353 → 353 | 0 |
+| `hdlc` | 843,017,453 | 3,601 | 219 → 219 | 0 |
+| `spinel` | 3,531,743 | 3,601 | 802 → 802 | 0 |
+| `demod` | 576,836 | 3,601 | 578 → 578 | 0 |
+| `rcp_sim` | 3,955,798 | 3,601 | 1,164 → 1,165 | 0 |
+| `sdr_radio` | 61,856 | 3,601 | 1,372 → 1,626 | 0 |
+| `board` | 12,295,085 | 3,601 | 208 → 233 | 0 |
+| `rcp_main` | 6,542,720 | 3,601 | 550 → 752 | 0 |
+| update app, all ten campaigns | | 3,600 | | no failure |
+
+An [earlier run of an hour](https://github.com/ConorShore/esphazigbeegw/actions/runs/52505276359) on the same day had stopped in `sdr_radio` and `rcp_main` because of two of the faults of the targets
+listed below; its other seven jobs passed. `sdr_radio` manages about 17 executions per second and is now the slowest target: an hour is short for it.
+
+Lines and branches reached by seeds and locally found inputs, with Apple's `llvm-cov`:
+
+| File | Target | Lines | Branches |
+|---|---|---|---|
+| `sdr_rt.c` | `sdr_radio` | 95.6 % of 836 | 95.1 % of 473 |
+| `sdr_ops.c` | `sdr_radio` | 95.8 % of 214 | 81.6 % of 76 |
+| `sdr_render.c` | `sdr_radio` | 98.1 % of 52 | 92.9 % of 28 |
+| `board_uart.c` | `board` | 96.5 % of 113 | 86.5 % of 52 |
+| `board_log.c` | `board` | 100 % of 53 | 96.6 % of 29 |
+| `main.c` | `rcp_main` | 98.6 % of 147 | 88.7 % of 115 |
+
+Before that, a small mutation fuzzer that is not in the repository ran them on a Mac, whose clang has no libFuzzer, with the address and undefined-behaviour
+sanitizers. The last such runs, without a finding: `sdr_radio` 8 times 1,500 seconds, 496,313 executions together; `rcp_main` 6 times 400 seconds,
+15,196,004; `board` 900 seconds, 2,960,296, and twice 400 seconds, 4,556,104.
+
+### Finding: a log that fell silent (fixed)
+
+- **Input:** log text without a line end that leaves a few octets free in the 2 KiB ring, then an ordinary log line.
+- **Effect:** the reader waited for a line end or a ring that is full to the last octet. Neither came, because a line that does not fit is dropped as a whole. All
+  later lines of more than the few free octets were lost until the next restart. Zigbee traffic was not affected.
+- **Who can cause it:** nobody from outside. It takes 2 KB of text from the ROM or the PHY library without a line end. Low severity; not seen on a board.
+- **Fix:** `board_log_line()` hands out what there is as soon as something had to be dropped. Regression input:
+  `corpus/board/regress-log-ring-almost-full`. Tested on the computer only; a board has not run it yet.
+
+### Faults of the new targets
+
+Every other rule that failed did so because the target was wrong, not the firmware:
+
+- `sdr_radio`: an ACK that goes out while a frame of the host waits for its first bank was taken for that frame; the time of a table change came from the host's
+  clock, which may be ahead; a DAC that failed in the middle of a frame; the end of a frame on the last sample of a piece; a late ACK of the simulated peer at the final check.
+- `rcp_main`: the rule that restarts are forgotten after 60 seconds, and a command, each in the same pass of the main loop as the restart.
+
+Where the input was rare it is kept as `regress-*`. `sdr_rt.c` is unchanged.
+
+### Planted faults
+
+Fourteen, one at a time, 60 seconds each with the local fuzzer; where the seeds already failed, it began without them.
+
+| Planted fault | Target | Seeds | Fuzzing |
+|---|---|---|---|
+| ACK also for a frame with a bad FCS | `sdr_radio` | found | found |
+| ACK up to 300 us late | `sdr_radio` | found | found |
+| staged ACK kept although one bit of the sequence number differs | `sdr_radio` | missed | found |
+| renderer not told that a long frame overwrote the ACK | `sdr_radio` | found | found |
+| receive block one sample too long | `sdr_radio` | found | found |
+| old reports survive a reset | `sdr_radio` | found | found |
+| receive ring takes one octet too many | `board` | missed | found |
+| transmit ring takes one octet too many | `board` | missed | found |
+| transmit interrupt never switched off | `board` | found | found |
+| log line one octet too long | `board` | found | found |
+| RTC memory believed without its checksum | `rcp_main` | found | found |
+| restored without limit after crashes | `rcp_main` | found | found |
+| changed CCA threshold not saved | `rcp_main` | found | found |
+| nobody watches core 1 | `rcp_main` | found | found |
+
+The last two were missed at first: the target compared configurations with the function it was testing, and did not expect the restart. Both rules and
+the seeds for them were added after that.
+
 ## What was not shown
 
-- **Nothing about the chip.** The real-time loop in `sdr_radio`, the UART driver, the main loop in `firmware/rcp` and the hardware's behaviour are not
-  fuzzed. `rcp_sim` has a simulated radio in their place. The sources are the same, but the compiler, word size and memory are not.
+- **Nothing about the chip.** Everything ran on computers. Receive engine, DAC, UART and ESP-IDF are stand-ins that do what the hardware is
+  believed to do. The sources are the same, but the compiler, word size and memory are not.
+- **The radio loop of the original ESP32** (`firmware/components_esp32/sdr_radio/src/sdr_rt_esp32.c`) has no target: there is no simulation of that chip's
+  receive engine and tone generator. Its demodulator, MAC, radio operations, UART driver and main loop are the files fuzzed here.
 - **No timing.** A frame that takes too long to process on the chip would not be noticed.
-- **No races.** All targets run in one thread.
+- **No races.** One thread runs at a time in every target. In `sdr_radio` the simulated tasks change places only where they read a clock, a register or wait; in `board` the
+  interrupt comes only between critical sections.
 - 15 minutes are short. No crash in that time is not proof that there is none; the nightly run goes on.
 - The sanitizers do not see an overrun from one member of a struct into the next. `hdlc` uses separate buffers for this reason; the other targets do not. For the frame
   length and the source-match tables there are explicit checks instead, for other struct members there are none.
 - Raw samples (`demod`) found nothing that the frame target did not. At about 150 executions per second it is also by far the slowest.
 - The fake GitHub answers at once and completely: slow or broken connections are left to the unit tests. TLS and Python's own HTTP and JSON code are not targets.
-- On GitHub the workflow `fuzz.yml` has passed its short runs on the pull request (2026-12-27). The nightly run of an hour, and with it the
-  keeping of found inputs from one night to the next, has not taken place yet.
+- A green run by the schedule. The first one stopped in the update app's part; the complete hour was started by hand.

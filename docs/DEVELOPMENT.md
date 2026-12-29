@@ -258,11 +258,13 @@ Options and scripts: [tests/host/rcp_sim/README.md](../tests/host/rcp_sim/README
 
 **Fuzzing** of the code that reads data from outside. The targets are `tests/host/fuzz/fuzz_*.c`, for radio frames (`mac_rx`), the framing and
 value codecs (`hdlc`), streams of host commands with radio events between them (`spinel`), receive samples (`demod`), and all of it together
-in the simulated board (`rcp_sim`). Each `ctest` run above replays their committed inputs, `tests/host/fuzz/corpus/`, on every platform. Looking for
+in the simulated board (`rcp_sim`). Three more compile the firmware's sources that need ESP-IDF, with stand-ins for it: the radio loop,
+renderer and radio operations on a simulated receive engine and DAC (`sdr_radio`), the UART driver and the log (`board`), and `main.c` with
+its resets and the saved configuration (`rcp_main`). They show nothing about time on the chip. The radio loop of the original ESP32 has no target. Each `ctest` run above replays their committed inputs, `tests/host/fuzz/corpus/`, on every platform. Looking for
 new ones needs LLVM's clang with libFuzzer, for example on Linux; Apple's clang has none:
 
 ```sh
-scripts/ci/fuzz.sh run 60                 # seconds for each of the five targets; or: run 600 spinel demod
+scripts/ci/fuzz.sh run 60                 # seconds for each of the eight targets; or: run 600 spinel demod
 scripts/ci/fuzz.sh coverage               # which lines the inputs reach
 scripts/ci/fuzz.sh reduce                 # drop found inputs that reach nothing new
 scripts/ci/fuzz.sh python 60              # the parsers of the update app; runs on macOS, too
@@ -271,6 +273,9 @@ scripts/ci/fuzz.sh python 60              # the parsers of the update app; runs 
 - A crash is minimised and left in `build/ci-report/fuzz/crashes/<target>/`. Run it again with
   `build/host/fuzz/fuzz_<target> <file>` from the unit-test build above. After the fix copy it to
   `tests/host/fuzz/corpus/<target>/regress-<what>`, and it stays a test.
+- A crash can also be a fault of the simulation. Look for that first in `sdr_radio`: a rule that fails there has to be compared with what
+  `sdr_rt.c` does before anything in the radio loop is changed ([section 11](#11-rules-for-the-radio-loop)).
+- `sdr_radio` is left out with the thread sanitizer, because GCC's does not know a fence that the radio loop uses.
 - The files `seed-*` are made from the frames and commands in the unit tests. If `fuzz_seeds` fails after you changed those, run
   `tests/host/fuzz/make_seeds.py`. Changing the input format of a target makes its older inputs meaningless.
 - `test_fuzz.py` in the update app's tests changes manifests, images, release lists, OTA data and the Supervisor's answers at random and checks two rules: only

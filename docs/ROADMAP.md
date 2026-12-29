@@ -14,7 +14,7 @@ What exists today: [Status and known limits](STATUS.md). How the project got her
 | 3 | [Other boards and other chips](#3-other-boards-and-other-chips) | A second ESP32-S3 board |
 | 4 | [MISRA and coding rules](#4-misra-and-coding-rules) | Measure how far the code is from the rules today |
 | 5 | [Static analysis](#5-static-analysis) | Free analysers in the pipeline, report only |
-| 6 | [Security fuzzing](#6-security-fuzzing) | Fuzz the frame parser that listens to the air |
+| 6 | [Security fuzzing](#6-security-fuzzing) | Reached on 2026-12-29: eight C targets and the update app, short on every pull request that touches them and an hour each night: [M12](measurements/M12-fuzzing.md) |
 | 7 | [A gateway over Wi-Fi](#7-a-gateway-over-wi-fi) | From the original plan; needs a second chip |
 | 8 | [All compiler warnings on, none left](#8-all-compiler-warnings-on-none-left) | Reached on 2026-12-28, with the last two places in the radio loop measured on a board: [M13](measurements/M13-compiler-warnings.md#result-after-the-fixes) |
 | 9 | [Updates of everything the project pins](#9-updates-of-everything-the-project-pins) | Built: [who raises what](DEVELOPMENT.md#updates-of-what-the-project-pins). Open: one real update of each kind |
@@ -194,8 +194,14 @@ defects only on the paths the tests take.
 | MQTT commands, Supervisor answers | The local Home Assistant | the update app's service |
 
 **Today.** All four inputs have targets, with a workflow for the pipeline, and their inputs are regression tests
-([DEVELOPMENT, section 9](DEVELOPMENT.md#9-tests)); runs of 10 to 15 minutes per C target found no crash, and three defects in the update app were fixed
-([M12](measurements/M12-fuzzing.md)). Left: the first nightly run on GitHub, and `sdr_radio`, `board` and `firmware/rcp`, which no target covers.
+([DEVELOPMENT, section 9](DEVELOPMENT.md#9-tests)); three defects in the update app and one in the firmware's log were fixed ([M12](measurements/M12-fuzzing.md)). Since 2026-12-29 `sdr_radio`, `board` and
+`firmware/rcp` have targets, too, on simulated hardware. The first nightly run found no crash
+in the C code but ended early in the update app's part, for lack of memory in the test. That is corrected, and a run of an hour per target, started by hand, passed in all
+nine jobs on the same day. So what "Done when" asks for is reached; the nightly run goes on.
+
+**What stays outside.** The hardware itself, timing and real interrupts cannot be fuzzed off the chip, because the compiler, the clock and the registers there are
+what matters. The radio loop of the original ESP32 (`sdr_rt_esp32.c`) has no target, because nothing simulates that chip's receive engine and tone generator; it should
+get one before that firmware is released.
 
 **First plan.**
 
@@ -207,8 +213,8 @@ defects only on the paths the tests take.
    tests.
 5. A `SECURITY.md` that says how to report a finding.
 
-**To find out.** How much of the receive path can be fuzzed below the frame level, that is with raw samples, and whether that finds
-anything the frame-level target does not.
+**Found out.** The whole receive path takes raw samples, in `demod` and `sdr_radio`. They found nothing that the frame-level targets had missed, and are the slowest
+by far.
 
 **Done when** the four inputs have targets, a long run has completed without a new crash, and the pipeline runs them.
 

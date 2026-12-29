@@ -43,9 +43,9 @@ overwrite the only working firmware.
 
 ## What is tested
 
-Fuzz targets cover the parsers of these inputs: `zb_phy`, `zb_mac`, `spinel`, and the update app's `feed`, `image`, `mqtt`, `service` and
+Fuzz targets cover the code that reads these inputs: `zb_phy`, `zb_mac`, `spinel`, `sdr_radio`, `board` and `firmware/rcp`, and the update app's `feed`, `image`, `mqtt`, `service` and
 `supervisor` ([how to run them](docs/DEVELOPMENT.md#9-tests), [results](docs/measurements/M12-fuzzing.md)). The workflow
-[`fuzz.yml`](.github/workflows/fuzz.yml) is set up to run them on pull requests that touch this code and every night.
+[`fuzz.yml`](.github/workflows/fuzz.yml) runs them on pull requests that touch this code and every night.
 
-**Not fuzzed:** `sdr_radio`, `board` and `firmware/rcp`, that is the real-time radio loop, the UART driver and the main loop on the chip. A simulated radio
-takes their place.
+**Not covered:** all of it runs on a computer, with a simulated receive engine, DAC and UART in place of the chip's. Timing, the hardware and its interrupts
+are not tested in this way. The radio loop of the experimental ESP32 firmware (`firmware/components_esp32/sdr_radio`) has no target.

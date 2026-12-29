@@ -33,7 +33,7 @@ a shell script, reads the same files.
 | `tests/host` with the simulator, the `sdr_radio` host test | GCC 13 on the pipeline's Linux runner | `c-common`, `c-gcc` |
 | the same for the coverage measurement (`scripts/ci/coverage.sh`), with `-O0 --coverage` and without sanitizers | GCC 13 on the pipeline's Linux runner | `c-common`, `c-gcc` |
 | `tests/host` with the simulator, the `sdr_radio` host test, without sanitizers | clang 18 on the pipeline's Linux runner | `c-common`, `c-clang` |
-| the fuzz targets of `tests/host/fuzz` and the components they use, with libFuzzer and sanitizers | clang 18 on the pipeline's Linux runner | `c-common`, `c-clang` |
+| the fuzz targets of `tests/host/fuzz` and the components they use, among them `sdr_radio`, `board` and `firmware/rcp/main/main.c`, with libFuzzer and sanitizers | clang 18 on the pipeline's Linux runner | `c-common`, `c-clang` |
 | the same | Apple clang 21 on the development Mac | `c-common`, `c-clang` |
 
 One C file is compiled by neither: `tests/host/zb_phy/bench/xtensa/harness.c`, which `lx7sim.py` beside it builds for its cycle
