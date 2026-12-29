@@ -12,7 +12,7 @@ import sys
 import threading
 
 from . import __version__, factory as factories, feed as feeds, flashproc, image as images, job, last4, newjob, newproc
-from . import profile as profiles, redact
+from . import profile as profiles, redact, signature
 from .service import Service
 from .supervisor import Supervisor
 
@@ -21,6 +21,7 @@ DEFAULTS = {"zigbee_app": "3ccd9485_ziggurat",
             "feed_url": "https://api.github.com/repos/ConorShore/esphazigbeegw/releases",
             "include_prereleases": False, "check_hours": 6, "new_board": "none"}
 NEW_STOP_AT = tuple(dict.fromkeys(newproc.STAGES + newjob.STAGES))
+NOT_CHECKED = "The signature is not checked (--unsigned)."
 
 
 class _Redacted(logging.Formatter):
@@ -66,13 +67,21 @@ def _state_directory():
 
 
 def _read_file(args):
-    """(path, Image) of --file after all checks."""
+    """(path, Image, Proof) of --file after all checks."""
     path = pathlib.Path(args.file).resolve()
     data, manifest = path.read_bytes(), None
     if args.manifest:
         text = pathlib.Path(args.manifest).read_bytes()
         manifest = images.parse_manifest(text, profile=images.manifest_profile(text))
-    return path, images.check_firmware(data, manifest, profile=None if manifest else images.profile_of(data))
+    image = images.check_firmware(data, manifest, profile=None if manifest else images.profile_of(data))
+    if args.unsigned:
+        return path, image, signature.UNSIGNED
+    if not manifest:
+        raise images.ManifestError("signature", "this file has no signature. Give --manifest with the files of the release "
+                                   "next to it, or --unsigned for a build of your own.")
+    proof = signature.read(pathlib.Path(args.manifest).parent, image.version)
+    proof.check(image.version, {image.profile.manifest_file: text, manifest.file: data})
+    return path, image, proof
 
 
 def _print_board(guard):
@@ -93,6 +102,8 @@ def board_command(args, hardware=None, clock=None):
         except (OSError, images.ImageError, images.ManifestError) as e:
             print(f"refused: {e.strerror if isinstance(e, OSError) else e}", file=sys.stderr)
             return 1
+        if args.unsigned:
+            print(NOT_CHECKED, flush=True)
 
         def source(_progress):
             return _read_file(args)
@@ -143,13 +154,15 @@ def new_command(args, hardware=None, clock=None):
     source = None
     if args.command == "new":
         try:
-            factories.load(args.release_dir, profile)
+            factories.load(args.release_dir, profile, args.unsigned)
         except (OSError, images.ImageError, images.ManifestError) as e:
             print(f"refused: {_reason(e)}", file=sys.stderr)
             return 1
+        if args.unsigned:
+            print(NOT_CHECKED, flush=True)
 
         def source(_progress):
-            return factories.load(args.release_dir, profile)
+            return factories.load(args.release_dir, profile, args.unsigned)
     directory = pathlib.Path(args.data) if args.data else _state_directory()
     with _only_one(directory):
         guard = newjob.Guard(job.Store(directory), hardware or newjob.Hardware(args.port, str(directory)), clock=clock,
@@ -228,6 +241,32 @@ def check_command(args):
     return 0
 
 
+def _trust_key(text):
+    """(name, entry for trust.KEYS) from NAME=FILE."""
+    name, _, path = text.partition("=")
+    try:
+        if not signature.KEY_NAME.fullmatch(name):
+            raise ValueError("the name of a key has 1 to 32 characters of a-z, 0-9 and -")
+        return name, signature.public_key(pathlib.Path(path).read_text(encoding="ascii"))
+    except OSError as e:
+        raise argparse.ArgumentTypeError(f"{pathlib.Path(path).name}: {e.strerror}") from None
+    except ValueError as e:  # UnicodeDecodeError, too
+        raise argparse.ArgumentTypeError(str(e)) from None
+
+
+def check_signature_command(args):
+    """The release pipeline's check of the signature and of every file that it covers: one line, exit status 0 or 1. The
+    keys are those that this app lists. Only here, where nothing is written, others can be given."""
+    keys = dict(args.trust_key) if args.trust_key else signature.DEFAULT.keys
+    try:
+        found, signer = signature.check_folder(args.release_dir, signature.Trust(keys, {}), args.tag)
+    except (OSError, images.ManifestError) as e:
+        print(f"refused: {_reason(e)}")
+        return 1
+    print(f"ok: {found['version']}, commit {found['commit']}, {len(found['files'])} files, signed with {signer}")
+    return 0
+
+
 # ---- service -----------------------------------------------------------------------------------------------
 
 def _options(directory):
@@ -245,6 +284,9 @@ def service_command(args):
         return 2
     if development and not (args.port and args.data):
         print("--fake-supervisor needs --port and --data", file=sys.stderr)
+        return 2
+    if args.unsigned and not (development and args.release_dir):
+        print("--unsigned needs --fake-supervisor and --release-dir", file=sys.stderr)
         return 2
     directory = pathlib.Path(args.data or "/data")
     with _only_one(directory):
@@ -266,11 +308,18 @@ def _run_service(args, directory):
     else:
         supervisor = Supervisor(options["zigbee_app"], os.environ.get("SUPERVISOR_TOKEN", ""))
     logging.info("Zigbee Gateway Firmware %s", __version__)
+    trust = signature.DEFAULT
+    if args.unsigned:
+        logging.warning(NOT_CHECKED)
+    elif trust.keys:
+        logging.info("release keys: %s", ", ".join(trust.keys))
+    else:
+        logging.info("no release key is listed: only release %s can be installed", ", ".join(trust.releases))
     store, clock = job.Store(directory), job.Clock()
     feed = feeds.Feed(options["feed_url"], store, directory / "cache", clock,
                       profile=lambda: profiles.stored(store.get("board")),
                       prereleases=options["include_prereleases"], check_hours=options["check_hours"],
-                      http=feeds.LocalRelease(args.release_dir) if args.release_dir else None)
+                      http=feeds.LocalRelease(args.release_dir) if args.release_dir else None, unsigned=args.unsigned)
     new_board = profiles.new_board(options["new_board"])
     if options["new_board"] != "none":
         logging.info("new board: %s", new_board.board if new_board else "not one that releases contain, ignored")
@@ -290,6 +339,10 @@ def _run_service(args, directory):
 
 # ---- arguments ---------------------------------------------------------------------------------------------
 
+def _add_unsigned(p, text="install a build of your own: do not check where it is from"):
+    p.add_argument("--unsigned", action="store_true", help=text)
+
+
 def parser():
     top = argparse.ArgumentParser(prog="python -m gateway_firmware", description=__doc__)
     commands = top.add_subparsers(dest="command", required=True)
@@ -306,7 +359,9 @@ def parser():
                        help="end the process hard at a stage, for tests: " + ", ".join(STOP_AT))
         if name in ("rehearse", "update"):
             p.add_argument("--file", required=True, help="application image, such as firmware/rcp/build/rcp.bin")
-            p.add_argument("--manifest", help="check the file against this manifest")
+            p.add_argument("--manifest", help="the manifest of the release that the file is from. The other files of the "
+                           "release, with its signature, have to be next to it")
+            _add_unsigned(p)
         p.set_defaults(run=board_command)
     for name, text in (("examine", "what is on the flash of a new board; reads only"),
                        ("new", "install the firmware of a release on a new board. Erases it")):
@@ -318,16 +373,26 @@ def parser():
         p.add_argument("--stop-at", choices=NEW_STOP_AT, metavar="STAGE",
                        help="end the process hard at a stage, for tests: " + ", ".join(NEW_STOP_AT))
         if name == "new":
-            p.add_argument("--release-dir", metavar="DIR", required=True, help="folder with the manifest, SHA256SUMS and "
-                           "the factory package of one release, under the names that they have there")
+            p.add_argument("--release-dir", metavar="DIR", required=True, help="folder with the manifest, SHA256SUMS, the "
+                           "factory package and the signature of one release, under the names that they have there")
+            _add_unsigned(p)
             p.add_argument("--erase", metavar="LAST4", help="the last 4 digits of the board's address: erase it although "
                            "there is something on it")
         p.set_defaults(run=new_command)
-    p = commands.add_parser("check-factory", help="check the factory package of a release: one line, status 0 or 1")
+    p = commands.add_parser("check-factory", help="check the factory package of a release: one line, status 0 or 1. "
+                            "Does not look at the signature")
     p.add_argument("--release-dir", metavar="DIR", required=True)
     p.add_argument("--board", required=True, choices=tuple(profiles.PROFILES))
     p.set_defaults(run=check_factory_command)
-    p = commands.add_parser("check", help="check a release: exit status 0 or 1 and one line")
+    p = commands.add_parser("check-signature", help="check the signature of a release and all files that it covers: one "
+                            "line, status 0 or 1")
+    p.add_argument("--release-dir", metavar="DIR", required=True, help="folder with all files of the release and no other")
+    p.add_argument("--tag", help="also compare with this Git tag")
+    p.add_argument("--trust-key", metavar="NAME=FILE", action="append", type=_trust_key,
+                   help="public key file (PEM) to use instead of the keys that the app lists")
+    p.set_defaults(run=check_signature_command)
+    p = commands.add_parser("check", help="check a release: exit status 0 or 1 and one line. Does not look at the "
+                            "signature")
     p.add_argument("--manifest", required=True)
     p.add_argument("--file", required=True)
     p.add_argument("--tag", help="also compare with this Git tag")
@@ -337,6 +402,7 @@ def parser():
     p.add_argument("--port", help="development: serial device of the board")
     p.add_argument("--data", metavar="DIR", help="instead of /data")
     p.add_argument("--release-dir", metavar="DIR", help="development: offer the release in this directory")
+    _add_unsigned(p, "development: do not check the signature of the release in --release-dir")
     p.set_defaults(run=service_command)
     return top
 

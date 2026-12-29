@@ -14,10 +14,12 @@ import pytest
 from conftest import ROOT
 from fakeloader import FakeEsp32Loader, FakeLoader
 from fwfakes import MAC, PowerLoss, make_flash, make_image
-from gateway_firmware import board, flashproc, image, newboard, newproc
+from gateway_firmware import board, flashproc, image, newboard, newproc, signature
 from gateway_firmware.newboard import Permit, check_part, check_piece
 from gateway_firmware.profile import ESP32, S3
-from newfakes import CONTENTS, PIECE, FakeWholeFlash, files_of, flash_with, make_bootloader, package, rom_boot
+from newfakes import (CONTENTS, PIECE, FakeWholeFlash, files_of, flash_with, make_bootloader, make_release, package,
+                      rom_boot)
+from sigfakes import Key, proof
 
 PACKAGE = package()
 PERMIT = Permit(MAC, "blank", PACKAGE)
@@ -371,7 +373,8 @@ def request_(tmp_path):
     archive.write_bytes(files[S3.factory_file.format("0.2.0")])
     return {"op": "new", "port": "/dev/fake-0123456789abcdef", "board": S3.board, "package": str(archive),
             "package_sha256": hashlib.sha256(archive.read_bytes()).hexdigest(),
-            "manifest": files[S3.manifest_file].decode()}
+            "manifest": files[S3.manifest_file].decode(),
+            "proof": signature.Proof(files[signature.STATEMENT], files[signature.SIGNATURE]).as_dict()}
 
 
 def serve(request, fake=None, answer="go", **changes):
@@ -417,9 +420,38 @@ def test_the_child_checks_the_package_itself(request_):
     assert final["code"] == "refused" and "unusable package" in final["message"]
 
 
+FILES = {name: data for name, data in files_of("0.2.0").items() if name not in (signature.STATEMENT, signature.SIGNATURE)}
+ARCHIVE = S3.factory_file.format("0.2.0")
+
+
+@pytest.mark.parametrize("bad", [
+    None, {}, {"unsigned": 1}, {"statement": None, "signature": None}, proof("0.2.0", FILES, Key()).as_dict(),
+    proof("0.3.0", FILES).as_dict(), proof("0.2.0", {**FILES, ARCHIVE: b""}).as_dict(),
+    proof("0.2.0", {**FILES, S3.manifest_file: b""}).as_dict(), proof("0.2.0", FILES, schema=2).as_dict()])
+def test_no_proof_no_connection(request_, bad):
+    final, lines, _ = serve(request_, None, proof=bad)  # None: opening the port would fail in another way
+    assert final["code"] == "refused" and final["reset"] and not lines
+    del request_["proof"]
+    assert serve(request_, None)[0]["code"] == "refused"
+
+
+def test_another_package_with_a_manifest_that_fits(request_):
+    evil = make_release(app=make_image("0.2.0", fill=b"evil"))
+    pathlib.Path(request_["package"]).write_bytes(evil[ARCHIVE])
+    request_.update(package_sha256=hashlib.sha256(evil[ARCHIVE]).hexdigest(), manifest=evil[S3.manifest_file].decode())
+    final, _, _ = serve(request_, None)
+    assert final["code"] == "refused" and "not the file of the release" in final["message"]
+    assert serve(request_, FakeWholeFlash(flash_with("blank")), proof={"unsigned": True})[0]["outcome"] == "installed"
+
+
+def test_the_real_child_trusts_only_what_the_app_lists(request_):
+    done = flashproc.run(request_, command=list(newproc.COMMAND), on_switch=lambda _: pytest.fail("asked"))
+    assert done.code == "refused" and "not the file of the release" in done.fields["message"]
+
+
 def test_real_child_without_a_port(request_, tmp_path):
     logs = []
-    done = flashproc.run({**request_, "port": str(tmp_path / "ttyACM-secret")}, on_log=logs.append,
+    done = flashproc.run({**request_, "op": "examine", "port": str(tmp_path / "ttyACM-secret")}, on_log=logs.append,
                          command=list(newproc.COMMAND))
     assert done.code == "port" and not done.needs_reset
     assert "secret" not in json.dumps(done.fields) + "".join(logs)
@@ -428,7 +460,8 @@ def test_real_child_without_a_port(request_, tmp_path):
 CHILD = """
 import os, pathlib, sys, time
 sys.path[:0] = [{here!r}, {app!r}]
-from gateway_firmware import flashproc, newproc
+from gateway_firmware import flashproc, newproc, signature
+signature.DEFAULT = signature.Trust({{"test": os.environ["ZBGW_TEST_RELEASE_KEY"]}}, {{}})
 from newfakes import FakeWholeFlash
 path = pathlib.Path({flash!r})
 class Flash(FakeWholeFlash):
@@ -457,6 +490,12 @@ def test_through_a_child(request_, child):
     done = flashproc.run(request_, on_switch=lambda r: records.append(r) or True, command=command)
     assert done.ok and done.go_sent and done.fields["outcome"] == "installed" and records == [{"mac": MAC, "reason": "blank"}]
     check_installed(bytearray(flash.read_bytes()))
+
+
+def test_a_bad_proof_through_a_child(request_, child):
+    flash, command = child
+    done = flashproc.run({**request_, "proof": proof("0.2.0", FILES, Key()).as_dict()}, on_switch=lambda _: True, command=command)
+    assert done.code == "refused" and not done.go_sent and flash.read_bytes() == flash_with("blank")
 
 
 @pytest.mark.parametrize("stage", newproc.STAGES)

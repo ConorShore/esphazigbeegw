@@ -2,12 +2,15 @@
 """Firmware releases on GitHub: which one to offer, when to look again, and the download.
 
 Everything comes over HTTPS from the one configured repository. Redirects are followed by hand, to GitHub's
-file servers only, and no answer is read beyond its size limit.
+file servers only, and no answer is read beyond its size limit. What was downloaded is used only after the check of its
+signature (signature.py), the manifest before anything in it is read.
 """
+import contextlib
 import dataclasses
 import hashlib
 import http.client
 import json
+import logging
 import os
 import pathlib
 import random
@@ -17,8 +20,10 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from . import __version__, factory as factories, image as images
+from . import __version__, factory as factories, image as images, signature as signatures
 from .profile import PROFILES, S3
+
+log = logging.getLogger("gateway_firmware")
 
 MANIFEST = S3.manifest_file  # only the ESP32-S3 board's; the feed asks for that of the profile
 TAG = "fw-v"
@@ -81,7 +86,7 @@ def _file_server(url):
 
 @dataclasses.dataclass(frozen=True)
 class Offer:
-    """The newest release. kind "ok": can be installed. "newer_app", "cable": cannot, and why."""
+    """The newest release. kind "ok": can be installed. "newer_app", "cable", "signature": cannot, and why."""
     version: str
     kind: str
     summary: str
@@ -109,10 +114,14 @@ def newer(offer, installed):
 
 
 class Feed:
-    """store: job.Store; the keys "offer" and "feed" are ours. clock: job.Clock. profile() -> Profile of the board."""
+    """store: job.Store; the keys "offer" and "feed" are ours. clock: job.Clock. profile() -> Profile of the board.
+    unsigned: check no signature. Development only: with a LocalRelease, never with what comes from the network."""
 
     def __init__(self, url, store, cache, clock, *, profile, prereleases=False, check_hours=6, http=None,
-                 updater_version=__version__, jitter=random.uniform):
+                 updater_version=__version__, jitter=random.uniform, unsigned=False):
+        if unsigned and not isinstance(http, LocalRelease):
+            raise ValueError("only the files of a local folder can be used without a signature")
+        self._unsigned = unsigned
         found = _FEED.fullmatch(url)
         if not found or {".", ".."} & set(found.groups()):
             raise ValueError("feed_url is not the release list of a GitHub repository")
@@ -198,8 +207,9 @@ class Feed:
 
     # -- requests --
 
-    def _get(self, url, limit, *, redirects=0, too_large=FeedError, progress=None, deadline=None):
-        """Octets of the answer. Follows redirects to GitHub's file servers only."""
+    def _get(self, url, limit, *, redirects=0, too_large=FeedError, progress=None, deadline=None, missing=None):
+        """Octets of the answer. Follows redirects to GitHub's file servers only. missing: the exception to raise if there
+        is no such file. Every other failure is a FeedError, so that a bad connection does not look like a bad release."""
         headers = {"User-Agent": "gateway-firmware-updater", "Accept": "application/vnd.github+json"
                    if url.startswith("https://api.github.com/") else "application/octet-stream"}
         while True:
@@ -211,6 +221,8 @@ class Feed:
                             raise FeedError("redirected to a place that is not allowed")
                         redirects -= 1
                         continue
+                    if answer.status == 404 and missing:
+                        raise missing
                     if answer.status in (403, 429):
                         raise FeedError(f"GitHub answered {answer.status}", self._limit_end(answer.headers))
                     if answer.status != 200:
@@ -228,7 +240,7 @@ class Feed:
                             progress(len(data))
                     return bytes(data)
             except (OSError, http.client.HTTPException, ValueError) as e:
-                if isinstance(e, images.ImageError):
+                if isinstance(e, (images.ImageError, images.ManifestError)):
                     raise
                 raise FeedError(f"no connection to GitHub ({type(e).__name__})") from None
 
@@ -245,6 +257,21 @@ class Feed:
 
     def _file(self, version, name):
         return f"{self._repository}/releases/download/{TAG}{version}/{name}"
+
+    def _proof(self, version, deadline):
+        """signature.Proof of a release, not checked yet. image.ManifestError "signature" if it has none."""
+        if self._unsigned:
+            return signatures.UNSIGNED
+        if signatures.is_pinned(version):
+            return signatures.Proof(None, None)
+
+        def get(name, limit):
+            def too_large(_message):
+                return images.ManifestError("signature", f"{name} is too large")
+            return self._get(self._file(version, name), limit, redirects=REDIRECTS, deadline=deadline, too_large=too_large,
+                             missing=images.ManifestError("signature", f"the release has no {name}"))
+        return signatures.Proof(get(signatures.STATEMENT, signatures.STATEMENT_LIMIT),
+                                get(signatures.SIGNATURE, signatures.SIGNATURE_LIMIT))
 
     # -- which release --
 
@@ -277,13 +304,20 @@ class Feed:
         return sorted(found, key=lambda f: f[0], reverse=True)
 
     def _newest(self, profile):
-        """Offer or None. A release whose manifest is broken or meant for something else is passed over."""
+        """Offer or None. A release whose manifest is broken or meant for something else is passed over. One without a
+        valid signature is not: it is shown and cannot be installed, instead of quietly offering an older one."""
         deadline = self._clock.monotonic() + CHECK_TIMEOUT
         for parsed, assets in self._candidates(profile, deadline):
             version = str(parsed)
             page = f"{self._repository}/releases/tag/{TAG}{version}"
-            text = self._get(self._file(version, profile.manifest_file), MANIFEST_LIMIT, redirects=REDIRECTS,
-                             deadline=deadline)
+            try:
+                proof = self._proof(version, deadline)
+                text = self._get(self._file(version, profile.manifest_file), MANIFEST_LIMIT, redirects=REDIRECTS,
+                                 deadline=deadline)
+                proof.check(version, {profile.manifest_file: text})
+            except images.ManifestError as e:
+                log.warning("release %s: %s", version, e)
+                return Offer(version, e.kind, "", page)
             try:
                 manifest = images.parse_manifest(text, TAG + version, self._updater, profile=profile)
             except images.ManifestError as e:
@@ -299,16 +333,28 @@ class Feed:
     # -- the file --
 
     def fetch(self, offer, progress=None):
-        """(path, image.Image) of the offered firmware after every check: from the cache if it is there,
+        """(path, image.Image, signature.Proof) of the offered firmware after every check: from the cache if it is there,
         which is checked all the same. FeedError, image.ManifestError, image.ImageError.
         progress(share) gets 0 to 1."""
+        with self._nothing_refused_stays():
+            return self._fetch(offer, progress)
+
+    def _fetch(self, offer, progress):
         deadline, profile = self._clock.monotonic() + DOWNLOAD_TIMEOUT, self.profile
+        proof = self._proof(offer.version, deadline)
         text = self._get(self._file(offer.version, profile.manifest_file), MANIFEST_LIMIT, redirects=REDIRECTS,
                          deadline=deadline)
+        proof.check(offer.version, {profile.manifest_file: text})
         manifest = images.parse_manifest(text, TAG + offer.version, self._updater, profile=profile)
         path = self._cache / manifest.file
+
+        def checked(data):
+            image = images.check_firmware(data, manifest, offer.digest or None)
+            how = proof.check(image.version, {profile.manifest_file: text, manifest.file: data})
+            log.info("signature of %s: %s", image.version, how)
+            return image
         try:
-            return path, images.check_firmware(path.read_bytes(), manifest, offer.digest or None)
+            return path, checked(path.read_bytes()), proof
         except (OSError, images.ImageError):
             pass
 
@@ -317,9 +363,9 @@ class Feed:
         data = self._get(self._file(offer.version, manifest.file), manifest.size, redirects=REDIRECTS,
                          too_large=too_large, deadline=deadline,
                          progress=progress and (lambda done: progress(done / manifest.size)))
-        checked = images.check_firmware(data, manifest, offer.digest or None)
+        image = checked(data)
         self._keep(path, data)
-        return path, checked
+        return path, image, proof
 
     # -- a new board --
 
@@ -327,6 +373,10 @@ class Feed:
         """factory.Release of the newest release for this board, after every check. It looks at the release list anew and
         leaves the offer alone. If the newest one cannot be installed it does not fall back to an older one:
         image.ManifestError says why. FeedError, image.ImageError as for fetch()."""
+        with self._nothing_refused_stays():
+            return self._factory(profile, progress)
+
+    def _factory(self, profile, progress):
         deadline = self._clock.monotonic() + CHECK_TIMEOUT + DOWNLOAD_TIMEOUT
         found = self._candidates(profile, deadline)
         if not found:
@@ -343,28 +393,47 @@ class Feed:
                 raise images.ImageError("damaged", "the SHA-256 differs from GitHub's digest")
             return data
 
+        proof = self._proof(version, deadline)
         text = get(profile.manifest_file, MANIFEST_LIMIT)
+        proof.check(version, {profile.manifest_file: text})
         images.parse_manifest(text, TAG + version, self._updater, profile=profile)  # before anything large is fetched
         sums, name = get(factories.SUMS, factories.SUMS_LIMIT), profile.factory_file.format(version)
         size = assets.get(name, {}).get("size")
         expected = size if type(size) is int and size > 0 else factories.ARCHIVE_LIMIT
         path = self._cache / name
+
+        def checked(data):
+            release = factories.check(text, sums, data, profile, TAG + version, self._updater, path=path)
+            return factories.proven(release, proof, sums, data)
         try:
-            data = path.read_bytes()
-            return factories.check(text, sums, data, profile, TAG + version, self._updater, path=path)
+            return checked(path.read_bytes())
         except (OSError, images.ImageError):
             pass
         data = get(name, factories.ARCHIVE_LIMIT, progress and (lambda done: progress(min(1, done / expected))))
-        release = factories.check(text, sums, data, profile, TAG + version, self._updater, path=path)
+        release = checked(data)
         self._keep(path, data)
         return release
+
+    @contextlib.contextmanager
+    def _nothing_refused_stays(self):
+        """A file from the cache is checked like a new one. Still, none stays there once its release was refused."""
+        try:
+            yield
+        except images.ManifestError as e:
+            if e.kind == "signature":
+                with contextlib.suppress(OSError):
+                    self._clear()
+            raise
+
+    def _clear(self):
+        for old in self._cache.iterdir():
+            if old.is_file():
+                old.unlink()
 
     def _keep(self, path, data):
         """Store the file and remove every other one."""
         self._cache.mkdir(parents=True, exist_ok=True)
-        for old in self._cache.iterdir():
-            if old.is_file():
-                old.unlink()
+        self._clear()
         handle, temporary = tempfile.mkstemp(dir=self._cache)
         with os.fdopen(handle, "wb") as f:
             f.write(data)
@@ -383,14 +452,19 @@ class LocalRelease:
         path = urllib.parse.urlsplit(url).path
         names = [p.manifest_file for p in PROFILES.values()]
         name = next((n for n in names if (self._directory / n).exists()), MANIFEST)
-        manifest = json.loads((self._directory / name).read_bytes())
+        manifest, status = json.loads((self._directory / name).read_bytes()), 200
         if path.endswith("/releases"):
             assets = [{"name": p.name} for p in self._directory.iterdir()]
             body = json.dumps([{"tag_name": TAG + manifest["version"], "draft": False, "assets": assets,
                                 "prerelease": manifest["prerelease"]}]).encode()
         else:
-            body = (self._directory / pathlib.PurePosixPath(path).name).read_bytes()
+            try:
+                body = (self._directory / pathlib.PurePosixPath(path).name).read_bytes()
+            except FileNotFoundError:
+                body, status = b"", 404
 
         class Answer(io.BytesIO):
-            status, headers = 200, {}
-        return Answer(body)
+            headers = {}
+        answer = Answer(body)
+        answer.status = status
+        return answer

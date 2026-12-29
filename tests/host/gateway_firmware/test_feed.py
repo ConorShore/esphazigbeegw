@@ -9,8 +9,10 @@ import socket
 
 import pytest
 import fwfakes
-from gateway_firmware import feed, image, job
+from gateway_firmware import feed, image, job, signature
 from gateway_firmware.profile import S3
+from gateway_firmware.signature import SIGNATURE, STATEMENT
+from sigfakes import KEY, Key, signed
 from svcfakes import START, FakeClock
 
 make_image = functools.lru_cache(fwfakes.make_image)
@@ -18,6 +20,11 @@ URL = "https://api.github.com/repos/ConorShore/esphazigbeegw/releases"
 LIST = URL + "?per_page=30"
 DOWNLOAD = "https://github.com/ConorShore/esphazigbeegw/releases/download/"
 SERVER = "https://release-assets.githubusercontent.com/github-production-release-asset/"
+
+
+def asked(version, *names):
+    """The requests for these files of a release: at GitHub, and where it sends us."""
+    return [place + f"fw-v{version}/{name}" for name in names for place in (DOWNLOAD, SERVER)]
 
 
 def manifest(version, data, **changes):
@@ -50,7 +57,7 @@ class GitHub:
         data = make_image(version) if data is None else data
         tag = tag or "fw-v" + version
         name = f"esphazigbeegw-rcp-{version}.bin"
-        files = {feed.MANIFEST: json.dumps(manifest(version, data, **changes)).encode(), name: data}
+        files = signed(version, {feed.MANIFEST: json.dumps(manifest(version, data, **changes)).encode(), name: data})
         assets = []
         for file, body in files.items():
             if file in without:
@@ -101,7 +108,7 @@ def test_offer(s):
     assert offer == s.feed.offer == feed.Offer(
         "0.2.0", "ok", "What 0.2.0 brings.", "https://github.com/ConorShore/esphazigbeegw/releases/tag/fw-v0.2.0",
         "sha256:" + hashlib.sha256(make_image("0.2.0")).hexdigest())
-    assert s.github.requests == [LIST, DOWNLOAD + "fw-v0.2.0/" + feed.MANIFEST, SERVER + "fw-v0.2.0/" + feed.MANIFEST]
+    assert s.github.requests == [LIST, *asked("0.2.0", STATEMENT, SIGNATURE, feed.MANIFEST)]
     assert Setup(s.folder).feed.offer == offer  # survives a restart
 
 
@@ -265,14 +272,15 @@ def test_fetch_and_cache(s):
     (s.folder / "cache").mkdir()
     (s.folder / "cache/old.bin").write_bytes(b"old")
     shares = []
-    path, found = s.feed.fetch(offer, shares.append)
+    path, found, proof = s.feed.fetch(offer, shares.append)
+    assert proof == signature.Proof(*(s.github.pages[SERVER + "fw-v0.2.0/" + n].getvalue() for n in (STATEMENT, SIGNATURE)))
     assert path.read_bytes() == make_image("0.2.0") and found.version == "0.2.0"
     assert shares == sorted(shares) and shares[-1] == 1
     assert [p.name for p in path.parent.iterdir()] == ["esphazigbeegw-rcp-0.2.0.bin"]
 
     s.github.requests.clear()
     assert s.feed.fetch(offer)[0] == path
-    assert s.github.requests == [DOWNLOAD + "fw-v0.2.0/" + feed.MANIFEST, SERVER + "fw-v0.2.0/" + feed.MANIFEST]
+    assert s.github.requests == asked("0.2.0", STATEMENT, SIGNATURE, feed.MANIFEST)
     path.write_bytes(path.read_bytes()[:-1] + b"x")  # damaged on disk: loaded again
     assert s.feed.fetch(offer)[0].read_bytes() == make_image("0.2.0")
     assert SERVER + BIN in s.github.requests
@@ -304,9 +312,15 @@ def test_oversized_download_is_not_read(s):
     with pytest.raises(image.ImageError):
         s.feed.fetch(offer)
     assert Endless.total <= len(make_image("0.2.0")) + 1
-    s.github.get = lambda url, *a: Endless()
+    s.github.get = lambda url, *a: Endless() if url.endswith(feed.MANIFEST) else real(url, *a)
     with pytest.raises(feed.FeedError):
         s.feed.fetch(offer)
+    for name, limit in ((STATEMENT, signature.STATEMENT_LIMIT), (SIGNATURE, signature.SIGNATURE_LIMIT)):
+        s.github.get = lambda url, *a: Endless() if url.endswith(name) else real(url, *a)
+        Endless.total = 0
+        with pytest.raises(image.ManifestError, match="too large") as e:
+            s.feed.fetch(offer)
+        assert e.value.kind == "signature" and Endless.total == limit + 1
 
 
 def test_a_trickle_does_not_outlast_the_limit(s):
@@ -390,13 +404,149 @@ def test_damaged_stored_offer(s):
         assert s.feed.offer is None
 
 
+# ---- the signature ---------------------------------------------------------------------------------------------------
+
+PLACE = "fw-v0.3.0/"
+
+
+def damage(s, name, octets):
+    s.github.pages[SERVER + PLACE + name] = Answer(200, octets)
+
+
+def page(s, name):
+    return s.github.pages[SERVER + PLACE + name].getvalue()
+
+
+def exchange_manifest(s):
+    """Another image and a manifest that fits it, as somebody could upload who does not have the key."""
+    evil = make_image("0.3.0", fill=b"evil")
+    damage(s, "esphazigbeegw-rcp-0.3.0.bin", evil)
+    damage(s, feed.MANIFEST, json.dumps(manifest("0.3.0", evil)).encode())
+
+
+def sign_with_another_key(s):
+    damage(s, SIGNATURE, Key().line(page(s, STATEMENT)))
+
+
+def take_from_the_older_release(s):
+    for name in (STATEMENT, SIGNATURE):
+        damage(s, name, s.github.pages[SERVER + "fw-v0.2.0/" + name].getvalue())
+
+
+def gone(name):
+    return lambda s: [s.github.pages.pop(place + PLACE + name) for place in (DOWNLOAD, SERVER)]
+
+
+UNTRUSTED = {
+    "no statement": gone(STATEMENT), "no signature": gone(SIGNATURE), "exchanged files": exchange_manifest,
+    "gone at the file server": lambda s: s.github.pages.pop(SERVER + PLACE + SIGNATURE),
+    "another key": sign_with_another_key, "files of an older release": take_from_the_older_release,
+    "statement altered": lambda s: damage(s, STATEMENT, page(s, STATEMENT) + b" "),
+    "signature damaged": lambda s: damage(s, SIGNATURE, page(s, SIGNATURE)[:-1])}
+
+
+@pytest.mark.parametrize("what", UNTRUSTED)
+def test_a_release_without_a_valid_signature(s, what):
+    """It is shown and cannot be installed, and no older release takes its place."""
+    s.github.add("0.2.0")
+    s.github.add("0.3.0")
+    good = s.feed.check()
+    assert good.kind == "ok"
+    s.feed.fetch(good)
+    UNTRUSTED[what](s)
+    s.github.requests.clear()
+    offer = s.feed.check()
+    assert offer == s.feed.offer == feed.Offer("0.3.0", "signature", "", good.url)
+    for wanted in (offer, good):  # good: changed after the check
+        with pytest.raises(image.ManifestError) as e:
+            s.feed.fetch(wanted)
+        assert e.value.kind == "signature" and not list((s.folder / "cache").iterdir())
+    assert not [r for r in s.github.requests if r.endswith(".bin") or "0.2.0" in r]
+
+
+def test_an_image_that_the_statement_does_not_name(s):
+    """Manifest and image fit together, and the signature is genuine, but for another image."""
+    data = make_image("0.3.0")
+    s.github.add("0.3.0")
+    offer = s.feed.check()
+    files = {feed.MANIFEST: page(s, feed.MANIFEST), "esphazigbeegw-rcp-0.3.0.bin": data[:-1]}
+    done = signed("0.3.0", files)
+    for name in (STATEMENT, SIGNATURE):
+        damage(s, name, done[name])
+    assert s.feed.check().kind == "ok"  # the image is not loaded for the card
+    with pytest.raises(image.ManifestError) as e:
+        s.feed.fetch(offer)
+    assert e.value.kind == "signature" and not (s.folder / "cache").exists()
+
+
+@pytest.mark.parametrize("name", [STATEMENT, SIGNATURE])
+@pytest.mark.parametrize("answer", [Answer(500), Answer(403), Answer(200), OSError("offline"),
+                                    Answer(302, headers={"Location": "https://example.com/x"})])
+def test_a_bad_connection_is_no_bad_signature(s, name, answer):
+    s.github.add("0.3.0")
+    offer, real = s.feed.check(), s.github.get
+
+    def get(url, *a):
+        if url == SERVER + PLACE + name:
+            if isinstance(answer, OSError):
+                raise answer
+            return Answer(answer.status, b"", dict(answer.headers.items()))
+        return real(url, *a)
+    s.github.get = get
+    if not isinstance(answer, OSError) and answer.status == 200:  # an empty file is one
+        assert s.feed.check().kind == "signature"
+        return
+    for call in (s.feed.check, lambda: s.feed.fetch(offer)):
+        with pytest.raises(feed.FeedError):
+            call()
+    assert s.feed.offer == offer
+
+
+def test_a_newer_format_of_the_statement(s):
+    s.github.add("0.3.0")
+    text = page(s, STATEMENT).replace(b'"schema": 1', b'"schema": 2')
+    damage(s, STATEMENT, text)
+    assert s.feed.check().kind == "signature"
+    damage(s, SIGNATURE, KEY.line(text))
+    assert s.feed.check().kind == "newer_app"
+
+
+def test_a_pinned_release_needs_no_signature(s, monkeypatch):
+    s.github.add("0.2.0")
+    files = {n: s.github.pages[SERVER + "fw-v0.2.0/" + n].getvalue() for n in (feed.MANIFEST, "esphazigbeegw-rcp-0.2.0.bin")}
+    monkeypatch.setattr(signature, "DEFAULT", signature.Trust({}, {"0.2.0": {
+        n: hashlib.sha256(d).hexdigest() for n, d in files.items()}}))
+    offer = s.feed.check()
+    assert offer.kind == "ok" and s.github.requests == [LIST, *asked("0.2.0", feed.MANIFEST)]
+    assert s.feed.fetch(offer)[2] == signature.Proof(None, None)
+    s.github.releases.clear()
+    s.github.add("0.2.0", make_image("0.2.0", fill=b"evil"))  # signed, and still not that release
+    assert s.feed.check().kind == "signature"
+    s.github.add("0.1.9")
+    s.github.add("0.3.0-rc.1")
+    assert s.make(prereleases=True).check() == feed.Offer(
+        "0.3.0-rc.1", "signature", "", "https://github.com/ConorShore/esphazigbeegw/releases/tag/fw-v0.3.0-rc.1")
+
+
+def test_unsigned_is_for_a_local_folder_only(s, tmp_path):
+    for http in (s.github, None, feed.Http()):
+        with pytest.raises(ValueError, match="local folder"):
+            feed.Feed(URL, s.store, tmp_path, s.clock, profile=lambda: S3, http=http, unsigned=True)
+
+
 def test_local_release(s, tmp_path):
     data = make_image("0.2.0")
-    (tmp_path / feed.MANIFEST).write_text(json.dumps(manifest("0.2.0", data)))
-    (tmp_path / "esphazigbeegw-rcp-0.2.0.bin").write_bytes(data)
+    files = signed("0.2.0", {feed.MANIFEST: json.dumps(manifest("0.2.0", data)).encode(), "esphazigbeegw-rcp-0.2.0.bin": data})
+    for name, octets in files.items():
+        (tmp_path / name).write_bytes(octets)
     s.github = feed.LocalRelease(tmp_path)
     s.make()
     assert s.feed.fetch(s.feed.check())[1].version == "0.2.0"
+    (tmp_path / SIGNATURE).unlink()
+    assert s.feed.check().kind == "signature"
+    s.make(unsigned=True)
+    path, found, proof = s.feed.fetch(s.feed.check())
+    assert found.version == "0.2.0" and proof is signature.UNSIGNED
     (tmp_path / feed.MANIFEST).unlink()
     with pytest.raises(feed.FeedError):
         s.feed.check()

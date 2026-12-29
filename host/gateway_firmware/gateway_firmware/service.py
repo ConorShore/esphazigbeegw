@@ -311,11 +311,9 @@ class Service:
             result = job.cut(f"{job.ZIGBEE_DOWN} {result}".strip())
         parts = [result]
         if is_newer:
-            parts.append({"ok": offer.summary + OFFER_NOTE,
-                          "newer_app": job.render({"op": "install", "kind": "newer_app",
-                                                   "version": offer.version}),
-                          "cable": job.render({"op": "install", "kind": "cable", "version": offer.version}),
-                          }[offer.kind].strip())
+            parts.append({"ok": offer.summary + OFFER_NOTE, **{
+                kind: job.render({"op": "install", "kind": kind, "version": offer.version})
+                for kind in ("newer_app", "cable", "signature")}}[offer.kind].strip())
         waiting = self.guard.pending if self.new_board and percent is None else None
         if self.new_board and not self.store.get("new_buttons"):  # before they are announced: they outlive this process
             self.store.update(strict=False, new_buttons=True)

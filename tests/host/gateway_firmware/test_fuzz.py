@@ -33,9 +33,10 @@ import urllib.parse
 import bootmodel
 import pytest
 from fwfakes import make_esp32_image, make_flash, make_image
-from gateway_firmware import factory, feed, image, mqtt, otadata, supervisor
+from gateway_firmware import factory, feed, image, mqtt, otadata, signature, supervisor
 from gateway_firmware.profile import ESP32, S3
 from newfakes import CONTENTS, add_to_github, files_of, flash_with, make_archive, package
+from sigfakes import KEY, Key, signed, statement
 from svcfakes import START, FakeSupervisor
 from test_feed import DOWNLOAD, LIST, SERVER, Answer, Setup, manifest
 from test_profile import manifest as esp32_manifest
@@ -44,7 +45,7 @@ from test_service import App
 
 SEED = int(os.environ.get("FUZZ_SEED", "1"))
 SECONDS = float(os.environ.get("FUZZ_SECONDS", "0"))
-SHARES = {"manifest": 2, "manifest_esp32": 1, "image": 3, "image_esp32": 2, "feed": 3, "otadata": 1, "supervisor": 1, "broker": 2, "commands": 1, "install": 4, "package": 3,
+SHARES = {"manifest": 2, "manifest_esp32": 1, "image": 3, "image_esp32": 2, "feed": 3, "otadata": 1, "supervisor": 1, "broker": 2, "commands": 1, "install": 4, "package": 3, "proof": 2,
           "new_board": 4}
 GOOD = make_image("0.2.0")
 ESP32_GOOD = make_esp32_image("0.2.0")
@@ -335,16 +336,28 @@ def allowed(url):
         parts.hostname in ("api.github.com", "github.com") or parts.hostname.endswith(".githubusercontent.com"))
 
 
+def sign_again(github):
+    """As if the project itself had signed what is there now, so that the checks behind the signature are reached."""
+    for tag in {url[len(SERVER):].partition("/")[0] for url in github.pages if url.startswith(SERVER)}:
+        place = f"{SERVER}{tag}/"
+        files = {url[len(place):]: page.getvalue() for url, page in github.pages.items() if url.startswith(place)}
+        for name in (signature.STATEMENT, signature.SIGNATURE):
+            files.pop(name, None)
+        done = signed(tag.removeprefix("fw-v"), files)
+        for name in (signature.STATEMENT, signature.SIGNATURE):
+            github.pages[place + name] = Answer(200, done[name])
+
+
 def mutate_github(rng, github):
-    """Damage some answers of a GitHub with the release 0.2.0 on it. Nothing repairs a hash: the file that passes all
-    checks can only be the genuine one."""
+    """Damage some answers of a GitHub with the release 0.2.0 on it. Nothing repairs the hash of a file in the manifest or
+    in SHA256SUMS: the file that passes all checks can only be the genuine one. In some cases the damaged files are signed."""
     for url in [LIST, *github.pages]:
         if rng.random() < 0.5:
             continue
         page = github.pages.get(url)
         if url == LIST:
             page = Answer(200, mutate_json(rng, github.releases))
-        elif url.endswith(feed.MANIFEST) and page.status == 200:
+        elif url.endswith((feed.MANIFEST, signature.STATEMENT)) and page.status == 200:
             page = Answer(200, mutate_json(rng, json.loads(page.getvalue())))
         elif page.status == 200:
             data = page.getvalue()
@@ -357,6 +370,8 @@ def mutate_github(rng, github):
                 # http.client reads headers as ISO 8859-1, line by line
                 page.headers[name] = re.sub(r"[\r\n]", "", text).encode("latin-1", "ignore").decode("latin-1")
         github.pages[url] = page
+    if rng.random() < 0.4:
+        sign_again(github)
 
 
 def test_feed(tmp_path):
@@ -394,7 +409,7 @@ def test_feed(tmp_path):
             json.dumps(dataclasses.asdict(offer), ensure_ascii=False).encode("utf-8", "strict" if not offer.digest else "replace")
         for wanted in filter(None, (offer, genuine)):
             try:
-                path, found = s.feed.fetch(wanted)
+                path, found, _ = s.feed.fetch(wanted)
             except (feed.FeedError, image.ManifestError, image.ImageError):
                 continue
             assert path.parent == folder / "cache" and path.read_bytes() in (GOOD, make_image("0.1.0"))
@@ -404,6 +419,44 @@ def test_feed(tmp_path):
         return result
     seen = campaign("feed", 600, one)
     assert ONLY_CASE or seen["fetched"] and seen["check failed"] and seen["no offer"]
+
+
+def test_proof():
+    """Both files of the signature, also with a damaged statement that the project's key has signed. Only the genuine files
+    of the release pass, whatever the two say about others."""
+    name = S3.image_file.format("0.2.0")
+    files = {S3.manifest_file: json.dumps(MANIFESTS[S3]).encode(), name: GOOD}
+    good, stranger = statement("0.2.0", files), Key()
+
+    def one(rng):
+        text = good if rng.random() < 0.3 else mutate_json(rng, json.loads(good)) if rng.random() < 0.7 else \
+            mutate_octets(rng, good)
+        lines = b"".join(rng.choice([KEY, KEY, KEY, stranger]).line(rng.choice([text, text, text, good]), rng.choice(
+            ["test", "test", "test", "x", "fw-1"])) for _ in range(rng.choice([0, 1, 1, 1, 1, 2, 5])))
+        if rng.random() < 0.2:
+            lines = mutate_octets(rng, lines or b"test")
+        proof = signature.Proof(*(rng.choice([None, *[octets] * 20]) for octets in (text, lines)))
+        given = {n: mutate_octets(rng, d) if rng.random() < 0.05 else d for n, d in files.items()}
+        for checked in (proof, signature.Proof.from_dict(json.loads(json.dumps(proof.as_dict())))):
+            try:
+                checked.check("0.2.0", given)
+                result = "accepted"
+            except image.ManifestError as e:
+                assert e.kind in ("signature", "newer_app")
+                result = e.kind
+            if checked is proof:
+                first = result
+            assert result == first  # the child process comes to the same end
+        if result == "accepted":
+            assert given == files and KEY.line(text) in lines
+        try:
+            signature.Proof.from_dict(rng.choice([json.loads(json.dumps(proof.as_dict())), nasty(rng, "x"), {
+                "statement": nasty(rng, "x"), "signature": nasty(rng, "x")}, {"unsigned": nasty(rng, "x")}]))
+        except image.ManifestError as e:
+            assert e.kind == "signature"
+        return result
+    seen = campaign("proof", 3000, one)
+    assert ONLY_CASE or len(seen) == 3
 
 
 # ---- otadata ------------------------------------------------------------------------------------------------

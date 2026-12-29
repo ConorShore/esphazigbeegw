@@ -9,7 +9,9 @@ import time
 sys.path[:0] = [str(pathlib.Path(__file__).parent),
                 str(pathlib.Path(__file__).resolve().parents[3] / "host/gateway_firmware")]
 from fwfakes import FakeFlash  # noqa: E402
-from gateway_firmware import flashproc  # noqa: E402
+from gateway_firmware import flashproc, signature  # noqa: E402
+
+signature.DEFAULT = signature.Trust({"test": os.environ["ZBGW_TEST_RELEASE_KEY"]}, {})  # made by sigfakes.py
 
 path = pathlib.Path(sys.argv[1])
 log = open(sys.argv[2], "a") if len(sys.argv) > 2 else None  # noqa: SIM115  open until the process ends

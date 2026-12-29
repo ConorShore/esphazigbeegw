@@ -46,7 +46,7 @@ The gateway's firmware is on its own device page, not on the page of the coordin
 |---|---|---|
 | Gateway board (`device`) | The serial device of the board. The app gets access to this device only | none, you must choose |
 | Zigbee app (`zigbee_app`) | The app that is stopped during an update | Ziggurat Zigbee Server |
-| Release list (`feed_url`) | Where new firmware comes from. Firmware from this address is installed on your board: enter only a repository you trust | this project |
+| Release list (`feed_url`) | Where new firmware is looked for. Releases of another repository are [refused](#what-the-checks-do-and-do-not-protect-against), unless the app lists the key that signed them | this project |
 | Offer test versions (`include_prereleases`) | Also offer pre-releases | off |
 | Hours between checks (`check_hours`) | 1 to 168 | 6 |
 | New board (`new_board`) | Only for [a new board](#a-new-board): which one it is. While a board is chosen there is a button that installs on it | none |
@@ -118,8 +118,27 @@ None of them can choose what is installed: only the release the card offers, aft
 
 ### What the checks do and do not protect against
 
-The checks find files that are damaged, incomplete or meant for other hardware, including the other kind of board that this app updates. They do not protect against someone who has taken over
-the GitHub account that publishes the releases.
+The checks find files that are damaged, incomplete or meant for other hardware, including the other kind of board that this app updates.
+
+They also ask who made the firmware. A release carries a signature, made with a key that only this project has, and the app contains the public half of that key. A
+release without a valid signature is shown on the card, but it cannot be installed. The signature is checked before anything is written, and it covers the version, too: an
+older release under a new number is refused.
+
+**No signed release exists yet. Until then the app installs firmware 0.2.0 only.** That release is older than the signatures. The app knows the exact contents of its files,
+and refuses any other firmware that calls itself 0.2.0. No other release from before, such as the pre-releases of 0.2.0, can be installed any more. The key does not exist yet
+either: a later version of this app will bring its public half, and has to be installed before the first signed release can be.
+
+What this protects against: files that were exchanged on GitHub or on the way, also by someone who can publish releases there but does not have the key.
+
+What it does not protect against:
+
+- someone who has the key, or who can change this app itself: Home Assistant gets the app from the same GitHub repository, and nobody checks a signature on it;
+- someone who can use the release workflow of the project with the key, for example with the GitHub account of its owner;
+- a newer release that somebody hides: a new board then gets an older genuine one. On a gateway that answers, the card never installs an older version;
+- anybody with a USB cable, and firmware [installed by cable](#installing-by-cable): there nobody checks a signature;
+- mistakes in genuine firmware.
+
+**Return to previous firmware** needs no signature, because nothing is downloaded: that firmware is already on the board.
 
 ### Skip
 
@@ -241,6 +260,7 @@ The other buttons use the same messages with another beginning: `Version not rea
 | `<summary> Zigbee pauses for about a minute during the update.` | This is the normal offer, with the summary of the release in front |
 | `Version 0.3.0 needs a newer "Zigbee Gateway Firmware" app. Update that app first.` | Update this app under Settings, Apps. There is no Install button until then |
 | `Version 0.3.0 must be installed once by cable from a computer. See the release page.` | Follow the release page, or stay on your version and press Skip |
+| `Not installed: this release has no valid signature of this project. Nothing was changed. Update the "Zigbee Gateway Firmware" app and try again. If that does not help, report it.` | The card shows this for the newest release before you press anything, too, and there is no Install button then. [What it means](#what-the-checks-do-and-do-not-protect-against). An update of this app may bring the key of the release. If you have changed the option **Release list**, set it back. Your gateway goes on working as it is |
 | `GitHub could not be reached since 23 Dec.` | The gateway is not affected. Check the internet connection |
 
 ### The board
@@ -286,6 +306,7 @@ gives the part that examines and writes the board up to 20 minutes.
 | `Not installed: the downloaded file is damaged or incomplete. Nothing was changed. Press "Install on a new board" to try again.` | Press the button again. If it keeps happening, report it |
 | `Not installed: the release is not for this board. Nothing was changed.` | Check the option **Release list**. If it has the default value, report the release |
 | `Not installed: the newest release needs a newer "Zigbee Gateway Firmware" app. Update that app first.` | Update this app under Settings, Apps |
+| `Not installed: the newest release has no valid signature of this project. Nothing was changed. Update the "Zigbee Gateway Firmware" app and try again. If that does not help, report it.` | [What it means](#what-the-checks-do-and-do-not-protect-against). If you have changed the option **Release list**, set it back |
 | `Not installed: the newest release must be installed by cable from a computer. See the release page.` | Follow the release page |
 | `Not installed: the connection to the board broke. Nothing was changed. Press "Install on a new board" to try again.` | Check the cable. If it keeps happening, try another cable or port |
 | `Not installed: the board could not be switched to update mode. Nothing was changed. Hold BOOT, press and release RESET, release BOOT, then press "Install on a new board" again.` | Do that. If it does not help, install by cable |

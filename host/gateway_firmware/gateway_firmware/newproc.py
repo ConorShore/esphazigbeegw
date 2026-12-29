@@ -9,6 +9,7 @@ Child: python -m gateway_firmware.newproc
 Request: "op" ("new", or "examine", which reads only), "port" and "board" (the key of the profile) are required.
   "package", "package_sha256", "manifest"   path and hash of the factory package, text of its manifest ("new").
                     Everything is checked again here, before the board is touched.
+  "proof"           signature.Proof.as_dict() of the release ("new"). It has to cover the manifest and the package
   "confirmed"       the fingerprint that was confirmed, or null
   "bound_mac"       12 hexadecimal digits of the only acceptable chip, or null
   "speeds", "stop_at"   as in flashproc
@@ -26,7 +27,7 @@ import threading
 
 from . import board as boards, factory, flashproc, image as images, newboard
 from . import port as serial_port
-from . import profile as profiles, redact
+from . import profile as profiles, redact, signature
 
 COMMAND = (sys.executable, "-m", "gateway_firmware.newproc")
 OPS = ("new", "examine")
@@ -47,12 +48,17 @@ class _Output(flashproc._Output):
             self.line({"stage": stage, "done": done, "total": total, "percent": self.top})
 
 
-def _package(request, profile):
+def _package(request, profile, note):
     data = pathlib.Path(request["package"]).read_bytes()
     if hashlib.sha256(data).hexdigest() != request["package_sha256"]:
         raise boards.BoardError("refused", "the factory package has changed")
     try:
-        return factory.unpack(data, images.parse_manifest(request["manifest"].encode(), profile=profile))
+        text = request["manifest"].encode()
+        package = factory.unpack(data, images.parse_manifest(text, profile=profile))
+        how = signature.Proof.from_dict(request.get("proof")).check(package.version, {
+            profile.manifest_file: text, profile.factory_file.format(package.version): data})
+        note(f"signature: {how}")
+        return package
     except (images.ManifestError, images.ImageError) as e:
         raise boards.BoardError("refused", f"unusable package: {e}") from None
 
@@ -75,7 +81,10 @@ def serve(stdin, stdout, stderr=sys.stderr, open_device=None):
         profile = profiles.new_board(request["board"])
         if not profile:
             raise boards.BoardError("refused", "not a board that can be chosen")
-        package = _package(request, profile) if op == "new" else None
+
+        def note(text):
+            print(redact(f"flash session: {text}"), file=stderr, flush=True)
+        package = _package(request, profile, note) if op == "new" else None
 
         def go(permit):
             out.line({"stage": "switch_ready", "done": 0, "total": 1, "percent": out.top,
@@ -88,8 +97,7 @@ def serve(stdin, stdout, stderr=sys.stderr, open_device=None):
         opener = open_device or newboard.FactoryFlash.open
         board = newboard.NewBoard(
             lambda speed: opener(path, speed), profile, bound_mac=request.get("bound_mac"),
-            speeds=request.get("speeds") or boards.SPEEDS, report=out.progress,
-            note=lambda text: print(redact(f"flash session: {text}"), file=stderr, flush=True))
+            speeds=request.get("speeds") or boards.SPEEDS, report=out.progress, note=note)
         with board:
             found, written = board.install(package, request.get("confirmed"), go) if package else (board.examine(), False)
         final = {"result": "ok", "op": op, "contents": dataclasses.asdict(found),

@@ -17,6 +17,9 @@ Request: "op" ("probe", "install", "rehearse", "return", "switch_back") and "por
   "answered"        NCP_VERSION of the running firmware just before, or null: it did not answer
   "failed"          default false; true: it answered, but did not pass the test (install, rehearse)
   "image", "image_sha256"   path and hash of the file (install, rehearse)
+  "proof"           signature.Proof.as_dict() of the release that the file is from (install, rehearse). The signature is
+                    checked again here, for the octets that are written, before the port is opened. The other operations
+                    use firmware that is on the board already
   "heal"            default true; see board.Board.install
   "previous_sha256" for return
   "switch"          for switch_back: the record from "switch_ready"
@@ -41,8 +44,9 @@ import threading
 import time
 
 from . import board as boards
+from . import image as images
 from . import port as serial_port
-from . import redact
+from . import redact, signature
 
 OPS = ("probe", "install", "rehearse", "return", "switch_back")
 STOPPED = 70  # exit status after "stop_at"
@@ -112,14 +116,28 @@ def _save_boot_area(directory):
     return save
 
 
-def _operate(board, request, confirm):
+def _load(request, note):
+    """The octets of the image, after the check of where they are from. No board is needed for it."""
+    data = pathlib.Path(request["image"]).read_bytes()
+    if hashlib.sha256(data).hexdigest() != request["image_sha256"]:
+        raise boards.BoardError("refused", "the image file has changed")
+    try:
+        proof = signature.Proof.from_dict(request.get("proof"))
+        name = version = ""  # Board.install() checks the contents
+        if not proof.unsigned:
+            image = images.check_firmware(data, profile=images.profile_of(data))
+            version, name = image.version, image.profile.image_file.format(image.version)
+        note(f"signature: {proof.check(version, {name: data})}")
+    except (images.ManifestError, images.ImageError) as e:
+        raise boards.BoardError("refused", f"unusable image: {e}") from None
+    return data
+
+
+def _operate(board, request, data, confirm):
     op, answered = request["op"], request.get("answered")
     if op == "probe":
         return board.probe(answered)
     if op in ("install", "rehearse"):
-        data = pathlib.Path(request["image"]).read_bytes()
-        if hashlib.sha256(data).hexdigest() != request["image_sha256"]:
-            raise boards.BoardError("refused", "the image file has changed")
         return board.install(data, answered, confirm, heal=request.get("heal", True),
                              rehearse=op == "rehearse", failed=request.get("failed", False))
     if op == "return":
@@ -152,14 +170,17 @@ def serve(stdin, stdout, stderr=sys.stderr, open_device=None):
             out.committed = True
             return True
 
+        def note(text):
+            print(redact(f"flash session: {text}"), file=stderr, flush=True)
+
+        data = _load(request, note) if op in ("install", "rehearse") else None
         directory = request.get("boot_area_dir")
         opener = open_device or boards.EsptoolFlash.open
         board = boards.Board(lambda speed: opener(path, speed), bound_mac=request.get("bound_mac"),
                              speeds=request.get("speeds") or boards.SPEEDS, report=out.progress,
-                             save_boot_area=_save_boot_area(directory) if directory else None,
-                             note=lambda text: print(redact(f"flash session: {text}"), file=stderr, flush=True))
+                             save_boot_area=_save_boot_area(directory) if directory else None, note=note)
         with board:
-            outcome = _operate(board, request, confirm)
+            outcome = _operate(board, request, data, confirm)
         final = {"result": "ok", "op": op, **outcome.as_dict()}
     except boards.BoardError as e:
         final.update(code=e.code, message=redact(e))

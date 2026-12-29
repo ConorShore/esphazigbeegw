@@ -67,6 +67,8 @@ _TEXTS = {
     "wrong_file": "Not installed: the release is not for this board. Nothing was changed.",
     "newer_app": "Not installed: the newest release needs a newer \"Zigbee Gateway Firmware\" app. Update that app first.",
     "cable": "Not installed: the newest release must be installed by cable from a computer. See the release page.",
+    "signature": 'Not installed: the newest release has no valid signature of this project. Nothing was changed. Update the '
+                 '"Zigbee Gateway Firmware" app and try again. If that does not help, report it.',
     "connection": "Not installed: the connection to the board broke. Nothing was changed." + _PRESS,
     "loader": "Not installed: the board could not be switched to update mode. Nothing was changed. Hold BOOT, press and "
               "release RESET, release BOOT, then press \"" + INSTALL + "\" again.",
@@ -217,7 +219,7 @@ class Guard(job.Guard):
             release = self._fetch(source)
             image = release.package.image
             request = {"op": "new", "board": profile.board, "package": str(release.path), "package_sha256": release.sha256,
-                       "manifest": release.manifest}
+                       "manifest": release.manifest, "proof": release.proof.as_dict()}
             self._stage("preparing", version=image.version, ncp_version=image.ncp_version)
             if self._confirmed and self._confirmed.version != image.version:
                 self._confirmed = None  # there is a newer release by now: ask again

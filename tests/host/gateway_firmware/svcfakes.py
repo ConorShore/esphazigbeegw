@@ -10,6 +10,7 @@ from fwfakes import MAC, FakeFlash
 from gateway_firmware import flashproc, image, job, port, spinel
 from gateway_firmware.profile import ESP32, S3
 from gateway_firmware.supervisor import RUNNING, SupervisorError
+from sigfakes import proof_of
 
 HWADDR = "020000fffe000001"
 START = 1_798_293_900.0
@@ -449,8 +450,9 @@ def file_source(path, data):
     path.write_bytes(data)
     checked = image.check_firmware(data, profile=image.profile_of(data))
     assert checked.sha256 == hashlib.sha256(data).hexdigest()
+    proof = proof_of(checked, data)
 
     def source(progress):
         progress(0.5)
-        return path, checked
+        return path, checked, proof
     return source

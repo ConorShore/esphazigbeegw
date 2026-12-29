@@ -8,6 +8,7 @@ import pytest
 from fwfakes import MAC, make_esp32_image, make_flash, make_image
 from gateway_firmware import feed, flashproc, image, job, port, supervisor
 from gateway_firmware.profile import ESP32, S3, record
+import sigfakes
 from svcfakes import HWADDR, Death, FakeBoard, FakeClock, FakeSupervisor, Points, PointStore, file_source
 
 OLD, NEW, OTHER = make_image("0.1.0"), make_image("0.2.0"), make_image("0.0.9")
@@ -501,12 +502,25 @@ def failing(error):
                                      "changed."),
     (image.ManifestError("wrong", "x"), "Not installed: this file is not firmware for this gateway. Nothing was "
                                         "changed."),
+    (image.ManifestError("signature", "x"), 'Not installed: this release has no valid signature of this project. Nothing '
+                                            'was changed. Update the "Zigbee Gateway Firmware" app and try again. If that '
+                                            "does not help, report it."),
     (RuntimeError("x"), "The update was interrupted. Press Install to try again.")])
 def test_refused_before_the_stop(world, error, text):
     w = world()
     assert w.run(source=failing(error)) == text
     w.check()
     assert w.supervisor.calls == [] and w.board.requests == [] and w.board.resets == 0
+
+
+def test_the_child_refuses_a_file_that_the_signature_does_not_cover(world):
+    """The last line of defence: the source of the job is wrong, and nothing is written."""
+    w = world()
+    before = bytes(w.board.flash_data)
+    path, checked, _ = file_source(w.folder / "new.bin", w.new)(lambda _: None)
+    text = w.run(source=lambda _: (path, checked, sigfakes.proof_of(checked, w.old)))
+    assert text.startswith("Not installed: ") and w.board.flash_data == before and w.board.requests[0]["proof"]["statement"]
+    w.check()
 
 
 @pytest.mark.parametrize("options", [{"network_address": "tcp://bridge:1"}, {"device": "/dev/other"},
