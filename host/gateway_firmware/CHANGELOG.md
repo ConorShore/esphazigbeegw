@@ -5,7 +5,7 @@ These are versions of the app. The firmware has its own versions and
 
 ## 0.1.3
 
-- Takes over corrected versions of OpenSSL and seven other Alpine packages that the base image does not have yet.
+- Takes over corrected versions of OpenSSL and six other Alpine packages that the base image does not have yet.
 
 ## 0.1.2
 
