@@ -15,6 +15,8 @@ Stood in: the repository is the commit under test, served by git on the runner i
 serial port of the runner with nothing behind it, because the app does not start without the option "device".
 Home Assistant has its first user already, made with Core's own command, instead of going through its welcome pages.
 Not there: a Zigbee app and a board. So no version is read, no Zigbee app is stopped and nothing is flashed.
+The button for a new board is pressed all the same: the release then comes from GitHub, the app asks the Supervisor
+whether the Zigbee app is installed, and it has to end with the message that nothing answers at the serial port.
 
 Every wait asks again until a limit. Logs: build/ci-report/home-assistant. Standard library only.
 """
@@ -47,6 +49,9 @@ ENTITIES = {UPDATE, STATUS, "button.zigbee_gateway_check_for_new_firmware",
 # Disabled by default: Core registers them, but they have no state.
 DISABLED = {"button.zigbee_gateway_test_connection_to_the_board", "button.zigbee_gateway_rehearse_update",
             "button.zigbee_gateway_return_to_previous_firmware"}
+# Only while the option "new_board" names a board.
+NEW_BOARD = "button.zigbee_gateway_install_on_a_new_board"
+CHOSEN = "waveshare-esp32-s3-lcd-1.28"
 
 
 class Failure(Exception):
@@ -346,11 +351,12 @@ class Core:
         return {e for e in found if ".zigbee_gateway_" in e}
 
 
-def available(core):
-    """The entities, once all are there and Core has a state for them. Failure says what is wrong meanwhile."""
+def available(core, more=frozenset()):
+    """The entities, once all are there and Core has a state for them. Failure says what is wrong meanwhile. more: than
+    those that are always there."""
     found = core.ours()
-    if set(found) != ENTITIES:
-        raise Failure(f"Core has the entities {sorted(found)}, not {sorted(ENTITIES)}")
+    if set(found) != ENTITIES | more:
+        raise Failure(f"Core has the entities {sorted(found)}, not {sorted(ENTITIES | more)}")
     update, status = found[UPDATE], found[STATUS]
     # "on" if GitHub offers a release, "off" if not or if GitHub did not answer: both are right
     if update["state"] not in ("on", "off") or status["state"] in ("unknown", "unavailable"):
@@ -373,6 +379,34 @@ def all_registered(core):
     if found != ENTITIES | DISABLED:
         raise Failure(f"Core has registered {sorted(found)}, not {sorted(ENTITIES | DISABLED)}")
     return found
+
+
+def restart_with(supervisor, core, slug, new_board):
+    """Save the option and restart the app, as its DOCS.md says. Returns the instance()."""
+    options = supervisor.get(f"/addons/{slug}/info")["options"]
+    supervisor.post(f"/addons/{slug}/options", {"options": {**options, "new_board": new_board}})
+    supervisor.post(f"/addons/{slug}/stop", timeout=200)
+    started = start_ours(supervisor, slug)
+    more = {NEW_BOARD} if new_board != "none" else set()
+    with_complaints(f"the entities with new_board {new_board}", 90, lambda: available(core, more))
+    return started
+
+
+def press_new_board(core):
+    """Nothing answers at the serial port of the runner, so the job has to end there, after the Supervisor was asked and the
+    release was downloaded and checked. GitHub may not have answered: that is no fault of the app. Returns the status."""
+    core.post("/api/services/button/press", {"entity_id": NEW_BOARD})
+
+    def ended():
+        status = core.ours()[STATUS]["state"]
+        if not status.startswith("Not installed: "):
+            raise Failure(f"{STATUS} says: {status}")
+        return status
+    status = wait("the end of the job on a new board", 420, ended, every=5)
+    if not any(words in status for words in ("the connection to the board broke", "another program is using the board",
+                                             "could not be switched to update mode", "GitHub could not be reached")):
+        raise Failure(f"the job on a new board ended with: {status}")
+    return status
 
 
 def complaints():
@@ -485,6 +519,16 @@ def run():
     started = start_ours(supervisor, slug)
     wait("the entities back again", 90, lambda: available(core))
     done("the entities became unavailable when the app was stopped, and came back with it")
+
+    check_app(slug, started)
+    save_log(f"app_{slug}", f"app_{slug}-second-start.log")
+    started = restart_with(supervisor, core, slug, CHOSEN)
+    done(f"with a new board chosen in the options there is also {NEW_BOARD}")
+    done(f"it was pressed, and the status says: {press_new_board(core)}")
+    check_app(slug, started)
+    save_log(f"app_{slug}", f"app_{slug}-new-board.log")
+    started = restart_with(supervisor, core, slug, "none")
+    done("the button went with the option")
 
     if complaints():
         raise Failure("Core complains about messages of the app:\n" + "\n".join(complaints())[-3000:])

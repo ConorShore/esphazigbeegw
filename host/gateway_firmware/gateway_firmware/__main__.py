@@ -11,14 +11,16 @@ import signal
 import sys
 import threading
 
-from . import __version__, feed as feeds, flashproc, image as images, job, last4, profile as profiles, redact
+from . import __version__, factory as factories, feed as feeds, flashproc, image as images, job, last4, newjob, newproc
+from . import profile as profiles, redact
 from .service import Service
 from .supervisor import Supervisor
 
 STOP_AT = tuple(dict.fromkeys(flashproc.STAGES + tuple(s for s in job.STAGES if s != "switching")))
 DEFAULTS = {"zigbee_app": "3ccd9485_ziggurat",
             "feed_url": "https://api.github.com/repos/ConorShore/esphazigbeegw/releases",
-            "include_prereleases": False, "check_hours": 6}
+            "include_prereleases": False, "check_hours": 6, "new_board": "none"}
+NEW_STOP_AT = tuple(dict.fromkeys(newproc.STAGES + newjob.STAGES))
 
 
 class _Redacted(logging.Formatter):
@@ -100,14 +102,11 @@ def board_command(args, hardware=None, clock=None):
 
 
 def _run_job(args, op, source, directory, hardware, clock):
-    guard = job.Guard(job.Store(directory), hardware or job.Hardware(args.port, str(directory)), clock=clock,
-                      accept_board=True)
-    signal.signal(signal.SIGTERM, lambda *_: guard.terminate())
-    signal.signal(signal.SIGINT, lambda *_: guard.terminate())
-    if guard.journal or guard.store.get("unverified"):
-        guard.recover()
-        guard.finish()
-        print("Earlier job: " + guard.result_text)
+    store = job.Store(directory)
+    # An installation on a new board that was cut off is finished by its own rules, whatever comes next
+    make = newjob if (store.get("journal") or {}).get("op") == newjob.OP else job
+    guard = make.Guard(store, hardware or make.Hardware(args.port, str(directory)), clock=clock, accept_board=True)
+    _begin(guard)
     guard.stop_at = args.stop_at
     if not guard.claim():
         return 1
@@ -120,22 +119,100 @@ def _run_job(args, op, source, directory, hardware, clock):
     return 0 if guard.store.get("result")["kind"] == "ok" else 1
 
 
+def _begin(guard):
+    """Signals, and what an earlier command has left unfinished."""
+    signal.signal(signal.SIGTERM, lambda *_: guard.terminate())
+    signal.signal(signal.SIGINT, lambda *_: guard.terminate())
+    if guard.journal or guard.store.get("unverified"):
+        guard.recover()
+        guard.finish()
+        print("Earlier job: " + guard.result_text)
+
+
+def new_command(args, hardware=None, clock=None):
+    """new, examine. Exit status 0 if the firmware was installed, or the board could be examined."""
+    profile = profiles.new_board(args.board)
+    if not profile:
+        known = profiles.PROFILES.get(args.board)
+        reason = f"releases do not contain firmware for the {known.model}" if known else \
+            "there is no such board. Known: " + ", ".join(p.board for p in profiles.PROFILES.values() if p.released)
+        print(f"refused: {reason}", file=sys.stderr)
+        return 1
+    source = None
+    if args.command == "new":
+        try:
+            factories.load(args.release_dir, profile)
+        except (OSError, images.ImageError, images.ManifestError) as e:
+            print(f"refused: {_reason(e)}", file=sys.stderr)
+            return 1
+
+        def source(_progress):
+            return factories.load(args.release_dir, profile)
+    directory = pathlib.Path(args.data) if args.data else _state_directory()
+    with _only_one(directory):
+        guard = newjob.Guard(job.Store(directory), hardware or newjob.Hardware(args.port, str(directory)), clock=clock,
+                             accept_board=True, new_board=profile)
+        _begin(guard)
+        guard.stop_at = args.stop_at
+        return _run_new(guard, source, getattr(args, "erase", None))
+
+
+def _run_new(guard, source, erase):
+    token = None
+    while guard.claim():
+        guard.run_new(source, token, examine=source is None)
+        waiting, token = guard.pending, None
+        result = guard.store.get("result")
+        print(guard.result_text)
+        if result["kind"] != "confirm" or not waiting:
+            return 0 if result["op"] == newjob.OP and result["kind"] in ("ok", "blank", "contents") else 1
+        if erase is None or erase.lower() != last4(waiting.mac):
+            print(f"On the command line: give the same command with --erase {last4(waiting.mac)}. This cannot be undone.")
+            return 1
+        erase, token = None, waiting.token  # once
+    return 1
+
+
+def _reason(e):
+    return f"{pathlib.Path(e.filename or '').name}: {e.strerror}" if isinstance(e, OSError) else e
+
+
+def _release_manifest(text, tag, profile):
+    """(image.Manifest, whether boards in the field need a cable for this release), for the checks of the pipeline."""
+    try:
+        return images.parse_manifest(text, tag, profile=profile), False
+    except images.ManifestError as e:
+        if e.kind != "cable":
+            raise
+    # A correct release all the same: check the rest of it as if the flash layout were ours
+    return images.parse_manifest(json.dumps({
+        **json.loads(text), "requires_cable_flash": False,
+        "partition_table_sha256": profile.partition_table_sha256}), tag, profile=profile), True
+
+
+def check_factory_command(args):
+    """The release pipeline's check of a factory package, with the one that a new board gets: one line, exit status 0 or
+    1. Also for boards that are not released."""
+    try:
+        profile = profiles.PROFILES[args.board]
+        text, sums, archive, _ = factories.read(args.release_dir, profile)
+        manifest, by_cable = _release_manifest(text, None, profile)
+        factories.check_sums(text, sums, archive, manifest)
+        package = factories.unpack(archive, manifest, json.loads(text)["partition_table_sha256"])
+    except (OSError, images.ManifestError, images.ImageError) as e:
+        print(f"refused: {_reason(e)}")
+        return 1
+    print(f"ok: {package.version}, factory package for {profile.board}, boot loader of {len(package.bootloader)} octets"
+          + (", to be installed by cable" if by_cable else ""))
+    return 0
+
+
 def check_command(args):
     """The release pipeline's check of a manifest and an image: one line, exit status 0 or 1. The manifest
     names the board."""
     try:
         text = pathlib.Path(args.manifest).read_bytes()
-        by_cable, profile = False, images.manifest_profile(text)
-        try:
-            manifest = images.parse_manifest(text, args.tag, profile=profile)
-        except images.ManifestError as e:
-            if e.kind != "cable":
-                raise
-            # A correct release all the same: check the rest of it as if the flash layout were ours
-            by_cable = True
-            manifest = images.parse_manifest(json.dumps({
-                **json.loads(text), "requires_cable_flash": False,
-                "partition_table_sha256": profile.partition_table_sha256}), args.tag, profile=profile)
+        manifest, by_cable = _release_manifest(text, args.tag, images.manifest_profile(text))
         if pathlib.Path(args.file).name != manifest.file:
             raise images.ManifestError("invalid", f"the file must be called {manifest.file}")
         image = images.check_firmware(pathlib.Path(args.file).read_bytes(), manifest)
@@ -192,8 +269,11 @@ def _run_service(args, directory):
                       profile=lambda: profiles.stored(store.get("board")),
                       prereleases=options["include_prereleases"], check_hours=options["check_hours"],
                       http=feeds.LocalRelease(args.release_dir) if args.release_dir else None)
-    guard = job.Guard(store, job.Hardware(device, str(directory)), supervisor, clock=clock)
-    service = Service(store, guard, feed, supervisor, clock=clock, ready=ready_file.touch)
+    new_board = profiles.new_board(options["new_board"])
+    if options["new_board"] != "none":
+        logging.info("new board: %s", new_board.board if new_board else "not one that releases contain, ignored")
+    guard = newjob.Guard(store, newjob.Hardware(device, str(directory)), supervisor, clock=clock, new_board=new_board)
+    service = Service(store, guard, feed, supervisor, clock=clock, ready=ready_file.touch, new_board=new_board)
     stopping = threading.Event()
 
     def stop(*_):
@@ -226,6 +306,25 @@ def parser():
             p.add_argument("--file", required=True, help="application image, such as firmware/rcp/build/rcp.bin")
             p.add_argument("--manifest", help="check the file against this manifest")
         p.set_defaults(run=board_command)
+    for name, text in (("examine", "what is on the flash of a new board; reads only"),
+                       ("new", "install the firmware of a release on a new board. Erases it")):
+        p = commands.add_parser(name, help=text)
+        p.add_argument("--port", required=True, help="serial device of the board")
+        p.add_argument("--board", required=True, help="which board it is, for example " + profiles.S3.board +
+                       ". Only its chip and flash size can be checked")
+        p.add_argument("--data", metavar="DIR", help="as for the other commands")
+        p.add_argument("--stop-at", choices=NEW_STOP_AT, metavar="STAGE",
+                       help="end the process hard at a stage, for tests: " + ", ".join(NEW_STOP_AT))
+        if name == "new":
+            p.add_argument("--release-dir", metavar="DIR", required=True, help="folder with the manifest, SHA256SUMS and "
+                           "the factory package of one release, under the names that they have there")
+            p.add_argument("--erase", metavar="LAST4", help="the last 4 digits of the board's address: erase it although "
+                           "there is something on it")
+        p.set_defaults(run=new_command)
+    p = commands.add_parser("check-factory", help="check the factory package of a release: one line, status 0 or 1")
+    p.add_argument("--release-dir", metavar="DIR", required=True)
+    p.add_argument("--board", required=True, choices=tuple(profiles.PROFILES))
+    p.set_defaults(run=check_factory_command)
     p = commands.add_parser("check", help="check a release: exit status 0 or 1 and one line")
     p.add_argument("--manifest", required=True)
     p.add_argument("--file", required=True)

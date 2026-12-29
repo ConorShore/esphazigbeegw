@@ -3,6 +3,14 @@
 These are versions of the app. The firmware has its own versions and
 [releases](https://github.com/ConorShore/esphazigbeegw/releases).
 
+## 0.1.4
+
+- Can put the firmware on a new board, without another computer. Choose the board under **New board** in
+  the configuration; the device page then has the button **Install on a new board**. A board that is not empty is erased
+  only after a second button that names it was pressed, and one that answers as a gateway never. So far this has been
+  tried on a simulated board only, on no real one.
+- Asks Home Assistant for the list of installed apps, to find out whether the Zigbee app is there. Only for that job.
+
 ## 0.1.3
 
 - Takes over corrected versions of OpenSSL and six other Alpine packages that the base image does not have yet.

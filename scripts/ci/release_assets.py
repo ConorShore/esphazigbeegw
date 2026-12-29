@@ -11,8 +11,9 @@ the Home Assistant app reads exactly this layout, so change both together.
 
   DIR/dist/     what gets attached to the release, nothing else:
       esphazigbeegw-manifest.json      schema 1, see manifest()
-      esphazigbeegw-rcp-<v>.bin        the application image, the only file the app writes to a board
-      esphazigbeegw-factory-<v>.zip    boot loader, partition table, OTA data, application, flash_args, README.txt
+      esphazigbeegw-rcp-<v>.bin        the application image, the only file the app writes to a gateway
+      esphazigbeegw-factory-<v>.zip    boot loader, partition table, OTA data, application, flash_args, README.txt.
+                                       The app installs it on a new board, so its members are fixed, too
       esphazigbeegw-source-<v>.tar.gz  this repository at the commit, the radio driver at its pinned commit,
                                        the generated sdkconfig, build instructions
       esphazigbeegw-<v>.elf.gz         for decoding crashes
@@ -536,14 +537,18 @@ def read_build(target, folder, version):
 
 
 def app_check(target, dist, image_file):
-    """The same check the Home Assistant app makes, by its own code once that is in the tree. What was used."""
+    """The same checks the Home Assistant app makes, of the image for an update and of the factory package for a new
+    board, by its own code once that is in the tree. What was used."""
     package = ROOT / "host/gateway_firmware"
     if not (package / "gateway_firmware").is_dir():
         return "the checks of scripts/ci/release_assets.py (host/gateway_firmware is not in this tree)"
-    done = subprocess.run([sys.executable, "-m", "gateway_firmware", "check", "--manifest", str(dist / target.manifest),
-                           "--file", str(dist / image_file)], check=False, env={**os.environ, "PYTHONPATH": str(package)})
-    need(done.returncode == 0, f"python -m gateway_firmware check refuses {target.manifest}, see above")
-    return "python -m gateway_firmware check"
+    for command, *arguments in (
+            ("check", "--manifest", str(dist / target.manifest), "--file", str(dist / image_file)),
+            ("check-factory", "--release-dir", str(dist), "--board", target.board)):
+        done = subprocess.run([sys.executable, "-m", "gateway_firmware", command, *arguments], check=False,
+                              env={**os.environ, "PYTHONPATH": str(package)})
+        need(done.returncode == 0, f"python -m gateway_firmware {command} refuses {target.manifest}, see above")
+    return "python -m gateway_firmware check and check-factory"
 
 
 def assemble(args):

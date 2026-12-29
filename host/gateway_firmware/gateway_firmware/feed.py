@@ -5,6 +5,7 @@ Everything comes over HTTPS from the one configured repository. Redirects are fo
 file servers only, and no answer is read beyond its size limit.
 """
 import dataclasses
+import hashlib
 import http.client
 import json
 import os
@@ -16,7 +17,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from . import __version__, image as images
+from . import __version__, factory as factories, image as images
 from .profile import PROFILES, S3
 
 MANIFEST = S3.manifest_file  # only the ESP32-S3 board's; the feed asks for that of the profile
@@ -319,6 +320,44 @@ class Feed:
         checked = images.check_firmware(data, manifest, offer.digest or None)
         self._keep(path, data)
         return path, checked
+
+    # -- a new board --
+
+    def factory(self, profile, progress=None):
+        """factory.Release of the newest release for this board, after every check. It looks at the release list anew and
+        leaves the offer alone. If the newest one cannot be installed it does not fall back to an older one:
+        image.ManifestError says why. FeedError, image.ImageError as for fetch()."""
+        deadline = self._clock.monotonic() + CHECK_TIMEOUT + DOWNLOAD_TIMEOUT
+        found = self._candidates(profile, deadline)
+        if not found:
+            raise images.ManifestError("no_release", "there is no release for this board")
+        version, assets = str(found[0][0]), found[0][1]
+
+        def get(name, limit, progress=None):
+            if name not in assets:
+                raise images.ManifestError("invalid", "a file of the release is missing")
+            data = self._get(self._file(version, name), limit, redirects=REDIRECTS, deadline=deadline, progress=progress,
+                             too_large=lambda message: images.ImageError("damaged", message))
+            digest = assets[name].get("digest")
+            if isinstance(digest, str) and digest and digest.lower() != "sha256:" + hashlib.sha256(data).hexdigest():
+                raise images.ImageError("damaged", "the SHA-256 differs from GitHub's digest")
+            return data
+
+        text = get(profile.manifest_file, MANIFEST_LIMIT)
+        images.parse_manifest(text, TAG + version, self._updater, profile=profile)  # before anything large is fetched
+        sums, name = get(factories.SUMS, factories.SUMS_LIMIT), profile.factory_file.format(version)
+        size = assets.get(name, {}).get("size")
+        expected = size if type(size) is int and size > 0 else factories.ARCHIVE_LIMIT
+        path = self._cache / name
+        try:
+            data = path.read_bytes()
+            return factories.check(text, sums, data, profile, TAG + version, self._updater, path=path)
+        except (OSError, images.ImageError):
+            pass
+        data = get(name, factories.ARCHIVE_LIMIT, progress and (lambda done: progress(min(1, done / expected))))
+        release = factories.check(text, sums, data, profile, TAG + version, self._updater, path=path)
+        self._keep(path, data)
+        return release
 
     def _keep(self, path, data):
         """Store the file and remove every other one."""

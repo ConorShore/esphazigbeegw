@@ -21,3 +21,10 @@ configuration:
   check_hours:
     name: Hours between checks
     description: How often to look for new firmware, from 1 to 168 hours.
+  new_board:
+    name: New board
+    description: >-
+      Only for putting the firmware on a board for the first time. Choose the board you have, save and restart the app. It
+      then has the button "Install on a new board". The app can check the chip and the size of its flash, but not which
+      board it is. Another ESP32-S3 board needs to meet the minimum requirements in the documentation. Leave it at none
+      for a gateway that works, and set it back to none afterwards.

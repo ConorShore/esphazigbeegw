@@ -60,7 +60,7 @@ inside the board.
 | Home Assistant | Home Assistant OS on `aarch64` or `amd64`. Tested on a Raspberry Pi 5 with Home Assistant 2026.12.3 and Home Assistant OS 18.5 |
 | For the Ziggurat app | Home Assistant 2026.11.0b0 or newer |
 | For the firmware update app | Home Assistant 2026.12.0 or newer, and the **Mosquitto broker** app with the MQTT integration |
-| A computer | Only for the first installation of the firmware |
+| A computer | Only for the first installation of the firmware over a cable |
 | A backup | A recent Home Assistant backup, before you change anything |
 
 Ziggurat calls itself beta and its app experimental.
@@ -105,9 +105,21 @@ is shown under that name.
 
 ## 1. Put the firmware on the board
 
-A new board needs its firmware written once over the cable, from a computer. After that, updates can come through Home Assistant.
+A new board needs its firmware written once. After that, updates can come through Home Assistant. There are two ways; only the second
+one has been tried on a real board.
 
-**From a release, without building anything:**
+### From Home Assistant
+
+**Not tried on a real board yet,** only with a simulated one. Plug the board into the Home Assistant machine. Do
+[step 6](#6-install-the-firmware-update-app) first, and on the app's Configuration tab also choose your board under **New board**. Start the app, open Settings,
+Devices & services, MQTT, **Zigbee Gateway**, and press **Install on a new board**. If there is something on the board, a second button asks whether to erase
+**everything** on it. The app can check the chip and the size of its flash, but not which board it is. When **Update status** says that the firmware is installed,
+set **New board** back to **none** and go on with step 2. All steps and messages:
+[the app's documentation](../host/gateway_firmware/DOCS.md#a-new-board).
+
+### Over a cable, from a computer
+
+From a release, without building anything:
 
 1. Open the [releases](https://github.com/ConorShore/esphazigbeegw/releases) and download `esphazigbeegw-factory-<version>.zip` and
    `SHA256SUMS`. Take the one marked "Latest". Those marked "Pre-release" are test versions.
@@ -128,7 +140,7 @@ A new board needs its firmware written once over the cable, from a computer. Aft
 - Tested once, on a Mac with `scripts/esptool_paced.py`: a factory package from a dry run of the release pipeline was written to a
   board, which then reported that version. Not tested: a package downloaded from a release, and stock esptool on Linux or Windows.
 
-**From source:** the [developer guide](DEVELOPMENT.md), sections 2 to 5.
+From source: the [developer guide](DEVELOPMENT.md), sections 2 to 5.
 
 ## 2. Plug the board into Home Assistant
 

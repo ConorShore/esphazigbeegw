@@ -6,6 +6,9 @@ The app has no option for the board; it finds out:
 - detect() from the chip and the flash size that the ROM loader reports. This decides what is written: an image goes
   only to a board of its own profile, and a board that detect() does not know is left alone.
 
+Only a new board has to be chosen by a person (newjob.py): it has no firmware that says which board it is, and the chip
+does not know. new_board() names those that can be chosen.
+
 A chip occurs once in the table, because by_chip_id() and by_chip_name() rely on it. A second board with the same chip
 needs another way to tell the two apart.
 """
@@ -32,6 +35,10 @@ class Profile:
     mapped: tuple            # soc.h of the chip: address ranges that the boot loader maps from flash
     loaded: tuple            # and those that it copies segments to
     block_revision: bool     # the boot loader compares the revision of the eFuse block
+    bootloader_at: int       # where the chip's ROM looks for the boot loader
+    factory_file: str        # name of the factory package in a release, with {} for the version
+    released: bool           # releases contain it: only then it can be chosen as a new board
+    usb: str                 # vendor and product of the USB bridge on the board, "" if not known
 
     def __repr__(self):
         return f"<{self.board}>"
@@ -46,7 +53,8 @@ S3 = Profile(
     mapped=((0x3C000000, 0x3E000000), (0x42000000, 0x44000000)),   # DROM, IROM
     loaded=((0x3FC88000, 0x3FD00000), (0x40370000, 0x403E0000),    # DRAM, IRAM
             (0x600FE000, 0x60100000), (0x50000000, 0x50002000)),   # RTC fast, RTC slow
-    block_revision=True)
+    block_revision=True, bootloader_at=0, factory_file="esphazigbeegw-factory-{}.zip", released=True,
+    usb="1a86:55d3")                                           # CH343P; the same on the ESP32-S3-DevKit N16R8
 
 ESP32 = Profile(
     board="esp32-devkitc-v4", maker="Espressif", model="ESP32-DevKitC-V4",
@@ -60,7 +68,10 @@ ESP32 = Profile(
     loaded=((0x3FFAE000, 0x40000000), (0x40080000, 0x400AA000),    # DRAM, IRAM
             (0x400C0000, 0x400C2000), (0x3FF80000, 0x3FF82000),    # RTC fast, by instruction and by data address
             (0x50000000, 0x50002000)),                             # RTC slow
-    block_revision=False)  # esp_image_format.c leaves the check out for this chip
+    block_revision=False,  # esp_image_format.c leaves the check out for this chip
+    bootloader_at=0x1000, factory_file="esphazigbeegw-factory-esp32-devkitc-v4-{}.zip",
+    released=False,        # its transmit level has not been measured: docs/measurements/M16-esp32-rcp.md
+    usb="")
 
 PROFILES = {p.board: p for p in (S3, ESP32)}
 
@@ -81,6 +92,12 @@ def by_chip_name(name):
 def detect(chip_name, flash_size):
     """From what the ROM loader reports."""
     return _find(chip_name=chip_name, flash_size=flash_size)
+
+
+def new_board(board):
+    """The profile of a board that can be chosen as a new one, or None."""
+    profile = PROFILES.get(board) if isinstance(board, str) else None
+    return profile if profile and profile.released else None
 
 
 def of_version(ncp_version):

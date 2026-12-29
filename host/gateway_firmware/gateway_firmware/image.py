@@ -38,7 +38,7 @@ class ImageError(ValueError):
 
 class ManifestError(ValueError):
     """kind "invalid": damaged or malformed. "wrong": for something else. "newer_app": this app is too
-    old. "cable": must be installed by cable."""
+    old. "cable": must be installed by cable. "no_release": there is none for this board."""
 
     def __init__(self, kind, message):
         self.kind = kind
@@ -173,6 +173,34 @@ def profile_of(data):
     return named or S3
 
 
+def _check_sums(data, header, segments, end, size):
+    """The checksum, and the SHA-256 if one is appended, of the image that _walk() went through."""
+    word = 0
+    for at, _address, length in segments:
+        part = data[at:at + length]
+        word ^= functools.reduce(lambda a, b: a ^ b, struct.unpack(f"<{length // 4}I", part), 0)
+    check = 0xEF ^ (word & 0xFF) ^ (word >> 8 & 0xFF) ^ (word >> 16 & 0xFF) ^ (word >> 24)
+    checksum_at = ((end + 16) & ~15) - 1
+    if data[checksum_at] != check:
+        raise ImageError("damaged", "the checksum is wrong")
+    if header[12] and hashlib.sha256(data[:checksum_at + 1]).digest() != data[size - 32:size]:
+        raise ImageError("damaged", "the appended SHA-256 is wrong")
+
+
+def check_bootloader(data, profile):
+    """ImageError unless these octets are one whole boot loader for the chip of this profile. It has no application
+    descriptor, so load() does not take it."""
+    data = bytes(data)
+    header, segments, end, size = _walk(lambda at, n: data[at:at + n].ljust(n, b"\0"), len(data), profile)
+    _check_sums(data, header, segments, end, size)
+    if any(_within(profile.mapped, address, address) for _at, address, _length in segments):
+        raise ImageError("wrong", "not a boot loader: it has segments that a boot loader would map")
+    if size != len(data):
+        raise ImageError("damaged", "octets after the end of the boot loader")
+    if not header[12]:
+        raise ImageError("wrong", "the boot loader has no appended SHA-256")
+
+
 def load(data, chip_revision=None, block_revision=None, *, profile=S3):
     """Image, if the boot loader would start these octets (they may be followed by others), else
     ImageError. After image_load() and what it calls in ESP-IDF 6.1.1, components/bootloader_support/src/
@@ -183,21 +211,13 @@ def load(data, chip_revision=None, block_revision=None, *, profile=S3):
     if len(data) < DESCRIPTOR_AT + 256:
         raise ImageError("damaged", "too short for an image")
     header, segments, end, size = _walk(lambda at, n: data[at:at + n], len(data), profile)
-    word = 0
     for index, (at, address, length) in enumerate(segments):
         mapped = _within(profile.mapped, address, address)
         if mapped and at % MMU_PAGE != address % MMU_PAGE:
             raise ImageError("damaged", f"segment {index} is not aligned to its address")
         if not mapped and address >= 0x10000000 and length and not _within(profile.loaded, address, address + length):
             raise ImageError("damaged", f"segment {index} has a bad load address")
-        part = data[at:at + length]
-        word ^= functools.reduce(lambda a, b: a ^ b, struct.unpack(f"<{length // 4}I", part), 0)
-    check = 0xEF ^ (word & 0xFF) ^ (word >> 8 & 0xFF) ^ (word >> 16 & 0xFF) ^ (word >> 24)
-    checksum_at = ((end + 16) & ~15) - 1
-    if data[checksum_at] != check:
-        raise ImageError("damaged", "the checksum is wrong")
-    if header[12] and hashlib.sha256(data[:checksum_at + 1]).digest() != data[size - 32:size]:
-        raise ImageError("damaged", "the appended SHA-256 is wrong")
+    _check_sums(data, header, segments, end, size)
     for name, have, low, high in (
             ("chip", chip_revision, header[9], header[10]),
             ("eFuse block", block_revision if profile.block_revision else None,
@@ -280,6 +300,14 @@ def manifest_profile(source):
         return profiles.PROFILES.get(m["board"], S3)
     except (ValueError, RecursionError, TypeError, KeyError):
         return S3
+
+
+def manifest_version(source):
+    """The version in the text of a manifest, before anything else is checked. ManifestError if there is none."""
+    try:
+        return str(Version.parse(json.loads(source)["version"]))
+    except (ValueError, RecursionError, TypeError, KeyError):
+        raise ManifestError("invalid", "the version is not a semantic version") from None
 
 
 def parse_manifest(source, tag=None, updater_version=__version__, *, profile=S3):

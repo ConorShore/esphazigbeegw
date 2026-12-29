@@ -2,7 +2,9 @@
 """Seeded mutation fuzzing of everything that the app reads from the network or from the board's OTA data.
 
 Two rules: no input raises anything but the errors that a module documents, and no input makes the app write to the
-board, except the genuine firmware file. Standard library only.
+board, except the genuine firmware file. For the job on a new board the second one is: the flash stays as it is unless it
+was blank and the button was pressed, or the exact confirmation was sent; and then it holds nothing but the genuine
+factory package. Standard library only.
 
 Without settings every campaign runs a fixed number of cases from a fixed seed, as part of the normal tests.
     FUZZ_SECONDS  run for this long instead, divided among the campaigns   (scripts/ci/fuzz.sh python)
@@ -31,16 +33,19 @@ import urllib.parse
 import bootmodel
 import pytest
 from fwfakes import make_esp32_image, make_flash, make_image
-from gateway_firmware import feed, image, mqtt, otadata, supervisor
+from gateway_firmware import factory, feed, image, mqtt, otadata, supervisor
 from gateway_firmware.profile import ESP32, S3
+from newfakes import CONTENTS, add_to_github, files_of, flash_with, make_archive, package
 from svcfakes import START, FakeSupervisor
 from test_feed import DOWNLOAD, LIST, SERVER, Answer, Setup, manifest
 from test_profile import manifest as esp32_manifest
+from test_newjob import App as NewApp
 from test_service import App
 
 SEED = int(os.environ.get("FUZZ_SEED", "1"))
 SECONDS = float(os.environ.get("FUZZ_SECONDS", "0"))
-SHARES = {"manifest": 2, "manifest_esp32": 1, "image": 3, "image_esp32": 2, "feed": 3, "otadata": 1, "supervisor": 1, "broker": 2, "commands": 1, "install": 4}
+SHARES = {"manifest": 2, "manifest_esp32": 1, "image": 3, "image_esp32": 2, "feed": 3, "otadata": 1, "supervisor": 1, "broker": 2, "commands": 1, "install": 4, "package": 3,
+          "new_board": 4}
 GOOD = make_image("0.2.0")
 ESP32_GOOD = make_esp32_image("0.2.0")
 both_boards = pytest.mark.parametrize("suffix, profile", [("", S3), ("_esp32", ESP32)], ids=["esp32s3", "esp32"])
@@ -561,11 +566,13 @@ def test_commands(make_app):
     app = make_app()
     started = []
     app.service._launch = lambda function, *args, quiet=False: started.append(args)
-    topics = [mqtt.UPDATE_COMMAND, mqtt.CORE_STATUS, *mqtt.BUTTON_TOPICS, "", "esphazigbeegw/button/x/command"]
+    topics = [mqtt.UPDATE_COMMAND, mqtt.CORE_STATUS, *mqtt.BUTTON_TOPICS, "", "esphazigbeegw/button/x/command",
+              mqtt.NEW_COMMAND]  # nobody has chosen a new board: nothing on that one starts anything
 
     def one(rng):
         topic = rng.choice(topics)
-        payload = rng.choice([b"PRESS", b"install:0.2.0", b"online", b"install:0.3.0", b"install:", b"", rng.randbytes(8)])
+        payload = rng.choice([b"PRESS", b"install:0.2.0", b"online", b"install:0.3.0", b"install:", b"", rng.randbytes(8),
+                              b"install:" + S3.board.encode(), b"erase:", b"erase:None"])
         if rng.random() < 0.5:
             payload = mutate_octets(rng, payload)
         retain = rng.random() < 0.1
@@ -606,3 +613,104 @@ def test_install(make_app):
         return "genuine file written"
     seen = campaign("install", 25, one)
     assert ONLY_CASE or seen["nothing written"] and seen["genuine file written"]
+
+
+# ---- a new board -----------------------------------------------------------------------------------------------
+
+def mutate_archive(rng, data):
+    """Damage of the archive as a whole, or of one of its files with a right CRC and right hashes around it."""
+    if rng.random() < 0.4:
+        return mutate_octets(rng, data)
+    role = rng.choice(["bootloader", "partition-table", "otadata", "app"])
+    good = {"bootloader": package().bootloader, "partition-table": package().table, "otadata": b"\xff" * 8192,
+            "app": GOOD}[role]
+    bad = rng.choice([mutate_octets, mutate_image] if role != "otadata" else [mutate_octets])(rng, good)
+    return make_archive(app=bad if role == "app" else GOOD, **({role: bad} if role != "app" else {}))
+
+
+def test_package():
+    """Only the parts that belong on the board come out of an archive, whatever is in it. A boot loader that is another one
+    but whole cannot be told from the genuine one here: SHA256SUMS is there for that."""
+    files, name = files_of("0.2.0"), S3.factory_file.format("0.2.0")
+    text, sums, archive = files[S3.manifest_file], files[factory.SUMS], files[name]
+    parsed = image.parse_manifest(text)
+
+    def one(rng):
+        data = mutate_archive(rng, archive)
+        what = "refused"
+        try:
+            found = factory.unpack(data, parsed)
+        except image.ImageError as e:
+            assert e.kind in ("damaged", "wrong")
+        else:
+            assert (found.application, found.table) == (GOOD, package().table)
+            image.check_bootloader(found.bootloader, S3)
+            assert len(found.bootloader) <= 0x8000 and len(found.flash()) == S3.flash_size
+            what = "unpacked"
+        damaged = [mutate_json(rng, json.loads(text)) if rng.random() < 0.5 else text,
+                   mutate_octets(rng, sums) if rng.random() < 0.5 else sums, data if rng.random() < 0.5 else archive]
+        try:
+            release = factory.check(*damaged, S3, rng.choice([None, "fw-v0.2.0"]))
+        except (image.ManifestError, image.ImageError):
+            return what
+        assert release.package == package() and damaged[2] == archive
+        return "genuine"
+    seen = campaign("package", 1000, one)
+    assert ONLY_CASE or seen["refused"] and seen["genuine"]
+
+
+def test_new_board(tmp_path):
+    """The whole app with a new board chosen, random contents of its flash, a damaged GitHub and random commands."""
+    genuine = package().flash()
+    folders = iter(range(10 ** 9))
+
+    def only_genuine(flash):
+        """The parts of the package, and what the boot loader writes into the OTA data at its first start."""
+        return flash[:0xD000] == genuine[:0xD000] and flash[0xF000:] == genuine[0xF000:]
+
+    def one(rng):
+        folder = tmp_path / str(next(folders) % 50)
+        folder.mkdir(exist_ok=True)
+        for old in folder.glob("*.json"):
+            old.unlink()
+        kind = rng.choice([*CONTENTS, "random"])
+        a = NewApp(folder, "blank" if kind == "random" else kind)
+        try:
+            if kind == "random":
+                for _ in range(rng.randrange(1, 5)):
+                    at = rng.choice([0, 0x8000, 0x10000, rng.randrange(S3.flash_size - 64)])
+                    a.board.flash_data[at:at + 32] = rng.choice([rng.randbytes(32), b"\xe9" * 32, b"\xaa\x50\0\0" * 8])
+            if kind == "gateway":
+                a.board.faults["0.1.0"] = rng.choice(["mute", "", "wrong"])
+            before = bytes(a.board.flash_data)
+            blank = before == bytes(flash_with("blank"))
+            if rng.random() < 0.5:
+                mutate_github(rng, a.setup.github)
+            if rng.random() < 0.2:
+                add_to_github(a.setup.github, "0.2.0")  # the release is there twice, once whole
+            pressed = confirmed = False
+            for _ in range(rng.randrange(1, 5)):
+                waiting = a.guard.pending
+                press = b"install:" + S3.board.encode()
+                right = b"erase:" + waiting.token.encode() if waiting else press
+                payload = rng.choice([right, right, right, press, b"PRESS", b"erase:", b"install:0.2.0"])
+                topic = rng.choice([mqtt.NEW_COMMAND] * 5 + [mqtt.UPDATE_COMMAND, *mqtt.BUTTON_TOPICS])
+                if rng.random() < 0.2:
+                    payload = mutate_octets(rng, payload)
+                a.client.on_message(None, None, types.SimpleNamespace(topic=topic, payload=payload, retain=False))
+                pressed |= topic == mqtt.NEW_COMMAND and payload == press
+                confirmed |= topic == mqtt.NEW_COMMAND and bool(waiting) and payload == right
+                a.service.step()
+                a.until_idle()
+                flash = a.board.flash_data
+                if flash == before:
+                    continue
+                assert blank and pressed or confirmed, (kind, payload)
+                assert only_genuine(flash), kind
+            assert len(a.status) <= 255 and not a.guard.journal
+            return "unchanged" if a.board.flash_data == before else "installed after a confirmation" if confirmed \
+                else "installed on a blank board"
+        finally:
+            a.clock.close()
+    seen = campaign("new_board", 60, one)
+    assert ONLY_CASE or len(seen) == 3
