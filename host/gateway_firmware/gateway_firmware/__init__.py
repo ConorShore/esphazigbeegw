@@ -2,7 +2,7 @@
 """Firmware updates for the ESP32-S3 and ESP32 Zigbee gateways while they stay plugged in."""
 import re
 
-__version__ = "0.1.2"  # also the "version" of config.yaml; compared with min_updater_version
+__version__ = "0.1.3"  # also the "version" of config.yaml; compared with min_updater_version
 
 _ADDRESS = re.compile(r"(?<![0-9A-Fa-f])(?:[0-9A-Fa-f]{2}([:-]))(?:[0-9A-Fa-f]{2}\1){4,6}[0-9A-Fa-f]{2}"
                       r"(?![0-9A-Fa-f])")

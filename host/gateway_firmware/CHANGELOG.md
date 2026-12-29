@@ -3,6 +3,10 @@
 These are versions of the app. The firmware has its own versions and
 [releases](https://github.com/ConorShore/esphazigbeegw/releases).
 
+## 0.1.3
+
+- Takes over corrected versions of OpenSSL and seven other Alpine packages that the base image does not have yet.
+
 ## 0.1.2
 
 - An absurdly large waiting time in an answer from GitHub no longer makes the app ask again without a pause.

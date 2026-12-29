@@ -19,7 +19,7 @@ What exists today: [Status and known limits](STATUS.md). How the project got her
 | 8 | [All compiler warnings on, none left](#8-all-compiler-warnings-on-none-left) | Reached on 2026-12-28, with the last two places in the radio loop measured on a board: [M13](measurements/M13-compiler-warnings.md#result-after-the-fixes) |
 | 9 | [Updates of everything the project pins](#9-updates-of-everything-the-project-pins) | Built: [who raises what](DEVELOPMENT.md#updates-of-what-the-project-pins). Open: one real update of each kind |
 | 10 | [A bill of materials with every build](#10-a-bill-of-materials-with-every-build) | In every build since 2026-12-27; the next release will be the first to carry it: [how](DEVELOPMENT.md#bills-of-materials) |
-| 11 | [Known vulnerabilities in what the project uses](#11-known-vulnerabilities-in-what-the-project-uses) | Watched daily since 2026-12-27: [VULNERABILITIES.md](VULNERABILITIES.md) |
+| 11 | [Known vulnerabilities in what the project uses](#11-known-vulnerabilities-in-what-the-project-uses) | Watched daily since 2026-12-27, and the [first findings](VULNERABILITIES.md#the-first-findings) are dealt with. Open: whether a finding becomes an issue or an alert |
 | 12 | [Secure boot and flash encryption](#12-secure-boot-and-flash-encryption) | The update app checks a signature on what it downloads; no fuse is burned for that |
 
 A possible order is at the [end](#a-possible-order).
@@ -331,8 +331,13 @@ part is in the build that the list does not name.
 **Since 2026-12-27** Dependabot's alerts, its security updates and private vulnerability reporting are on, and a daily run compares the bills of
 materials of `main` and of the latest release with the databases ([VULNERABILITIES.md](VULNERABILITIES.md): what is watched, what fails the run,
 what to do with a finding, and how both ways were tested). Contrary to the plan below, alerts do not cover the actions, which are pinned by commit.
-Open: a finding as an issue or a code-scanning alert, which needs a permission the
-workflow does not have. The text below is the plan as it was.
+The first scheduled run, on 2026-12-28, failed on 11 findings in the update app's image. Ten are corrected and one does not apply:
+[what became of each](VULNERABILITIES.md#the-first-findings).
+
+**To decide.** Whether a finding also becomes an issue or a code-scanning alert, which needs a write permission the workflow does not have.
+Until then a finding is a failed scheduled run and GitHub's e-mail about it. An alert of Dependabot itself has not been seen yet.
+
+The text below is the plan as it was.
 
 **Today.** On GitHub, secret scanning is on; Dependabot's alerts, its security updates and private vulnerability reporting are off.
 CodeQL looks at the project's own code, not at its dependencies.
