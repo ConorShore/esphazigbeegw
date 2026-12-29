@@ -11,7 +11,7 @@
 # checked with the public half of its key before anything is written.
 # Only the job "sign" of .github/workflows/release.yml runs this with the real key. The tests, the dry run of the pipeline
 # and you can run it with a throwaway key. Nothing of a private key is ever printed: keep "set -x" out of this file.
-# Needs OpenSSL 3 or later (macOS has LibreSSL in /usr/bin), jq, and sha256sum or shasum.
+# Needs OpenSSL 3 or later (macOS has LibreSSL in /usr/bin), python3, and sha256sum or shasum.
 set -eu
 umask 077
 STATEMENT=esphazigbeegw-release.json
@@ -24,7 +24,7 @@ fail() {
 
 [ $# -ge 2 ] && [ $# -le 5 ] || { echo "usage: $0 DIST NAME=KEYFILE [NAME=KEYFILE]..." >&2; exit 2; }
 command -v openssl > /dev/null || fail "openssl is missing"
-command -v jq > /dev/null || fail "jq is missing"
+command -v python3 > /dev/null || fail "python3 is missing"
 FOUND=$(openssl version)
 case $FOUND in
 "OpenSSL "[012].*) fail "$FOUND is too old: OpenSSL 3 or later is needed" ;;
@@ -41,11 +41,22 @@ WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 
 # The statement names every other file, and every file is the one that it names.
-jq -e '.type == "esphazigbeegw-release" and .schema == 1 and (.files | length > 0)
-       and all(.files | to_entries[]; (.key | test("\\A[A-Za-z0-9._-]+\\z")) and (.value | test("\\A[0-9a-f]{64}\\z")))' \
-    "$DIST/$STATEMENT" > /dev/null || fail "$STATEMENT is not the statement of a release"
-jq -r '.files | to_entries[] | "\(.value)  \(.key)"' "$DIST/$STATEMENT" > "$WORK/sums"
-{ jq -r '.files | keys[]' "$DIST/$STATEMENT"; echo "$STATEMENT"; } | LC_ALL=C sort > "$WORK/named"
+# The first line that Python prints says which release it is, the others are for sha256sum. Standard library only (-I).
+python3 -I -c 'import json, re, sys
+try:
+    with open(sys.argv[1], encoding="ascii") as file:
+        s = json.load(file)
+    good = s["type"] == "esphazigbeegw-release" and s["schema"] == 1 and s["files"] and all(
+        re.fullmatch("[A-Za-z0-9._-]+", name) and re.fullmatch("[0-9a-f]{64}", digest) for name, digest in s["files"].items())
+    lines = ["version {version}, commit {commit}".format(**s), *(f"{digest}  {name}" for name, digest in s["files"].items())]
+except (OSError, ValueError, TypeError, LookupError, AttributeError, RecursionError):
+    good = False
+if not good:
+    sys.exit(1)
+print("\n".join(lines))' "$DIST/$STATEMENT" > "$WORK/statement" || fail "$STATEMENT is not the statement of a release"
+WHAT=$(sed -n 1p "$WORK/statement")
+sed 1d "$WORK/statement" > "$WORK/sums"
+{ sed 's/^[0-9a-f]*  //' "$WORK/sums"; echo "$STATEMENT"; } | LC_ALL=C sort > "$WORK/named"
 find "$DIST" -mindepth 1 -maxdepth 1 -exec basename {} \; | LC_ALL=C sort > "$WORK/there"
 cmp -s "$WORK/named" "$WORK/there" || {
     diff "$WORK/named" "$WORK/there" >&2 || true
@@ -78,4 +89,4 @@ for pair; do
 done
 cp "$WORK/signature" "$DIST/$SIGNATURE"
 chmod 644 "$DIST/$SIGNATURE"
-echo "$(wc -l < "$WORK/sums" | tr -d ' ') files, $(jq -r '"version \(.version), commit \(.commit)"' "$DIST/$STATEMENT")"
+echo "$(wc -l < "$WORK/sums" | tr -d ' ') files, $WHAT"

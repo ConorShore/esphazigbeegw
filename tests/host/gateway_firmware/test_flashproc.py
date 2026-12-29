@@ -13,7 +13,7 @@ import time
 import bootmodel
 import pytest
 from fwfakes import MAC, SLOTS, FakeFlash, make_flash, make_image
-from gateway_firmware import board, flashproc, image, signature
+from gateway_firmware import board, flashproc, image
 from sigfakes import KEY, Key, proof, proof_of, statement
 
 HERE = pathlib.Path(__file__).parent

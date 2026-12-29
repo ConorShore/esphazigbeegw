@@ -159,7 +159,7 @@ jobs:
           trap 'rm -rf "$WORK"' EXIT
           openssl genpkey -algorithm ed25519 -out "$WORK/key.pem"
           openssl pkey -in "$WORK/key.pem" -pubout -out "$WORK/public.pem"
-          cp -r build/release/dist "$WORK/dist"
+          cp -R build/release/dist "$WORK/dist"
           scripts/ci/sign-release.sh "$WORK/dist" "dry-run=$WORK/key.pem"
           rm "$WORK/key.pem"
           check() {
@@ -169,7 +169,7 @@ jobs:
           check "$WORK/dist"
           for f in esphazigbeegw-release.json esphazigbeegw-manifest.json "esphazigbeegw-rcp-$VERSION.bin" "esphazigbeegw-factory-$VERSION.zip"; do
             rm -rf "$WORK/altered"
-            cp -r "$WORK/dist" "$WORK/altered"
+            cp -R "$WORK/dist" "$WORK/altered"
             python -c 'import pathlib, sys
           path = pathlib.Path(sys.argv[1])
           data = bytearray(path.read_bytes())
