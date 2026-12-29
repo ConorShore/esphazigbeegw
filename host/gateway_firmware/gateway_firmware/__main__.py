@@ -103,9 +103,11 @@ def board_command(args, hardware=None, clock=None):
 
 def _run_job(args, op, source, directory, hardware, clock):
     store = job.Store(directory)
-    # An installation on a new board that was cut off is finished by its own rules, whatever comes next
-    make = newjob if (store.get("journal") or {}).get("op") == newjob.OP else job
-    guard = make.Guard(store, hardware or make.Hardware(args.port, str(directory)), clock=clock, accept_board=True)
+    # An installation on a new board that was cut off is finished by its own rules, whatever comes next, and the guard for
+    # it remembers why a board is silent
+    new = newjob.OP in ((store.get("journal") or {}).get("op"), (store.get("result") or {}).get("op"))
+    make, options = (newjob, {"command_line": True}) if new else (job, {})
+    guard = make.Guard(store, hardware or make.Hardware(args.port, str(directory)), clock=clock, accept_board=True, **options)
     _begin(guard)
     guard.stop_at = args.stop_at
     if not guard.claim():
@@ -151,7 +153,7 @@ def new_command(args, hardware=None, clock=None):
     directory = pathlib.Path(args.data) if args.data else _state_directory()
     with _only_one(directory):
         guard = newjob.Guard(job.Store(directory), hardware or newjob.Hardware(args.port, str(directory)), clock=clock,
-                             accept_board=True, new_board=profile)
+                             accept_board=True, new_board=profile, command_line=True)
         _begin(guard)
         guard.stop_at = args.stop_at
         return _run_new(guard, source, getattr(args, "erase", None))
@@ -163,12 +165,12 @@ def _run_new(guard, source, erase):
         guard.run_new(source, token, examine=source is None)
         waiting, token = guard.pending, None
         result = guard.store.get("result")
-        print(guard.result_text)
+        print(guard.result_text, flush=True)
         if result["kind"] != "confirm" or not waiting:
             return 0 if result["op"] == newjob.OP and result["kind"] in ("ok", "blank", "contents") else 1
         if erase is None or erase.lower() != last4(waiting.mac):
-            print(f"On the command line: give the same command with --erase {last4(waiting.mac)}. This cannot be undone.")
             return 1
+        print(f"--erase {last4(waiting.mac)} was given: the board is asked once more, then erased.", flush=True)
         erase, token = None, waiting.token  # once
     return 1
 

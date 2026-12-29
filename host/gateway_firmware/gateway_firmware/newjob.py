@@ -30,7 +30,7 @@ log = logging.getLogger("gateway_firmware")
 
 OP = "new"
 STAGES = ("preparing", "asking", "examining", "erasing", "testing", "starting")
-NEW_LIMIT = 1200  # seconds for the session: reading and erasing 16 MB inside the chip. Not measured yet
+NEW_LIMIT = 1200  # seconds for the session. A real one took 42 with a blank flash and 47 with another (M19)
 CONFIRM_TIME = 600
 INSTALL = mqtt.NEW_LABEL
 
@@ -81,6 +81,21 @@ _TEXTS = {
     "untested": "Firmware {version} was written, but could not be checked. Press \"" + INSTALL + "\" again: if the firmware "
                 "answers, the app says so and erases nothing.",
 }
+# On a command line there are no buttons and no cards
+_COMMAND_TEXTS = {
+    "ok": "Firmware {version} is installed on the new board ...{last4} and passed the check on {moment}.",
+    "confirm": "Nothing was changed yet. The board ...{last4} holds {what}. Installing {version} erases all of it for good. "
+               "The option --erase {last4} allows that.",
+    "expired": "Nothing was changed. The board ...{last4} holds {what}. The command \"new\" with --erase {last4} erases it.",
+    "answers": "Not installed: this board already runs gateway firmware {running}. Nothing was changed. Use the command "
+               "\"update\".",
+    "missing": "Not installed: the board is not connected. Plug it in, or check --port.",
+    "wrong_device": "Not installed: the device given with --port is not a {model}: it has another USB bridge. It was not "
+                    "touched.",
+}
+_COMMAND_WORDS = ((f'Press "{INSTALL}" to', 'Give the command "new" to'),
+                  (f'press "{INSTALL}" again', 'give the command "new" again'),
+                  (f'Press "{INSTALL}" again', 'Give the command "new" again'))
 _BOARD_KINDS = {"port_busy": "port_busy", "port": "connection", "no_loader": "loader", "link": "connection",
                 "wrong_chip": "wrong_chip", "different_board": "different_board"}
 
@@ -128,11 +143,12 @@ class Hardware(job.Hardware):
 
 class Guard(job.Guard):
     """job.Guard, which it leaves as it is for all other jobs, and this one. new_board: the Profile that was chosen, or
-    None. hardware: also with flash_new() and usb_id()."""
+    None. hardware: also with flash_new() and usb_id(). command_line: the texts name commands instead of buttons."""
 
-    def __init__(self, *arguments, new_board=None, **options):
+    def __init__(self, *arguments, new_board=None, command_line=False, **options):
         super().__init__(*arguments, **options)
-        self.new_board = new_board
+        self.new_board, self._command_line = new_board, command_line
+        self._broken = None     # the result of an installation that left no working firmware, while another job runs
         self._pending = None
         self._confirmed = None  # the Pending of the job that runs, if it was confirmed
         self._only_examine = False
@@ -163,6 +179,10 @@ class Guard(job.Guard):
         fields = {"last4": "????", "what": "unknown contents", "model": "the chosen board", "running": "?", "version": "?",
                   **{k: v for k, v in result.items() if v is not None}, "moment": job.moment(result["at"])}
         text = _TEXTS.get(kind)
+        if text and self._command_line:
+            text = _COMMAND_TEXTS.get(kind, text)
+            for button, command in _COMMAND_WORDS:
+                text = text.replace(button, command)
         return job.cut(text.format(**fields)) if text else ""  # stored by another version of the app
 
     def run_new(self, source, token=None, examine=False):
@@ -175,8 +195,12 @@ class Guard(job.Guard):
     # -- the job --
 
     def _work(self, op, source, newer_only):
+        self._broken = None
         if op != OP:
             self._pending = None
+            before = self.store.get("result") or {}
+            if before.get("op") == OP and before.get("kind") in ("unfinished", "faulty"):
+                self._broken = before
             return super()._work(op, source, newer_only)
         self._damaged, self._doubt = False, None
         self.examined = None
@@ -268,8 +292,13 @@ class Guard(job.Guard):
     def _session(self, request):
         confirmed = self._confirmed
 
+        stages = []
+
         def progress(line):
             self._show(line["percent"])
+            if line["stage"] not in stages:
+                stages.append(line["stage"])
+                log.info("board: %s", line["stage"].replace("_", " "))
 
         def go(record):
             mac = record["mac"]
@@ -328,12 +357,17 @@ class Guard(job.Guard):
         self._conclude(kind if certain else "unfinished", {"reading": None}, running=None, **known)
 
     def _conclude(self, kind, top=None, **known):
+        broken, self._broken = self._broken, None
         if self.journal.get("op") == OP:
             kind = {"untested": "connection", "unchecked": "port_busy", "no_answer": "connection", "slow": "connection"}.get(
                 kind, kind) if self.journal.get("stage") in ("preparing", "asking") else kind
             if kind == "interrupted" and self.journal.get("stage") in ("erasing", "testing"):
                 kind = "unfinished"  # job.Guard.recover() after two errors
             known = {"model": self.journal.get("model"), **known}
+        elif kind == "no_answer" and broken:
+            # It is silent because of the installation. "Unplug it and press Install" would be the wrong advice
+            kind = broken["kind"]
+            known = {**{k: broken.get(k) for k in ("op", "version", "model", "last4")}, **known}
         super()._conclude(kind, top, **known)
 
     # -- recovery --

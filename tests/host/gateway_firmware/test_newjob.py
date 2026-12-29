@@ -145,10 +145,14 @@ def test_every_text_is_complete(world):
                "op": "new", "zigbee": "off"}
     w = world()
     w.guard._pending = newjob.Pending("t", MAC, "f", "1", w.clock.monotonic() + 9, w.board.connection())
-    for kind in newjob._TEXTS:
-        w.store.update(result={**longest, "kind": kind})
-        text = w.guard.result_text
-        assert len(text) <= 255 and not text.endswith("...") and "{" not in text and "?" not in text, (kind, len(text))
+    assert set(newjob._COMMAND_TEXTS) < set(newjob._TEXTS)
+    for w.guard._command_line in (True, False):
+        for kind in newjob._TEXTS:
+            w.store.update(result={**longest, "kind": kind})
+            text = w.guard.result_text
+            assert len(text) <= 255 and not text.endswith("...") and "{" not in text and "?" not in text, (kind, len(text))
+            for word in ("Install on a new board", "Erase board", "card", "New board", "Gateway board"):
+                assert not w.guard._command_line or word not in text, kind
     w.store.update(result={**longest, "kind": "of another version"})
     assert w.guard.result_text == ""
 
@@ -544,6 +548,44 @@ def test_the_first_test_is_disturbed(world):
     assert "could not be checked" in w.run()
 
 
+@pytest.mark.parametrize("state", [None, "stopped", "started"])
+def test_a_board_that_is_silent_since_an_unfinished_installation(world, state):
+    """Reading the version finds silence, which is no news: the advice stays the one that helps."""
+    w = world(supervisor=state is not None, state=state and "stopped")
+    w.board.new_fail = [("died", "write")]
+    assert w.run() == UNFINISHED
+    if state:
+        w.supervisor.set(state)
+    for _ in range(2):
+        assert w.guard.claim()
+        w.guard.run("read")
+        assert w.guard.result_text == UNFINISHED and w.store.get("reading") is None
+        assert not w.store.get("start_zigbee")
+    if state:
+        w.supervisor.set("stopped")
+        w.supervisor.calls.clear()
+    again(w)
+    w.board.faults["0.2.0"] = "mute"  # later, and for another reason
+    assert w.guard.claim()
+    w.guard.run("read")
+    assert w.guard.result_text.startswith(job.NO_ANSWER)
+
+
+def test_faulty_firmware_that_is_silent_later(world):
+    w = world(faults={"0.2.0": "mute"}, supervisor=False)
+    text = w.run()
+    assert "does not pass the check" in text and w.guard.claim()
+    w.guard.run("read")
+    assert w.guard.result_text == text
+
+
+def test_the_steps_of_the_session_are_logged(world, caplog):
+    caplog.set_level("INFO")
+    world().run()
+    steps = [r.getMessage()[7:] for r in caplog.records if r.getMessage().startswith("board: ")]
+    assert steps == ["connect", "examine", "blank", "write", "compare", "boot loader", "first sector"]
+
+
 def test_two_errors_in_the_recovery(world, monkeypatch):
     w = world()
     w.board.new_fail = [("died", "write")]
@@ -768,6 +810,12 @@ def test_no_other_command_starts_it(app):
 
 # ---- the command line -------------------------------------------------------------------------------------------------------------
 
+COMMAND_DONE = rf"Firmware 0\.2\.0 is installed on the new board \.\.\.0001 and passed the check on {WHEN}\."
+COMMAND_UNFINISHED = ("The installation was not finished, and the board does not work. Leave it plugged in and give the "
+                      'command "new" again.')
+COMMAND_STOPPED = 'The installation was stopped before anything was changed. Give the command "new" to try again.'
+
+
 @pytest.fixture
 def run(tmp_path, monkeypatch, capsys):
     clock = FakeClock()
@@ -798,9 +846,10 @@ def test_command_on_a_blank_board(run):
     assert status == 0 and "The board ...0001 is empty. Nothing was changed.\n" in out
     assert board.flash_data == flash_with("blank")
     status, out = run(board, "new")
-    assert status == 0 and re.search(DONE + "\n", out) and installed(board)
+    assert status == 0 and re.search(COMMAND_DONE + "\n", out) and installed(board)
     status, out = run(board, "new", "--erase", "0001")
-    assert status == 1 and "already runs gateway firmware 0.2.0" in out and installed(board)
+    assert status == 1 and 'already runs gateway firmware 0.2.0. Nothing was changed. Use the command "update".' in out
+    assert installed(board)
     assert run(board, "info")[0] == 0
 
 
@@ -810,9 +859,12 @@ def test_command_on_a_board_with_something_on_it(run):
     assert status == 0 and "The board ...0001 holds other firmware (factory_demo 1.0). Nothing was changed." in out
     for more in ((), ("--erase", "0002"), ("--erase", "")):
         status, out = run(board, "new", *more)
-        assert status == 1 and "give the same command with --erase 0001" in out and board.flash_data == flash_with("other")
+        assert status == 1 and "The option --erase 0001 allows that." in out and board.flash_data == flash_with("other")
+        assert "was given" not in out and "press" not in out.lower()
     status, out = run(board, "new", "--erase", "0001")
-    assert status == 0 and installed(board)
+    assert status == 0 and installed(board) and "press" not in out.lower()
+    assert re.search(r"Nothing was changed yet\. .*\n--erase 0001 was given: the board is asked once more, then erased\.\n"
+                     + COMMAND_DONE, out)
 
 
 def test_command_refuses_before_the_port(run, tmp_path):
@@ -854,11 +906,14 @@ def test_command_stopped_at_every_stage(run, monkeypatch, stage):
         run(board, "new", "--stop-at", stage)
     status, out = run(board, "info")
     if stage in ("preparing", "asking", "examining", "connect", "examine"):
-        assert "Earlier job: " + STOPPED in out and board.flash_data == flash_with("blank")
+        assert "Earlier job: " + COMMAND_STOPPED in out and board.flash_data == flash_with("blank")
     elif stage in ("testing", "starting"):
-        assert re.search("Earlier job: " + DONE, out) and installed(board)
+        assert re.search("Earlier job: " + COMMAND_DONE, out) and installed(board)
     else:
-        assert "Earlier job: " + UNFINISHED in out and not installed(board)
+        assert "Earlier job: " + COMMAND_UNFINISHED in out and not installed(board) and status == 1
+        for _ in range(2):  # the last word, also of the next command, which has no job to finish
+            assert status == 1 and COMMAND_UNFINISHED in out and job.NO_ANSWER not in out, out
+            status, out = run(board, "info")
     if installed(board):
         assert status == 0
     else:
