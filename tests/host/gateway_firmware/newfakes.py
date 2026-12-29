@@ -12,6 +12,7 @@ import bootmodel
 from fwfakes import ROOT, FakeFlash, make_flash, make_image, partition_table
 from gateway_firmware import factory, flashproc, image, newboard, newproc, port
 from gateway_firmware.profile import ESP32, S3
+from sigfakes import signed
 from svcfakes import FakeBoard, _Kill
 from test_feed import manifest
 
@@ -58,7 +59,7 @@ def make_release(version="0.2.0", app=None, archive=None, **changes):
     files = {S3.manifest_file: json.dumps(manifest(version, app, **changes)).encode(),
              S3.factory_file.format(version): archive or make_archive(version, app), S3.image_file.format(version): app}
     files["SHA256SUMS"] = "".join(f"{hashlib.sha256(d).hexdigest()}  {n}\n" for n, d in sorted(files.items())).encode()
-    return files
+    return signed(version, files)
 
 
 @functools.lru_cache

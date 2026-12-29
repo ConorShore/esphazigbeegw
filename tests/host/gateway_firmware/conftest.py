@@ -9,6 +9,18 @@ HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path[:0] = [str(HERE), str(ROOT / "host/gateway_firmware")]
 
+import sigfakes  # noqa: E402
+from gateway_firmware import signature  # noqa: E402
+
+os.environ[sigfakes.ENVIRONMENT] = sigfakes.KEY.public
+SHIPPED = signature.DEFAULT  # what the app comes with
+
+
+@pytest.fixture(autouse=True)
+def test_key(monkeypatch):
+    """The app trusts the key of this run instead of those that it comes with, and no release without a signature."""
+    monkeypatch.setattr(signature, "DEFAULT", sigfakes.trust())
+
 
 def shard(text):
     """(part, parts) of "2/4", the second of four parts; part counts from 1. Anything else is an error."""
