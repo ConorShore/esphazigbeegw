@@ -3,6 +3,17 @@
 These are versions of the app. The firmware has its own versions and
 [releases](https://github.com/ConorShore/esphazigbeegw/releases).
 
+## 0.1.5
+
+- Checks a signature before it writes any firmware, on an update and on a new board. A release without a valid signature
+  of this project is shown and cannot be installed.
+- **No signed release exists yet, so this version installs firmware 0.2.0 only.** The app knows the contents of that one.
+  The pre-releases before it are refused. A later version of the app will bring the public key for signed releases:
+  update the app first, then the firmware.
+- Releases of another repository (option **Release list**) are refused, too, because the app does not list their key.
+- On the command line, a build of your own needs the new option `--unsigned`.
+- Tested on a computer with keys made for the tests. Not tried on a real Home Assistant or a board.
+
 ## 0.1.4
 
 - Can put the firmware on a new board, without another computer. Choose the board under **New board** in

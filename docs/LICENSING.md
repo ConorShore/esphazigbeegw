@@ -33,6 +33,7 @@ files in `third_party/esp32s3-zigbee-sdr`, which stay under the MIT licence.
   | `esphazigbeegw-source-<version>.tar.gz` | the complete corresponding source: this repository at the exact commit, NoModem at its pinned commit, the `sdkconfig` and build instructions |
   | `esphazigbeegw-rcp-<version>.cdx.json`, `esphazigbeegw-update-app-<arch>.cdx.json` | what the firmware and the update app's image are made of, for programs ([below](#bills-of-materials)) |
   | `sdkconfig`, `LICENSE`, `THIRD-PARTY-NOTICES.txt`, `SHA256SUMS`, `esphazigbeegw-<version>.elf.gz` | build configuration, licence texts, checksums, debug symbols |
+  | `esphazigbeegw-release.json`, `esphazigbeegw-release.sig` | the names and checksums of all other files, and the signature over them, read by the update app. From the first signed release on; 0.2.0 and the pre-releases before it have neither |
 
   These are the files for the Waveshare ESP32-S3-LCD-1.28, the only board that releases name so far. Generic ESP32-S3 boards that meet the
   [minimum requirements](HOME-ASSISTANT.md#supported-boards-and-minimum-requirements) use the same files. When another board is added, its files
