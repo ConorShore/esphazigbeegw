@@ -11,6 +11,7 @@ void sdr_rt_forget(void) { memset(&g, 0, sizeof g); }
 const zb_mac_rx_cfg_t *sdr_rt_cfg(void) { return &g.cfg; }
 /* Not by the state of the transmission: an ACK may be sent while a frame of the host waits for its first bank. */
 bool sdr_rt_sends_data(void) { return g.job == JOB_DATA; }
+bool sdr_rt_frame_ended(void) { return g.ended; }
 
 sdr_rt_frame_t sdr_rt_frame(void)
 {

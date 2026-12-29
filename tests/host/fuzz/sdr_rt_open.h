@@ -15,6 +15,7 @@ typedef struct {
 void sdr_rt_forget(void);                  /**< As after a restart of the chip. */
 const zb_mac_rx_cfg_t *sdr_rt_cfg(void);   /**< The configuration in use on core 1. */
 bool sdr_rt_sends_data(void);              /**< The DAC plays a frame of the host, not an ACK. */
+bool sdr_rt_frame_ended(void);             /**< A frame has ended and is not handled yet. */
 sdr_rt_frame_t sdr_rt_frame(void);
 
 #endif /* ZB_SDR_RT_OPEN_H */
