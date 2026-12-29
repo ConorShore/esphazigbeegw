@@ -45,6 +45,7 @@ static struct {
 static struct {
     bool up;            /* the main loop has been reached */
     bool stuck, platform;
+    int64_t stuck_at;
     uint32_t beats;
     unsigned sent;      /* octets out of the pin */
     unsigned frames;
@@ -307,7 +308,11 @@ static void operation(fuzz_in_t *in)
     case 1: sim_time_us += fuzz_u8(in) * INT64_C(250000); break; /* up to 64 s */
     case 2: chip_reset(fuzz_u8(in), false); break;
     case 3: chip_reset(fuzz_u8(in), true); break;
-    case 4: c.stuck = true; break;
+    case 4:
+        if (!c.stuck)
+            c.stuck_at = sim_time_us;
+        c.stuck = true;
+        break;
     case 5: sim_tx_blocked = op & 16u; break; /* the host's adapter takes nothing */
     case 6: c.rx = true; break;
     case 7: c.tx_done = true; break;
@@ -357,6 +362,16 @@ static void still_works(void)
     }
 }
 
+/* Not with same() of main.c, which decides what is saved: a field that it forgets would not be missed here either. */
+static void check_equal(const spinel_rcp_config_t *a, const spinel_rcp_config_t *b)
+{
+    FUZZ_CHECK(a->phy_enabled == b->phy_enabled && a->raw_stream == b->raw_stream);
+    FUZZ_CHECK(a->rx_on_when_idle == b->rx_on_when_idle && a->promiscuous == b->promiscuous);
+    FUZZ_CHECK(a->channel == b->channel && a->tx_power_dbm == b->tx_power_dbm);
+    FUZZ_CHECK(a->cca_threshold_dbm == b->cca_threshold_dbm && a->pan_id == b->pan_id);
+    FUZZ_CHECK(a->short_addr == b->short_addr && a->ext_addr == b->ext_addr);
+}
+
 /* The main loop comes by here once in every pass. */
 uint32_t ulTaskNotifyTake(int clear, TickType_t ticks)
 {
@@ -367,8 +382,9 @@ uint32_t ulTaskNotifyTake(int clear, TickType_t ticks)
         c.up = true;
         if (f.resets == 0)
             f.usual = now;
-        FUZZ_CHECK(same(&now, f.restored ? &f.before : &f.usual));
+        check_equal(&now, f.restored ? &f.before : &f.usual);
     }
+    FUZZ_CHECK(!c.stuck || sim_time_us - c.stuck_at <= 2000000);
     f.before = now; /* saved by now */
     f.rtc_good = true;
     vTaskDelay(ticks);

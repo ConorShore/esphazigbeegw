@@ -33,14 +33,17 @@ zb_fuzz_target(rcp_sim SOURCES ${SIM}/core.c ${SIM}/air.c ${SIM}/radio.c ${SIM}/
 
 # The real-time radio layer on simulated hardware, with the stand-ins for ESP-IDF of its own host test. As in run.sh there,
 # the computations are renamed in the firmware's sources, so that the simulation can charge their time.
-find_package(Threads REQUIRED)
+# Not with the thread sanitizer: GCC's does not know the fence in sdr_rt.c, and only one of the threads ever runs.
 set(SDR ${ZB_COMPONENT_DIR}/sdr_radio)
-zb_fuzz_target(sdr_radio SOURCES sdr_rt_open.c ${SDR}/src/sdr_render.c ${SDR}/src/sdr_ops.c ../zb_mac/mac_model.c
-               INCLUDES ../zb_mac ${SDR}/host_test/mock ${SDR}/include ${SDR}/src LIBS zb_mac zb_phy Threads::Threads)
-target_compile_options(fuzz_sdr_radio PRIVATE -include ${SDR}/host_test/mock/mock.h)
-set_target_properties(fuzz_sdr_radio PROPERTIES C_EXTENSIONS ON)
-set_source_files_properties(sdr_rt_open.c ${SDR}/src/sdr_render.c PROPERTIES COMPILE_DEFINITIONS
-    "zb_demod_feed=cost_demod_feed;zb_mod_patch=cost_mod_patch;zb_mod_render=cost_mod_render")
+if(NOT ZB_SANITIZE MATCHES "thread")
+    find_package(Threads REQUIRED)
+    zb_fuzz_target(sdr_radio SOURCES sdr_rt_open.c ${SDR}/src/sdr_render.c ${SDR}/src/sdr_ops.c ../zb_mac/mac_model.c
+                   INCLUDES ../zb_mac ${SDR}/host_test/mock ${SDR}/include ${SDR}/src LIBS zb_mac zb_phy Threads::Threads)
+    target_compile_options(fuzz_sdr_radio PRIVATE -include ${SDR}/host_test/mock/mock.h)
+    set_target_properties(fuzz_sdr_radio PROPERTIES C_EXTENSIONS ON)
+    set_source_files_properties(sdr_rt_open.c ${SDR}/src/sdr_render.c PROPERTIES COMPILE_DEFINITIONS
+        "zb_demod_feed=cost_demod_feed;zb_mod_patch=cost_mod_patch;zb_mod_render=cost_mod_render")
+endif()
 
 # board and firmware/rcp: every header of ESP-IDF that they include is idf_sim.h.
 set(IDF_SIM ${CMAKE_CURRENT_BINARY_DIR}/idf_sim)

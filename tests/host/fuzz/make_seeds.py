@@ -250,6 +250,10 @@ def rcp_main():
             b"\x81\x03\x20\x01", bytes((0x81, 3, 0x21, channel)), b"\x81\x03\x37\x01", b"\x81\x03\x36\x62\x10",
             b"\x81\x03\x35\0\0"))
     seeds = {f"reset-kind-{k}": config(15) + bytes((0x82, k)) + b"\x03\x81\x02\x21" for k in range(13)}
+    for name, change in (("enabled", b"\x20\x01"), ("channel", b"\x21\x14"), ("cca-threshold", b"\x24\xb0"), ("power", b"\x25\0"),
+                         ("extended-address", b"\x34" + bytes(range(8))), ("short-address", b"\x35\x01\0"),
+                         ("pan", b"\x36\x62\x10"), ("stream", b"\x37\x01"), ("promiscuous", b"\x38\x02"), ("receiver", b"\x3b\x01")):
+        seeds["saved-" + name] = bytes((2 + len(change),)) + b"\x81\x03" + change + b"\x82\0"  # this alone, and a crash
     seeds["crashes-again-and-again"] = config(20) + b"\x82\0" * 5
     seeds["crash-after-a-minute"] = config(20) + (b"\x82\0" * 2 + b"\x81\xf4\x8f") * 3
     seeds["memory-damaged"] = config(20) + b"\x83\0\x40\0" + config(21) + b"\x83\0\x02\1"
