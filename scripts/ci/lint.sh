@@ -9,7 +9,8 @@
 #   warnings no build file or source of ours escapes the compiler warning rule (firmware/warnings/check.py),
 #            preceded by that script's self-test
 #   details  no home directories, LAN addresses, USB serial numbers, scratch paths or e-mail addresses
-#            in the tree (scripts/ci/check_local_details.py), preceded by that script's self-test
+#            in the tree (scripts/ci/check_local_details.py), preceded by that script's self-test; and the release key
+#            stays where it belongs: no private key in the tree, and no way to the secret but the one in release.yml
 # Needs git, python3 and, for "node", node. Prints every failure before it exits with 1.
 set -eu
 cd "$(dirname "$0")/../.."
@@ -83,13 +84,34 @@ lint_details() {
     python3 scripts/ci/check_local_details.py || FAIL=1
 }
 
+# A match in the workflows, or in the tree, that must not be there: <message> <arguments of git grep>
+lint_none() {
+    message=$1
+    shift
+    if git grep -nE "$@"; then echo "release key: $message" >&2; FAIL=1; fi
+}
+
+lint_release_key() {
+    flows=':(glob).github/workflows/**'
+    release=.github/workflows/release.yml
+    lint_none "a pull request from a fork must never run with secrets" -e 'pull_request_target' -- "$flows"
+    lint_none "only release.yml may name the signing key and its environment" \
+        -e 'FIRMWARE_SIGNING_KEY|release-signing' -- "$flows" ":!$release"
+    lint_none "secrets are named one by one" -e 'secrets: *inherit|secrets *\[|\( *secrets *[,)]' -- "$flows"
+    n=$(grep -cE 'secrets\.FIRMWARE_SIGNING_KEY' "$release" || true)
+    [ "$n" = 1 ] || { echo "release key: $release reads the secret in $n places, want 1" >&2; FAIL=1; }
+    # The brackets keep the pattern from matching this line.
+    lint_none "a private key is in the tree. If it was pushed, it is lost: replace it" -e 'BEGIN[ ][A-Z0-9 ]*PRIVATE[ ]KEY'
+    echo "release key: checked"
+}
+
 case $WHAT in
 shell) lint_shell ;;
 python) lint_python ;;
 node) lint_node ;;
 warnings) lint_warnings ;;
-details) lint_details ;;
-all) lint_shell; lint_python; lint_node; lint_warnings; lint_details ;;
+details) lint_details; lint_release_key ;;
+all) lint_shell; lint_python; lint_node; lint_warnings; lint_details; lint_release_key ;;
 *) echo "usage: $0 [shell|python|node|warnings|details|all]" >&2; exit 2 ;;
 esac
 exit $FAIL
