@@ -5,9 +5,9 @@ import threading
 
 import pytest
 from fwfakes import make_flash
-from gateway_firmware import job, mqtt, service
+from gateway_firmware import job, mqtt, service, signature
 from svcfakes import HWADDR, Death, FakeBoard, FakeSupervisor
-from test_feed import LIST, Setup, make_image
+from test_feed import LIST, SERVER, Setup, make_image
 from test_job import WHEN
 from test_mqtt import FakeClient
 
@@ -103,6 +103,30 @@ def test_first_start_with_ziggurat_running(app):
     assert a.discovery["device"]["identifiers"] == ["esphazigbeegw_default"]
     assert a.status == "Version 0.2.0 is available."
     assert a.supervisor.calls == [] and a.board.bauds == []
+
+
+def test_a_release_without_a_signature_on_the_card(app):
+    text = ('Not installed: this release has no valid signature of this project. Nothing was changed. Update the "Zigbee '
+            'Gateway Firmware" app and try again. If that does not help, report it.')
+    a = app()
+    place = SERVER + "fw-v0.2.0/" + signature.SIGNATURE
+    good = a.github.pages.pop(place)
+    a.begin()
+    assert a.state["latest_version"] == "0.2.0" and a.state["release_summary"] == text
+    a.client.receive(INSTALL, "install:0.2.0")
+    a.steps(5)
+    a.press("rehearse")
+    a.steps(5)
+    assert not a.guard.busy and not a.board.requests and a.supervisor.calls == [] and a.board.version == "0.1.0"
+    # Signed when it was offered, but not any more when it is loaded
+    a.github.pages[place] = good
+    a.press("check")
+    a.steps(5)
+    assert a.state["release_summary"].startswith("What 0.2.0 brings.")
+    del a.github.pages[place]
+    a.client.receive(INSTALL, "install:0.2.0")
+    a.until_idle()
+    assert a.status == text and not a.board.requests and a.supervisor.calls == [] and a.board.version == "0.1.0"
 
 
 def test_install_from_the_card(app):

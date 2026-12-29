@@ -6,19 +6,24 @@ that names others is refused. What is checked against what:
 - manifest, archive and application against SHA256SUMS of the release;
 - the application against the manifest, as for an update, and the partition table against the manifest and the profile;
 - the boot loader against SHA256SUMS only, through the archive, because the manifest does not name it, and against itself:
-  chip, checksum, hash, size, and the settings of the flash that flash_args asks esptool for.
+  chip, checksum, hash, size, and the settings of the flash that flash_args asks esptool for;
+- manifest, SHA256SUMS and archive against the signed statement of the release (signature.py). SHA256SUMS finds damage. Only
+  the signature says who made the files.
 scripts/ci/release_assets.py makes the archive, and runs these checks on it before a release (check-factory).
 """
 import dataclasses
 import hashlib
 import io
+import logging
 import pathlib
 import re
 import struct
 import zipfile
 import zlib
 
-from . import __version__, image as images, profile as profiles
+from . import __version__, image as images, profile as profiles, signature as signatures
+
+log = logging.getLogger("gateway_firmware")
 
 SUMS = "SHA256SUMS"
 SUMS_LIMIT, ARCHIVE_LIMIT, TEXT_LIMIT = 64 * 1024, 4 * 1024 * 1024, 64 * 1024
@@ -69,6 +74,7 @@ class Release:
     manifest: str       # its text
     sha256: str         # of the archive
     path: pathlib.Path  # of the archive
+    proof: signatures.Proof | None = None  # None: proven() has not seen it, and no process installs it
 
 
 def _damaged(message):
@@ -167,6 +173,15 @@ def check(manifest_text, sums_text, archive, profile, tag=None, updater=__versio
     return Release(package, text, hashlib.sha256(archive).hexdigest(), path)
 
 
+def proven(release, proof, sums_text, archive):
+    """The Release with its Proof, or image.ManifestError if that does not cover all three files."""
+    profile, version = release.package.profile, release.package.version
+    how = proof.check(version, {profile.manifest_file: release.manifest.encode(), SUMS: bytes(sums_text),
+                                profile.factory_file.format(version): bytes(archive)})
+    log.info("signature of %s: %s", version, how)
+    return dataclasses.replace(release, proof=proof)
+
+
 def check_sums(manifest_text, sums_text, archive, manifest):
     """image.ImageError unless SHA256SUMS names all three with their hashes."""
     sums, profile = parse_sums(sums_text), manifest.profile
@@ -186,9 +201,11 @@ def read(directory, profile):
     return text, (folder / SUMS).read_bytes(), path.read_bytes(), path.resolve()
 
 
-def load(directory, profile):
-    """Release from such a folder, after all checks."""
+def load(directory, profile, unsigned=False):
+    """Release from such a folder, after all checks. unsigned: without that of the signature."""
     if not profiles.new_board(profile.board):
         raise images.ManifestError("no_release", "releases do not contain this board")
     text, sums, archive, path = read(directory, profile)
-    return check(text, sums, archive, profile, path=path)
+    release = check(text, sums, archive, profile, path=path)
+    proof = signatures.UNSIGNED if unsigned else signatures.read(directory, release.package.version)
+    return proven(release, proof, sums, archive)

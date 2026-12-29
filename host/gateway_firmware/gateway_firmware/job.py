@@ -263,6 +263,8 @@ _FAILURES = {
     "wrong_file": "{not_}this file is not firmware for this gateway. Nothing was changed.",
     "newer_app": 'Version {version} needs a newer "Zigbee Gateway Firmware" app. Update that app first.',
     "cable": "Version {version} must be installed once by cable from a computer. See the release page.",
+    "signature": '{not_}this release has no valid signature of this project. Nothing was changed. Update the "Zigbee '
+                 'Gateway Firmware" app and try again. If that does not help, report it.',
     "settings": "{not_}the Ziggurat app uses a different serial device than this app. Choose the same device "
                 "in both apps.",
     "port_busy": "{not_}another program is using the board. Nothing was changed.",
@@ -450,7 +452,7 @@ class Guard:
         self.busy = False
 
     def run(self, op, source=None, newer_only=False):
-        """One claimed job from beginning to end. source(progress) -> (path, image.Image) for "install" and
+        """One claimed job from beginning to end. source(progress) -> (path, image.Image, signature.Proof) for "install" and
         "rehearse". newer_only: do not install over the same or a newer version. Failures end up in the result, not in an exception."""
         try:
             self.percent, self._image = 0, None
@@ -883,9 +885,9 @@ class Guard:
             raise Stop("no_previous")
         request = {}
         if op in ("install", "rehearse"):
-            path, image = self._fetch(source)
+            path, image, proof = self._fetch(source)
             self._image = image
-            request = {"image": str(path), "image_sha256": image.sha256}
+            request = {"image": str(path), "image_sha256": image.sha256, "proof": proof.as_dict()}
             self._newer_only = image if newer_only else None
             self._stage("preparing", version=image.version)
             self.activity = _ACTIVITY[op].format(version=image.version)

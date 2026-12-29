@@ -10,9 +10,10 @@ import pytest
 from conftest import built
 from fwfakes import make_esp32_image, make_image
 from gateway_firmware import __main__ as cli
-from gateway_firmware import factory, feed, image, profile
+from gateway_firmware import factory, feed, image, profile, signature
 from gateway_firmware.profile import ESP32, S3
 from newfakes import add_to_github, files_of, make_archive, make_bootloader, make_release, package, release_assets
+from sigfakes import KEY, Key, signed
 from test_feed import DOWNLOAD, SERVER, Answer, Setup, manifest
 
 MANIFEST, ARCHIVE, SUMS = S3.manifest_file, S3.factory_file.format("0.2.0"), "SHA256SUMS"
@@ -284,6 +285,82 @@ def test_damaged_missing_or_unreachable_files(s, name):
     with pytest.raises(image.ManifestError):
         s.feed.factory(S3)
     assert not (s.folder / "cache").exists()
+
+
+STATEMENT, SIGNATURE = signature.STATEMENT, signature.SIGNATURE
+
+
+def put(s, files, version="0.2.0"):
+    """These files instead of the ones on GitHub, whose digests would find the exchange before the signature does."""
+    for asset in s.github.releases[-1]["assets"]:
+        asset.pop("digest", None)
+    for name, data in files.items():
+        s.github.pages[f"{SERVER}fw-v{version}/{name}"] = Answer(200, data)
+
+
+def evil_release():
+    """Whole and fitting together, but not from this project."""
+    evil = make_release(app=make_image("0.2.0", fill=b"evil"))
+    return {name: data for name, data in evil.items() if name not in (STATEMENT, SIGNATURE)}
+
+
+@pytest.mark.parametrize("name, loaded", [(MANIFEST, 0), (SUMS, 1), (ARCHIVE, 2), (None, 0), (STATEMENT, 0), (SIGNATURE, 0)])
+def test_a_package_that_the_signature_does_not_cover(s, name, loaded):
+    good = files_of("0.2.0")
+    if name in (STATEMENT, SIGNATURE):
+        for place in (DOWNLOAD, SERVER):
+            s.github.pages.pop(f"{place}fw-v0.2.0/{name}")
+    elif name is None:
+        put(s, evil_release())
+    else:  # the statement of a release that has another one of the three
+        files = {n: d for n, d in good.items() if n not in (STATEMENT, SIGNATURE)}
+        put(s, {n: d for n, d in signed("0.2.0", {**files, name: b"another"}).items() if n in (STATEMENT, SIGNATURE)})
+    (s.folder / "cache").mkdir()
+    (s.folder / "cache" / ARCHIVE).write_bytes(good[ARCHIVE] if loaded < 2 else b"old")
+    with pytest.raises(image.ManifestError) as e:
+        s.feed.factory(S3)
+    assert e.value.kind == "signature" and not list((s.folder / "cache").iterdir())
+    if not loaded:  # nothing large was asked for
+        assert not [r for r in s.github.requests if ARCHIVE in r or SUMS in r]
+
+
+def test_a_cached_package_is_checked_like_a_new_one(s):
+    release = s.feed.factory(S3)
+    assert release.proof == signature.Proof(files_of("0.2.0")[STATEMENT], files_of("0.2.0")[SIGNATURE])
+    put(s, {SIGNATURE: Key().line(files_of("0.2.0")[STATEMENT])})
+    with pytest.raises(image.ManifestError) as e:
+        s.feed.factory(S3)
+    assert e.value.kind == "signature" and not release.path.exists()
+
+
+def test_the_newest_release_is_not_signed(s):
+    add_to_github(s.github, "0.3.0")
+    s.github.pages.pop(SERVER + "fw-v0.3.0/" + SIGNATURE)
+    with pytest.raises(image.ManifestError) as e:
+        s.feed.factory(S3)
+    assert e.value.kind == "signature" and not [r for r in s.github.requests if "fw-v0.2.0" in r]
+    text = files_of("0.3.0")[STATEMENT].replace(b'"schema": 1', b'"schema": 2')
+    put(s, {STATEMENT: text, SIGNATURE: KEY.line(text)}, "0.3.0")
+    with pytest.raises(image.ManifestError) as e:
+        s.feed.factory(S3)
+    assert e.value.kind == "newer_app"
+
+
+def test_from_a_folder(tmp_path):
+    for name, data in files_of("0.2.0").items():
+        (tmp_path / name).write_bytes(data)
+    release = factory.load(tmp_path, S3)
+    assert release.package == package() and not release.proof.unsigned
+    for name, data in evil_release().items():
+        (tmp_path / name).write_bytes(data)
+    with pytest.raises(image.ManifestError) as e:
+        factory.load(tmp_path, S3)
+    assert e.value.kind == "signature"
+    (tmp_path / STATEMENT).unlink()
+    with pytest.raises(image.ManifestError) as e:
+        factory.load(tmp_path, S3)
+    assert e.value.kind == "signature"
+    assert factory.load(tmp_path, S3, unsigned=True).proof is signature.UNSIGNED
 
 
 # ---- the pipeline's check ----------------------------------------------------------------------------------------

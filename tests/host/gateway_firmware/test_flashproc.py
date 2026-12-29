@@ -13,7 +13,8 @@ import time
 import bootmodel
 import pytest
 from fwfakes import MAC, SLOTS, FakeFlash, make_flash, make_image
-from gateway_firmware import board, flashproc, image
+from gateway_firmware import board, flashproc, image, signature
+from sigfakes import KEY, Key, proof, proof_of, statement
 
 HERE = pathlib.Path(__file__).parent
 OLD, NEW = make_image("0.1.0"), make_image("0.2.0")
@@ -27,6 +28,7 @@ def setup(tmp_path):
     new.write_bytes(NEW)
     request = {"op": "install", "port": "/dev/fake-0123456789abcdef", "answered": ANSWERED, "image": str(new),
                "image_sha256": hashlib.sha256(NEW).hexdigest(), "bound_mac": MAC,
+               "proof": proof_of(image.load(NEW), NEW).as_dict(),
                "boot_area_dir": str(tmp_path)}
 
     def command(*args):
@@ -219,6 +221,76 @@ def test_bad_arguments(setup):
     assert serve(setup[0], fake, op="switch_back", switch={"sector": 7})[0]["code"] == "refused"
     assert serve(setup[0], fake, speeds=[2304000])[0]["code"] == "refused"
     assert not fake.writes and not fake.steps
+
+
+EVIL = make_image("0.2.0", fill=b"evil")
+NAME = "esphazigbeegw-rcp-0.2.0.bin"
+TEXT = statement("0.2.0", {NAME: NEW})
+BAD_PROOFS = {
+    "none": None, "empty": {}, "text": "unsigned", "unsigned: false": {"unsigned": False}, "number": {"statement": 1, "signature": 2},
+    "both forms": {"unsigned": True, "statement": None, "signature": None},
+    "no files": {"statement": None, "signature": None}, "no signature": {"statement": TEXT.decode(), "signature": None},
+    "another key": proof("0.2.0", {NAME: NEW}, Key()).as_dict(), "another image": proof("0.2.0", {NAME: OLD}).as_dict(),
+    "another name": proof("0.2.0", {"x.bin": NEW}).as_dict(), "another version": proof("0.3.0", {NAME: NEW}).as_dict(),
+    "newer format": proof("0.2.0", {NAME: NEW}, schema=2).as_dict(),
+    "altered": {"statement": TEXT.decode() + " ", "signature": KEY.line(TEXT).decode()}}
+
+
+def never(*_):
+    raise AssertionError("the port was opened")
+
+
+def serve_without_a_board(request):
+    out = io.StringIO()
+    assert flashproc.serve(io.StringIO(json.dumps(request) + "\ngo\n"), out, io.StringIO(), never) == 1
+    lines = [json.loads(line) for line in out.getvalue().splitlines()]
+    assert len(lines) == 1 and lines[0]["reset"]
+    return lines[0]
+
+
+@pytest.mark.parametrize("op", ["install", "rehearse"])
+@pytest.mark.parametrize("what", [*BAD_PROOFS, "missing"])
+def test_no_proof_no_connection(setup, op, what):
+    request = {**setup[0], "op": op, "proof": BAD_PROOFS.get(what)}
+    if what == "missing":
+        del request["proof"]
+    assert serve_without_a_board(request)["code"] == "refused"
+
+
+def test_the_octets_that_are_written_are_the_ones_that_are_checked(setup):
+    """Whoever could change the file, or the request with it, does not get past the signature."""
+    request, folder = setup[0], setup[3]
+    (folder / "new.bin").write_bytes(EVIL)
+    assert "has changed" in serve_without_a_board(request)["message"]
+    request["image_sha256"] = hashlib.sha256(EVIL).hexdigest()
+    assert "not the file of the release" in serve_without_a_board(request)["message"]
+    (folder / "new.bin").write_bytes(b"x")
+    assert serve_without_a_board({**request, "image_sha256": hashlib.sha256(b"x").hexdigest()})["code"] == "refused"
+    fake = FakeFlash(make_flash(OLD, None, (1, None)))
+    (folder / "new.bin").write_bytes(EVIL)
+    assert serve(request, fake, proof={"unsigned": True})[0]["outcome"] == "switched"  # asked for on the command line
+
+
+def test_a_bad_proof_through_a_child(setup):
+    request, command, slot, folder = setup
+    logs = []
+    before = (folder / "flash").read_bytes()
+    done = flashproc.run({**request, "proof": BAD_PROOFS["another key"]}, on_switch=lambda _: True, on_log=logs.append, command=command())
+    assert done.code == "refused" and not done.go_sent and not done.needs_reset
+    assert (folder / "flash").read_bytes() == before and (folder / "log").read_text() == ""
+    assert flashproc.run(request, on_switch=lambda _: True, on_log=logs.append, command=command()).ok and slot() == 1
+    assert "flash session: signature: signed with test" in logs
+
+
+def test_the_real_child_trusts_only_what_the_app_lists(setup):
+    """Without any code of the tests in it: the key of the tests is unknown there, and this is not the real 0.2.0."""
+    done = flashproc.run(setup[0], on_switch=never)
+    assert done.code == "refused" and "not the file of the release" in done.fields["message"]
+    data = make_image("0.3.0")
+    (setup[3] / "new.bin").write_bytes(data)
+    done = flashproc.run({**setup[0], "image_sha256": hashlib.sha256(data).hexdigest(),
+                          "proof": proof_of(image.load(data), data).as_dict()}, on_switch=never)
+    assert done.code == "refused" and "does not list" in done.fields["message"]
 
 
 def test_errors_carry_no_address(setup):

@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """The command line, and the service as a real process with a Supervisor over HTTP, on the simulator of the
 firmware's serial side (no hardware)."""
+import hashlib
 import io
 import json
 import logging
@@ -18,7 +19,8 @@ from conftest import ROOT
 from fakesupervisor import FakeSupervisor
 from fwfakes import MAC, make_flash
 from gateway_firmware import __main__ as cli
-from gateway_firmware import feed, flashproc, image, job
+from gateway_firmware import feed, flashproc, image, job, signature
+from sigfakes import KEY, Key, proof_of, signed
 from svcfakes import FakeBoard, FakeClock
 from test_feed import make_image, manifest
 from test_spinel import SIM
@@ -31,9 +33,11 @@ ENVIRONMENT = {**os.environ, "PYTHONPATH": str(ROOT / "host/gateway_firmware"), 
 
 def release(folder, version="0.2.0", data=None, name=None, **changes):
     data = data or make_image(version)
-    (folder / feed.MANIFEST).write_text(json.dumps(manifest(version, data, **changes)))
+    files = signed(version, {feed.MANIFEST: json.dumps(manifest(version, data, **changes)).encode(),
+                             f"esphazigbeegw-rcp-{version}.bin": data})
     file = folder / (name or f"esphazigbeegw-rcp-{version}.bin")
-    file.write_bytes(data)
+    for path, octets in files.items():
+        (file if path.endswith(".bin") else folder / path).write_bytes(octets)
     return ["check", "--manifest", str(folder / feed.MANIFEST), "--file", str(file)]
 
 
@@ -83,7 +87,7 @@ def board(tmp_path, monkeypatch):
     def run(command, *more, version=None):
         if version:
             (tmp_path / "rcp.bin").write_bytes(make_image(version))
-            more = ("--file", str(tmp_path / "rcp.bin"), *more)
+            more = ("--file", str(tmp_path / "rcp.bin"), "--unsigned", *more)
         return cli.main([command, "--port", "/dev/x", "--data", str(tmp_path / "state"), *more])
     yield fake, run
     clock.close()
@@ -125,6 +129,94 @@ def test_file_is_checked_first(board, tmp_path, capsys):
     release(tmp_path, "0.4.0")
     assert run("update", "--manifest", str(tmp_path / feed.MANIFEST), version="0.2.0") == 1
     assert capsys.readouterr().err.count("refused: ") == 3 and not fake.bauds and not fake.requests
+
+
+NO_SIGNATURE = ("refused: this file has no signature. Give --manifest with the files of the release next to it, or --unsigned "
+                "for a build of your own.\n")
+
+
+@pytest.mark.parametrize("command", ["update", "rehearse"])
+def test_where_a_file_is_from(board, tmp_path, capsys, command):
+    fake, run = board
+    release(tmp_path)
+    file = ("--file", str(tmp_path / "esphazigbeegw-rcp-0.2.0.bin"))
+    whole = (*file, "--manifest", str(tmp_path / feed.MANIFEST))
+    assert run(command, *file) == 1 and capsys.readouterr().err == NO_SIGNATURE
+    sig, good = tmp_path / signature.SIGNATURE, (tmp_path / signature.SIGNATURE).read_bytes()
+    sig.unlink()
+    assert run(command, *whole) == 1 and "refused: the release has no esphazigbeegw-release.sig" in capsys.readouterr().err
+    sig.write_bytes(Key().line((tmp_path / signature.STATEMENT).read_bytes()))
+    assert run(command, *whole) == 1 and "refused: the signature is wrong" in capsys.readouterr().err
+    assert not fake.bauds and not fake.requests
+    assert run(command, *whole, "--unsigned") == 0
+    assert capsys.readouterr().out.startswith("The signature is not checked (--unsigned).\n")
+    assert fake.requests[-1]["proof"] == {"unsigned": True}
+    sig.write_bytes(good)
+    assert run(command, *whole) == 0 and "not checked" not in capsys.readouterr().out
+    assert fake.requests[-1]["proof"]["signature"] == good.decode()
+
+
+def test_a_pinned_release_from_a_file(board, tmp_path, monkeypatch, capsys):
+    fake, run = board
+    release(tmp_path)
+    pinned = {n: hashlib.sha256((tmp_path / n).read_bytes()).hexdigest() for n in (feed.MANIFEST, "esphazigbeegw-rcp-0.2.0.bin")}
+    monkeypatch.setattr(signature, "DEFAULT", signature.Trust({}, {"0.2.0": pinned}))
+    for name in (signature.STATEMENT, signature.SIGNATURE):
+        (tmp_path / name).unlink()
+    file = ("--file", str(tmp_path / "esphazigbeegw-rcp-0.2.0.bin"))
+    assert run("update", *file) == 1 and capsys.readouterr().err == NO_SIGNATURE
+    assert run("update", *file, "--manifest", str(tmp_path / feed.MANIFEST)) == 0 and fake.version == "0.2.0"
+
+
+def key_file(folder, key, name="key.pem"):
+    (folder / name).write_text(f"-----BEGIN PUBLIC KEY-----\n{key.public}\n-----END PUBLIC KEY-----\n")
+    return str(folder / name)
+
+
+def test_check_signature(tmp_path, capsys, monkeypatch):
+    folder = tmp_path / "release"
+    folder.mkdir()
+    release(folder)
+    command = ["check-signature", "--release-dir", str(folder)]
+
+    def check(*more):
+        status = cli.main([*command, *more])
+        out = capsys.readouterr().out
+        assert out.count("\n") == 1 and out.startswith("refused: " if status else "ok: ")
+        return status, out
+    assert check() == (0, f"ok: 0.2.0, commit {'0' * 40}, 2 files, signed with test\n")
+    assert check("--tag", "fw-v0.2.0")[0] == 0 and check("--tag", "fw-v0.3.0")[0] == 1
+    own, other = key_file(tmp_path, KEY), key_file(tmp_path, Key(), "other.pem")
+    assert "signed with test" in check("--trust-key", f"test={own}", "--trust-key", f"fw-9={other}")[1]
+    assert check("--trust-key", f"test={other}")[0] == 1 and check("--trust-key", f"fw-9={own}")[0] == 1
+    monkeypatch.setattr(signature, "DEFAULT", signature.Trust({}, {"0.2.0": {}}))
+    assert check()[0] == 1 and check("--trust-key", f"test={own}")[0] == 0
+    (folder / "esphazigbeegw-rcp-0.2.0.bin").write_bytes(b"x")
+    assert check("--trust-key", f"test={own}")[0] == 1
+    assert cli.main(["check-signature", "--release-dir", str(tmp_path / "none")]) == 1
+    capsys.readouterr()
+    for bad in ("x", f"Test={own}", f"={own}", "test=/nowhere", f"test={folder / feed.MANIFEST}"):
+        with pytest.raises(SystemExit):
+            cli.main([*command, "--trust-key", bad])
+    for elsewhere in ("update", "rehearse", "new", "service"):  # nothing that writes takes another key
+        with pytest.raises(SystemExit):
+            cli.main([elsewhere, "--trust-key", f"test={own}"])
+
+
+def test_the_service_names_its_keys(tmp_path, monkeypatch, caplog):
+    caplog.set_level(logging.INFO)
+    seen = []
+    monkeypatch.setattr(cli, "Service", lambda *a, **k: seen.append(a[2]._unsigned) or 1 / 0)
+    command = ["service", "--fake-supervisor", "http://127.0.0.1:1", "--port", "/dev/x", "--data", str(tmp_path)]
+    for keys, more, words in (({"fw-1": "x", "fw-2": "y"}, [], "release keys: fw-1, fw-2"),
+                              ({}, [], "no release key is listed: only release 0.2.0 can be installed"),
+                              ({}, ["--release-dir", str(tmp_path), "--unsigned"], "The signature is not checked (--unsigned).")):
+        caplog.clear()
+        monkeypatch.setattr(signature, "DEFAULT", signature.Trust(keys, {"0.2.0": {}}))
+        monkeypatch.setattr(cli, "_log_to_stderr", lambda _: None)
+        with pytest.raises(ZeroDivisionError):
+            cli.main([*command, *more])
+        assert words in caplog.text and seen.pop() == bool(more)
 
 
 @pytest.mark.parametrize("stage", cli.STOP_AT)
@@ -200,6 +292,9 @@ def test_arguments(capsys):
             cli.main(bad)
     assert cli.main(["service", "--port", "x"]) == 2
     assert cli.main(["service", "--fake-supervisor", "http://127.0.0.1:1"]) == 2
+    assert cli.main(["service", "--unsigned"]) == 2
+    assert cli.main(["service", "--fake-supervisor", "http://127.0.0.1:1", "--port", "x", "--data", "y", "--unsigned"]) == 2
+    assert "--unsigned needs --fake-supervisor and --release-dir" in capsys.readouterr().err
 
 
 def test_the_log_has_no_addresses():
@@ -232,7 +327,8 @@ def test_update_through_the_child_process(tmp_path):
     for version, text in (("0.2.0", "Updated to 0.2.0"), ("0.3.0", "0.3.0 did not start correctly, so 0.2.0")):
         new.write_bytes(make_image(version))
         assert guard.claim()
-        guard.run("install", lambda _: (new, image.check_firmware(new.read_bytes())))
+        checked = image.check_firmware(new.read_bytes())
+        guard.run("install", lambda _, checked=checked: (new, checked, proof_of(checked, new.read_bytes())))
         assert guard.result_text.startswith(text)
     assert bootmodel.boot(bytearray(file.read_bytes())) == 1
     assert guard.store.get("previous") is None
@@ -265,11 +361,12 @@ def test_service_process(simulator, tmp_path):
     folder, files = tmp_path / "data", tmp_path / "release"
     files.mkdir()
     release(files)
+    (files / signature.SIGNATURE).unlink()  # the process does not know the key of the tests
     with FakeSupervisor(simulator, state="stopped") as supervisor:
         supervisor.options["baudrate"] = "115200"  # see above
         process = subprocess.Popen(
             [sys.executable, "-m", "gateway_firmware", "service", "--fake-supervisor", supervisor.url, "--port",
-             simulator, "--data", str(folder), "--release-dir", str(files)],
+             simulator, "--data", str(folder), "--release-dir", str(files), "--unsigned"],
             env=ENVIRONMENT, stderr=subprocess.PIPE, text=True)
         try:
             deadline = time.monotonic() + 30
@@ -282,7 +379,8 @@ def test_service_process(simulator, tmp_path):
             process.send_signal(signal.SIGTERM)
             log = process.communicate(timeout=30)[1]
     assert process.returncode == 0, log
-    assert store.get("offer")["version"] == "0.2.0"
+    assert store.get("offer")["version"] == "0.2.0" and store.get("offer")["kind"] == "ok"
+    assert "WARNING The signature is not checked (--unsigned)." in log
     assert store.get("board")["hwaddr"] == "024553503353494d"
     assert "024553503353494d" not in log and simulator not in log
     assert ("GET", "/services/mqtt") in supervisor.requests

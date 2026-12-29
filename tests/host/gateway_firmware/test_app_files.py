@@ -1,9 +1,12 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Files of the app that must agree with each other."""
+import base64
 import re
 
-from conftest import ROOT
-from gateway_firmware import __version__, job, profile, service
+from conftest import ROOT, SHIPPED
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+from cryptography.hazmat.primitives.serialization import load_der_public_key
+from gateway_firmware import __version__, factory, job, profile, service, signature, trust
 from gateway_firmware import __main__ as cli
 
 APP = ROOT / "host/gateway_firmware"
@@ -41,3 +44,35 @@ def test_the_option_lists_the_boards_that_releases_contain():
     assert listed == ["none", *(p.board for p in profile.PROFILES.values() if p.released)]
     assert re.search(r"^  new_board: none$", config, re.M) and cli.DEFAULTS["new_board"] == "none"
     assert profile.new_board("none") is None
+
+
+def test_the_keys_that_the_app_comes_with():
+    """None at all is allowed: then only the pinned release can be installed."""
+    for name, key in trust.KEYS.items():
+        assert signature.KEY_NAME.fullmatch(name) and len(key) == 60
+        assert isinstance(load_der_public_key(base64.b64decode(key, validate=True)), Ed25519PublicKey)
+    assert SHIPPED == signature.Trust(trust.KEYS, trust.RELEASES)
+
+
+def test_the_release_that_needs_no_signature():
+    """Exactly this one, with these contents. A new entry would be a second way around the signature."""
+    s3 = profile.S3
+    assert trust.RELEASES == {"0.2.0": {
+        s3.manifest_file: "a5c5c9aa55a37a92ebb7f3f0a50a18562155779b4dedad27be079883fcba45ac",
+        s3.image_file.format("0.2.0"): "6e62d75eed4e870a28b1ff5d243dba9cc1e47d06e1ad1392133241a39168a0d8",
+        s3.factory_file.format("0.2.0"): "1b82d81eb31940a10246e9ab72e0d06b52ce361258860247f963f5ecf8ef6105",
+        factory.SUMS: "e91e2441a7aad327a2d986d8a19b1071bfd0a11bd6648f800b0efcba55f64ef4"}}
+
+
+def test_the_ways_around_the_signature():
+    """Only the two child processes write, after their check, and only these files know the word for "not checked"."""
+    texts = {path.name: path.read_text() for path in (APP / "gateway_firmware").glob("*.py")}
+    assert {name for name, text in texts.items() if "board.install(" in text} == {"flashproc.py", "newproc.py"}
+    assert {name for name, text in texts.items() if "UNSIGNED" in text} == \
+        {"signature.py", "__main__.py", "factory.py", "feed.py"}
+    run = (APP / "rootfs/etc/s6-overlay/s6-rc.d/updater/run").read_text()
+    assert "gateway_firmware service" in run and "unsigned" not in run
+
+
+def test_what_the_app_imports_is_in_its_requirements():
+    assert re.search(r"^cryptography==", (APP / "requirements.in").read_text(), re.M)

@@ -11,10 +11,11 @@ import pytest
 from conftest import built
 from fwfakes import MAC, FakeFlash, make_esp32_image, make_flash, make_image, session, yes
 from gateway_firmware import __main__ as cli
-from gateway_firmware import board, feed, image, job, profile, service
+from gateway_firmware import board, feed, image, job, profile, service, signature
 from gateway_firmware.profile import ESP32, S3
+from sigfakes import signed
 from svcfakes import HWADDR, FakeBoard, FakeClock, FakeSupervisor, file_source
-from test_feed import DOWNLOAD, LIST, SERVER, Setup
+from test_feed import DOWNLOAD, LIST, SERVER, Setup, asked
 from test_feed import manifest as s3_manifest
 from test_mqtt import FakeClient
 
@@ -255,7 +256,11 @@ def add(github, version, *, s3=True, esp32=True):
     else:
         github.releases.append({"tag_name": "fw-v" + version, "draft": False, "prerelease": False, "assets": []})
     if esp32:
-        files = {ESP32.manifest_file: json.dumps(manifest(version, data)).encode(), ESP32.image_file.format(version): data}
+        place = f"{SERVER}fw-v{version}/"
+        both_boards = {url[len(place):]: page.getvalue() for url, page in github.pages.items() if url.startswith(place)
+                       and not url.endswith((signature.STATEMENT, signature.SIGNATURE))}
+        files = signed(version, {**both_boards, ESP32.manifest_file: json.dumps(manifest(version, data)).encode(),
+                                 ESP32.image_file.format(version): data})
         for name, body in files.items():
             url = f"{DOWNLOAD}fw-v{version}/{name}"
             github.releases[-1]["assets"].append({"name": name})
@@ -274,17 +279,16 @@ def test_feed_for_each_board(tmp_path):
     add(s.github, "0.3.0", esp32=False)
     add(s.github, "0.4.0", s3=False)
     assert s.feed.check().version == "0.3.0"
-    assert s.github.requests == [LIST, DOWNLOAD + "fw-v0.3.0/esphazigbeegw-manifest.json",
-                                 SERVER + "fw-v0.3.0/esphazigbeegw-manifest.json"]
+    assert s.github.requests == [LIST, *asked("0.3.0", signature.STATEMENT, signature.SIGNATURE, S3.manifest_file)]
     assert s.store.get("feed")["source"] == [LIST.partition("?")[0], False, feed.__version__]  # as before the profiles
     s.github.requests.clear()
     s.profile = ESP32
     assert s.feed.offer is None and s.feed.due()  # what was found for the other board is void
     offer = s.feed.check()
-    name = "fw-v0.4.0/esphazigbeegw-manifest-esp32-devkitc-v4.json"
+    name = "esphazigbeegw-manifest-esp32-devkitc-v4.json"
     assert offer == s.feed.offer and offer.version == "0.4.0"
-    assert s.github.requests == [LIST, DOWNLOAD + name, SERVER + name]
-    path, found = s.feed.fetch(offer)
+    assert s.github.requests == [LIST, *asked("0.4.0", signature.STATEMENT, signature.SIGNATURE, name)]
+    path, found, _ = s.feed.fetch(offer)
     assert found.profile is ESP32 and path.name == "esphazigbeegw-rcp-esp32-devkitc-v4-0.4.0.bin"
     s.profile = S3
     assert s.feed.offer is None and s.feed.due()
@@ -310,8 +314,9 @@ def test_board_changes_during_a_check(tmp_path, fails):
 
 
 def test_local_release_for_the_esp32(tmp_path):
-    (tmp_path / ESP32.manifest_file).write_text(json.dumps(manifest("0.2.0", NEW)))
-    (tmp_path / ESP32.image_file.format("0.2.0")).write_bytes(NEW)
+    for name, octets in signed("0.2.0", {ESP32.manifest_file: json.dumps(manifest("0.2.0", NEW)).encode(),
+                                         ESP32.image_file.format("0.2.0"): NEW}).items():
+        (tmp_path / name).write_bytes(octets)
     s = Setup(tmp_path / "..")
     s.github = feed.LocalRelease(tmp_path)
     s.make()
@@ -387,7 +392,8 @@ def world(tmp_path):
 
 
 def requested(w):
-    return [r.rpartition("/")[2] for r in w.github.requests if r.startswith(DOWNLOAD)]
+    names = [r.rpartition("/")[2] for r in w.github.requests if r.startswith(DOWNLOAD)]
+    return [name for name in names if name not in (signature.STATEMENT, signature.SIGNATURE)]
 
 
 def shown(w):
@@ -660,7 +666,8 @@ def test_command_line(tmp_path, monkeypatch, capsys, p):
     for kind in (OTHER[p], p):
         file = tmp_path / f"{kind.chip}.bin"
         file.write_bytes(MAKE[kind]("0.2.0"))
-        status = cli.main(["update", "--port", "/dev/x", "--data", str(tmp_path / "state"), "--file", str(file)])
+        status = cli.main(["update", "--port", "/dev/x", "--data", str(tmp_path / "state"), "--file", str(file),
+                           "--unsigned"])
         out = capsys.readouterr().out
         if kind is p:
             assert status == 0 and fake.version == "0.2.0"

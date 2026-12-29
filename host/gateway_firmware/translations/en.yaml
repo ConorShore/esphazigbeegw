@@ -13,8 +13,9 @@ configuration:
   feed_url:
     name: Release list
     description: >-
-      Where new firmware is looked for. Leave the default unless you publish your own builds. Firmware from this
-      address is installed on your board, so enter only a repository you trust.
+      Where new firmware is looked for. Leave the default unless you publish your own builds. The app
+      installs only releases that are signed with a key it lists. Releases of another repository are refused unless the
+      app lists its key.
   include_prereleases:
     name: Offer test versions
     description: Also offer pre-releases. They have been tried less than normal releases.

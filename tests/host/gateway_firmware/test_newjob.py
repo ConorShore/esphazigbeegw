@@ -9,11 +9,11 @@ from conftest import ROOT
 from fwfakes import MAC, make_image
 from gateway_firmware import __main__ as cli
 from gateway_firmware import board as boards
-from gateway_firmware import factory, feed, flashproc, image, job, mqtt, newjob, newproc, port, service
+from gateway_firmware import factory, feed, flashproc, image, job, mqtt, newjob, newproc, port, service, signature
 from gateway_firmware.profile import ESP32, S3
 from newfakes import CONTENTS, NewFakeBoard, add_to_github, files_of, flash_with, package, rom_boot
 from svcfakes import HWADDR, Death, FakeClock, FakeSupervisor, Points, PointStore
-from test_feed import Setup
+from test_feed import SERVER, Setup
 from test_mqtt import FakeClient
 
 GOOD = package().flash()
@@ -320,6 +320,8 @@ def test_problems_with_the_release(world):
                          (image.ManifestError("wrong", "x"), "not for this board"),
                          (image.ManifestError("newer_app", "x"), "needs a newer"),
                          (image.ManifestError("cable", "x"), "by cable"),
+                         (image.ManifestError("signature", "x"), "the newest release has no valid signature of this "
+                                                                 "project. Nothing was changed."),
                          (image.ManifestError("no_release", "x"), "no release for this board")):
         w = world()
         refused(w, words, source=failing(error))
@@ -738,6 +740,14 @@ def test_the_button_installs_on_a_blank_board(app):
     assert a.client.last("esphazigbeegw/update/state")["installed_version"] == "0.2.0"
 
 
+def test_the_button_refuses_a_release_without_a_signature(app):
+    a = app()
+    a.setup.github.pages.pop(SERVER + "fw-v0.2.0/" + signature.SIGNATURE)
+    a.press(INSTALL)
+    assert a.status == newjob._TEXTS["signature"] and len(a.status) <= 255
+    assert a.board.flash_data == a.start and not a.board.new_requests and not a.board.bauds and a.supervisor.calls == []
+
+
 def test_the_button_that_erases(app):
     a = app("other")
     a.press(INSTALL)
@@ -867,14 +877,30 @@ def test_command_on_a_board_with_something_on_it(run):
                      + COMMAND_DONE, out)
 
 
+def test_command_with_a_build_of_your_own(run, tmp_path):
+    for name in (signature.STATEMENT, signature.SIGNATURE):
+        (tmp_path / name).unlink()
+    board = NewFakeBoard(flash_with("blank"), run.clock)
+    status, out = run(board, "new", "--unsigned")
+    assert status == 0 and out.startswith("The signature is not checked (--unsigned).\n") and installed(board)
+    assert board.new_requests[0]["proof"] == {"unsigned": True}
+
+
 def test_command_refuses_before_the_port(run, tmp_path):
     board = NewFakeBoard(flash_with("blank"), run.clock)
     for bad, words in (("esp32-devkitc-v4", "releases do not contain firmware for the ESP32-DevKitC-V4"),
                        ("x", "there is no such board. Known: waveshare-esp32-s3-lcd-1.28")):
         status, out = run(board, "new", "--board", bad)
         assert status == 1 and f"refused: {words}" in out
-    (tmp_path / "SHA256SUMS").write_text("x")
+    good = (tmp_path / signature.SIGNATURE).read_bytes()
+    (tmp_path / signature.SIGNATURE).unlink()
     status, out = run(board, "new")
+    assert status == 1 and "refused: the release has no esphazigbeegw-release.sig" in out and "not checked" not in out
+    (tmp_path / signature.SIGNATURE).write_bytes(good.replace(b"test", b"x"))
+    status, out = run(board, "new", "--erase", "0001")
+    assert status == 1 and "refused: signed with a key that this app does not list" in out
+    (tmp_path / "SHA256SUMS").write_text("x")
+    status, out = run(board, "new", "--unsigned")
     assert status == 1 and "refused: SHA256SUMS" in out
     (tmp_path / S3.manifest_file).unlink()
     status, out = run(board, "new")
