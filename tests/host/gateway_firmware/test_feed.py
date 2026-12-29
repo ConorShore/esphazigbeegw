@@ -529,9 +529,9 @@ def test_a_pinned_release_needs_no_signature(s, monkeypatch):
 
 
 def test_unsigned_is_for_a_local_folder_only(s, tmp_path):
-    for http in (s.github, None, feed.Http()):
+    for source in (s.github, None, feed.Http()):
         with pytest.raises(ValueError, match="local folder"):
-            feed.Feed(URL, s.store, tmp_path, s.clock, profile=lambda: S3, http=http, unsigned=True)
+            feed.Feed(URL, s.store, tmp_path, s.clock, profile=lambda: S3, http=source, unsigned=True)
 
 
 def test_local_release(s, tmp_path):

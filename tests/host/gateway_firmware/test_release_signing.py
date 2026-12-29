@@ -24,7 +24,7 @@ def run(*command, **options):
 
 
 def missing_tools():
-    for tool in ("openssl", "jq"):
+    for tool in ("openssl", "python3"):
         if not shutil.which(tool):
             return f"{tool} is missing"
     version = run("openssl", "version").stdout
