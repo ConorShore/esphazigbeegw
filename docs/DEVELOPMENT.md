@@ -554,8 +554,8 @@ apart), `repository.yaml` or the job itself changes. It took about three minutes
 - It also fails if a warning or an error in Core's log names one of the app's MQTT topics or ids: Core drops a message that it does not
   like, and the unit tests cannot know which it likes. The three buttons that are disabled by default have to be in Core's entity registry.
 - It chooses a new board in the options, restarts the app and presses the button that appears. The app then asks the real Supervisor whether the Zigbee app is installed, downloads the
-  newest release from GitHub and checks its factory package. It has to end with the message that nothing answers at the serial port. "GitHub could not be reached" counts as
-  passed, too. Then the option goes back, and the button has to go with it.
+  newest release from GitHub and checks its factory package. It has to end with "the board could not be switched to update mode", which comes only after that check. "GitHub could not be reached" counts as
+  passed, too, and then the package was not checked: the job's log shows which of the two it was. Then the option goes back, and the button has to go with it.
 - "Started" is not enough: the container's health check must say healthy, because the Supervisor calls an app started whose check fails.
   An error or a traceback in the app's log, or a restart of the app, fails the job too. The app runs for a few seconds only, so
   what goes wrong later is not seen.

@@ -16,7 +16,8 @@ serial port of the runner with nothing behind it, because the app does not start
 Home Assistant has its first user already, made with Core's own command, instead of going through its welcome pages.
 Not there: a Zigbee app and a board. So no version is read, no Zigbee app is stopped and nothing is flashed.
 The button for a new board is pressed all the same: the release then comes from GitHub, the app asks the Supervisor
-whether the Zigbee app is installed, and it has to end with the message that nothing answers at the serial port.
+whether the Zigbee app is installed, and it has to end with the message that the board could not be switched to update
+mode, which comes after all that.
 
 Every wait asks again until a limit. Logs: build/ci-report/home-assistant. Standard library only.
 """
@@ -394,7 +395,8 @@ def restart_with(supervisor, core, slug, new_board):
 
 def press_new_board(core):
     """Nothing answers at the serial port of the runner, so the job has to end there, after the Supervisor was asked and the
-    release was downloaded and checked. GitHub may not have answered: that is no fault of the app. Returns the status."""
+    release was downloaded and checked. Only the message about the update mode shows that: the others about the port can come
+    before the download, so they do not count. GitHub may not have answered: that is no fault of the app. Returns the status."""
     core.post("/api/services/button/press", {"entity_id": NEW_BOARD})
 
     def ended():
@@ -403,8 +405,7 @@ def press_new_board(core):
             raise Failure(f"{STATUS} says: {status}")
         return status
     status = wait("the end of the job on a new board", 420, ended, every=5)
-    if not any(words in status for words in ("the connection to the board broke", "another program is using the board",
-                                             "could not be switched to update mode", "GitHub could not be reached")):
+    if not any(words in status for words in ("could not be switched to update mode", "GitHub could not be reached")):
         raise Failure(f"the job on a new board ended with: {status}")
     return status
 
