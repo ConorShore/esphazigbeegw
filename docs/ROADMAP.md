@@ -9,7 +9,7 @@ What exists today: [Status and known limits](STATUS.md). How the project got her
 
 | # | Goal | First step |
 |---|---|---|
-| 1 | [A blank board is flashed from Home Assistant](#1-a-blank-board-is-flashed-from-home-assistant) | Built and tested with a simulated board. Open: a real one, first from a Mac, then from Home Assistant |
+| 1 | [A blank board is flashed from Home Assistant](#1-a-blank-board-is-flashed-from-home-assistant) | Built, and done on a real erased board from a Mac: [M19](measurements/M19-new-board.md). Not reached: the same from Home Assistant |
 | 2 | [ZHA without the Ziggurat app](#2-zha-without-the-ziggurat-app) | Find out whether a Zigbee stack fits on the chip |
 | 3 | [Other boards and other chips](#3-other-boards-and-other-chips) | The firmware runs on a generic board, the ESP32-S3-DevKit N16R8: [what a board needs](HOME-ASSISTANT.md#supported-boards-and-minimum-requirements). Open: a Zigbee device and Home Assistant with one |
 | 4 | [MISRA and coding rules](#4-misra-and-coding-rules) | Measure how far the code is from the rules today |
@@ -31,8 +31,14 @@ computer.
 
 **Today (2026-12-29).** Every release has a factory package that plain `esptool` writes from a computer
 ([guide](HOME-ASSISTANT.md#over-a-cable-from-a-computer)). Since version 0.1.4 the update app has the job "Install on a new board", which does the same over the
-cable to the Home Assistant machine: [how it works](DEVELOPMENT.md#a-new-board), [how it is used](../host/gateway_firmware/DOCS.md#a-new-board). **It has run only against
-a simulated flash, loader and firmware. No real board has been installed this way,** so nothing is known about its time, or about the questions below.
+cable to the Home Assistant machine: [how it works](DEVELOPMENT.md#a-new-board), [how it is used](../host/gateway_firmware/DOCS.md#a-new-board). **The goal is not
+reached.** What has run where:
+
+| | Real board | Simulated board |
+|---|---|---|
+| Command line on a Mac | Yes: an erased ESP32-S3-DevKit N16R8 became a gateway with release 0.2.0, three times, and after installations that were cut off ([M19](measurements/M19-new-board.md)) | Yes |
+| The app's service with its buttons, the download and the question to the Supervisor | **No** | Yes, and up to the loader in a real Home Assistant without a board |
+| Linux, the app's container, Home Assistant OS | **No** | The tests run on Linux |
 
 **What was decided.**
 
@@ -49,15 +55,15 @@ a simulated flash, loader and firmware. No real board has been installed this wa
 
 **What is left.**
 
-1. The spare board, erased with `esptool erase-flash`, and one with foreign firmware, from the command line on a Mac. Then a power cut during the writing.
-2. The same from Home Assistant OS.
-3. The guide's step 1 shortened to one paragraph.
+1. An erased board on a Home Assistant OS machine, installed with the button. This is what the goal asks for.
+2. The guide's step 1 shortened to one paragraph, once that has worked.
+3. For confidence, not for the goal: a board with foreign firmware, the power cut during the writing, and a Waveshare ESP32-S3-LCD-1.28.
 
 **To find out.**
 
-- Does the loader entry through DTR and RTS work on a board whose flash is empty, on Linux? It has only been used on boards with firmware.
-- How long do reading and erasing 16 MB take? The limits are esptool's and a guess.
-- Does the chip's ROM refuse a boot loader that was cut off while its first sector was written, as the tests assume?
+- Does the loader entry through DTR and RTS work on a board whose flash is empty, on Linux? On a Mac it did, 8 times out of 8.
+- How long does it take on a Home Assistant machine? On a Mac an empty board took 82.6 s, more than half of it to find out that it is empty. The limit is 20 minutes.
+- Does the chip's ROM refuse a boot loader whose first sector was written only in part? With a blank first sector it starts nothing, as the tests assume.
 - Does the app's container show the USB bridge's identification, so that another kind of stick is refused before it is touched?
 - Would a web page that flashes from the browser (Web Serial, as ESP Web Tools does) be a useful second route for people without Home
   Assistant OS? On macOS the serial corruption described in [research/08](research/08-ch343-macos-corruption.md) may defeat it.
@@ -461,7 +467,7 @@ has gone through the whole path and the way back for development is documented.
 
 As of 2026-12-29, after the first full release (0.2.0). What comes next:
 
-1. **Flashing a blank board (1):** the code is there; what is left is to try it on real boards.
+1. **Flashing a blank board (1):** the code is there and has worked from a Mac; what is left is a board on a Home Assistant machine.
 2. **The signature check in the update app (step 1 of 12):** no fuse is burned for it. It also forces the question where a release
    key lives, which signing the bills of materials (10) needs as well.
 3. **The research notes for 2 and 3:** no product code. They decide how large those goals are.

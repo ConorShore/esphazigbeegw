@@ -419,6 +419,7 @@ Results go in [`docs/measurements/`](measurements), one document per milestone o
 | [M16](measurements/M16-esp32-rcp.md) | the RCP firmware on the original ESP32 against an ESP32-S3 as peer: frames, acknowledgements, timing, spectrum |
 | [M17](measurements/M17-esp32-update.md) | the update app on the original ESP32, from a Mac |
 | [M18](measurements/M18-release-0.2.0.md) | release 0.2.0 on an ESP32-S3-DevKit N16R8: installed with the update tool, frames in both directions |
+| [M19](measurements/M19-new-board.md) | release 0.2.0 on an erased ESP32-S3-DevKit N16R8: first installation with the update app's command line, refusals, installations that were cut off |
 
 Before committing logs, remove network keys, hardware addresses, LAN addresses and other people's traffic.
 
@@ -745,8 +746,9 @@ Home Assistant with a simulated Supervisor. Installed on a Home Assistant host, 
 0.2.0-rc.1 ([M10](measurements/M10-firmware-update.md)). The command line tool installed the first full release, 0.2.0, on a spare board
 ([M18](measurements/M18-release-0.2.0.md)); through Home Assistant that has not been done. Continuous integration installs the app in a real Home Assistant
 without a board ([section 15](#the-app-in-a-real-home-assistant)). No cable-pull or power-loss test was made, and one rare fault of a running firmware cannot be repaired
-by the app (M10, "Still open"). **The installation on a new board has run only against a simulated board,** and `examine` and `new` below have not been
-used on a real one.
+by the app (M10, "Still open"). The command line tool has also made the first
+installation on a real, erased board, from a Mac ([M19](measurements/M19-new-board.md)). **From Home Assistant, and on Linux, the installation on a new board has run only against a
+simulated one.**
 
 ### Command line
 
@@ -813,7 +815,8 @@ R=~/Downloads/fw-0.2.0
 ../../.venv/bin/python -m gateway_firmware new --port $P --board $B --release-dir $R
 ```
 
-If there is something on the flash the last command changes nothing, says what it is, and prints the `--erase` option to add. `--stop-at STAGE` works here, too.
+On an empty board the last one took 82.6 s ([M19](measurements/M19-new-board.md)). If there is something on the flash it changes nothing, says what it is, and names the `--erase` option to add. With that option
+it asks and examines the board a second time before it erases, about 49 s more. `--stop-at STAGE` works here, too.
 
 A board can be chosen once releases contain it: set `released` in `profile.py`, add it to the option `new_board` in `config.yaml`, and to `released` in `release_assets.py`. Tests compare
 the three.
