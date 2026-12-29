@@ -20,6 +20,10 @@ the Home Assistant app reads exactly this layout, so change both together.
       esphazigbeegw-rcp-<v>.cdx.json   bill of materials of the firmware, CycloneDX (scripts/ci/sbom/sbom.py)
       esphazigbeegw-update-app-<arch>.cdx.json   the same for the update app's image, for aarch64 and amd64
       sdkconfig  LICENSE  THIRD-PARTY-NOTICES.txt  SHA256SUMS
+      esphazigbeegw-release.json       the statement: version, commit and the SHA-256 of every file above, SHA256SUMS included
+  The release gets one more file, which is not made here: esphazigbeegw-release.sig, the signature of the statement
+  (scripts/ci/sign-release.sh). SHA256SUMS is for finding damage, and does not name these two. Whether the files are from
+  this project is what the app finds out from the signature.
   DIR/report/   release-notes.md (the text of the release), summary.md (for the job summary)
 
 Targets. One tag and one version cover every board; TARGETS lists them. The names above are those of the first
@@ -30,7 +34,7 @@ the board in the name:
       esphazigbeegw-factory-<board>-<v>.zip    esphazigbeegw-<board>-<v>.elf.gz
       esphazigbeegw-rcp-<board>-<v>.cdx.json   sdkconfig-<board>
 The source archive (with the sdkconfig of each target), the licence files, the lists of the update app and
-SHA256SUMS are shared.
+SHA256SUMS, the statement and its signature are shared.
 
 A release contains only the targets with released=True. The ESP32-DevKitC-V4 has released=False: its transmit level is
 not cleared for release, and its default build transmits on no channel (CONFIG_SDR_RADIO_ESP32_TX_CHANNEL is 0), so it
@@ -53,6 +57,7 @@ import argparse
 import datetime
 import gzip
 import hashlib
+import importlib.util
 import io
 import json
 import os
@@ -72,6 +77,8 @@ URL = f"https://github.com/{REPOSITORY}"
 TAG_PREFIX = "fw-v"
 # The version in the image that the pipeline builds with; check() compares it with what the firmware says of itself.
 ESP_IDF = re.search(r"^FROM espressif/idf:(v[0-9.]+)@", (ROOT / "scripts/ci/images/esp-idf/Dockerfile").read_text(), re.M).group(1)
+STATEMENT = f"{PROJECT}-release.json"  # and what is in it: gateway_firmware/signature.py reads it
+TRUST = ROOT / "host/gateway_firmware/gateway_firmware/trust.py"
 APP_NAME = "rcp"                    # in the names of the files, for every target
 MIN_UPDATER_VERSION = "0.1.0"
 ABOVE = "0.1.0"                     # every release is above the version of a development build
@@ -192,12 +199,21 @@ def precedence(version):
     return (int(m.group(1)), int(m.group(2)), int(m.group(3)), pre is None, pre or [])
 
 
+def release_keys():
+    """The public keys that the update app lists: {name: key}."""
+    spec = importlib.util.spec_from_file_location("trust", TRUST)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.KEYS
+
+
 def check_version(version, tag=None):
     need(SEMVER.fullmatch(version), f"version {version!r} is not SemVer without build metadata")
     need(len(version) <= 16, f"version {version!r} is longer than the 16 characters the firmware reports")
     need(precedence(version) > precedence(ABOVE), f"version {version} is not above {ABOVE}")
     if tag is not None:
         need(tag == TAG_PREFIX + version, f"tag {tag!r} is not {TAG_PREFIX}{version}")
+        need(release_keys(), "the update app lists no release key, see docs/DEVELOPMENT.md")
 
 
 # ---- the image ----------------------------------------------------------------------------------------
@@ -460,13 +476,24 @@ def bills_of_materials(args, manifests):
     return lists
 
 
+def statement(version, commit, assets):
+    """What gets signed: the octets of the statement for these files, {name: octets}, which are all others of the release."""
+    return (json.dumps({"type": f"{PROJECT}-release", "schema": 1, "version": version, "commit": commit,
+                        "files": {name: sha256(data) for name, data in sorted(assets.items())}}, indent=2) + "\n").encode("ascii")
+
+
+CHECKING = f"""Check downloads with `sha256sum -c SHA256SUMS`. That finds damage. Who made the files is what the update app finds
+  out from the signature, `{PROJECT}-release.sig`, over `{STATEMENT}`."""
+
+
 def installing(manifests):
     version = next(iter(manifests.values()))["version"]
     if len(manifests) == 1:
         (target, manifest), = manifests.items()
         return f"""- A gateway that already runs this firmware is updated with `{manifest['application']['file']}`.
 - A new board is flashed over its cable with `{target.file('factory', version, '.zip')}`; instructions are inside.
-- For the {target.name} only. Check downloads with `sha256sum -c SHA256SUMS`."""
+- For the {target.name} only.
+- {CHECKING}"""
     rows = "\n".join(f"| {target.name} | `{manifest['application']['file']}` | `{target.file('factory', version, '.zip')}` |"
                      for target, manifest in manifests.items())
     return f"""Each board has files of its own. The files for one board do not work on another.
@@ -475,7 +502,7 @@ def installing(manifests):
 |---|---|---|
 {rows}
 
-Check downloads with `sha256sum -c SHA256SUMS`."""
+{CHECKING}"""
 
 
 def release_notes(manifests, changed, dry_run):
@@ -607,6 +634,7 @@ def assemble(args):
         **bills_of_materials(args, manifests),
     })
     assets["SHA256SUMS"] = "".join(f"{sha256(data)}  {name}\n" for name, data in sorted(assets.items())).encode()
+    assets[STATEMENT] = statement(args.version, commit, assets)
     dist, report = out / "dist", out / "report"
     for folder in (dist, report):
         folder.mkdir(parents=True, exist_ok=True)

@@ -1,11 +1,18 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Firmware releases. docs/DEVELOPMENT.md, "Continuous integration".
 #
-#   A pushed tag fw-vX.Y.Z or fw-vX.Y.Z-rc.N   builds the released targets with that version, checks them, creates
-#                                               a draft release, attaches the files and then publishes it.
+#   A pushed tag fw-vX.Y.Z or fw-vX.Y.Z-rc.N   builds the released targets with that version, checks them, waits for
+#                                               the owner's approval, signs them, checks the signature with the key that
+#                                               the update app lists, creates a draft release, attaches the files and
+#                                               then publishes it.
 #   A manual run, or a pull request that        DRY RUN: the same build, files and checks, listed in the job
 #   touches the release pipeline                summary, also for the targets that are not released yet. Nothing is
-#                                               published and no binary is uploaded.
+#                                               published and no binary is uploaded. The signing is tried on a copy
+#                                               with a key that is made for it and thrown away.
+#
+# The release key is a secret of the environment "release-signing", which only a tag fw-v* can use and only after a person
+# has approved it. One step of the job "sign" reads it. The job that builds never sees it, and neither do the jobs that
+# check and publish. docs/DEVELOPMENT.md, "The release key".
 #
 # What a release contains, for which targets, and which rules refuse one: scripts/ci/release_assets.py. The Home Assistant app
 # reads that layout. The tag must be annotated; its message is the summary and the release notes.
@@ -25,6 +32,7 @@ on:
       - .github/workflows/release.yml
       - scripts/ci/release-build.sh
       - scripts/ci/release_assets.py
+      - scripts/ci/sign-release.sh
       - scripts/ci/images/esp-idf/Dockerfile
       - scripts/ci/app-image.sh
       - scripts/ci/sbom/**
@@ -140,6 +148,43 @@ jobs:
           else
             scripts/ci/release-build.sh --all-targets "$VERSION"
           fi
+      - name: Sign a copy with a throwaway key, and try to get altered files past the check
+        if: steps.what.outputs.tag == ''
+        env:
+          VERSION: ${{ steps.what.outputs.version }}
+        run: |
+          . "$IDF_PATH/export.sh" > /dev/null
+          umask 077
+          WORK=$(mktemp -d)
+          trap 'rm -rf "$WORK"' EXIT
+          openssl genpkey -algorithm ed25519 -out "$WORK/key.pem"
+          openssl pkey -in "$WORK/key.pem" -pubout -out "$WORK/public.pem"
+          cp -r build/release/dist "$WORK/dist"
+          scripts/ci/sign-release.sh "$WORK/dist" "dry-run=$WORK/key.pem"
+          rm "$WORK/key.pem"
+          check() {
+            PYTHONPATH=host/gateway_firmware python -m gateway_firmware check-signature --release-dir "$1" \
+              --tag "fw-v$VERSION" --trust-key "dry-run=$WORK/public.pem"
+          }
+          check "$WORK/dist"
+          for f in esphazigbeegw-release.json esphazigbeegw-manifest.json "esphazigbeegw-rcp-$VERSION.bin" "esphazigbeegw-factory-$VERSION.zip"; do
+            rm -rf "$WORK/altered"
+            cp -r "$WORK/dist" "$WORK/altered"
+            python -c 'import pathlib, sys
+          path = pathlib.Path(sys.argv[1])
+          data = bytearray(path.read_bytes())
+          data[len(data) // 2] ^= 1
+          path.write_bytes(data)' "$WORK/altered/$f"
+            if ANSWER=$(check "$WORK/altered"); then
+              echo "::error::one octet of $f was changed, and the check accepted it: $ANSWER"
+              exit 1
+            fi
+            echo "$f altered: $ANSWER"
+            case $ANSWER in
+              refused:*) ;;
+              *) echo "::error::the check broke down instead of refusing"; exit 1 ;;
+            esac
+          done
       - name: Upload the dry-run report (text only, no firmware)
         if: always() && steps.what.outputs.tag == ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -149,14 +194,15 @@ jobs:
             build/release/report/
             build/release/build*.log
             build/release/dist/esphazigbeegw-manifest*.json
+            build/release/dist/esphazigbeegw-release.json
             build/release/dist/SHA256SUMS
             build/release/dist/sdkconfig*
             build/release/dist/THIRD-PARTY-NOTICES.txt
             build/release/dist/*.cdx.json
           if-no-files-found: ignore
           retention-days: 14
-      # Only for a pushed tag: hands the files to the job that may write to the repository.
-      - name: Hand the release files to the publishing job
+      # Only for a pushed tag: hands the files to the job that signs them, which waits until a person has approved it.
+      - name: Hand the release files to the signing job
         if: steps.what.outputs.tag != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -165,16 +211,102 @@ jobs:
             build/release/dist/
             build/release/report/release-notes.md
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 7
+
+  # The only job with the release key. It builds nothing and installs nothing.
+  sign:
+    name: Sign the release
+    needs: build
+    if: github.event_name == 'push' && github.ref_type == 'tag' && needs.build.outputs.tag != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: release-signing # waits here for the approval
+    permissions:
+      contents: read
+    env:
+      TAG: ${{ needs.build.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-files
+          path: release
+      - name: Is this what is to be signed? # before the key is there
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          (cd release/dist && sha256sum --check --strict SHA256SUMS)
+          STATEMENT=release/dist/esphazigbeegw-release.json
+          COMMIT=$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)
+          test "$(git rev-parse HEAD)" = "$COMMIT"
+          test "fw-v$(jq -r .version "$STATEMENT")" = "$TAG"
+          test "$(jq -r .commit "$STATEMENT")" = "$COMMIT"
+          case $(gh api "repos/$GH_REPO/compare/main...$COMMIT" --jq .status) in
+            identical | behind) echo "$TAG is commit $COMMIT, which is on main" ;;
+            *) echo "::error::$TAG is not a commit of main: only those are signed"; exit 1 ;;
+          esac
+      - name: Sign
+        env:
+          FIRMWARE_SIGNING_KEY: ${{ secrets.FIRMWARE_SIGNING_KEY }}
+        run: |
+          if [ -z "$FIRMWARE_SIGNING_KEY" ]; then
+            echo "::error::the environment release-signing has no secret FIRMWARE_SIGNING_KEY, see docs/DEVELOPMENT.md"
+            exit 1
+          fi
+          umask 077
+          KEY=$RUNNER_TEMP/release-key.pem
+          trap 'rm -f "$KEY"' EXIT
+          printf '%s\n' "$FIRMWARE_SIGNING_KEY" > "$KEY"
+          unset FIRMWARE_SIGNING_KEY
+          scripts/ci/sign-release.sh release/dist "fw-1=$KEY"
+      - name: Hand the signed files to the next jobs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-signed
+          path: |
+            release/dist/
+            release/report/release-notes.md
+          if-no-files-found: error
+          retention-days: 7
+
+  # With the app's own code and the keys that it lists at this tag: would the app accept this release?
+  verify:
+    name: Check the signature as the app does
+    needs: [image, build, sign]
+    if: github.event_name == 'push' && github.ref_type == 'tag' && needs.build.outputs.tag != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    container:
+      image: ${{ needs.image.outputs.idf }} # zizmor: ignore[unpinned-images] as for the job "build"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-signed
+          path: release
+      - name: Check the signature and every file
+        env:
+          TAG: ${{ needs.build.outputs.tag }}
+        run: |
+          . "$IDF_PATH/export.sh" > /dev/null
+          PYTHONPATH=host/gateway_firmware python -m gateway_firmware check-signature --release-dir release/dist --tag "$TAG"
 
   publish:
     name: Publish the release
-    needs: build
+    needs: [build, verify]
     if: github.event_name == 'push' && github.ref_type == 'tag' && needs.build.outputs.tag != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
-      contents: write # the only job that can write, and it runs no code from the repository
+      contents: write # the only job that can write. It runs no code from the repository and has no key
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -183,14 +315,16 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: release-files
+          name: release-signed
           path: release
       - name: Check the files once more
         working-directory: release/dist
         run: |
           sha256sum --check --strict SHA256SUMS
-          # Every file but SHA256SUMS itself is in it: 11 for the first target, 6 more for each other one.
-          test "$(find . -type f | wc -l)" -eq "$(($(wc -l < SHA256SUMS) + 1))"
+          # Every file is in it but itself, the statement and the signature: 11 for the first target, 6 more for each other one.
+          test "$(find . -type f | wc -l)" -eq "$(($(wc -l < SHA256SUMS) + 3))"
+          test -s esphazigbeegw-release.json
+          test -s esphazigbeegw-release.sig
           COUNT=$(find . -name 'esphazigbeegw-manifest*.json' | wc -l)
           test "$(wc -l < SHA256SUMS)" -eq "$((5 + 6 * COUNT))"
           COMMIT=$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)

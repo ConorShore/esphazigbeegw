@@ -70,6 +70,7 @@ RULES = [
     ("scripts/ci/images/esp-idf/*", {"firmware"}),  # release.yml names it too
     ("scripts/ci/firmware-options.sh", {"firmware"}),
     ("scripts/ci/app-image.sh", {"image"}),
+    ("scripts/ci/sign-release.sh", {"app"}),  # tested with the app that checks the signature; release.yml names it too
     ("scripts/ci/ha_install.py", {"install"}),
     ("scripts/ci/images/home-assistant/*", {"install"}),  # another Home Assistant
     ("scripts/ci/host-tests.sh", {"host", "app"}),
@@ -162,6 +163,8 @@ def self_test():
         (["repository.yaml"], {"app", "image", "install"}),
         ([".github/workflows/app-install.yml"], {"install"}),
         (["scripts/ci/ha_install.py"], {"install"}),
+        (["scripts/ci/sign-release.sh"], {"app"}),
+        (["scripts/ci/release_assets.py"], set(BUILDS)),
         (["tests/host/gateway_firmware/test_port.py"], {"app", "fuzz_app"}),
         (["firmware/rcp/main/main.c"], {"firmware", "host", "app", "coverage", "fuzz"}),
         (["firmware/rcp/partitions.csv"], {"firmware", "host", "app", "fuzz_app"}),
@@ -236,6 +239,7 @@ def self_test():
         (["scripts/ci/images/esp-idf/Dockerfile", "host/z2m/package-lock.json"], set()),
         (["scripts/ci/coverage.sh", "scripts/ci/publish-badges.sh"], shell),
         (["scripts/ci/coverage_report.py"], python),
+        (["scripts/ci/sign-release.sh"], shell),
         (["Makefile"], set(ANALYSES)),
         (["docs/PLAN.md", "host/tools/serial_bridge.py", "scripts/ci/lint.sh"], python | shell),
         ([], set()),
