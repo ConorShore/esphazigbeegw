@@ -311,7 +311,7 @@ what may be merged on green checks alone and what needs a board.
 | Dependabot, GitHub actions | No pull request yet |
 | Dependabot, the other images: ESP-IDF, base image of the update app, the analysers' container | No pull request yet |
 | Dependabot, the pipeline's Python tools: analysers, coverage.py, bills of materials, host tools | No pull request yet |
-| By hand after a report of `pins.py`: radio driver, PHY sources, downloaded programs, versions of Ubuntu, Alpine, Python and Node | None yet. The first scheduled report, on 2026-12-28, found nothing behind except four pins that are held on purpose |
+| By hand after a report of `pins.py`: radio driver, PHY sources, downloaded programs, versions of Ubuntu, Alpine, Python and Node | None yet. The first scheduled report, on 2026-12-28, found nothing behind except five pins that are held on purpose: the radio driver, Ubuntu, Node, the Python of the update app and that of the host tests |
 | By hand after a finding of the search for vulnerabilities: Alpine packages of the update app | Yes: eight packages ([31](https://github.com/ConorShore/esphazigbeegw/pull/31)) |
 
 The images, npm and the host tools were also raised in a dry run of Dependabot on a branch with older pins.

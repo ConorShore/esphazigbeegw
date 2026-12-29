@@ -4,7 +4,11 @@ Updates the ESP32-S3 or ESP32 Zigbee gateway of [this project](https://github.co
 Home Assistant machine. New firmware appears on the normal update card. The app stops the Ziggurat app, writes the new firmware next
 to the old one, checks it, and goes back if it does not work.
 
-**Experimental:** tested against simulations only (2026-12-26). It has not updated a real board yet.
+**Experimental** (state of 2026-12-29). On a Home Assistant host it has made one update of a real board, to the pre-release 0.2.0-rc.1
+([M10](https://github.com/ConorShore/esphazigbeegw/blob/main/docs/measurements/M10-firmware-update.md)). All other updates of real boards were
+made on spare boards from a Mac, among them the one to the full release 0.2.0, with the command line tool
+([M18](https://github.com/ConorShore/esphazigbeegw/blob/main/docs/measurements/M18-release-0.2.0.md)). Pulling the cable or losing power during
+an update has not been tested.
 
 You need:
 
