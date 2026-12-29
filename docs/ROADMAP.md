@@ -13,13 +13,13 @@ What exists today: [Status and known limits](STATUS.md). How the project got her
 | 2 | [ZHA without the Ziggurat app](#2-zha-without-the-ziggurat-app) | Find out whether a Zigbee stack fits on the chip |
 | 3 | [Other boards and other chips](#3-other-boards-and-other-chips) | A second ESP32-S3 board |
 | 4 | [MISRA and coding rules](#4-misra-and-coding-rules) | Measure how far the code is from the rules today |
-| 5 | [Static analysis](#5-static-analysis) | Free analysers in the pipeline, report only |
-| 6 | [Security fuzzing](#6-security-fuzzing) | Reached on 2026-12-29: eight C targets and the update app, short on every pull request that touches them and an hour each night: [M12](measurements/M12-fuzzing.md) |
+| 5 | [Static analysis](#5-static-analysis) | In the pipeline since 2026-12-27, and a new finding fails its check: [M11](measurements/M11-static-analysis.md). Open: whether that check is required for a merge |
+| 6 | [Security fuzzing](#6-security-fuzzing) | Reached on 2026-12-29: eight C targets and the update app, short on every pull request that touches them and an hour each night: [M12](measurements/M12-fuzzing.md). Open: a green run by the schedule |
 | 7 | [A gateway over Wi-Fi](#7-a-gateway-over-wi-fi) | From the original plan; needs a second chip |
 | 8 | [All compiler warnings on, none left](#8-all-compiler-warnings-on-none-left) | Reached on 2026-12-28, with the last two places in the radio loop measured on a board: [M13](measurements/M13-compiler-warnings.md#result-after-the-fixes) |
-| 9 | [Updates of everything the project pins](#9-updates-of-everything-the-project-pins) | Built: [who raises what](DEVELOPMENT.md#updates-of-what-the-project-pins). Open: one real update of each kind |
-| 10 | [A bill of materials with every build](#10-a-bill-of-materials-with-every-build) | In every build since 2026-12-27; the next release will be the first to carry it: [how](DEVELOPMENT.md#bills-of-materials) |
-| 11 | [Known vulnerabilities in what the project uses](#11-known-vulnerabilities-in-what-the-project-uses) | Watched daily since 2026-12-27, and the [first findings](VULNERABILITIES.md#the-first-findings) are dealt with. Open: whether a finding becomes an issue or an alert |
+| 9 | [Updates of everything the project pins](#9-updates-of-everything-the-project-pins) | Built: [who raises what](DEVELOPMENT.md#updates-of-what-the-project-pins). Three kinds have had a real update. Open: one of each other kind |
+| 10 | [A bill of materials with every build](#10-a-bill-of-materials-with-every-build) | In every build since 2026-12-27, and in releases since 0.2.0: [how](DEVELOPMENT.md#bills-of-materials). Open: whether the lists are signed |
+| 11 | [Known vulnerabilities in what the project uses](#11-known-vulnerabilities-in-what-the-project-uses) | Watched daily since 2026-12-27, and the [first findings](VULNERABILITIES.md#the-first-findings) are dealt with. The lists of the latest release are searched too. Open: whether a finding becomes an issue or an alert |
 | 12 | [Secure boot and flash encryption](#12-secure-boot-and-flash-encryption) | The update app checks a signature on what it downloads; no fuse is burned for that |
 
 A possible order is at the [end](#a-possible-order).
@@ -162,8 +162,11 @@ ever been run.
 **Goal.** Analysers that look for real defects (memory errors, undefined behaviour, injection, unsafe file handling) run on every change.
 
 **Since 2026-12-27** the first plan is in the pipeline: findings fail its check, except CodeQL's
-([M11](measurements/M11-static-analysis.md)). They block a merge once `Analysis: result` is a required check. The text below is the plan as
-it was.
+([M11](measurements/M11-static-analysis.md)). They do not block a merge: `Analysis: result` is not among the four checks that `main` requires
+(read on 2026-12-29).
+
+**Still open.** Whether `Analysis: result` becomes a required check. That is the owner's decision. Until then the last point of "Done when" is
+not reached. The text below is the plan as it was.
 
 **Today.** The lint job checks syntax only. The host tests run with the address, undefined-behaviour and thread sanitizers, which find
 defects only on the paths the tests take.
@@ -198,6 +201,8 @@ defects only on the paths the tests take.
 `firmware/rcp` have targets, too, on simulated hardware. The first nightly run found no crash
 in the C code but ended early in the update app's part, for lack of memory in the test. That is corrected, and a run of an hour per target, started by hand, passed in all
 nine jobs on the same day. So what "Done when" asks for is reached; the nightly run goes on.
+
+**Still open.** A green run started by the schedule: none has taken place since the correction (2026-12-29).
 
 **What stays outside.** The hardware itself, timing and real interrupts cannot be fuzzed off the chip, because the compiler, the clock and the registers there are
 what matters. The radio loop of the original ESP32 (`sdr_rt_esp32.c`) has no target, because nothing simulates that chip's receive engine and tone generator; it should
@@ -296,8 +301,22 @@ images of the pipeline were moved into `Dockerfile` lines for that. The rest is 
 which only reports: the radio driver, shellcheck, actionlint, syft, grype, and the versions of Ubuntu, Alpine, Python and Node. The list also says
 what may be merged on green checks alone and what needs a board.
 
-**Still open.** One real update of each mechanism. So far only Dependabot's for the update app's packages is real; the images, npm and the host
-tools were raised in a dry run of Dependabot on a branch with older pins.
+**Which mechanisms have had a real update (2026-12-29).**
+
+| Mechanism | Real update |
+|---|---|
+| Dependabot, Python packages of the update app | Yes: paho-mqtt 2.2.0 ([pull request 11](https://github.com/ConorShore/esphazigbeegw/pull/11)) |
+| Dependabot, Node packages of `host/z2m` | Yes: zigbee-on-host 0.3.4 ([24](https://github.com/ConorShore/esphazigbeegw/pull/24)) |
+| Dependabot, Home Assistant of "App install" | No. It proposed a nightly build, which was closed ([28](https://github.com/ConorShore/esphazigbeegw/pull/28)). Since [30](https://github.com/ConorShore/esphazigbeegw/pull/30) it is told to follow releases only; it ran after that and opened nothing |
+| Dependabot, GitHub actions | No pull request yet |
+| Dependabot, the other images: ESP-IDF, base image of the update app, the analysers' container | No pull request yet |
+| Dependabot, the pipeline's Python tools: analysers, coverage.py, bills of materials, host tools | No pull request yet |
+| By hand after a report of `pins.py`: radio driver, PHY sources, downloaded programs, versions of Ubuntu, Alpine, Python and Node | None yet. The first scheduled report, on 2026-12-28, found nothing behind except four pins that are held on purpose |
+| By hand after a finding of the search for vulnerabilities: Alpine packages of the update app | Yes: eight packages ([31](https://github.com/ConorShore/esphazigbeegw/pull/31)) |
+
+The images, npm and the host tools were also raised in a dry run of Dependabot on a branch with older pins.
+
+**Still open.** One real update of each mechanism that says no above.
 
 **To decide.** Whether any class of update may merge itself: not at present. Whether a week is the right age for a release to be proposed.
 Whether the weekly report may open issues or pull requests, which needs a write permission that no scheduled workflow has today.
@@ -311,8 +330,11 @@ format, and a release publishes that list next to the firmware.
 
 **Since 2026-12-27** the first plan is in the pipeline: one list for the firmware and one for each architecture of the update app, compared
 with the build itself ([how](DEVELOPMENT.md#bills-of-materials), [what they cannot know](LICENSING.md#bills-of-materials)). Espressif's tool
-writes CycloneDX; what it misses is added. Shown so far by a dry run of the release only: 0.2.0-rc.1 was made before and has no list. Still to
-decide: whether the lists are signed. The text below is the plan as it was.
+writes CycloneDX; what it misses is added. The first releases with lists are the pre-release 0.2.0-rc.2 and
+[0.2.0](https://github.com/ConorShore/esphazigbeegw/releases/tag/fw-v0.2.0), both of 2026-12-29: one for the firmware, with 64 components, and two for
+the update app. 0.2.0-rc.1 was made before and has none. So what "Done when" asks for is reached.
+
+**Still open.** Whether the lists are signed. Nothing in a release is signed today. The text below is the plan as it was.
 
 **Today.** `THIRD-PARTY-NOTICES` in a release names the parts for a reader. Nothing lists them for a program.
 
@@ -338,7 +360,11 @@ part is in the build that the list does not name.
 materials of `main` and of the latest release with the databases ([VULNERABILITIES.md](VULNERABILITIES.md): what is watched, what fails the run,
 what to do with a finding, and how both ways were tested). Contrary to the plan below, alerts do not cover the actions, which are pinned by commit.
 The first scheduled run, on 2026-12-28, failed on 11 findings in the update app's image. Ten are corrected and one does not apply:
-[what became of each](VULNERABILITIES.md#the-first-findings).
+[what became of each](VULNERABILITIES.md#the-first-findings). The run of 2026-12-29 failed on the same findings, because it started before the
+corrections were merged; there has been none since.
+
+Since 0.2.0 the latest release has lists of its own, and the daily run takes them. Before, it could only compare the versions in the release's
+manifest with `main`. The same search by hand on 2026-12-29 found nothing to act on in 0.2.0.
 
 **To decide.** Whether a finding also becomes an issue or a code-scanning alert, which needs a write permission the workflow does not have.
 Until then a finding is a failed scheduled run and GitHub's e-mail about it. An alert of Dependabot itself has not been seen yet.
@@ -416,17 +442,22 @@ has gone through the whole path and the way back for development is documented.
 
 ## A possible order
 
-1. **Static analysis and fuzzing (5, 6)** first: they are independent of the rest, cheap to start, and make every later change safer.
-2. **Flashing a blank board (1):** the largest gain for a new user for the least new code.
-3. **The research for 2 and 3:** two notes, no code. They decide how large those goals are.
-4. **MISRA (4)** after the first analyser run has shown how far away the code is.
-5. **2 and 3** as their notes allow.
+As of 2026-12-29, after the first full release (0.2.0). What comes next:
 
-**Compiler warnings (8)** were started on 2026-12-27, ahead of this order, at the owner's request: every other goal adds code, and code
-written under the rule does not have to be cleaned up later.
+1. **Flashing a blank board (1):** the largest gain for a new user for the least new code.
+2. **The signature check in the update app (step 1 of 12):** no fuse is burned for it. It also forces the question where a release
+   key lives, which signing the bills of materials (10) needs as well.
+3. **The research notes for 2 and 3:** no product code. They decide how large those goals are.
+4. **The MISRA count (step 2 of 4):** one run of a checker, report only. The analysers of goal 5 are in place, and the number decides how the rest
+   is planned.
+5. **2, 3 and 4** as the notes and the count allow.
 
-**Updates, bill of materials and vulnerabilities (9, 10, 11)** belong together: 9 and 10 can start at once, and 11 uses the list that
-10 makes.
+**Reached, and kept up by the pipeline:** fuzzing (6) and compiler warnings (8).
 
-**Secure boot and flash encryption (12):** the signature check of its step 1 can start at any time. The rest comes last and begins
-with its note: nothing in it can be taken back on a board.
+**Built, with something left over:** static analysis (5) waits for the owner's decision about the required check, updates (9) for one real update of
+each mechanism, bills of materials (10) for the decision about signing, and vulnerabilities (11) for the decision about issues or alerts. None of
+them holds up the list above.
+
+**The rest of secure boot and flash encryption (12)** comes last and begins with its note: nothing in it can be taken back on a board.
+
+**The gateway over Wi-Fi (7)** has no place in this order yet. It needs a second chip.

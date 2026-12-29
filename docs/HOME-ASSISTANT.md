@@ -71,7 +71,7 @@ A new board needs its firmware written once over the cable, from a computer. Aft
 **From a release, without building anything:**
 
 1. Open the [releases](https://github.com/ConorShore/esphazigbeegw/releases) and download `esphazigbeegw-factory-<version>.zip` and
-   `SHA256SUMS`. So far there are only pre-releases.
+   `SHA256SUMS`. Take the one marked "Latest". Those marked "Pre-release" are test versions.
 2. Check the download: `sha256sum -c SHA256SUMS --ignore-missing`.
 3. Install [esptool](https://github.com/espressif/esptool), for example with `pip install esptool`.
 4. Unpack the archive. In the unpacked folder run
@@ -211,7 +211,7 @@ sequenceDiagram
 - **The buttons** on the same page look for new firmware, read the version from the board, test the connection, rehearse an update
   and return to the previous firmware. [What each does](../host/gateway_firmware/DOCS.md#the-buttons).
 - **What the messages mean:** [the app's documentation](../host/gateway_firmware/DOCS.md#what-the-messages-mean).
-- **What has and has not been tested:** [M10](measurements/M10-firmware-update.md). No test with a pulled cable or lost power was made
+- **What has and has not been tested:** [M10](measurements/M10-firmware-update.md), and [M18](measurements/M18-release-0.2.0.md) for release 0.2.0. No test with a pulled cable or lost power was made
   on purpose.
 
 Without the app, or if the board no longer answers, write the firmware over the cable again as in
