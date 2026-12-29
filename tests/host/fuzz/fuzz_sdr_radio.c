@@ -11,9 +11,13 @@
  * Checks: the sanitizers; the order of the register accesses; every sample reaches the demodulator from where the
  * engine wrote it; an ACK is sent only for a received frame with a good FCS that the model of the unit tests says
  * must have one, with its sequence number and frame-pending bit, 192 us after its end; a frame of the host goes on
- * air as it was given; one report for each accepted frame, in order; core 1 answers every order. At the end, with
- * the mishaps over and WITHOUT a reset, the radio must receive, acknowledge and send again.
- * Not shown: anything about time on the chip. The costs are constants.
+ * air as it was given, and each accepted one is reported once, in order; a received frame reaches the host if and only
+ * if its FCS is good, that model accepts it and the queue has room, once, in order, with the octets, channel and time
+ * of its reception, and it is marked as acknowledged with frame pending if that ACK was sent; core 1 answers every
+ * order. At the end, with the mishaps over and WITHOUT a reset, the radio must receive, acknowledge and send again.
+ * Not shown: anything about time on the chip. The costs are constants. Received octets are compared with what the
+ * demodulator found, and with what was on air only for the frame at the end; the demod target looks after the rest.
+ * RSSI and LQI of a received frame are not checked.
  */
 #include <pthread.h>
 
@@ -28,6 +32,7 @@
 #define USAGE SENSITIVE_INTERNAL_SRAM_USAGE_3_REG
 #define RING 16384u
 #define GAIN 64u
+#define RX_TIME_US 2 /* between two ways to reckon when a frame arrived */
 #define TIME_MAX_US 40000u /* simulated, per input; an order that waits for a transmission may pass it */
 #define PAN 0x1062u
 #define SHORT 0x0000u
@@ -90,6 +95,10 @@ static struct {
     } sent[RCP_TX_QUEUE_LEN];
     unsigned under_way;
     unsigned received, acks, done_ok;
+    rcp_rx_frame_t due[RCP_RX_QUEUE_LEN]; /* received and not handed to the host yet, oldest first */
+    unsigned due_n;
+    bool room; /* the frame that ended last is one of them */
+    rcp_rx_frame_t newest;
     uint32_t heartbeat;
 } s;
 
@@ -331,8 +340,9 @@ static void engine_run(void)
         }
         s.dac_read++;
     }
-    s.spoiled = s.spoiled || (s.dac_on && s.dac_dies);
-    if (s.dac_on && s.dac_triggered && !s.dac_dies && now >= s.dac_start + s.dac_count * 6u)
+    /* Dead until the end of the transmission, unless it had finished before. */
+    s.spoiled = s.spoiled || (s.dac_on && s.dac_dies && !s.dac_done);
+    if (s.dac_on && s.dac_triggered && !s.spoiled && now >= s.dac_start + s.dac_count * 6u)
         s.dac_done = true;
 }
 
@@ -447,12 +457,32 @@ static void check_ack(void)
     mac_model_t m;
     FUZZ_CHECK(f.len >= ZB_PSDU_MIN && f.len <= ZB_PSDU_MAX && zb_fcs16(f.psdu, f.len) == 0);
     mac_model(&m, cfg, f.psdu, f.len);
-    FUZZ_CHECK(m.ack);
+    FUZZ_CHECK(m.ack && s.room); /* a frame that the host will not get must be repeated */
     FUZZ_CHECK(heard.ok && heard.len == ZB_ACK_LEN && heard.psdu[2] == f.psdu[2]);
     /* The tables may have changed while the frame arrived, and the host's clock may be ahead: either answer is right. */
     if (s.first_start > s.match_changed + (uint64_t)(ZB_PPDU_US(ZB_PSDU_MAX) + 400u) * US)
         FUZZ_CHECK((heard.psdu[0] >> 4 & 1u) == m.fp);
+    if (heard.psdu[0] >> 4 & 1u)
+        s.due[s.due_n - 1u].flags = RCP_RX_FLAG_ACKED_FP;
     s.acks++;
+}
+
+/* A frame has ended, and the loop is about to decide what becomes of it. It must reach the host if the model says so. */
+static void frame_ended(void)
+{
+    /* The host may empty the queue now, and then not before the loop has looked for room. */
+    yield();
+    self->last_yield = self->clock;
+    const sdr_rt_frame_t f = sdr_rt_frame();
+    mac_model_t m;
+    mac_model(&m, sdr_rt_cfg(), f.psdu, f.len);
+    s.room = zb_fcs16(f.psdu, f.len) == 0 && m.accept && s.due_n < RCP_RX_QUEUE_LEN;
+    if (!s.room)
+        return;
+    const uint64_t end = self->clock - ((uint32_t)self->clock - f.end_cycle);
+    rcp_rx_frame_t *d = &s.due[s.due_n++];
+    *d = (rcp_rx_frame_t){.timestamp_us = end / US - (ZB_PPDU_US(f.len) - ZB_SHR_US), .channel = s.channel, .len = f.len};
+    memcpy(d->psdu, f.psdu, f.len);
 }
 
 static void check_data(void)
@@ -542,9 +572,14 @@ uint32_t cost_demod_feed(zb_demod_t *d, const uint32_t *w, uint32_t n, uint32_t 
     for (uint32_t k = 0; k < n;) {
         const uint32_t m = n - k < 64u ? n - k : 64u;
         mock_spend(m * s.demod_cost);
+        const uint32_t good = d->stats.good;
         const uint32_t used = zb_demod_feed(d, w + k, m, first + k);
         k += used;
-        if (used < m || sdr_rt_frame_ended()) /* the end of a frame may be the last sample of a piece */
+        const bool ended = sdr_rt_frame_ended(); /* perhaps with the last sample of the piece */
+        FUZZ_CHECK(ended || d->stats.good == good);
+        if (ended)
+            frame_ended();
+        if (used < m || ended)
             return k;
     }
     return n;
@@ -565,9 +600,14 @@ void cost_mod_render(const zb_mod_t *m, uint32_t pos, uint32_t *b, uint32_t n)
 static void on_rx(void *ctx, const rcp_rx_frame_t *f)
 {
     (void)ctx;
-    FUZZ_CHECK(f->len >= ZB_PSDU_MIN && f->len <= ZB_PSDU_MAX && zb_fcs16(f->psdu, f->len) == 0);
-    FUZZ_CHECK(f->channel >= ZB_CHANNEL_MIN && f->channel <= ZB_CHANNEL_MAX);
-    FUZZ_CHECK(f->timestamp_us <= self->clock / US);
+    const rcp_rx_frame_t *d = &s.due[0];
+    FUZZ_CHECK(s.due_n);
+    FUZZ_CHECK(f->len == d->len && memcmp(f->psdu, d->psdu, d->len) == 0);
+    FUZZ_CHECK(f->channel == d->channel && f->flags == d->flags);
+    const int64_t off = (int64_t)(f->timestamp_us - d->timestamp_us);
+    FUZZ_CHECK(off >= -RX_TIME_US && off <= RX_TIME_US);
+    memmove(&s.due[0], &s.due[1], --s.due_n * sizeof s.due[0]);
+    s.newest = *f;
     s.received++;
 }
 static void on_tx(void *ctx, const rcp_tx_result_t *r)
@@ -632,7 +672,7 @@ static void reset(void)
 {
     FUZZ_CHECK(R->reset(radio.ctx) == RCP_OK);
     s.enabled = s.scanning = false;
-    s.under_way = 0;
+    s.under_way = s.due_n = 0;
     s.match_changed = self->clock;
     s.cfg = (zb_mac_rx_cfg_t){.pan_id = 0xFFFF, .short_addr = 0xFFFE, .ext_addr = UINT64_C(0x021122FFFE334455)};
     check_config();
@@ -856,7 +896,14 @@ static void operation(fuzz_in_t *in)
         FUZZ_CHECK(diag.result_overflow == 0 && diag.cmd_timeouts == 0);
         break;
     }
-    default: ulTaskNotifyTake(1, 1); R->process(radio.ctx); break;
+    default:
+        if (more) {
+            vTaskDelay(more); /* the host is busy elsewhere, and received frames pile up */
+        } else {
+            ulTaskNotifyTake(1, 1);
+            R->process(radio.ctx);
+        }
+        break;
     }
 }
 
@@ -877,7 +924,7 @@ static void still_works(void)
     enable(false);
     memset(s.air, 0, sizeof s.air); /* afterwards: the frame that was on its way may have been answered */
     run_us(200);
-    FUZZ_CHECK(s.under_way == 0); /* all reported */
+    FUZZ_CHECK(s.under_way == 0 && s.due_n == 0); /* all reported */
     s.cfg.rx_on = true;
     s.cfg.promisc = RCP_PROMISC_OFF;
     s.cfg.pan_id = PAN;
@@ -896,6 +943,7 @@ static void still_works(void)
     (void)on_air(self->clock + 100u * US, psdu, len);
     run_us(ZB_PPDU_US(len) + 1000u);
     FUZZ_CHECK(s.received == received + 1u && s.acks == acks + 1u);
+    FUZZ_CHECK(s.newest.len == len && memcmp(s.newest.psdu, psdu, len) == 0);
 
     rcp_tx_request_t q = {.tid = 1, .channel = 15, .rx_channel_after = 15, .tx_power_dbm = RCP_TX_POWER_DEFAULT};
     q.len = plausible(q.psdu, 0, 0x5B, 3);

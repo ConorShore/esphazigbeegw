@@ -194,7 +194,7 @@ They compile the firmware's own files that need ESP-IDF, with stand-ins for it.
 
 | Target | Compiles | Input | Checked besides the sanitizers |
 |---|---|---|---|
-| `sdr_radio` | `sdr_rt.c`, `sdr_render.c`, `sdr_ops.c` on a simulated receive engine, DAC and scheduler | frames, interference and written-out samples on air; every radio operation; an engine that stands still, a DAC that does not finish, tuning that fails, too much load; clocks about to wrap | an ACK goes out only for a frame that must have one, by the model of the unit tests, 192 us after it; frames of the host go on air as given; one report each; every sample comes from the right place; at the end, without a reset, the radio receives, acknowledges and sends |
+| `sdr_radio` | `sdr_rt.c`, `sdr_render.c`, `sdr_ops.c` on a simulated receive engine, DAC and scheduler | frames, interference and written-out samples on air; every radio operation; an engine that stands still, a DAC that does not finish, tuning that fails, too much load; clocks about to wrap | an ACK goes out only for a frame that must have one, by the model of the unit tests, 192 us after it; frames of the host go on air as given; one report each; a received frame reaches the host exactly when its FCS, the address filter of that model and the room in the queue say so, once, in order, with its octets, channel, time and frame-pending mark (since the review [below](#received-frames-added-after-a-review)); every sample comes from the right place; at the end, without a reset, the radio receives, acknowledges and sends |
 | `board` | `board_uart.c`, `board_log.c` | octets with late interrupts and line errors, writes of any size, log text | both directions against a model of the rings; the interrupt handler ends; log lines are clean strings |
 | `rcp_main` | `main.c` with `board` and `spinel`, and a radio that only answers | host octets, resets of 13 kinds, damaged RTC memory, a radio core that stands still, a blocked serial line | everything sent is a good frame; the right reset reason; the configuration is restored exactly when it should be; the version is still answered at the end |
 
@@ -245,7 +245,7 @@ sanitizers. The last such runs, without a finding: `sdr_radio` 8 times 1,500 sec
 Every other rule that failed did so because the target was wrong, not the firmware:
 
 - `sdr_radio`: an ACK that goes out while a frame of the host waits for its first bank was taken for that frame; the time of a table change came from the host's
-  clock, which may be ahead; a DAC that failed in the middle of a frame; the end of a frame on the last sample of a piece; a late ACK of the simulated peer at the final check.
+  clock, which may be ahead; a DAC that died came back to life within the same transmission; a DAC that failed in the middle of a frame; the end of a frame on the last sample of a piece; a late ACK of the simulated peer at the final check.
 - `rcp_main`: the rule that restarts are forgotten after 60 seconds, and a command, each in the same pass of the main loop as the restart.
 
 Where the input was rare it is kept as `regress-*`. `sdr_rt.c` is unchanged.
@@ -271,8 +271,31 @@ Fourteen, one at a time, 60 seconds each with the local fuzzer; where the seeds 
 | changed CCA threshold not saved | `rcp_main` | found | found |
 | nobody watches core 1 | `rcp_main` | found | found |
 
-The last two were missed at first: the target compared configurations with the function it was testing, and did not expect the restart. Both rules and
+The last two of `rcp_main` were missed at first: the target compared configurations with the function it was testing, and did not expect the restart. Both rules and
 the seeds for them were added after that.
+
+### Received frames: added after a review
+
+As first written, `sdr_radio` checked of a received frame only its form: length, FCS, a channel that exists, a time that is not in the future. A review planted three faults
+that it did not notice. The target now decides itself, for each frame that ends, whether the host must get it, and compares what arrives. An
+operation that keeps the host away from the queue, and two seeds with a full queue, were added, too. Nine faults in the delivery, one at a time, with the committed inputs
+before and after the change, and 60 seconds of the local fuzzer from three seeds (`no-driver`, `send-acknowledged`, `scan-broken-off`). Two faults fail with every input, because the final check
+finds them:
+
+| Planted fault in `sdr_rt.c` | Inputs before | Inputs now | Fuzzing now |
+|---|---|---|---|
+| address filter ignored | **missed** | found | found |
+| frames of 40 octets and more acknowledged and lost | **missed** | found | found |
+| half the time of reception | **missed** | found | every input |
+| last octet not copied | found | found | every input |
+| frames above 100 octets handed over twice | **missed** | found | found |
+| frame lost when its ACK could not be sent | **missed** | found | found |
+| marked as acknowledged with frame pending although no ACK went out | **missed** | found | found |
+| ACK although the queue is full and the frame is dropped | **missed** | found | **missed** |
+| home channel reported instead of the one it was received on | **missed** | **missed** | found |
+
+The unchanged `sdr_rt.c` broke no rule in 8 times 400 seconds of the same fuzzer, 410,573 executions, of which 1,862 filled the queue. The hour on GitHub and the coverage
+above are from before this change and were not repeated.
 
 ## What was not shown
 
@@ -280,6 +303,8 @@ the seeds for them were added after that.
   believed to do. The sources are the same, but the compiler, word size and memory are not.
 - **The radio loop of the original ESP32** (`firmware/components_esp32/sdr_radio/src/sdr_rt_esp32.c`) has no target: there is no simulation of that chip's
   receive engine and tone generator. Its demodulator, MAC, radio operations, UART driver and main loop are the files fuzzed here.
+- **Received frames in `sdr_radio`** are compared with what the demodulator found, not with what was on air, except for the one at the end of each input. A frame that
+  the demodulator misses is not noticed there. RSSI and LQI are not checked.
 - **No timing.** A frame that takes too long to process on the chip would not be noticed.
 - **No races.** One thread runs at a time in every target. In `sdr_radio` the simulated tasks change places only where they read a clock, a register or wait; in `board` the
   interrupt comes only between critical sections.
