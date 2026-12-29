@@ -80,6 +80,7 @@ is shown under that name.
 | Released firmware, unchanged | Yes | Yes, on one of the two: 0.2.0-rc.2 and 0.2.0 ([M18](measurements/M18-release-0.2.0.md)) |
 | Frames sent and received | Yes, with Zigbee devices | Yes, between the two boards: 20 of 20 each way ([M18](measurements/M18-release-0.2.0.md)). The timing of acknowledgements was measured on one of them ([M13](measurements/M13-compiler-warnings.md#on-a-board-2026-12-28)) |
 | Update tool, without pressing a button | Yes | Yes, from a Mac with the command line |
+| First installation with the update app's code | **Not tested** | Yes, on one of the two after erasing it, from a Mac with the command line ([M19](measurements/M19-new-board.md)) |
 | A Zigbee device joined | Yes | **Not tested** |
 | Plugged into a Home Assistant machine (Linux) | Yes | **Not tested** |
 | Update from the card in Home Assistant | Yes | **Not tested** |
@@ -106,11 +107,12 @@ is shown under that name.
 ## 1. Put the firmware on the board
 
 A new board needs its firmware written once. After that, updates can come through Home Assistant. There are two ways; only the second
-one has been tried on a real board.
+one has been tried as it is described here.
 
 ### From Home Assistant
 
-**Not tried on a real board yet,** only with a simulated one. Plug the board into the Home Assistant machine. Do
+**Not tried with a real board in Home Assistant yet.** The app's code has done it from a Mac, on one erased ESP32-S3-DevKit N16R8
+([M19](measurements/M19-new-board.md)). Plug the board into the Home Assistant machine. Do
 [step 6](#6-install-the-firmware-update-app) first, and on the app's Configuration tab also choose your board under **New board**. Start the app, open Settings,
 Devices & services, MQTT, **Zigbee Gateway**, and press **Install on a new board**. If there is something on the board, a second button asks whether to erase
 **everything** on it. The app can check the chip and the size of its flash, but not which board it is. When **Update status** says that the firmware is installed,
@@ -138,7 +140,7 @@ From a release, without building anything:
 - **This replaces everything on the board,** including the firmware it came with.
 - If the board does not enter download mode by itself, hold BOOT, press and release RESET, then release BOOT.
 - Tested once, on a Mac with `scripts/esptool_paced.py`: a factory package from a dry run of the release pipeline was written to a
-  board, which then reported that version. Not tested: a package downloaded from a release, and stock esptool on Linux or Windows.
+  board, which then reported that version. Not tested: writing the package of a release this way, and stock esptool on Linux or Windows.
 
 From source: the [developer guide](DEVELOPMENT.md), sections 2 to 5.
 

@@ -64,7 +64,7 @@ esptool --chip esp32s3 -p PORT -b 921600 write-flash @flash_args
 
 On macOS use `scripts/esptool_paced.py` from this repository in place of `esptool`.
 [More](docs/HOME-ASSISTANT.md#1-put-the-firmware-on-the-board), or [build it yourself](docs/DEVELOPMENT.md). The firmware update app can also do this
-[from Home Assistant](docs/HOME-ASSISTANT.md#from-home-assistant), which has been tried with a simulated board only.
+[from Home Assistant](docs/HOME-ASSISTANT.md#from-home-assistant), which has not been tried with a real board there. Its command line has done it from a Mac ([M19](docs/measurements/M19-new-board.md)).
 
 ### 2. Plug the board into Home Assistant
 

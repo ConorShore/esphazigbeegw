@@ -8,7 +8,8 @@ to the old one, checks it, and goes back if it does not work.
 ([M10](https://github.com/ConorShore/esphazigbeegw/blob/main/docs/measurements/M10-firmware-update.md)). All other updates of real boards were
 made on spare boards from a Mac, among them the one to the full release 0.2.0, with the command line tool
 ([M18](https://github.com/ConorShore/esphazigbeegw/blob/main/docs/measurements/M18-release-0.2.0.md)). Pulling the cable or losing power during
-an update has not been tested. Installing on a new board has been tested with a simulated board only.
+an update has not been tested. Installing on a new board has worked on one real, erased board,
+from a Mac with the command line tool ([M19](https://github.com/ConorShore/esphazigbeegw/blob/main/docs/measurements/M19-new-board.md)), and not yet from Home Assistant.
 
 You need:
 

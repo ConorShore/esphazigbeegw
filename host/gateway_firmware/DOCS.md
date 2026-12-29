@@ -57,7 +57,8 @@ The app can put the firmware on a Waveshare ESP32-S3-LCD-1.28 that has never run
 [minimum requirements](https://github.com/ConorShore/esphazigbeegw/blob/main/docs/HOME-ASSISTANT.md#supported-boards-and-minimum-requirements)
 uses the same files: choose the Waveshare one for it.
 
-**This has not been tried on a real board yet.** The tests use a simulated one. If it fails, press the button again, or
+**From Home Assistant this has not been tried on a real board yet.** The same code has installed release 0.2.0 on an erased ESP32-S3-DevKit N16R8 from a Mac, with the command
+line tool ([M19](https://github.com/ConorShore/esphazigbeegw/blob/main/docs/measurements/M19-new-board.md)). Not on a Waveshare board, and not on Linux. If it fails, press the button again, or
 [install by cable](#installing-by-cable).
 
 Read [Safety and legal](https://github.com/ConorShore/esphazigbeegw#safety-and-legal) first: the board becomes a radio transmitter.
@@ -259,7 +260,8 @@ The other buttons use the same messages with another beginning: `Version not rea
 
 ### On a new board
 
-How long the installation takes on a real board has not been measured. The app gives it up to 20 minutes.
+On an empty board the installation took about a minute and a half, on a Mac and without the download ([M19](https://github.com/ConorShore/esphazigbeegw/blob/main/docs/measurements/M19-new-board.md)). On a Home Assistant machine it has not been measured. The app
+gives the part that examines and writes the board up to 20 minutes.
 
 | Message | What to do |
 |---|---|
@@ -290,7 +292,7 @@ How long the installation takes on a real board has not been measured. The app g
 | `Not installed: another board is plugged in than the one that was to be erased. Nothing was changed. Press "Install on a new board" to try again.` | Plug the right board in, or start again with this one |
 | `Not installed: the board could not be examined. Nothing was changed. Press "Install on a new board" to try again.` | Try again, and report it if it keeps happening |
 | `The installation was stopped before anything was changed. Press "Install on a new board" to try again.` | Press the button when it suits you |
-| `The installation was not finished, and the board does not work. Leave it plugged in and press "Install on a new board" again.` | Do that. The app then asks whether it may erase what the first attempt has left |
+| `The installation was not finished, and the board does not work. Leave it plugged in and press "Install on a new board" again.` | Do that. The app then asks whether it may erase what the first attempt has left. The message also appears if you press **Read version from board** and the board is still silent |
 | `Firmware 0.2.0 was written, but the board does not pass the check. Make sure that it is a Waveshare ESP32-S3-LCD-1.28. Then press "Install on a new board" again.` | If it is the right board, press the button again. If that does not help, install by cable and report it |
 | `Firmware 0.2.0 was written, but could not be checked. Press "Install on a new board" again: if the firmware answers, the app says so and erases nothing.` | Do that |
 
