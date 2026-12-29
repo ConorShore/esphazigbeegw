@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """What Home Assistant sees, over MQTT discovery: one device with an update entity, a status sensor and five
-buttons. messages() is pure; Connection sends them and takes the commands."""
+buttons. While a new board is chosen in the app's options there is one more button, and another one while a board waits
+for the confirmation that it may be erased. messages() is pure; Connection sends them and takes the commands."""
 import dataclasses
 import json
 
@@ -22,6 +23,11 @@ BUTTONS = {  # name -> (label, enabled by default)
 }
 _BUTTON = "esphazigbeegw/button/{}/command"
 BUTTON_TOPICS = {_BUTTON.format(name): name for name in BUTTONS}
+# One topic for both buttons of the job on a new board. A payload says exactly what is meant, so that no old or guessed
+# message erases anything: "install:<board>", which never erases, and "erase:<token>"
+NEW_COMMAND = "esphazigbeegw/new_board/command"
+NEW_LABEL = "Install on a new board"
+_NEW_CONFIG, _ERASE_CONFIG = (f"{DISCOVERY}/button/esphazigbeegw_{name}/config" for name in ("new_board", "erase_board"))
 
 
 @dataclasses.dataclass(frozen=True)
@@ -36,6 +42,9 @@ class View:
     percentage: int | None        # of a running job, None: idle
     status: str
     profile: Profile              # of the board
+    new_board: str | None = None  # the chosen new board, None: no button for it
+    erase: tuple | None = None    # (label, token) of the button that confirms the erasing, None: nothing to confirm
+    remove: bool = False          # those two may still be known to the broker: remove what is not there now
 
 
 def _json(value):
@@ -60,8 +69,20 @@ def discovery(view):
         found[f"{DISCOVERY}/button/esphazigbeegw_{name}/config"] = {
             "unique_id": f"esphazigbeegw_{name}", "name": label, "entity_category": "config",
             "command_topic": _BUTTON.format(name), "payload_press": "PRESS", "enabled_by_default": enabled}
+    for topic, unique, wanted in ((_NEW_CONFIG, "new_board", view.new_board and (NEW_LABEL, "install:" + view.new_board)),
+                                  (_ERASE_CONFIG, "erase_board", view.erase and (view.erase[0], "erase:" + view.erase[1]))):
+        if wanted:
+            found[topic] = {"unique_id": "esphazigbeegw_" + unique, "name": wanted[0], "entity_category": "config",
+                            "command_topic": NEW_COMMAND, "payload_press": wanted[1]}
     return {topic: _json({**entity, "availability_topic": ONLINE, "device": device})
             for topic, entity in found.items()}
+
+
+def removals(view):
+    """{topic: ""} for the buttons that are not there now, but were at some time. The empty message removes what the
+    broker has kept."""
+    return {topic: "" for topic, there in ((_NEW_CONFIG, view.new_board), (_ERASE_CONFIG, view.erase))
+            if view.remove and not there}
 
 
 def update_state(view):
@@ -75,9 +96,11 @@ def update_state(view):
 
 class Connection:
     """The broker. client: paho.mqtt.client.Client, callback API version 2. on_command(topic, payload) and
-    on_connect() are called in the client's thread; retained commands never arrive there."""
+    on_connect() are called in the client's thread; retained commands never arrive there. new_board: listen to the
+    buttons for a new board, too."""
 
-    def __init__(self, client, on_command, on_connect):
+    def __init__(self, client, on_command, on_connect, new_board=False):
+        self._topics = (UPDATE_COMMAND, CORE_STATUS, *BUTTON_TOPICS, *((NEW_COMMAND,) if new_board else ()))
         self._client, self._on_command, self._on_connect = client, on_command, on_connect
         self._sent = {}
         client.on_connect = self._connected
@@ -107,7 +130,7 @@ class Connection:
     def _connected(self, client, _userdata, _flags, reason, _properties=None):
         if reason.is_failure:
             return
-        client.subscribe([(topic, 1) for topic in (UPDATE_COMMAND, CORE_STATUS, *BUTTON_TOPICS)])
+        client.subscribe([(topic, 1) for topic in self._topics])
         self._on_connect()
 
     def _message(self, _client, _userdata, message):
@@ -123,7 +146,7 @@ class Connection:
     def publish_all(self, view):
         """After a connection was made: discovery, availability, state."""
         self._sent = {}
-        self._send(discovery(view))
+        self._send({**discovery(view), **removals(view)})
         self._send({ONLINE: "online"})
         self.publish(view)
 
@@ -131,7 +154,7 @@ class Connection:
         """What has changed; the state of the update entity also if `repeat`, and not at all unless
         `update`. Returns True if the update entity was announced anew: Home Assistant then forgets its
         summary and link, so its state is sent again, and should be repeated once it has taken that in."""
-        announced = self._send(discovery(view))
+        announced = self._send({**discovery(view), **removals(view)})
         if _UPDATE_CONFIG in announced:
             self._sent.pop(UPDATE_STATE, None)
         self._send({STATUS_STATE: view.status})

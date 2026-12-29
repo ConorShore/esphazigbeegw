@@ -2,6 +2,7 @@
 
 This app updates the firmware of the ESP32-S3 or ESP32 Zigbee gateway while the board stays plugged into your Home Assistant
 machine. New firmware appears on the normal update card. You press **Install**, and Zigbee pauses for about a minute.
+It can also [put the firmware on a new board](#a-new-board).
 
 It is experimental, like the gateway itself. The one-minute figure is an estimate.
 
@@ -12,7 +13,8 @@ It is experimental, like the gateway itself. The one-minute figure is an estimat
   (among them exactly 16 MB of flash, and a USB-UART bridge whose DTR and RTS lines reset the chip), or an ESP32-DevKitC-V4 with 4 MB of
   flash. The app shows every ESP32-S3 board as the Waveshare one. Of the others only the ESP32-S3-DevKit N16R8 has been tried, updated from a
   Mac with the command line, not yet through Home Assistant. The board already runs firmware from
-  [this project](https://github.com/ConorShore/esphazigbeegw). The first installation needs a cable and a computer.
+  [this project](https://github.com/ConorShore/esphazigbeegw). If it does not, see
+  [A new board](#a-new-board) or [Installing by cable](#installing-by-cable).
   The app finds out by itself which of the two chips it is, and until then takes it for the first one. It has updated a real ESP32-DevKitC-V4 only from a Mac,
   with its command line ([M17](https://github.com/ConorShore/esphazigbeegw/blob/main/docs/measurements/M17-esp32-update.md)), not yet through Home Assistant,
   and it offers firmware for that board only if a release contains some.
@@ -47,6 +49,40 @@ The gateway's firmware is on its own device page, not on the page of the coordin
 | Release list (`feed_url`) | Where new firmware comes from. Firmware from this address is installed on your board: enter only a repository you trust | this project |
 | Offer test versions (`include_prereleases`) | Also offer pre-releases | off |
 | Hours between checks (`check_hours`) | 1 to 168 | 6 |
+| New board (`new_board`) | Only for [a new board](#a-new-board): which one it is. While a board is chosen there is a button that installs on it | none |
+
+## A new board
+
+The app can put the firmware on a Waveshare ESP32-S3-LCD-1.28 that has never run it, over the USB cable to the Home Assistant machine. Another ESP32-S3 board that meets the
+[minimum requirements](https://github.com/ConorShore/esphazigbeegw/blob/main/docs/HOME-ASSISTANT.md#supported-boards-and-minimum-requirements)
+uses the same files: choose the Waveshare one for it.
+
+**This has not been tried on a real board yet.** The tests use a simulated one. If it fails, press the button again, or
+[install by cable](#installing-by-cable).
+
+Read [Safety and legal](https://github.com/ConorShore/esphazigbeegw#safety-and-legal) first: the board becomes a radio transmitter.
+
+1. Plug the board in. You need the Mosquitto broker and the MQTT integration, but not the Ziggurat app yet. If that runs with this device, stop it.
+2. On this app's Configuration tab choose the board's serial device under **Gateway board** and the kind of board under **New board**. Save, and start or
+   restart the app.
+3. Open Settings, Devices & services, MQTT, **Zigbee Gateway**, and press **Install on a new board**.
+4. If the board is empty, the app installs the newest release on it and checks it. **Update status** shows the result.
+5. If there is something on the board, such as the program it was sold with, nothing happens to it yet. **Update status** says what it is, and a second button
+   appears, for example **Erase board ...0001 and install 0.2.0**, with the last 4 digits of the board's address. It is there for 10 minutes. Pressing it erases
+   **everything** on the board, and nothing can bring that back.
+6. Set **New board** back to **none** and restart the app. Later versions come through the update card.
+
+What the app checks, and what it cannot:
+
+- **It cannot tell which board it is,** only the chip and the size of its flash. On an ESP32-S3 board that does not meet the minimum requirements the firmware may
+  not work.
+- It never erases a board that answers as a gateway, or as another radio of the same kind. Use the update card, or a cable.
+- It does not stop another app, and it leaves a device alone that another program holds or that the running Zigbee app is set to. It cannot notice a program that has
+  opened the port without locking it.
+- To find out what is on the board, it sends a few octets to the device you chose and restarts it. If Home Assistant shows that the device has another kind of
+  USB bridge than `1A86:55D3`, the one the tested boards have, it does not even do that. A board with another bridge has to be installed by cable.
+- An app that was interrupted never goes on erasing or writing by itself. If the installation had begun, the board may not work until you press the button again.
+- While a board is chosen under **New board**, everyone who can press buttons or log in to the MQTT broker can press these two as well.
 
 ## Updating
 
@@ -143,6 +179,8 @@ Before you rely on it:
 | Rehearse update (disabled at first) | Does everything an update does except change to the new firmware. Refused if the running firmware fails the check and there is another one on the board | pause as for an update | To see whether updates will work on your machine |
 | Return to previous firmware (disabled at first) | Goes back to the firmware that ran before the last update | short pause | The new firmware works but behaves worse |
 
+The two buttons for [a new board](#a-new-board) are there only while one is chosen in the configuration.
+
 To use a disabled button, an administrator opens it on the page of the device **Zigbee Gateway**, then its settings, and switches on **Enabled**.
 
 ### Going back to the previous firmware
@@ -219,9 +257,50 @@ The other buttons use the same messages with another beginning: `Version not rea
 | `last read on 26 Dec`, next to the version | The board was unplugged since the version was read. Press **Read version from board** if you want to be sure |
 | `Switch on Watchdog for this app, so that an interrupted update can recover.` | Switch on **Watchdog** on this app's Info tab |
 
+### On a new board
+
+How long the installation takes on a real board has not been measured. The app gives it up to 20 minutes.
+
+| Message | What to do |
+|---|---|
+| `Press "Install on a new board" to put firmware on a new Waveshare ESP32-S3-LCD-1.28. The app can check the chip and the size of its flash, but not which board it is.` | Do that. The message shows that a board is chosen under **New board** |
+| `Firmware 0.2.0 is installed on the new board ...0001 and passed the check on 29 Dec, 14:05. Next: set "New board" back to "none", then install or start the Zigbee app.` | Do what it says, then go on with [the guide](https://github.com/ConorShore/esphazigbeegw/blob/main/docs/HOME-ASSISTANT.md#3-install-the-ziggurat-app) |
+| `Nothing was changed. The board ...0001 holds other firmware (factory_demo 1.0). Installing 0.2.0 erases all of it for good. To go on, press "Erase board ...0001" within 10 minutes.` | If you want that, press the button that has appeared. If not, do nothing: the board stays as it is, and the button goes away |
+| `Nothing was changed. The board ...0001 holds other firmware (factory_demo 1.0). To erase it, press "Install on a new board" and then the button that appears.` | The time for the answer is over, or the app was restarted. Nothing happens to the board until you press the buttons again |
+| `The board ...0001 is empty. Nothing was changed.` | Appears only on the command line. The board is ready for an installation |
+| `The board ...0001 holds other firmware (factory_demo 1.0). Nothing was changed.` | Appears only on the command line |
+| `Not installed: this board already runs gateway firmware 0.1.0. Nothing was changed. Use the update card.` | Nothing. This board is not new |
+| `Not installed: this board answers as a radio with other firmware. Nothing was changed. To replace it, install by cable.` | Check that this is the right board |
+| `Not installed: the Zigbee app uses this device. Stop it first. Nothing was changed.` | Stop the Zigbee app under Settings, Apps, or choose the new board's device under **Gateway board** |
+| `Not installed: the Zigbee app has not been started again since an earlier job. Start it, or wait. Nothing was changed.` | Start the Zigbee app, or wait until this app has done it |
+| `Not installed: the Home Assistant Supervisor gave no usable answer about the Zigbee app. Nothing was changed. Press "Install on a new board" to try again.` | Wait a few minutes and press the button again. If it stays, report it |
+| `Not installed: another program is using the board. Stop it first. Nothing was changed.` | Stop the other program, for example Zigbee2MQTT or a serial console |
+| `Not installed: the board is not connected. Plug it in, or check the option "Gateway board" of this app.` | Do that |
+| `Not installed: the device under "Gateway board" is not a Waveshare ESP32-S3-LCD-1.28: it has another USB bridge. It was not touched.` | Choose another device under **Gateway board**: this one is something else, perhaps another Zigbee stick |
+| `Not installed: this is not a Waveshare ESP32-S3-LCD-1.28. It has another chip or flash size, or is protected by secure boot or flash encryption. Nothing was changed.` | Check which board you have. Another one cannot be used |
+| `Not installed: this app has no firmware for that board. Nothing was changed.` | Choose a board under **New board** |
+| `Not installed: there is no release for this board. Nothing was changed.` | Check the option **Release list** |
+| `Not installed: GitHub could not be reached. Nothing was changed. Check the internet connection and try again.` | Check the internet connection of the Home Assistant machine |
+| `Not installed: the downloaded file is damaged or incomplete. Nothing was changed. Press "Install on a new board" to try again.` | Press the button again. If it keeps happening, report it |
+| `Not installed: the release is not for this board. Nothing was changed.` | Check the option **Release list**. If it has the default value, report the release |
+| `Not installed: the newest release needs a newer "Zigbee Gateway Firmware" app. Update that app first.` | Update this app under Settings, Apps |
+| `Not installed: the newest release must be installed by cable from a computer. See the release page.` | Follow the release page |
+| `Not installed: the connection to the board broke. Nothing was changed. Press "Install on a new board" to try again.` | Check the cable. If it keeps happening, try another cable or port |
+| `Not installed: the board could not be switched to update mode. Nothing was changed. Hold BOOT, press and release RESET, release BOOT, then press "Install on a new board" again.` | Do that. If it does not help, install by cable |
+| `Not installed: another board is plugged in than the one that was to be erased. Nothing was changed. Press "Install on a new board" to try again.` | Plug the right board in, or start again with this one |
+| `Not installed: the board could not be examined. Nothing was changed. Press "Install on a new board" to try again.` | Try again, and report it if it keeps happening |
+| `The installation was stopped before anything was changed. Press "Install on a new board" to try again.` | Press the button when it suits you |
+| `The installation was not finished, and the board does not work. Leave it plugged in and press "Install on a new board" again.` | Do that. The app then asks whether it may erase what the first attempt has left |
+| `Firmware 0.2.0 was written, but the board does not pass the check. Make sure that it is a Waveshare ESP32-S3-LCD-1.28. Then press "Install on a new board" again.` | If it is the right board, press the button again. If that does not help, install by cable and report it |
+| `Firmware 0.2.0 was written, but could not be checked. Press "Install on a new board" again: if the firmware answers, the app says so and erases nothing.` | Do that |
+
+What can be on a board: `data but no firmware that can start, as after an unfinished installation`, `gateway firmware 0.1.0 that does not answer`,
+`other firmware (factory_demo 1.0)` with its own name and version, or `unknown contents`. Before you erase a gateway that does not answer, unplug it, plug it in again
+and press **Read version from board**.
+
 ### Installing by cable
 
-A cable is needed for the first installation, for a changed flash layout, and if the board no longer answers. Every
+A cable to a computer is the way that has been tried for a new board. It is also needed for a changed flash layout, and if the board no longer answers. Every
 [release](https://github.com/ConorShore/esphazigbeegw/releases) has a file `esphazigbeegw-factory-<version>.zip` with instructions for this. You can also build the
 firmware yourself with the [developer guide](https://github.com/ConorShore/esphazigbeegw/blob/main/docs/DEVELOPMENT.md).
 
@@ -232,7 +311,7 @@ Ziggurat app before an update and start it afterwards. Home Assistant has no sma
 
 The role allows much more: an app that has it can control other apps, and also backups, Home Assistant itself and the host. This app uses
 it only to read the settings and state of the Zigbee app you chose, and to stop and start it. It also reads its own state and the login of
-the MQTT broker, and does not change any settings.
+the MQTT broker, and for a new board the list of installed apps, to see whether the Zigbee app is there. It does not change any settings.
 You can check this in the [source](https://github.com/ConorShore/esphazigbeegw/tree/main/host/gateway_firmware). If you do not want to give an app this permission, do
 not install it, and update the board by cable.
 

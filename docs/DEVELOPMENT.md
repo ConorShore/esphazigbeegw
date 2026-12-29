@@ -280,7 +280,8 @@ scripts/ci/fuzz.sh python 60              # the parsers of the update app; runs 
 - The files `seed-*` are made from the frames and commands in the unit tests. If `fuzz_seeds` fails after you changed those, run
   `tests/host/fuzz/make_seeds.py`. Changing the input format of a target makes its older inputs meaningless.
 - `test_fuzz.py` in the update app's tests changes manifests, images, release lists, OTA data and the Supervisor's answers at random and checks two rules: only
-  documented errors, and nothing but the genuine file is ever written to the board. A failure names the seed and the case
+  documented errors, and nothing but the genuine file is ever written to the board. For a new board it also changes factory packages, the contents of the flash and the commands:
+  the flash stays as it is without the button or the exact confirmation, and holds only the genuine package afterwards. A failure names the seed and the case
   (`FUZZ_SEED`, `FUZZ_CASE`).
 - Results: [M12](measurements/M12-fuzzing.md).
 
@@ -544,14 +545,17 @@ Each step is a script in [`scripts/ci`](../scripts/ci), so the same checks run o
 ### The app in a real Home Assistant
 
 [`app-install.yml`](../.github/workflows/app-install.yml) runs [`ha_install.py`](../scripts/ci/ha_install.py) when the app (its Markdown files
-apart), `repository.yaml` or the job itself changes. It takes about three minutes and follows the steps that the app's [DOCS.md](../host/gateway_firmware/DOCS.md) gives a user.
+apart), `repository.yaml` or the job itself changes. It took about three minutes before the button for a new board was added, and follows the steps that the app's [DOCS.md](../host/gateway_firmware/DOCS.md) gives a user.
 
 | Real | Stood in | Not tested |
 |---|---|---|
-| Supervisor and Core, in pinned versions; the Supervisor's reading of `repository.yaml` and `config.yaml`, its build of the image, options, start and health check; its API as the app uses it; Mosquitto and the login from the Supervisor; the MQTT integration, discovery, and the entities as Core's API shows them | The repository is served by git on the runner, not by GitHub. The option `device` is a serial port of the runner with nothing behind it, because the app does not start without one. Home Assistant has its first user already, made with Core's own command instead of the welcome pages | Everything that needs a board or a Zigbee app: reading a version, stopping and starting the Zigbee app, flashing. The buttons are not pressed. aarch64, Home Assistant OS, and an update of the app from an older version |
+| Supervisor and Core, in pinned versions; the Supervisor's reading of `repository.yaml` and `config.yaml`, its build of the image, options, start and health check; its API as the app uses it; Mosquitto and the login from the Supervisor; the MQTT integration, discovery, and the entities as Core's API shows them | The repository is served by git on the runner, not by GitHub. The option `device` is a serial port of the runner with nothing behind it, because the app does not start without one. Home Assistant has its first user already, made with Core's own command instead of the welcome pages | Everything that needs a board or a Zigbee app: reading a version, stopping and starting the Zigbee app, flashing. Of the buttons only the one for a new board is pressed, see below. aarch64, Home Assistant OS, and an update of the app from an older version |
 
 - It also fails if a warning or an error in Core's log names one of the app's MQTT topics or ids: Core drops a message that it does not
   like, and the unit tests cannot know which it likes. The three buttons that are disabled by default have to be in Core's entity registry.
+- It chooses a new board in the options, restarts the app and presses the button that appears. The app then asks the real Supervisor whether the Zigbee app is installed, downloads the
+  newest release from GitHub and checks its factory package. It has to end with the message that nothing answers at the serial port. "GitHub could not be reached" counts as
+  passed, too. Then the option goes back, and the button has to go with it.
 - "Started" is not enough: the container's health check must say healthy, because the Supervisor calls an app started whose check fails.
   An error or a traceback in the app's log, or a restart of the app, fails the job too. The app runs for a few seconds only, so
   what goes wrong later is not seen.
@@ -579,8 +583,8 @@ overwritten. [`release_assets.py`](../scripts/ci/release_assets.py) is the one p
 | File | Content |
 |---|---|
 | `esphazigbeegw-manifest.json` | what the app reads: version, sizes and hashes, chip and board, source commits |
-| `esphazigbeegw-rcp-<v>.bin` | the application image, the only file the app writes to a board |
-| `esphazigbeegw-factory-<v>.zip` | boot loader, partition table, OTA data, application, `flash_args` and instructions, for a cable |
+| `esphazigbeegw-rcp-<v>.bin` | the application image, the only file the app writes to a gateway |
+| `esphazigbeegw-factory-<v>.zip` | boot loader, partition table, OTA data, application, `flash_args` and instructions, for a cable, and for a new board through the app |
 | `esphazigbeegw-source-<v>.tar.gz` | this repository at the commit, the radio driver at its pinned commit, the `sdkconfig`, build instructions |
 | `esphazigbeegw-rcp-<v>.cdx.json`, `esphazigbeegw-update-app-aarch64.cdx.json`, `…-amd64.cdx.json` | the [bills of materials](#bills-of-materials) |
 | `esphazigbeegw-<v>.elf.gz`, `sdkconfig`, `LICENSE`, `THIRD-PARTY-NOTICES.txt`, `SHA256SUMS` | for crash decoding, licence compliance and verification |
@@ -615,8 +619,8 @@ It refuses to release if
 - the radio driver is not the unmodified commit that `scripts/fetch-deps.sh` pins, or the checkout is not clean.
 
 `Min-updater-version: X.Y.Z` in the tag message overrides the default of 0.1.0. The workflow also runs
-`python -m gateway_firmware check` on the manifest and the image of each target, the check the app itself makes. It runs with the Python that
-ESP-IDF installs, whose pyserial is the only package it needs: keep the app's other dependencies out of what `check` imports.
+`python -m gateway_firmware check` on the manifest and the image of each target, and `check-factory` on its factory package, the checks the app itself makes. They run with the Python that
+ESP-IDF installs, whose pyserial is the only package they need: keep the app's other dependencies out of what they import.
 
 **Try it first.** A manual run of the workflow, a pull request that touches the release pipeline or the app's Python package, or
 `. scripts/env.sh && scripts/ci/release-build.sh --all-targets 0.3.0-dry.1` on your machine is a dry run: the same build, files and checks,
@@ -732,15 +736,17 @@ logs name their versions.
 ## 16. Firmware updates
 
 `host/gateway_firmware` is a Home Assistant app and, with the same Python package, a command line tool. What a user sees is described in
-its [DOCS.md](../host/gateway_firmware/DOCS.md). `board.py` is the only module that writes flash. It accepts only the two application slots and the two
-`otadata` sectors. The one exception puts back the boot loader and partition table read in the same session, should they have changed.
+its [DOCS.md](../host/gateway_firmware/DOCS.md). `board.py` is the only module that writes the flash of a gateway. It accepts only the two application slots and the two
+`otadata` sectors. The one exception puts back the boot loader and partition table read in the same session, should they have changed. A [new board](#a-new-board) is
+written by `newboard.py`, which no update can reach.
 
 **State (2026-12-29):** the command line tool and the app's service have updated a spare board from macOS, the service also from a test
 Home Assistant with a simulated Supervisor. Installed on a Home Assistant host, the app has made one update, to the pre-release
 0.2.0-rc.1 ([M10](measurements/M10-firmware-update.md)). The command line tool installed the first full release, 0.2.0, on a spare board
 ([M18](measurements/M18-release-0.2.0.md)); through Home Assistant that has not been done. Continuous integration installs the app in a real Home Assistant
 without a board ([section 15](#the-app-in-a-real-home-assistant)). No cable-pull or power-loss test was made, and one rare fault of a running firmware cannot be repaired
-by the app (M10, "Still open").
+by the app (M10, "Still open"). **The installation on a new board has run only against a simulated board,** and `examine` and `new` below have not been
+used on a real one.
 
 ### Command line
 
@@ -760,7 +766,10 @@ RCP=../../firmware/rcp/build/rcp.bin
 | `rehearse --port P --file $RCP` | everything except the change to the new firmware | unused slot |
 | `update --port P --file $RCP` | writes, switches, checks, and goes back if the check fails | unused slot, `otadata` |
 | `return --port P` | back to the previous firmware, if it is still in the other slot | `otadata` |
+| `examine --port P --board B` | enters the loader and says what is on the flash of a new board | no |
+| `new --port P --board B --release-dir DIR` | installs a release on a [new board](#a-new-board). If the flash is not empty: only with `--erase LAST4` | **all of it** |
 | `check --manifest M --file F` | checks a release file. Needs no board | no |
+| `check-factory --release-dir DIR --board B` | checks the factory package of a release. Needs no board | no |
 | `service --fake-supervisor URL --port P` | the app itself, for development only | on request |
 
 `rehearse` and `update` may also write `otadata` once to make the present choice of slot explicit. Without `--manifest` the version comes from the
@@ -772,6 +781,42 @@ version and the hardware address, unless an earlier job has to be finished.
 The tool keeps a journal, as the app does. It is in `$XDG_STATE_HOME/esphazigbeegw` or `~/.local/state/esphazigbeegw`, unless you give `--data DIR`. The directory contains
 the full hardware address of the board and a copy of its boot area: do not publish it. If a job was ended early, by `--stop-at` or a crash, the next command
 with `--port` first finishes or undoes it and then does what you asked for.
+
+### A new board
+
+The job "Install on a new board" writes a whole flash: boot loader, partition table and application, from the factory package of a release. Four modules do only this:
+
+| Module | Does |
+|---|---|
+| `factory.py` | checks the package: against `SHA256SUMS`, the manifest and the board's profile. The addresses in `flash_args` are compared, never followed |
+| `newboard.py` | says what is on the flash, and writes it. It accepts whole pieces of 1 MiB to blank, and octets of the checked package at their own address, both only with a permit for this chip |
+| `newproc.py` | the child process around it, apart from that of the updates |
+| `newjob.py` | the job: when it refuses, the confirmation, the journal, the texts |
+
+1. Who may be using the port? Then download and check. Nothing has been touched yet.
+2. Ask for the firmware's version, with resets, as before an update. Whoever answers is left alone.
+3. Enter the loader, compare chip, flash size and protection with the chosen board, and let the chip compute the MD5 of every MiB. If all of them are 0xFF the flash is empty.
+   If not, the job ends here with a description and waits up to 10 minutes for the confirmation: a random token, bound to the chip and to the contents.
+4. Write the journal, then blank whatever is not empty, the first MiB first, by writing 0xFF. Write application and partition table and compare the whole flash.
+5. Write the boot loader, its first sector last. Until then nothing on the board can start, and a second run begins again from step 1.
+6. Restart, and test the firmware like a new one after an update. The OTA data stays empty; the boot loader fills it in at its first start.
+
+After a crash the app only restarts and tests the board. It never goes on writing by itself.
+
+For a bench test download the manifest, `SHA256SUMS` and the factory package of one release into a folder of their own:
+
+```sh
+B=waveshare-esp32-s3-lcd-1.28
+R=~/Downloads/fw-0.2.0
+../../.venv/bin/python -m gateway_firmware check-factory --release-dir $R --board $B
+../../.venv/bin/python -m gateway_firmware examine --port $P --board $B
+../../.venv/bin/python -m gateway_firmware new --port $P --board $B --release-dir $R
+```
+
+If there is something on the flash the last command changes nothing, says what it is, and prints the `--erase` option to add. `--stop-at STAGE` works here, too.
+
+A board can be chosen once releases contain it: set `released` in `profile.py`, add it to the option `new_board` in `config.yaml`, and to `released` in `release_assets.py`. Tests compare
+the three.
 
 ### Rules for the app
 

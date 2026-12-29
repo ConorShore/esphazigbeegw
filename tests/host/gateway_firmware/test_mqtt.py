@@ -135,6 +135,37 @@ def test_connection(connection):
     assert client.sent[-1] == ("esphazigbeegw/online", "offline") and client.log[-2:] == ["disconnect", "stop"]
 
 
+def test_the_buttons_for_a_new_board(connection):
+    """They are there only when wanted. Afterwards an empty message removes what may be left at the broker."""
+    new, erase = ("homeassistant/button/esphazigbeegw_" + name + "/config" for name in ("new_board", "erase_board"))
+    c, client, _, _ = connection
+    c.publish_all(view())
+    assert not {new, erase} & {t for t, _ in client.sent}
+    c.publish_all(view(remove=True))
+    assert client.last(new) == client.last(erase) == ""
+    client.sent.clear()
+    c.publish(view(new_board="waveshare-esp32-s3-lcd-1.28", remove=True))
+    assert [t for t, _ in client.sent] == [new]
+    assert client.last(new) == {
+        "unique_id": "esphazigbeegw_new_board", "name": "Install on a new board", "entity_category": "config",
+        "command_topic": "esphazigbeegw/new_board/command", "payload_press": "install:waveshare-esp32-s3-lcd-1.28",
+        "availability_topic": "esphazigbeegw/online", "device": DEVICE}
+    c.publish(view(new_board="waveshare-esp32-s3-lcd-1.28", erase=("Erase board ...0001", "token"),
+                   remove=True))
+    assert client.sent[-1][0] == erase and len(client.sent) == 2
+    assert client.last(erase)["name"] == "Erase board ...0001" and client.last(erase)["payload_press"] == "erase:token"
+    c.publish(view(remove=True))
+    assert client.sent[-2:] == [(new, ""), (erase, "")]
+
+
+def test_the_topic_for_a_new_board_is_used_only_if_wanted():
+    for wanted in (False, True):
+        client = FakeClient()
+        mqtt.Connection(client, None, lambda: None, new_board=wanted)
+        client.connect()
+        assert ((mqtt.NEW_COMMAND, 1) in client.subscribed) is wanted
+
+
 def test_only_changes_are_sent(connection):
     c, client, _, _ = connection
     c.publish_all(view())

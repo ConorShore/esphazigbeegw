@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """The board in its ROM loader: which firmware is where, writing a slot, switching slots.
 
-This is the only module that writes flash. Two rules protect the board:
+This is the only module that writes the flash of a gateway, and the only one that calls esptool. (The first installation
+on a new board has a module and a process of its own, with other rules.) Two rules protect the board:
 - check_write() allows the two application slots and the two otadata sectors of the board, nothing else. It runs in
   Board and again in EsptoolFlash, right before esptool is called. The one exception, putting back a
   changed boot area, accepts only the octets that this Board read itself.

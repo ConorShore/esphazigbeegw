@@ -9,7 +9,7 @@ What exists today: [Status and known limits](STATUS.md). How the project got her
 
 | # | Goal | First step |
 |---|---|---|
-| 1 | [A blank board is flashed from Home Assistant](#1-a-blank-board-is-flashed-from-home-assistant) | Teach the update app to write a factory package |
+| 1 | [A blank board is flashed from Home Assistant](#1-a-blank-board-is-flashed-from-home-assistant) | Built and tested with a simulated board. Open: a real one, first from a Mac, then from Home Assistant |
 | 2 | [ZHA without the Ziggurat app](#2-zha-without-the-ziggurat-app) | Find out whether a Zigbee stack fits on the chip |
 | 3 | [Other boards and other chips](#3-other-boards-and-other-chips) | The firmware runs on a generic board, the ESP32-S3-DevKit N16R8: [what a board needs](HOME-ASSISTANT.md#supported-boards-and-minimum-requirements). Open: a Zigbee device and Home Assistant with one |
 | 4 | [MISRA and coding rules](#4-misra-and-coding-rules) | Measure how far the code is from the rules today |
@@ -29,26 +29,36 @@ A possible order is at the [end](#a-possible-order).
 **Goal.** Plug a new ESP32-S3 board into the Home Assistant machine, press a button, and have a working gateway. No toolchain, no second
 computer.
 
-**Today.** The toolchain is no longer needed: every release has a factory package that plain `esptool` writes
-([guide](HOME-ASSISTANT.md#1-put-the-firmware-on-the-board)). A computer with esptool still is. The update app already contains most of what
-is missing: it enters the chip's ROM loader over the same cable, writes flash with esptool and checks the result.
+**Today (2026-12-29).** Every release has a factory package that plain `esptool` writes from a computer
+([guide](HOME-ASSISTANT.md#over-a-cable-from-a-computer)). Since version 0.1.4 the update app has the job "Install on a new board", which does the same over the
+cable to the Home Assistant machine: [how it works](DEVELOPMENT.md#a-new-board), [how it is used](../host/gateway_firmware/DOCS.md#a-new-board). **It has run only against
+a simulated flash, loader and firmware. No real board has been installed this way,** so nothing is known about its time, or about the questions below.
 
-**First plan.**
+**What was decided.**
 
-1. A new job in the update app, "Install on a new board": download the factory package of a release, check it against its checksums, enter
-   the loader, confirm the chip type and flash size, write boot loader, partition table, OTA data and application, restart, and run the same
-   check as after an update.
-2. Safeguards. Today the app writes only the two application slots, by design. This job writes the whole flash, so it needs its own rules:
-   - only when the board does not answer as a gateway, or after an explicit confirmation that names what will be erased;
-   - never on a device that another app has open;
-   - the chip must be an ESP32-S3 with 16 MB of flash.
-3. A blank chip cannot say which board it sits on. The user has to choose the board, and the app must say that it cannot check the choice.
-4. Tests: the simulated loader of the app's tests, then the spare board erased completely.
+- **Offered in two steps.** Somebody with access to the app's configuration chooses the board there, because the chip cannot say which board it sits on. Only
+  then there is a button. A choice alone never starts anything, so a restart of the app cannot erase a board.
+- **A board that answers is never erased,** as a gateway or as another radio of this kind. The first plan would have allowed that after a confirmation; the cable is left
+  for it.
+- **An empty flash is written without another question. Any other needs a second button** that names the board, for 10 minutes and for these contents. Many new boards come with a
+  demonstration program, so this will be the usual case.
+- **Never on a device that another program holds,** or that the running Zigbee app is set to. The job stops nothing.
+- **The chip must be that of the chosen board,** an ESP32-S3 with 16 MB of flash, without secure boot or flash encryption. The ESP32-DevKitC-V4 cannot be chosen, because
+  releases do not contain it.
+- The rules for updates are as before: the new writer is a module and a process of its own.
+
+**What is left.**
+
+1. The spare board, erased with `esptool erase-flash`, and one with foreign firmware, from the command line on a Mac. Then a power cut during the writing.
+2. The same from Home Assistant OS.
+3. The guide's step 1 shortened to one paragraph.
 
 **To find out.**
 
 - Does the loader entry through DTR and RTS work on a board whose flash is empty, on Linux? It has only been used on boards with firmware.
-- How should the job be offered: a button on the device page, or a step in the app's configuration?
+- How long do reading and erasing 16 MB take? The limits are esptool's and a guess.
+- Does the chip's ROM refuse a boot loader that was cut off while its first sector was written, as the tests assume?
+- Does the app's container show the USB bridge's identification, so that another kind of stick is refused before it is touched?
 - Would a web page that flashes from the browser (Web Serial, as ESP Web Tools does) be a useful second route for people without Home
   Assistant OS? On macOS the serial corruption described in [research/08](research/08-ch343-macos-corruption.md) may defeat it.
 
@@ -451,7 +461,7 @@ has gone through the whole path and the way back for development is documented.
 
 As of 2026-12-29, after the first full release (0.2.0). What comes next:
 
-1. **Flashing a blank board (1):** the largest gain for a new user for the least new code.
+1. **Flashing a blank board (1):** the code is there; what is left is to try it on real boards.
 2. **The signature check in the update app (step 1 of 12):** no fuse is burned for it. It also forces the question where a release
    key lives, which signing the bills of materials (10) needs as well.
 3. **The research notes for 2 and 3:** no product code. They decide how large those goals are.

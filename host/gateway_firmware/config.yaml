@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 name: Zigbee Gateway Firmware
-version: "0.1.3" # the same as __version__ in gateway_firmware/__init__.py
+version: "0.1.4" # the same as __version__ in gateway_firmware/__init__.py
 slug: gateway_firmware
-description: Updates the ESP32-S3 Zigbee gateway while it stays plugged in
+description: Updates the ESP32-S3 Zigbee gateway while it stays plugged in, and puts the firmware on a new board
 url: https://github.com/ConorShore/esphazigbeegw
 arch:
   - aarch64
@@ -22,9 +22,11 @@ options:
   feed_url: https://api.github.com/repos/ConorShore/esphazigbeegw/releases
   include_prereleases: false
   check_hours: 6
+  new_board: none
 schema:
   device: device(subsystem=tty) # required, no default: grants this one device
   zigbee_app: 'match(^[a-z0-9_]+$)'
   feed_url: 'match(^https://api\.github\.com/repos/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/releases$)'
   include_prereleases: bool
   check_hours: int(1,168)
+  new_board: list(none|waveshare-esp32-s3-lcd-1.28) # those that releases contain: profile.py

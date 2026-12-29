@@ -122,7 +122,7 @@ class FakeSupervisor:
         self._state, self._since = state, clock.now - 1000
         self.starts, self.stops, self.connects = list(starts), list(stops), connects
         self.options = {"device": device, "baudrate": "921600", "flow_control": "none", **(options or {})}
-        self.calls, self.down = [], False
+        self.calls, self.down, self.installed = [], False, True
         self.broker, self.watchdog = {"host": "broker", "port": 1883, "username": "u", "password": "p"}, True
 
     @property
@@ -141,6 +141,11 @@ class FakeSupervisor:
         """Ziggurat opens the port only when Home Assistant connects."""
         return self.state in RUNNING and self.connects is not None and \
             self.clock.now - self._since >= self.connects
+
+    def is_installed(self):
+        if self.down:
+            raise SupervisorError("no answer")
+        return self.installed
 
     def info(self):
         self.points("info")

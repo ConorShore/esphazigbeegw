@@ -44,6 +44,21 @@ def test_errors(fake, monkeypatch):
         Supervisor(APP, "", "http://127.0.0.1:1").info()
 
 
+def test_a_missing_app_is_told_from_a_missing_answer(fake):
+    s = Supervisor(APP, "secret", fake.url)
+    assert s.is_installed() is True
+    fake.installed = False
+    assert s.is_installed() is False
+    with pytest.raises(SupervisorError):
+        s.info()
+    for raw in (b"", b'{"result": "ok"}', b'{"result": "ok", "data": {"addons": {}}}', b'{"result": "error"}'):
+        fake.raw = raw
+        with pytest.raises(SupervisorError):
+            s.is_installed()
+    fake.raw = b'{"result": "ok", "data": {"addons": [null, 7, {"slug": ["x"]}]}}'
+    assert s.is_installed() is False
+
+
 @pytest.mark.parametrize("slug", ["", "../self", "a/b", "A", "x?y", "x\n"])
 def test_only_a_slug_is_accepted(slug):
     with pytest.raises(ValueError):

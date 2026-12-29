@@ -3,7 +3,8 @@
 import re
 
 from conftest import ROOT
-from gateway_firmware import __version__, job, service
+from gateway_firmware import __version__, job, profile, service
+from gateway_firmware import __main__ as cli
 
 APP = ROOT / "host/gateway_firmware"
 
@@ -31,3 +32,12 @@ def test_every_message_is_documented():
     assert job._HEALED.format("0.1.0") in documented
     for start in job._NOT.values():
         assert f"`{start.strip()}`" in documented or start in documented
+
+
+def test_the_option_lists_the_boards_that_releases_contain():
+    """And the default installs nothing, on an update of the app, too."""
+    config = (APP / "config.yaml").read_text()
+    listed = re.search(r"^  new_board: list\((.+)\)", config, re.M)[1].split("|")
+    assert listed == ["none", *(p.board for p in profile.PROFILES.values() if p.released)]
+    assert re.search(r"^  new_board: none$", config, re.M) and cli.DEFAULTS["new_board"] == "none"
+    assert profile.new_board("none") is None

@@ -26,6 +26,7 @@ class FakeSupervisor(socketserver.ThreadingTCPServer):
         self.options = {"device": device, "baudrate": "921600", "flow_control": "none"}
         self.broker, self.state, self.token = broker, state, token
         self.fail, self.delay, self.requests, self.raw = [], 0.0, [], None
+        self.installed = True
 
     @property
     def url(self):
@@ -71,7 +72,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if s.raw is not None:
             return self._answer(200, s.raw)
         if url.path == f"/addons/{APP}/info":
+            if not s.installed:
+                return self._error(400, "App is not installed")
             return self._ok({"state": s.state, "options": s.options})
+        if url.path == "/addons":
+            return self._ok({"addons": [{"slug": "core_mosquitto"}, *([{"slug": APP}] if s.installed else [])]})
         if url.path == "/addons/self/info":
             return self._ok({"watchdog": True, "state": "started"})
         if url.path == "/services/mqtt":

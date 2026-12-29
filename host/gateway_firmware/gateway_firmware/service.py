@@ -22,13 +22,17 @@ WATCHDOG_EVERY = 3600
 TICK = 0.25
 OFFER_NOTE = " Zigbee pauses for about a minute during the update."
 MISSING_TEXT = 'The board is not connected. Plug it in, or check the option "Gateway board" of this app.'
+NEW_TEXT = ('Press "{}" to put firmware on a new {}. The app can check the chip and the size of its flash, but not which '
+            "board it is.")
 WATCHDOG_TEXT = "Switch on Watchdog for this app, so that an interrupted update can recover."
 
 
 class Service:
-    """ready(): tells the Supervisor that the start is complete. make_client(login) -> paho client."""
+    """ready(): tells the Supervisor that the start is complete. make_client(login) -> paho client. new_board: the Profile
+    that was chosen for a new board, or None; guard is then a newjob.Guard with the same one."""
 
-    def __init__(self, store, guard, feed, supervisor, *, clock, ready, make_client=mqtt.make_client):
+    def __init__(self, store, guard, feed, supervisor, *, clock, ready, make_client=mqtt.make_client, new_board=None):
+        self.new_board = new_board
         self.store, self.guard, self.feed, self.supervisor = store, guard, feed, supervisor
         self.clock, self._ready, self._make_client = clock, ready, make_client
         self._events, self._wake = queue.Queue(), threading.Event()
@@ -148,6 +152,8 @@ class Service:
         name = mqtt.BUTTON_TOPICS.get(topic)
         if self.guard.busy:
             return log.info("a command was ignored: a job is running")
+        if topic == mqtt.NEW_COMMAND:
+            return self._command_new(payload)
         if topic == mqtt.UPDATE_COMMAND:
             offer = self.feed.offer  # once: a check in the background may replace it
             if not offer or offer.kind != "ok" or payload != "install:" + offer.version or \
@@ -159,6 +165,15 @@ class Service:
         if name == "check":
             return self._check_now()
         return self._start_job(name, self.feed.offer)
+
+    def _command_new(self, payload):
+        """Only the first of the two may lead to erasing without a question, and only if the flash is blank."""
+        token = payload[len("erase:"):] if payload.startswith("erase:") else None
+        if not self.new_board or not (payload == "install:" + self.new_board.board if token is None else
+                                      self.guard.may_erase(token)):
+            return log.warning("a command for a new board was refused: it does not fit what is offered")
+        self._note = ""
+        return self._launch(self.guard.run_new, lambda progress: self.feed.factory(self.new_board, progress), token)
 
     def _start_job(self, op, offer):
         source = None
@@ -209,7 +224,7 @@ class Service:
                 self._connection.close(offline=False)
             self._connection = mqtt.Connection(
                 self._make_client(login), lambda *command: self._event("command", *command),
-                lambda: self._event("connected"))
+                lambda: self._event("connected"), new_board=self.new_board is not None)
             self._connection.open(str(login["host"]), int(login["port"]))
             self._mqtt_next = now + MQTT_PATIENCE
         if self._connection and self._connection.connected:
@@ -301,7 +316,12 @@ class Service:
                                                    "version": offer.version}),
                           "cable": job.render({"op": "install", "kind": "cable", "version": offer.version}),
                           }[offer.kind].strip())
+        waiting = self.guard.pending if self.new_board and percent is None else None
+        if self.new_board and not self.store.get("new_buttons"):  # before they are announced: they outlive this process
+            self.store.update(strict=False, new_buttons=True)
         return mqtt.View(
+            new_board=self.new_board.board if self.new_board else None,
+            erase=(waiting.label, waiting.token) if waiting else None, remove=bool(self.store.get("new_buttons")),
             identifier=self._identifier(), installed=installed, latest=offer.version if is_newer else None,
             install=offer.version if offer and offer.kind == "ok" else None,
             summary=job.cut(" ".join(filter(None, parts))),
@@ -314,6 +334,8 @@ class Service:
             return job.cut((self.guard.activity or "Starting the Zigbee app") + ".")
         since = self.feed.unreachable_since
         first = result or ("" if since else self._note)
+        if not first and self.new_board and not installed:
+            first = NEW_TEXT.format(mqtt.NEW_LABEL, f"{self.new_board.maker} {self.new_board.model}")
         if not first:
             first = f"Version {offer.version} is available." if offer else \
                 f"Version {installed} is installed." if installed else "The version has not been read yet."

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """The Supervisor's API, as little of it as possible: state, stop and start of the one configured Zigbee
-app, our own state, and the login of the MQTT broker. The role "manager" would allow far more."""
+app, whether it is installed, our own state, and the login of the MQTT broker. The role "manager" would allow far more."""
 import http.client
 import json
 import re
@@ -55,6 +55,13 @@ class Supervisor:
     def info(self):
         """Of the Zigbee app: "state" ("startup", "started", "stopped", "error", "unknown"), "options" ..."""
         return self._request("GET", f"/addons/{self._app}/info", INFO_TIMEOUT)
+
+    def is_installed(self):
+        """Whether there is such an app. info() of one that is missing is an error like any other."""
+        apps = self._request("GET", "/addons", INFO_TIMEOUT).get("addons")
+        if not isinstance(apps, list):
+            raise SupervisorError("the Supervisor's answer has no list of apps")
+        return any(isinstance(app, dict) and app.get("slug") == self._app for app in apps)
 
     def stop(self):
         """Stop the Zigbee app. Blocks. The Supervisor treats it as stopped by hand: its watchdog does not
