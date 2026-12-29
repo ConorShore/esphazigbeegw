@@ -3,7 +3,7 @@ configuration:
   device:
     name: Gateway board
     description: >-
-      The serial device of the ESP32-S3 board. Choose the same device as in the Ziggurat app, best by its
+      The serial device of the gateway board. Choose the same device as in the Ziggurat app, best by its
       /dev/serial/by-id/ name.
   zigbee_app:
     name: Zigbee app

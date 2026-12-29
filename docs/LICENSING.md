@@ -34,6 +34,10 @@ files in `third_party/esp32s3-zigbee-sdr`, which stay under the MIT licence.
   | `esphazigbeegw-rcp-<version>.cdx.json`, `esphazigbeegw-update-app-<arch>.cdx.json` | what the firmware and the update app's image are made of, for programs ([below](#bills-of-materials)) |
   | `sdkconfig`, `LICENSE`, `THIRD-PARTY-NOTICES.txt`, `SHA256SUMS`, `esphazigbeegw-<version>.elf.gz` | build configuration, licence texts, checksums, debug symbols |
 
+  These are the files for the Waveshare ESP32-S3-LCD-1.28, the only board that releases cover so far. When another board is added, its files
+  carry the board's name, and the source archive also holds its `sdkconfig` and build instructions
+  ([development guide](DEVELOPMENT.md#firmware-releases)).
+
 - To rebuild a release, unpack its source archive, install the ESP-IDF version named in the build instructions and follow them. The
   image contains its build date, so a rebuild is not identical byte for byte. If you distribute a build yourself, you must provide the
   same things for it: complete source, ESP-IDF version, sdkconfig and third-party notices.

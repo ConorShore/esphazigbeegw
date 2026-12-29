@@ -8,7 +8,6 @@ import pytest
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path[:0] = [str(HERE), str(ROOT / "host/gateway_firmware")]
-BUILD = ROOT / "firmware/rcp/build"
 
 
 def shard(text):
@@ -45,10 +44,10 @@ def pytest_collection_modifyitems(config, items):
     items[:] = keep
 
 
-def built(name):
-    path = BUILD / name
+def built(name, project="rcp"):
+    path = ROOT / "firmware" / project / "build" / name
     if not path.exists():
-        pytest.skip(f"no firmware build: {name}")
+        pytest.skip(f"no build of firmware/{project}: {name}")
     return path.read_bytes()
 
 
@@ -56,6 +55,12 @@ def built(name):
 def rcp_bin():
     """The local firmware build, read-only."""
     return built("rcp.bin")
+
+
+@pytest.fixture
+def rcp_esp32_bin():
+    """The same for the ESP32 board."""
+    return built("rcp_esp32.bin", "rcp_esp32")
 
 
 @pytest.fixture

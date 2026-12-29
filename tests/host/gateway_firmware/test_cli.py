@@ -222,7 +222,7 @@ def test_update_through_the_child_process(tmp_path):
 
     class Board(FakeBoard):
         def flash(self, request, **options):
-            done = flashproc.run({"port": "/dev/x", **request}, timeout=60, **options,
+            done = flashproc.run({"port": "/dev/x", **request}, **{**options, "timeout": 60},
                                  command=[sys.executable, str(HERE / "fakechild.py"), str(file)])
             self.flash_data = bytearray(file.read_bytes())
             self.restart()

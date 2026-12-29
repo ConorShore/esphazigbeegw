@@ -252,7 +252,8 @@ four moments ([log](logs/m16/run10-three-hours.log)).
 The owner chose two update slots of 1,984 KiB (option A of
 [research/10](../research/10-esp32-port-design.md), section 6), as the bench build already had:
 `firmware/rcp_esp32/partitions.csv`, slots at `0x10000` and `0x200000`. The image fills 34 % of one. What
-the update app, the manifest and the release files need for a second board type is not done.
+the update app, the manifest and the release files need for a second board type is in
+[M17](M17-esp32-update.md).
 
 ## Prepared for a first pairing
 
@@ -300,7 +301,8 @@ acknowledgements and the traffic of the pairing.
 - Long runs under load: three hours with one device that spoke four times is the longest. No run with
   steady traffic, no radio counters over hours, nothing overnight.
 - Wi-Fi coexistence. The Wi-Fi driver is started without a mode, as in the bring-up.
-- The update over the serial link, the pause that it needs, and the 4 MB layout in the update app.
+- The update over the serial link is in [M17](M17-esp32-update.md); the pause that it needs inside Home
+  Assistant is not measured.
 - RSSI and energy values in dBm: the offset is the S3's estimate.
 
 ## What is needed next

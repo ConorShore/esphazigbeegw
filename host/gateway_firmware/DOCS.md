@@ -1,14 +1,16 @@
 # Zigbee Gateway Firmware
 
-This app updates the firmware of the ESP32-S3 Zigbee gateway while the board stays plugged into your Home Assistant
+This app updates the firmware of the ESP32-S3 or ESP32 Zigbee gateway while the board stays plugged into your Home Assistant
 machine. New firmware appears on the normal update card. You press **Install**, and Zigbee pauses for about a minute.
 
 It is experimental, like the gateway itself. The one-minute figure is an estimate.
 
 ## Before you start
 
-- The board is a Waveshare ESP32-S3-LCD-1.28 that already runs firmware from
+- The board is a Waveshare ESP32-S3-LCD-1.28 or an ESP32-DevKitC-V4 with 4 MB of flash, and already runs firmware from
   [this project](https://github.com/ConorShore/esphazigbeegw). The first installation needs a cable and a computer.
+  The app finds out by itself which of the two it is, and until then takes it for the first one. It has not updated a real ESP32-DevKitC-V4 yet, only a simulated one,
+  and it offers firmware for that board only if a release contains some.
 - The board is plugged into the Home Assistant machine and is used by the **Ziggurat Zigbee Server** app through its `device`
   option. A board reached over the network (`network_address`) cannot be updated this way.
 - The **Mosquitto broker** app is installed and running, and the MQTT integration uses it. The update card comes to Home Assistant through
@@ -54,6 +56,10 @@ The gateway's firmware is on its own device page, not on the page of the coordin
 Leave the board plugged in and Home Assistant running until the status shows a result. If the power fails all the same, the old or the new firmware
 starts when it returns, and the app finishes its checks.
 
+If the app or the machine is told to stop during the check of a new firmware that turns out faulty, the app still puts the old one back, within two
+minutes. On an ESP32-DevKitC-V4 whose connection works only at the lowest speed (115200 baud), this is enough for firmware of up to about 770 kB.
+With a larger one, or if several speeds fail first, the app puts the old firmware back when it starts again, and Zigbee may not work until then.
+
 The new firmware is written next to the old one, not over it. That is why the app can go back. Before it writes, the app checks the firmware that runs in the
 same way as a new one. If that firmware is faulty and the other one on the board works, the faulty one is overwritten and the working one is kept. Before the app takes any
 firmware for faulty, it restarts the board and checks once more. Only a new firmware that reports a crash is given up at once, if the old one had passed. If the check of the running firmware gives no result, because the connection breaks again or the
@@ -70,7 +76,7 @@ None of them can choose what is installed: only the release the card offers, aft
 
 ### What the checks do and do not protect against
 
-The checks find files that are damaged, incomplete or meant for other hardware. They do not protect against someone who has taken over
+The checks find files that are damaged, incomplete or meant for other hardware, including the other kind of board that this app updates. They do not protect against someone who has taken over
 the GitHub account that publishes the releases.
 
 ### Skip
@@ -127,7 +133,7 @@ Before you rely on it:
 | Button | What it does | Zigbee | When to use it |
 |---|---|---|---|
 | Check for new firmware | Asks GitHub now | keeps running | You do not want to wait for the next check |
-| Read version from board | Asks the board which firmware it runs. Also accepts a replaced board | short pause | The version is "not read yet" or in doubt, or you have changed the board |
+| Read version from board | Asks the board which firmware it runs, and so which kind of board it is. Also accepts a replaced board | short pause | The version is "not read yet" or in doubt, or you have changed the board |
 | Test connection to the board (disabled at first) | Puts the board into update mode and reads from it. Changes nothing | short pause | Before the first update, or after "could not be switched to update mode" |
 | Rehearse update (disabled at first) | Does everything an update does except change to the new firmware. Refused if the running firmware fails the check and there is another one on the board | pause as for an update | To see whether updates will work on your machine |
 | Return to previous firmware (disabled at first) | Goes back to the firmware that ran before the last update | short pause | The new firmware works but behaves worse |
@@ -167,7 +173,7 @@ A failure does not raise a red alert in Home Assistant. The reason is in the car
 |---|---|
 | `Not installed: the downloaded file is damaged or incomplete. Nothing was changed. Press Install to try again.` | Press Install again. If it keeps happening, report it |
 | `Not installed: GitHub could not be reached. Nothing was changed. Check the internet connection and try again.` | Check the internet connection of the Home Assistant machine |
-| `Not installed: this file is not firmware for this gateway. Nothing was changed.` | Check the option **Release list**. If it has the default value, report the release |
+| `Not installed: this file is not firmware for this gateway. Nothing was changed.` | If the board is an ESP32-DevKitC-V4 whose version had not been read yet, or you have changed the board for one of the other kind, look at the card again: it now offers what fits. Otherwise check the option **Release list**. If it has the default value, report the release |
 | `Not installed: the Ziggurat app uses a different serial device than this app. Choose the same device in both apps.` | Compare `device` in both apps. In the Ziggurat app `network_address` must be empty |
 | `Not installed: another program is using the board. Nothing was changed.` | Stop any other app that uses the board, for example Zigbee2MQTT or a serial console, and try again |
 | `Not installed: the board could not be switched to update mode. The old firmware is running.` | Try again. If it fails again, unplug the board, plug it in and use **Test connection to the board** |
@@ -203,7 +209,8 @@ The other buttons use the same messages with another beginning: `Version not rea
 | `This board has a different flash layout. It must be flashed once by cable.` | Install the complete firmware by cable once |
 | `The boot area of the board is damaged and could not be repaired. Leave the board plugged in: after a power loss it will not start until it is flashed by cable.` | **Do not unplug the board and do not restart or switch off the machine.** Zigbee may go on working until then. Prepare a computer and the cable, then install the complete firmware by cable |
 | `Not installed: the board runs firmware that this app does not recognise. Nothing was changed. It must be flashed once by cable.` | The board works as before. To use this app, install a release by cable once |
-| `Not installed: this is not a board that this app can update. Nothing was changed.` | Check the option **Gateway board**. The app updates only an ESP32-S3 with 16 MB of flash and without secure boot or flash encryption |
+| `Not installed: the firmware on the board says that it is for another kind of board than the one that is plugged in. Nothing was changed. Flash the right firmware by cable, or report this.` | Do that. The app does not know what it can rely on, so it writes nothing |
+| `Not installed: this is not a board that this app can update. Nothing was changed.` | Check the option **Gateway board**. The app updates only an ESP32-S3 with 16 MB of flash or an ESP32 with 4 MB, without secure boot or flash encryption |
 | `last read on 26 Dec`, next to the version | The board was unplugged since the version was read. Press **Read version from board** if you want to be sure |
 | `Switch on Watchdog for this app, so that an interrupted update can recover.` | Switch on **Watchdog** on this app's Info tab |
 

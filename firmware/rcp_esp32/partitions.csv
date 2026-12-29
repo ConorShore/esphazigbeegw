@@ -1,5 +1,5 @@
 # 4 MB of flash: two application slots of 1984 KiB, as the update over the serial link needs. This is
-# option A of docs/research/10-esp32-port-design.md section 6, used on the bench; the decision is open.
+# option A of docs/research/10-esp32-port-design.md section 6, chosen by the owner (docs/measurements/M16-esp32-rcp.md).
 # Name,   Type, SubType, Offset,   Size
 nvs,      data, nvs,     0x9000,   0x4000
 otadata,  data, ota,     0xd000,   0x2000

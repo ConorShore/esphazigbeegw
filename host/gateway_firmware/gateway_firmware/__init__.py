@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Firmware updates for the ESP32-S3 Zigbee gateway while it stays plugged in."""
+"""Firmware updates for the ESP32-S3 and ESP32 Zigbee gateways while they stay plugged in."""
 import re
 
 __version__ = "0.1.2"  # also the "version" of config.yaml; compared with min_updater_version

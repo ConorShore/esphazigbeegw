@@ -324,7 +324,8 @@ class Identity:
 
     @property
     def firmware_version(self):
-        """0.1.0 from "ESPHAZIGBEEGW/0.1.0; ESP32S3; Dec 26 2026", or None for other firmware."""
+        """0.1.0 from "ESPHAZIGBEEGW/0.1.0; ESP32S3; Dec 26 2026", or None for other firmware. The part in the
+        middle names the board: profile.of_version()."""
         name, sep, rest = self.ncp_version.partition("/")
         return rest.split(";")[0] if sep and name == "ESPHAZIGBEEGW" else None
 

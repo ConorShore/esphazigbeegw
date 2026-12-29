@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Turn a finished build of firmware/rcp into the files of a firmware release, and check them.
+"""Turn finished builds of the product firmware into the files of a firmware release, and check them.
 
     scripts/ci/release_assets.py --check-version VERSION [--tag TAG]
-    scripts/ci/release_assets.py --version VERSION [--tag TAG] --build-dir DIR --sdkconfig FILE
-                                 --sbom FILE --app-sboms DIR --out DIR
+    scripts/ci/release_assets.py --list-targets [--all-targets]
+    scripts/ci/release_assets.py --version VERSION [--tag TAG | --all-targets] --app-sboms DIR --out DIR
 
 Called by scripts/ci/release-build.sh. This file is the one place that defines what a release contains;
 the Home Assistant app reads exactly this layout, so change both together.
@@ -20,6 +20,25 @@ the Home Assistant app reads exactly this layout, so change both together.
       esphazigbeegw-update-app-<arch>.cdx.json   the same for the update app's image, for aarch64 and amd64
       sdkconfig  LICENSE  THIRD-PARTY-NOTICES.txt  SHA256SUMS
   DIR/report/   release-notes.md (the text of the release), summary.md (for the job summary)
+
+Targets. One tag and one version cover every board; TARGETS lists them. The names above are those of the first
+target, the Waveshare ESP32-S3-LCD-1.28: installed apps fetch esphazigbeegw-manifest.json, so they never change.
+Every other target adds its own manifest, image, factory archive, ELF file, bill of materials and sdkconfig, with
+the board in the name:
+      esphazigbeegw-manifest-<board>.json      esphazigbeegw-rcp-<board>-<v>.bin
+      esphazigbeegw-factory-<board>-<v>.zip    esphazigbeegw-<board>-<v>.elf.gz
+      esphazigbeegw-rcp-<board>-<v>.cdx.json   sdkconfig-<board>
+The source archive (with the sdkconfig of each target), the licence files, the lists of the update app and
+SHA256SUMS are shared.
+
+A release contains only the targets with released=True. The ESP32-DevKitC-V4 has released=False: its transmit level is
+not cleared for release, and its default build transmits on no channel (CONFIG_SDR_RADIO_ESP32_TX_CHANNEL is 0), so it
+could not serve a network. --all-targets, for dry runs only, builds, packages and checks it with the same rules.
+
+Input, for each target, in DIR: the build directory, the sdkconfig and the bill of materials, under the names that
+--list-targets prints as "project build-directory sdkconfig bill-of-materials", one target a line. "-" in the last
+place: scripts/ci/sbom/sbom.py cannot make the list of that target yet. A dry run goes without it; a target without
+one cannot be released.
 
 Without --tag this is a dry run: the same files and checks, with a placeholder summary. With --tag the tag
 must be annotated, must be fw-v<version> and must point at HEAD. Its message supplies the text:
@@ -42,6 +61,7 @@ import struct
 import subprocess
 import sys
 import tarfile
+import typing
 import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -51,16 +71,9 @@ URL = f"https://github.com/{REPOSITORY}"
 TAG_PREFIX = "fw-v"
 # The version in the image that the pipeline builds with; check() compares it with what the firmware says of itself.
 ESP_IDF = re.search(r"^FROM espressif/idf:(v[0-9.]+)@", (ROOT / "scripts/ci/images/esp-idf/Dockerfile").read_text(), re.M).group(1)
-CHIP, CHIP_ID = "esp32s3", 9
-BOARD = "waveshare-esp32-s3-lcd-1.28"
-FLASH_SIZES = {"16MB": 16 * 1024 * 1024}
-APP_NAME = "rcp"
-APP_SLOT = 3 * 1024 * 1024          # ota_0 and ota_1 in firmware/rcp/partitions.csv
+APP_NAME = "rcp"                    # in the names of the files, for every target
 MIN_UPDATER_VERSION = "0.1.0"
 ABOVE = "0.1.0"                     # every release is above the version of a development build
-# The partition table every board in the field has. An update over the serial link cannot change it, so a
-# release with another table must say Requires-cable-flash: yes.
-PARTITION_TABLE_SHA256 = "76765979e8593645be428978883e4eca2c09b98043abd86f0c7282897838cebc"
 APP_ARCHITECTURES = ("aarch64", "amd64")    # as in host/gateway_firmware/config.yaml
 NOMODEM_URL = "https://github.com/jonathanmuller/NoModem"
 NOMODEM_DIR = ROOT / "third_party/_fetched/NoModem"
@@ -70,6 +83,88 @@ NOMODEM_PATHS = ["LICENSE", "README.md", "components/esp_sdr", "components/sdr_o
 
 SEMVER = re.compile(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)"
                     r"(?:-((?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*))?")
+
+
+class Target(typing.NamedTuple):
+    """A board the firmware is built for."""
+    released: bool                  # attached to releases; False: built and checked by dry runs with --all-targets only
+    listed: bool                    # scripts/ci/sbom/sbom.py can make its bill of materials
+    suffix: str                     # in the names of its files: "" for the first target, "-<board>" for the others
+    project: str                    # folder of the ESP-IDF project
+    project_name: str               # as the project and its image call themselves
+    chip: str
+    chip_id: int                    # in the image header
+    board: str
+    flash: str                      # as in flasher_args.json
+    flash_size: int
+    slot: int                       # size of ota_0 and of ota_1 in the project's partitions.csv
+    # The partition table every board in the field has. An update over the serial link cannot change it, so a
+    # release with another table must say Requires-cable-flash: yes.
+    partition_table_sha256: str
+    name: str                       # for people
+    module: str                     # the chip or module on the board, for people
+    baud: int                       # for flashing over the cable
+    cable_note: str = ""            # in README.txt of the factory archive
+
+    def file(self, kind, version, extension):
+        """Name of a file of the release; kind: "rcp", "factory" or "" for the ELF file."""
+        return f"{PROJECT}{'-' + kind if kind else ''}{self.suffix}-{version}{extension}"
+
+    @property
+    def manifest(self):
+        return f"{PROJECT}-manifest{self.suffix}.json"
+
+    @property
+    def sdkconfig(self):
+        return f"sdkconfig{self.suffix}"
+
+    @property
+    def build(self):
+        return f"build{self.suffix}"
+
+    @property
+    def sbom(self):
+        return f"firmware{self.suffix}.cdx.json"
+
+
+TARGETS = (
+    Target(
+        released=True,
+        listed=True,
+        suffix="",
+        project="firmware/rcp",
+        project_name="rcp",
+        chip="esp32s3",
+        chip_id=9,
+        board="waveshare-esp32-s3-lcd-1.28",
+        flash="16MB",
+        flash_size=16 * 1024 * 1024,
+        slot=3 * 1024 * 1024,
+        partition_table_sha256="76765979e8593645be428978883e4eca2c09b98043abd86f0c7282897838cebc",
+        name="Waveshare ESP32-S3-LCD-1.28",
+        module="ESP32-S3R2",
+        baud=921600,
+        cable_note="""
+On macOS stock esptool fails on this board's USB bridge with checksum errors. Use scripts/esptool_paced.py
+from the source of this release with the same arguments (docs/DEVELOPMENT.md, section 5).
+"""),
+    Target(
+        released=False,             # see "Targets" above before changing this
+        listed=True,
+        suffix="-esp32-devkitc-v4",
+        project="firmware/rcp_esp32",
+        project_name="rcp_esp32",
+        chip="esp32",
+        chip_id=0,
+        board="esp32-devkitc-v4",
+        flash="4MB",
+        flash_size=4 * 1024 * 1024,
+        slot=0x1F0000,
+        partition_table_sha256="34e04cbdd359dc4d3cfc3b0237762da1d3a0d8cf8aa729280eecfbaae9fb9ddb",
+        name="ESP32-DevKitC-V4",
+        module="ESP32-WROOM-32E",
+        baud=460800),
+)
 
 
 class Refused(Exception):
@@ -119,7 +214,7 @@ def app_descriptor(image):
             "elf_sha256": image[32 + 144:32 + 176].hex(), "hash_appended": image[23] == 1}
 
 
-def check_image(manifest, image):
+def check_image(target, manifest, image):
     """What the updater checks before it writes an image, from the manifest and the file alone."""
     keys = {"schema": int, "project": str, "version": str, "prerelease": bool, "released": str, "chip": str,
             "chip_id": int, "board": str, "flash_size": int, "min_updater_version": str,
@@ -139,22 +234,23 @@ def check_image(manifest, image):
     need(SEMVER.fullmatch(manifest["min_updater_version"]), "manifest: min_updater_version is not SemVer")
     need(0 < len(manifest["summary"]) <= 160 and manifest["summary"].isprintable(),
          "manifest: the summary must be 1 to 160 printable characters on one line")
-    need(manifest["chip"] == CHIP and manifest["chip_id"] == CHIP_ID and manifest["board"] == BOARD,
-         "manifest: wrong chip or board")
+    need(manifest["chip"] == target.chip and manifest["chip_id"] == target.chip_id and
+         manifest["board"] == target.board and manifest["flash_size"] == target.flash_size,
+         "manifest: wrong chip, board or flash size")
     for value in (manifest["partition_table_sha256"], app["sha256"], app["elf_sha256"], source["sdkconfig_sha256"]):
         need(re.fullmatch(r"[0-9a-f]{64}", value), "manifest: a SHA-256 is not 64 hexadecimal digits")
     need(re.fullmatch(r"[0-9a-f]{40}", source["commit"]) and re.fullmatch(r"[0-9a-f]{40}", source["nomodem_commit"]),
          "manifest: a commit is not 40 hexadecimal digits")
-    need(manifest["requires_cable_flash"] or manifest["partition_table_sha256"] == PARTITION_TABLE_SHA256,
+    need(manifest["requires_cable_flash"] or manifest["partition_table_sha256"] == target.partition_table_sha256,
          "the partition table differs from the one in the field, and the release does not say Requires-cable-flash: yes")
-    need(app["file"] == f"{PROJECT}-{APP_NAME}-{manifest['version']}.bin", "manifest: wrong application file name")
-    need(app.get("size") == len(image) and len(image) <= APP_SLOT, "the application size is wrong or exceeds the slot")
+    need(app["file"] == target.file(APP_NAME, manifest["version"], ".bin"), "manifest: wrong application file name")
+    need(app.get("size") == len(image) and len(image) <= target.slot, "the application size is wrong or exceeds the slot")
     need(app["sha256"] == sha256(image), "the application does not have the SHA-256 in the manifest")
     desc = app_descriptor(image)
     need(desc["chip_id"] == manifest["chip_id"], f"the image is for chip id {desc['chip_id']}")
     need(desc["version"] == manifest["version"],
          f"the image says version {desc['version']!r}, the manifest {manifest['version']!r}")
-    need(desc["project_name"] == app["project_name"] == APP_NAME, f"the image is project {desc['project_name']!r}")
+    need(desc["project_name"] == app["project_name"] == target.project_name, f"the image is project {desc['project_name']!r}")
     need(desc["elf_sha256"] == app["elf_sha256"], "the ELF hash inside the image is not the one in the manifest")
     need(desc["idf_ver"] == source["esp_idf"] == ESP_IDF, f"the image was built with ESP-IDF {desc['idf_ver']!r}")
     need(desc["hash_appended"] and image[-32:] == hashlib.sha256(image[:-32]).digest(),
@@ -205,7 +301,7 @@ def pinned_driver():
 
 # ---- outputs ------------------------------------------------------------------------------------------
 
-def notices(driver):
+def notices(driver, targets):
     idf = pathlib.Path(os.environ["IDF_PATH"])
     parts = [f"""Third-party notices for the {PROJECT} firmware image
 
@@ -214,6 +310,13 @@ The image as a whole is distributed under the GNU Affero General Public License,
 the file LICENSE next to this one. The complete corresponding source is in {PROJECT}-source-<version>.tar.gz
 and, for ESP-IDF, at https://github.com/espressif/esp-idf/tree/{ESP_IDF}.
 """]
+
+    others = [t.name for t in targets if t is not TARGETS[0]]
+    if others:
+        parts.append(f"""This file covers the images for all boards of the release. The section on NoModem does not apply to
+the image for the {', '.join(others)}, which links neither esp_sdr nor sdr_os. That image does use a
+linker script from https://github.com/ESPARGOS/esp-sdr, under the licence in that section.
+""")
 
     def section(title, about, *files):
         text = "\n\n".join(f"--- {name} ---\n\n{path.read_text(errors='replace').strip()}" for name, path in files)
@@ -246,12 +349,12 @@ ESP-IDF's own list of the third-party code it contains follows its licence.""",
     return "\n".join(parts).encode()
 
 
-def factory_zip(version, commit, files, flasher, when):
+def factory_zip(target, version, commit, files, flasher, when):
     """Flat archive for esptool; names and offsets as flasher_args.json gives them."""
     names = {"bootloader": "bootloader.bin", "partition-table": "partition-table.bin",
-             "otadata": "ota_data_initial.bin", "app": f"{PROJECT}-{APP_NAME}-{version}.bin"}
+             "otadata": "ota_data_initial.bin", "app": target.file(APP_NAME, version, ".bin")}
     lines = [" ".join(flasher["write_flash_args"])] + [f"{flasher[role]['offset']} {names[role]}" for role in names]
-    readme = f"""{PROJECT} {version}: factory files for the Waveshare ESP32-S3-LCD-1.28 (ESP32-S3R2, 16 MB flash)
+    readme = f"""{PROJECT} {version}: factory files for the {target.name} ({target.module}, {target.flash_size >> 20} MB flash)
 
 Only for flashing a board for the first time over its USB cable, or for repairing one. Updates of a
 working gateway do not use this archive. It replaces the boot loader, the partition table, the OTA data
@@ -259,11 +362,8 @@ and the application, and so also whatever firmware the board came with.
 
 Check the archive against SHA256SUMS of the release, unpack it, and in the unpacked folder run
 
-    esptool --chip {CHIP} -p PORT -b 921600 write-flash @flash_args
-
-On macOS stock esptool fails on this board's USB bridge with checksum errors. Use scripts/esptool_paced.py
-from the source of this release with the same arguments (docs/DEVELOPMENT.md, section 5).
-
+    esptool --chip {target.chip} -p PORT -b {target.baud} write-flash @flash_args
+{target.cable_note}
 This firmware is an experimental transmitter. Its power, spectrum and spurious emissions have not been
 measured and it has had no RF compliance testing. Read "Safety and legal" in README.md of the source first:
 {URL}/blob/{commit}/README.md#safety-and-legal
@@ -279,10 +379,22 @@ measured and it has had no RF compliance testing. Read "Safety and legal" in REA
     return out.getvalue()
 
 
-def source_tarball(version, commit, driver, sdkconfig, when):
+def source_tarball(version, commit, driver, sdkconfigs, when):
     """One tree that builds without the network: the repository, the driver where the build expects it, the
-    sdkconfig of this build and how to repeat it."""
+    sdkconfig of each target's build and how to repeat it. sdkconfigs: {target: octets}, the first target first."""
     top = f"{PROJECT}-{version}"
+    others = "".join(f"""
+## {target.name}
+
+This is also the complete source of `{target.file(APP_NAME, version, ".bin")}`, for the {target.name}. That
+image is built from `{target.project}` and does not use NoModem. Its configuration is `release/{target.sdkconfig}`:
+
+    . $IDF_PATH/export.sh
+    cp release/{target.sdkconfig} {target.project}/sdkconfig
+    idf.py -C {target.project} -DPROJECT_VER={version} build
+
+The result is `{target.project}/build/{target.project_name}.bin`.
+""" for target in sdkconfigs if target is not TARGETS[0])
     building = f"""# Building {PROJECT} {version} from this archive
 
 This is the complete source of the firmware image `{PROJECT}-{APP_NAME}-{version}.bin`:
@@ -303,7 +415,7 @@ container image `espressif/idf:{ESP_IDF}`, then:
 
 The result is `firmware/rcp/build/rcp.bin`. It is not identical to the released file octet for octet: a
 build records its time and some of its paths. Setup and flashing: `docs/DEVELOPMENT.md`. Licences: `LICENSE`, and `THIRD-PARTY-NOTICES.txt` of the release.
-"""
+{others}"""
     out = io.BytesIO()
     with gzip.GzipFile(fileobj=out, mode="wb", mtime=0) as zipped, tarfile.open(fileobj=zipped, mode="w") as tar:
         for cwd, prefix, paths in ((ROOT, top, []), (NOMODEM_DIR, f"{top}/third_party/_fetched/NoModem", NOMODEM_PATHS)):
@@ -311,27 +423,35 @@ build records its time and some of its paths. Setup and flashing: `docs/DEVELOPM
             with tarfile.open(fileobj=io.BytesIO(archive)) as part:
                 for member in part:
                     tar.addfile(member, part.extractfile(member) if member.isfile() else None)
-        for name, data in ((f"{top}/release/BUILDING.md", building.encode()), (f"{top}/release/sdkconfig", sdkconfig)):
+        for name, data in ((f"{top}/release/BUILDING.md", building.encode()),
+                           *((f"{top}/release/{target.sdkconfig}", data) for target, data in sdkconfigs.items())):
             info = tarfile.TarInfo(name)
             info.size, info.mtime, info.mode = len(data), int(when.timestamp()), 0o644
             tar.addfile(info, io.BytesIO(data))
     return out.getvalue()
 
 
-def bills_of_materials(args, manifest):
+def bills_of_materials(args, manifests):
     """The CycloneDX lists by file name. They were compared with the builds and with the schema when they were made."""
-    data = pathlib.Path(args.sbom).read_bytes()
-    about = json.loads(data)["metadata"]["component"]
-    need(about["version"] == manifest["version"] and
-         about["hashes"] == [{"alg": "SHA-256", "content": manifest["application"]["sha256"]}],
-         "the bill of materials is not that of this firmware image")
-    lists = {f"{PROJECT}-{APP_NAME}-{manifest['version']}.cdx.json": data}
+    lists = {}
+    for target, manifest in manifests.items():
+        name = target.file(APP_NAME, args.version, ".cdx.json")
+        if not target.listed:
+            need(args.tag is None, f"{name} is missing: a release has a bill of materials for every firmware image")
+            print(f"dry run without {name}: scripts/ci/sbom/sbom.py does not read builds of {target.project} yet")
+            continue
+        data = (pathlib.Path(args.out) / target.sbom).read_bytes()
+        about = json.loads(data)["metadata"]["component"]
+        need(about["version"] == manifest["version"] and
+             about["hashes"] == [{"alg": "SHA-256", "content": manifest["application"]["sha256"]}],
+             f"{target.sbom} is not the bill of materials of this firmware image")
+        lists[name] = data
+    commit = next(iter(manifests.values()))["source"]["commit"]
     for arch in APP_ARCHITECTURES:
         path = pathlib.Path(args.app_sboms) / f"{PROJECT}-update-app-{arch}.cdx.json"
         if path.is_file():
             data = path.read_bytes()
-            need(manifest["source"]["commit"] in json.loads(data)["metadata"]["component"]["purl"],
-                 f"{path.name} was made from another commit")
+            need(commit in json.loads(data)["metadata"]["component"]["purl"], f"{path.name} was made from another commit")
             lists[path.name] = data
         else:
             need(args.tag is None, f"{path} is missing: a release has a bill of materials for every architecture of the app")
@@ -339,7 +459,27 @@ def bills_of_materials(args, manifest):
     return lists
 
 
-def release_notes(manifest, changed, dry_run):
+def installing(manifests):
+    version = next(iter(manifests.values()))["version"]
+    if len(manifests) == 1:
+        (target, manifest), = manifests.items()
+        return f"""- A gateway that already runs this firmware is updated with `{manifest['application']['file']}`.
+- A new board is flashed over its cable with `{target.file('factory', version, '.zip')}`; instructions are inside.
+- For the {target.name} only. Check downloads with `sha256sum -c SHA256SUMS`."""
+    rows = "\n".join(f"| {target.name} | `{manifest['application']['file']}` | `{target.file('factory', version, '.zip')}` |"
+                     for target, manifest in manifests.items())
+    return f"""Each board has files of its own. The files for one board do not work on another.
+
+| Board | Update of a gateway that already runs this firmware | New board, over its cable; instructions are inside |
+|---|---|---|
+{rows}
+
+Check downloads with `sha256sum -c SHA256SUMS`."""
+
+
+def release_notes(manifests, changed, dry_run):
+    manifest = next(iter(manifests.values()))
+    sdkconfigs = " and ".join(f"`{target.sdkconfig}`" for target in manifests)
     readme = (ROOT / "README.md").read_text()
     found = re.search(r"^## Safety and legal\n(.*?)(?=^## )", readme, re.M | re.S)
     need(found, 'README.md has no "Safety and legal" section to quote in the release notes')
@@ -356,25 +496,58 @@ def release_notes(manifest, changed, dry_run):
 
 ## Installing
 
-- A gateway that already runs this firmware is updated with `{manifest['application']['file']}`.
-- A new board is flashed over its cable with `{PROJECT}-factory-{version}.zip`; instructions are inside.
-- For the Waveshare ESP32-S3-LCD-1.28 only. Check downloads with `sha256sum -c SHA256SUMS`.
+{installing(manifests)}
 
 ## Source
 
 - This repository at commit [`{commit}`]({URL}/tree/{commit}).
 - The radio driver [NoModem]({NOMODEM_URL}) at commit [`{manifest['source']['nomodem_commit']}`]({NOMODEM_URL}/tree/{manifest['source']['nomodem_commit']}), the one `scripts/fetch-deps.sh` pins.
-- ESP-IDF `{manifest['source']['esp_idf']}`, with the attached `sdkconfig`.
+- ESP-IDF `{manifest['source']['esp_idf']}`, with the attached {sdkconfigs}.
 - `{PROJECT}-source-{version}.tar.gz` holds this repository, the parts of the driver that the image is built from and
-  the `sdkconfig`, with build instructions. The image
+  the {'`sdkconfig`' if len(manifests) == 1 else '`sdkconfig` files'}, with build instructions. The image
   contains GPL-3.0-or-later and AGPL-3.0-or-later code; notices are in `LICENSE` and `THIRD-PARTY-NOTICES.txt`.
 - The `.cdx.json` files list the parts of the firmware and of the update app for programs that check for known
   vulnerabilities (CycloneDX). What they cannot know is in `docs/LICENSING.md`.
 """
 
 
+class Built(typing.NamedTuple):
+    """What a finished build of a target supplies."""
+    files: dict                     # octets by role: bootloader, partition-table, otadata, app
+    elf: bytes
+    sdkconfig: bytes
+    flasher: dict                   # flasher_args.json
+
+
+def read_build(target, folder, version):
+    build = folder / target.build
+    flasher = json.loads((build / "flasher_args.json").read_text())
+    described = json.loads((build / "project_description.json").read_text())
+    need(described["project_name"] == target.project_name and described["project_version"] == version and
+         described["target"] == target.chip and described["git_revision"] == ESP_IDF,
+         f"the build is {described['project_name']} {described['project_version']} for {described['target']} with "
+         f"ESP-IDF {described['git_revision']}, not {target.project_name} {version} for {target.chip} with {ESP_IDF}")
+    need(flasher["extra_esptool_args"]["chip"] == target.chip and flasher["flash_settings"]["flash_size"] == target.flash,
+         "unexpected chip or flash size in flasher_args.json")
+    sdkconfig = (folder / target.sdkconfig).read_bytes()
+    check_sdkconfig(sdkconfig.decode())
+    files = {role: (build / flasher[role]["file"]).read_bytes() for role in ("bootloader", "partition-table", "otadata", "app")}
+    return Built(files, (build / f"{target.project_name}.elf").read_bytes(), sdkconfig, flasher)
+
+
+def app_check(target, dist, image_file):
+    """The same check the Home Assistant app makes, by its own code once that is in the tree. What was used."""
+    package = ROOT / "host/gateway_firmware"
+    if not (package / "gateway_firmware").is_dir():
+        return "the checks of scripts/ci/release_assets.py (host/gateway_firmware is not in this tree)"
+    done = subprocess.run([sys.executable, "-m", "gateway_firmware", "check", "--manifest", str(dist / target.manifest),
+                           "--file", str(dist / image_file)], check=False, env={**os.environ, "PYTHONPATH": str(package)})
+    need(done.returncode == 0, f"python -m gateway_firmware check refuses {target.manifest}, see above")
+    return "python -m gateway_firmware check"
+
+
 def assemble(args):
-    build, out = pathlib.Path(args.build_dir), pathlib.Path(args.out)
+    out = pathlib.Path(args.out)
     dry_run = args.tag is None
     check_version(args.version, args.tag)
     if dry_run:
@@ -383,54 +556,51 @@ def assemble(args):
         need(not git("status", "--porcelain", "--untracked-files=no"), "a release is built from a clean checkout")
         summary, changed, cable, updater = tag_text(args.tag, args.version)
 
-    flasher = json.loads((build / "flasher_args.json").read_text())
-    described = json.loads((build / "project_description.json").read_text())
-    need(described["project_name"] == APP_NAME and described["project_version"] == args.version and
-         described["target"] == CHIP and described["git_revision"] == ESP_IDF,
-         f"the build is {described['project_name']} {described['project_version']} for {described['target']} with "
-         f"ESP-IDF {described['git_revision']}, not {APP_NAME} {args.version} for {CHIP} with {ESP_IDF}")
-    need(flasher["extra_esptool_args"]["chip"] == CHIP and flasher["flash_settings"]["flash_size"] in FLASH_SIZES,
-         "unexpected chip or flash size in flasher_args.json")
-    sdkconfig = pathlib.Path(args.sdkconfig).read_bytes()
-    check_sdkconfig(sdkconfig.decode())
+    builds = {target: read_build(target, out, args.version) for target in chosen(args)}
     commit = git("rev-parse", "HEAD").decode().strip()
     when = datetime.datetime.fromtimestamp(int(git("log", "-1", "--format=%ct")), datetime.timezone.utc)
     driver = pinned_driver()
-    files = {role: (build / flasher[role]["file"]).read_bytes() for role in ("bootloader", "partition-table", "otadata", "app")}
-    image, elf = files["app"], (build / f"{APP_NAME}.elf").read_bytes()
+    released = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
-    manifest = {
-        "schema": 1,
-        "project": PROJECT,
-        "version": args.version,
-        "prerelease": "-" in args.version,
-        "released": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "chip": CHIP,
-        "chip_id": CHIP_ID,
-        "board": BOARD,
-        "flash_size": FLASH_SIZES[flasher["flash_settings"]["flash_size"]],
-        "min_updater_version": updater,
-        "requires_cable_flash": cable,
-        "partition_table_sha256": sha256(files["partition-table"]),
-        "application": {"file": f"{PROJECT}-{APP_NAME}-{args.version}.bin", "size": len(image), "sha256": sha256(image),
-                        "project_name": APP_NAME, "elf_sha256": sha256(elf)},
-        "summary": summary,
-        "notes_url": f"{URL}/releases/tag/{TAG_PREFIX}{args.version}",
-        "source": {"commit": commit, "nomodem_commit": driver, "esp_idf": ESP_IDF, "sdkconfig_sha256": sha256(sdkconfig)},
-    }
-    check_image(manifest, image)
-
-    assets = {
-        f"{PROJECT}-manifest.json": (json.dumps(manifest, indent=2) + "\n").encode(),
-        manifest["application"]["file"]: image,
-        f"{PROJECT}-factory-{args.version}.zip": factory_zip(args.version, commit, files, flasher, when),
-        f"{PROJECT}-source-{args.version}.tar.gz": source_tarball(args.version, commit, driver, sdkconfig, when),
-        f"{PROJECT}-{args.version}.elf.gz": gzip.compress(elf, mtime=0),
-        "sdkconfig": sdkconfig,
+    manifests, assets = {}, {}
+    for target, built in builds.items():
+        image, image_file = built.files["app"], target.file(APP_NAME, args.version, ".bin")
+        manifests[target] = manifest = {
+            "schema": 1,
+            "project": PROJECT,
+            "version": args.version,
+            "prerelease": "-" in args.version,
+            "released": released,
+            "chip": target.chip,
+            "chip_id": target.chip_id,
+            "board": target.board,
+            "flash_size": target.flash_size,
+            "min_updater_version": updater,
+            "requires_cable_flash": cable,
+            "partition_table_sha256": sha256(built.files["partition-table"]),
+            "application": {"file": image_file, "size": len(image), "sha256": sha256(image),
+                            "project_name": target.project_name, "elf_sha256": sha256(built.elf)},
+            "summary": summary,
+            "notes_url": f"{URL}/releases/tag/{TAG_PREFIX}{args.version}",
+            "source": {"commit": commit, "nomodem_commit": driver, "esp_idf": ESP_IDF,
+                       "sdkconfig_sha256": sha256(built.sdkconfig)},
+        }
+        check_image(target, manifest, image)
+        assets.update({
+            target.manifest: (json.dumps(manifest, indent=2) + "\n").encode(),
+            image_file: image,
+            target.file("factory", args.version, ".zip"):
+                factory_zip(target, args.version, commit, built.files, built.flasher, when),
+            target.file("", args.version, ".elf.gz"): gzip.compress(built.elf, mtime=0),
+            target.sdkconfig: built.sdkconfig,
+        })
+    sdkconfigs = {target: built.sdkconfig for target, built in builds.items()}
+    assets.update({
+        f"{PROJECT}-source-{args.version}.tar.gz": source_tarball(args.version, commit, driver, sdkconfigs, when),
         "LICENSE": (ROOT / "LICENSE").read_bytes(),
-        "THIRD-PARTY-NOTICES.txt": notices(driver),
-        **bills_of_materials(args, manifest),
-    }
+        "THIRD-PARTY-NOTICES.txt": notices(driver, builds),
+        **bills_of_materials(args, manifests),
+    })
     assets["SHA256SUMS"] = "".join(f"{sha256(data)}  {name}\n" for name, data in sorted(assets.items())).encode()
     dist, report = out / "dist", out / "report"
     for folder in (dist, report):
@@ -439,37 +609,34 @@ def assemble(args):
     for name, data in assets.items():
         (dist / name).write_bytes(data)
 
-    # The same check the Home Assistant app makes, by its own code once that is in the tree.
-    package = ROOT / "host/gateway_firmware"
-    if (package / "gateway_firmware").is_dir():
-        checked = "python -m gateway_firmware check"
-        subprocess.run([sys.executable, "-m", "gateway_firmware", "check", "--manifest", str(dist / f"{PROJECT}-manifest.json"),
-                        "--file", str(dist / manifest["application"]["file"])], check=True,
-                       env={**os.environ, "PYTHONPATH": str(package)})
-    else:
-        checked = "the checks of scripts/ci/release_assets.py (host/gateway_firmware is not in this tree)"
-    check_image(json.loads((dist / f"{PROJECT}-manifest.json").read_text()), (dist / manifest["application"]["file"]).read_bytes())
+    for target, manifest in manifests.items():
+        image_file = manifest["application"]["file"]
+        checked = app_check(target, dist, image_file)
+        check_image(target, json.loads((dist / target.manifest).read_text()), (dist / image_file).read_bytes())
 
-    (report / "release-notes.md").write_text(release_notes(manifest, changed, dry_run))
+    (report / "release-notes.md").write_text(release_notes(manifests, changed, dry_run))
     rows = "\n".join(f"| `{name}` | {len(data):,} | `{sha256(data)}` |" for name, data in sorted(assets.items()))
-    (report / "summary.md").write_text(f"""### Firmware release {args.version}: {'DRY RUN, nothing is published' if dry_run else 'tag ' + args.tag}
-
-{'Would be attached' if dry_run else 'Attached'} to the release `{TAG_PREFIX}{args.version}`{' (pre-release)' if manifest['prerelease'] else ''}:
-
-| File | Octets | SHA-256 |
-|---|---:|---|
-{rows}
-
-Manifest and image checked with {checked}.
-
-<details><summary>{PROJECT}-manifest.json</summary>
+    shown = "\n".join(f"""<details><summary>{target.manifest}</summary>
 
 ```json
 {json.dumps(manifest, indent=2)}
 ```
 
 </details>
+""" for target, manifest in manifests.items())
+    unreleased = "".join(f"\nThe files for the {target.name} are only built and checked: releases do not contain them.\n"
+                         for target in manifests if not target.released)
+    (report / "summary.md").write_text(f"""### Firmware release {args.version}: {'DRY RUN, nothing is published' if dry_run else 'tag ' + args.tag}
 
+{'Would be attached' if dry_run else 'Attached'} to the release `{TAG_PREFIX}{args.version}`{' (pre-release)' if '-' in args.version else ''}:
+
+| File | Octets | SHA-256 |
+|---|---:|---|
+{rows}
+{unreleased}
+Manifest and image checked with {checked}.
+
+{shown}
 <details><summary>Release notes</summary>
 
 {(report / 'release-notes.md').read_text()}
@@ -478,24 +645,33 @@ Manifest and image checked with {checked}.
     print(f"{len(assets)} files in {dist}; manifest and image checked with {checked}")
 
 
+def chosen(args):
+    """The targets of this run."""
+    need(not (args.tag and args.all_targets), "--all-targets is for dry runs: a release contains the released targets only")
+    return [target for target in TARGETS if target.released or args.all_targets]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--check-version", metavar="VERSION")
+    parser.add_argument("--list-targets", action="store_true")
+    parser.add_argument("--all-targets", action="store_true", help="dry run only: also the targets that are not released")
     parser.add_argument("--version")
     parser.add_argument("--tag")
-    parser.add_argument("--build-dir")
-    parser.add_argument("--sdkconfig")
-    parser.add_argument("--sbom")
     parser.add_argument("--app-sboms")
     parser.add_argument("--out")
     args = parser.parse_args()
     try:
         if args.check_version:
+            chosen(args)
             check_version(args.check_version, args.tag)
-        elif args.version and args.build_dir and args.sdkconfig and args.sbom and args.app_sboms and args.out:
+        elif args.list_targets:
+            for target in chosen(args):
+                print(target.project, target.build, target.sdkconfig, target.sbom if target.listed else "-")
+        elif args.version and args.app_sboms and args.out:
             assemble(args)
         else:
-            parser.error("give --check-version, or --version with --build-dir, --sdkconfig, --sbom, --app-sboms and --out")
+            parser.error("give --check-version, --list-targets, or --version with --app-sboms and --out")
     except Refused as refused:
         sys.exit(f"release refused: {refused}")
 

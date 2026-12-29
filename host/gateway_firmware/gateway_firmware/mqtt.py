@@ -4,13 +4,14 @@ buttons. messages() is pure; Connection sends them and takes the commands."""
 import dataclasses
 import json
 
+from .profile import Profile
+
 DISCOVERY = "homeassistant"
 _UPDATE_CONFIG = f"{DISCOVERY}/update/esphazigbeegw_fw/config"
 CORE_STATUS = f"{DISCOVERY}/status"  # Home Assistant announces its start here
 ONLINE = "esphazigbeegw/online"
 UPDATE_STATE, UPDATE_COMMAND = "esphazigbeegw/update/state", "esphazigbeegw/update/command"
 STATUS_STATE = "esphazigbeegw/status"
-TITLE = "ESP32-S3 Zigbee gateway"
 NOT_READ = "not read yet"
 BUTTONS = {  # name -> (label, enabled by default)
     "check": ("Check for new firmware", True),
@@ -34,6 +35,7 @@ class View:
     url: str                      # never empty: Home Assistant would drop the message
     percentage: int | None        # of a running job, None: idle
     status: str
+    profile: Profile              # of the board
 
 
 def _json(value):
@@ -42,12 +44,12 @@ def _json(value):
 
 def discovery(view):
     """{topic: payload} of the retained discovery messages."""
-    device = {"identifiers": [view.identifier], "name": "Zigbee Gateway", "manufacturer": "Waveshare",
-              "model": "ESP32-S3-LCD-1.28"}
+    device = {"identifiers": [view.identifier], "name": "Zigbee Gateway", "manufacturer": view.profile.maker,
+              "model": view.profile.model}
     if view.installed:
         device["sw_version"] = view.installed
     update = {"unique_id": "esphazigbeegw_fw", "name": "Firmware", "device_class": "firmware",
-              "entity_category": "config", "title": TITLE, "state_topic": UPDATE_STATE}
+              "entity_category": "config", "title": f"{view.profile.chip_name} Zigbee gateway", "state_topic": UPDATE_STATE}
     if view.install:  # without a command topic there is no Install button
         update.update(command_topic=UPDATE_COMMAND, payload_install="install:" + view.install)
     found = {_UPDATE_CONFIG: update,

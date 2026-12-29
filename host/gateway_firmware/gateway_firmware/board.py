@@ -2,11 +2,14 @@
 """The board in its ROM loader: which firmware is where, writing a slot, switching slots.
 
 This is the only module that writes flash. Two rules protect the board:
-- check_write() allows the two application slots and the two otadata sectors, nothing else. It runs in
+- check_write() allows the two application slots and the two otadata sectors of the board, nothing else. It runs in
   Board and again in EsptoolFlash, right before esptool is called. The one exception, putting back a
   changed boot area, accepts only the octets that this Board read itself.
 - A slot is written only while otadata names the other slot and that one holds a valid image, or if no
   slot holds one.
+
+Where the slots are depends on the board: Board takes the profile that the chip and the flash size name, and nothing is
+written before the partition table was found to be that of the profile.
 
 Every step can be cut off at any moment: tests/host/gateway_firmware/test_power_loss.py stops after
 each flash operation and asks a model of the boot loader what would start.
@@ -18,12 +21,9 @@ import re
 from typing import Protocol
 
 from . import image as images
-from . import last4, otadata, port as serial_port, redact
+from . import last4, otadata, port as serial_port, profile as profiles, redact
 
 SECTOR = 4096
-SLOT_ADDRESSES = (0x10000, 0x310000)
-SLOT_SIZE = images.SLOT_SIZE
-OTADATA_ADDRESSES = (0xD000, 0xE000)
 BOOT_AREA_SIZE = 0x9000  # boot loader and partition table, from address 0
 PARTITION_TABLE_AT, PARTITION_TABLE_SIZE = 0x8000, 3072
 STUB_START_LIMIT = 3  # seconds
@@ -36,8 +36,11 @@ class BoardError(Exception):
     "port"               the port is missing or failed
     "no_loader"          the ROM loader was not reached at any speed
     "link"               the loader was reached, but reading failed at every speed
-    "wrong_chip"         not an unprotected ESP32-S3 with 16 MB of flash
+    "wrong_chip"         chip and flash size are not those of a known board, or the chip is protected
     "different_board"    the chip MAC is not that of the bound board
+    "wrong_firmware"     the firmware that answered says it is for another kind of board than the chip is; nothing was
+                         written
+    "wrong_image"        the file is for another board; nothing was written
     "layout"             another partition table
     "write_failed"       the slot could not be written; the old firmware is still selected
     "unrecognised"       the firmware answers, but no slot can be told to be the one that runs; nothing was written
@@ -66,14 +69,14 @@ class WriteNotAllowed(BoardError):
         super().__init__("refused", f"writing {length} octets at 0x{address:x} is not allowed")
 
 
-def check_write(address, length):
-    """WriteNotAllowed unless this is one whole otadata sector, or lies within one slot from a sector
-    boundary on."""
-    if type(address) is int and type(length) is int and length > 0:
-        if address in OTADATA_ADDRESSES and length == SECTOR:
+def check_write(address, length, profile):
+    """WriteNotAllowed unless this is one whole otadata sector of the board, or lies within one of its slots from a
+    sector boundary on. profile: None allows nothing."""
+    if profile and type(address) is int and type(length) is int and length > 0:
+        if address in profile.otadata and length == SECTOR:
             return
-        if address % SECTOR == 0 and any(a <= address and address + length <= a + SLOT_SIZE
-                                         for a in SLOT_ADDRESSES):
+        if address % SECTOR == 0 and any(a <= address and address + length <= a + profile.slot_size
+                                         for a in profile.slots):
             return
     raise WriteNotAllowed(address if type(address) is int else -1, length if type(length) is int else -1)
 
@@ -151,10 +154,11 @@ class EsptoolFlash:
     """FlashDevice on esptool 5.7.0's Python API, with its stub loader. Checked against the source:
     cmds.py detect_chip:120, run_stub:2855, attach_flash:2035, detect_flash_size:702, write_flash:1311;
     loader.py change_baud:1629, read_flash:1679, flash_md5sum:1609, get_security_info:1252;
-    targets/esp32s3.py read_mac, get_chip_revision, hard_reset."""
+    targets/esp32s3.py read_mac, get_chip_revision, hard_reset; targets/esp32.py the same, without security info and
+    without a revision of the eFuse block."""
 
-    def __init__(self, esp, log=None):
-        self.esp = esp
+    def __init__(self, esp, profile, log=None):
+        self.esp, self.profile = esp, profile  # None: a chip that no profile has
         self.log = log or _Log()
 
     @classmethod
@@ -170,8 +174,8 @@ class EsptoolFlash:
             with _link_errors(log):
                 # detect_chip's type hint says str, but ESPLoader takes an open port (loader.py:441-485)
                 esp = cmds.detect_chip(port, 115200, connect_attempts=4)
-                self = cls(esp, log)
-                if esp.CHIP_NAME != "ESP32-S3" or esp.secure_download_mode:
+                self = cls(esp, profiles.by_chip_name(esp.CHIP_NAME), log)
+                if not self.profile or esp.secure_download_mode:
                     return self  # identify() tells; nothing else works
                 self.esp = esp = cmds.run_stub(esp)
                 if not esp.IS_STUB:
@@ -179,7 +183,7 @@ class EsptoolFlash:
                 if speed != 115200:
                     esp.change_baud(speed)
                 cmds.attach_flash(esp)
-                esp.flash_set_parameters(images.FLASH_SIZE)
+                esp.flash_set_parameters(self.profile.flash_size)
                 # Otherwise write_flash() reopens a lost port by itself and writes to whatever is there
                 esp.WRITE_FLASH_ATTEMPTS = 1
             return self
@@ -196,15 +200,17 @@ class EsptoolFlash:
         from esptool import cmds
         with _link_errors(self.log):
             esp = self.esp
-            if esp.CHIP_NAME != "ESP32-S3" or esp.secure_download_mode:
+            if not self.profile or esp.secure_download_mode:
                 return Identity(esp.CHIP_NAME, 0, 0, 0, "", bool(esp.secure_download_mode))
-            security = esp.get_security_info()
-            protected = (bool(esp.get_secure_boot_enabled()) or bool(esp.get_flash_encryption_enabled()) or
-                         security["parsed_flags"]["SECURE_BOOT_EN"] or
-                         security["flash_crypt_cnt"].bit_count() % 2 == 1)
+            security = esp.get_security_info() if esp.SECURITY_INFO_SUPPORTED else None
+            protected = bool(esp.get_secure_boot_enabled()) or bool(esp.get_flash_encryption_enabled())
+            if security:
+                protected = (protected or security["parsed_flags"]["SECURE_BOOT_EN"] or
+                             security["flash_crypt_cnt"].bit_count() % 2 == 1)
+            block = esp.get_blk_version_major() * 100 + esp.get_blk_version_minor() if self.profile.block_revision else 0
             size = re.fullmatch(r"(\d+)MB", cmds.detect_flash_size(esp) or "")
             return Identity(chip=esp.CHIP_NAME, revision=esp.get_chip_revision(),
-                            block_revision=esp.get_blk_version_major() * 100 + esp.get_blk_version_minor(),
+                            block_revision=block,
                             flash_size=int(size[1]) << 20 if size else 0,
                             mac=bytes(esp.read_mac()).hex(), protected=protected)
 
@@ -217,7 +223,7 @@ class EsptoolFlash:
 
     def write(self, address, data, progress=None):
         data = bytes(data)
-        check_write(address, len(data))
+        check_write(address, len(data), self.profile)
         self._write_flash(address, data, progress)
 
     def restore_boot_sector(self, address, data):
@@ -365,6 +371,8 @@ class Board:
         self._images = {}       # slot -> SlotInfo
         self._changed = set()   # slots written in this session
         self.identity = None
+        self.profile = None     # of the board that is connected
+        self.recognised = False  # its partition table is that of the profile, so it is a gateway and not just the chip
         self.speed = None
         self.reset_done = True  # False while the board is, or may be, in the loader
 
@@ -406,12 +414,13 @@ class Board:
             self.reset_done = untouched
             raise
         found = device.identify()
-        if found.chip != "ESP32-S3" or found.protected or found.flash_size != images.FLASH_SIZE:
-            raise BoardError("wrong_chip", "not an unprotected ESP32-S3 with 16 MB of flash")
+        profile = profiles.detect(found.chip, found.flash_size)
+        if not profile or found.protected:
+            raise BoardError("wrong_chip", "not a known board, or protected by secure boot or flash encryption")
         wanted = self.identity.mac if self.identity else self._bound_mac
         if wanted and found.mac != wanted:
             raise BoardError("different_board", f"another board is connected (...{last4(found.mac)})")
-        self.identity = found
+        self.identity, self.profile = found, profile
         self._report("connect", 1, 1)
         return device
 
@@ -438,6 +447,10 @@ class Board:
 
     # -- reading --
 
+    def _recognise(self, table):
+        self.recognised = hashlib.sha256(table).hexdigest() == self.profile.partition_table_sha256
+        return self.recognised
+
     def _check_boot_area(self, device):
         """Read the boot area. The first time keep it and check the layout, later compare with it."""
         self._report("boot_area", 0, 1)
@@ -445,8 +458,7 @@ class Board:
         if self._boot_area is None:
             if self._save:
                 self._save(self.identity.mac, found)
-            table = found[PARTITION_TABLE_AT:PARTITION_TABLE_AT + PARTITION_TABLE_SIZE]
-            if hashlib.sha256(table).hexdigest() != images.PARTITION_TABLE_SHA256:
+            if not self._recognise(found[PARTITION_TABLE_AT:PARTITION_TABLE_AT + PARTITION_TABLE_SIZE]):
                 raise BoardError("layout", "this board has a different flash layout")
             self._boot_area = found
         elif found != self._boot_area:
@@ -473,17 +485,17 @@ class Board:
         raise BoardError("boot_area_restored", "the boot area changed and was put back")
 
     def _sectors(self, device):
-        return [device.read(a, SECTOR) for a in OTADATA_ADDRESSES]
+        return [device.read(a, SECTOR) for a in self.profile.otadata]
 
     def _slot(self, device, slot):
         """SlotInfo, read once per session unless the slot was written."""
         if slot not in self._images:
             self._report("read_slot", slot, 2)
-            base = SLOT_ADDRESSES[slot]
+            base = self.profile.slots[slot]
             try:
-                size = images.image_size(lambda at, n: device.read(base + at, n))
+                size = images.image_size(lambda at, n: device.read(base + at, n), profile=self.profile)
                 found = images.load(device.read(base, size), self.identity.revision,
-                                    self.identity.block_revision)
+                                    self.identity.block_revision, profile=self.profile)
                 self._images[slot] = SlotInfo(slot, found)
             except images.ImageError as e:
                 self._images[slot] = SlotInfo(slot, None, str(e))
@@ -509,8 +521,8 @@ class Board:
 
     def _write_otadata(self, device, sector, data):
         """Write one sector unless it is right already, and check both."""
-        address = OTADATA_ADDRESSES[sector]
-        check_write(address, len(data))
+        address = self.profile.otadata[sector]
+        check_write(address, len(data), self.profile)
         before = self._sectors(device)
         if before[sector] != data:
             device.write(address, data)
@@ -547,10 +559,19 @@ class Board:
                 self._slot(device, running).image.ncp_version != answered:
             raise BoardError("unrecognised", "the firmware answers, but its slot is not recognised")
 
-    def _begin(self, answered, explicit=True):
+    def _require_profile(self, device, answered, image=None):
+        """The firmware that answered, and the image to be written, must be for the board that is connected."""
+        if (profiles.of_version(answered) or self.profile) is not self.profile:
+            raise BoardError("wrong_firmware", "the firmware that answered is for another board than this one")
+        if image and image.profile is not self.profile:
+            self._recognise(device.read(PARTITION_TABLE_AT, PARTITION_TABLE_SIZE))  # the caller wants to know
+            raise BoardError("wrong_image", "the image is for another board")
+
+    def _begin(self, answered, explicit=True, image=None):
         """Steps 1 to 6 of the specification. Returns the running slot or None. explicit: something will be
-        written."""
+        written. image: the one that will be."""
         def step(device):
+            self._require_profile(device, answered, image)
             self._check_boot_area(device)
             running = self._find_running(device, answered)
             if explicit and answered:
@@ -610,6 +631,7 @@ class Board:
         return Outcome("probed", self._known(), running)
 
     def _begin_probe(self, device, answered):
+        self._require_profile(device, answered)
         self._check_boot_area(device)
         return self._find_running(device, answered)
 
@@ -626,10 +648,10 @@ class Board:
         "not_answering" or "not_healthy".
         """
         try:
-            new = images.check_firmware(data)
+            new = images.check_firmware(data, profile=images.profile_of(data))
         except images.ImageError as e:
             raise BoardError("refused", f"unusable image: {e}") from None
-        running = self._begin(answered)
+        running = self._begin(answered, image=new)
         healthy = running is None or answered is not None and not failed and \
             self._images[running].image.ncp_version == answered
         if not healthy and (heal or rehearse):
@@ -644,15 +666,17 @@ class Board:
         old = self._known()
 
         def step(device):
+            self._require_profile(device, None, new)
             self._check_boot_area(device)
             self._require_safe_target(device, running, target)
             self._report("write", 0, len(data))
             self._changed.add(target)
             self._images.pop(target, None)
-            check_write(SLOT_ADDRESSES[target], len(data))
-            device.write(SLOT_ADDRESSES[target], data, lambda done, total: self._report("write", done, total))
+            address = self.profile.slots[target]
+            check_write(address, len(data), self.profile)
+            device.write(address, data, lambda done, total: self._report("write", done, total))
             self._report("verify", 0, 1)
-            if device.md5(SLOT_ADDRESSES[target], len(data)) != new.md5:
+            if device.md5(address, len(data)) != new.md5:
                 raise LinkError("the slot does not hold what was written")
             self._check_boot_area(device)
             self._report("verify", 1, 1)

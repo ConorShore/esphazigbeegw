@@ -8,6 +8,7 @@ import fwfakes
 import pytest
 from fwfakes import make_flash, make_image
 from gateway_firmware import image, last4, redact
+from gateway_firmware.profile import S3
 
 RCP = make_image("0.2.0")
 
@@ -17,7 +18,7 @@ def manifest(data=RCP, **changes):
     m = {"schema": 1, "project": "esphazigbeegw", "version": version, "prerelease": False,
          "released": "2027-01-10T12:00:00Z", "chip": "esp32s3", "chip_id": 9,
          "board": "waveshare-esp32-s3-lcd-1.28", "flash_size": 16777216, "min_updater_version": "0.1.0",
-         "requires_cable_flash": False, "partition_table_sha256": image.PARTITION_TABLE_SHA256,
+         "requires_cable_flash": False, "partition_table_sha256": S3.partition_table_sha256,
          "application": {"file": f"esphazigbeegw-rcp-{version}.bin", "size": len(data),
                          "sha256": hashlib.sha256(data).hexdigest(), "project_name": "rcp",
                          "elf_sha256": "11" * 32},
@@ -218,7 +219,7 @@ def test_synthetic_partition_table(partition_table_bin):
 
 
 def test_partition_table_constant():
-    assert hashlib.sha256(fwfakes.partition_table()).hexdigest() == image.PARTITION_TABLE_SHA256
+    assert hashlib.sha256(fwfakes.partition_table()).hexdigest() == S3.partition_table_sha256
 
 
 def test_redaction():

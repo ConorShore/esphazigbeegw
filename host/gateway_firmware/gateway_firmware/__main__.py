@@ -11,7 +11,7 @@ import signal
 import sys
 import threading
 
-from . import __version__, feed as feeds, flashproc, image as images, job, last4, redact
+from . import __version__, feed as feeds, flashproc, image as images, job, last4, profile as profiles, redact
 from .service import Service
 from .supervisor import Supervisor
 
@@ -66,8 +66,11 @@ def _state_directory():
 def _read_file(args):
     """(path, Image) of --file after all checks."""
     path = pathlib.Path(args.file).resolve()
-    manifest = images.parse_manifest(pathlib.Path(args.manifest).read_bytes()) if args.manifest else None
-    return path, images.check_firmware(path.read_bytes(), manifest)
+    data, manifest = path.read_bytes(), None
+    if args.manifest:
+        text = pathlib.Path(args.manifest).read_bytes()
+        manifest = images.parse_manifest(text, profile=images.manifest_profile(text))
+    return path, images.check_firmware(data, manifest, profile=None if manifest else images.profile_of(data))
 
 
 def _print_board(guard):
@@ -118,12 +121,13 @@ def _run_job(args, op, source, directory, hardware, clock):
 
 
 def check_command(args):
-    """The release pipeline's check of a manifest and an image: one line, exit status 0 or 1."""
+    """The release pipeline's check of a manifest and an image: one line, exit status 0 or 1. The manifest
+    names the board."""
     try:
         text = pathlib.Path(args.manifest).read_bytes()
-        by_cable = False
+        by_cable, profile = False, images.manifest_profile(text)
         try:
-            manifest = images.parse_manifest(text, args.tag)
+            manifest = images.parse_manifest(text, args.tag, profile=profile)
         except images.ManifestError as e:
             if e.kind != "cable":
                 raise
@@ -131,7 +135,7 @@ def check_command(args):
             by_cable = True
             manifest = images.parse_manifest(json.dumps({
                 **json.loads(text), "requires_cable_flash": False,
-                "partition_table_sha256": images.PARTITION_TABLE_SHA256}), args.tag)
+                "partition_table_sha256": profile.partition_table_sha256}), args.tag, profile=profile)
         if pathlib.Path(args.file).name != manifest.file:
             raise images.ManifestError("invalid", f"the file must be called {manifest.file}")
         image = images.check_firmware(pathlib.Path(args.file).read_bytes(), manifest)
@@ -185,6 +189,7 @@ def _run_service(args, directory):
     logging.info("Zigbee Gateway Firmware %s", __version__)
     store, clock = job.Store(directory), job.Clock()
     feed = feeds.Feed(options["feed_url"], store, directory / "cache", clock,
+                      profile=lambda: profiles.stored(store.get("board")),
                       prereleases=options["include_prereleases"], check_hours=options["check_hours"],
                       http=feeds.LocalRelease(args.release_dir) if args.release_dir else None)
     guard = job.Guard(store, job.Hardware(device, str(directory)), supervisor, clock=clock)
