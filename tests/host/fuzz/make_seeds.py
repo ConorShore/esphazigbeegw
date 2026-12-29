@@ -184,11 +184,17 @@ def sdr_radio():
 
     def usual(answer, body=3):
         return bytes((0x15, answer, 0x71, body))
+
+    def pile(count):  # frames for everybody, 1 ms apart, while the host does not fetch them
+        return b"".join(bytes((0x12, 40 + 62 * k, 6)) + b"\x41\x88" + bytes((k,)) + b"\x62\x10\xff\xff\0\0\0\0" for k in range(count))
     on = b"\x1b"
     every = b"".join(bytes((3, what, 0x50 + what, 2)) for what in range(8))  # one of each kind that plausible() makes
     seeds = {
         "receive": start() + every,
         "receive-others": start() + bytes((3, 8, 1, 2, 3, 16, 2, 2, 3, 0x18, 3, 2)),
+        "receive-queue-full": start() + (pile(4) + b"\x4f") * 5 + every,
+        "receive-queue-full-no-ack": start() + (pile(4) + b"\x4f") * 4 + bytes((0x12, 40, 6)) + b"\x61\x88\x77\x62\x10" +
+        bytes(6) + b"\x2f" + every,
         "receive-longest": start() + bytes((3, 0, 1, 127, 3, 1, 2, 127)),
         "receive-cycle-counter-wraps": start(5, 3000) + every,
         "receive-microseconds-wrap": start(6, 3000) + every,
