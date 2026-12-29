@@ -544,7 +544,7 @@ uint32_t cost_demod_feed(zb_demod_t *d, const uint32_t *w, uint32_t n, uint32_t 
         mock_spend(m * s.demod_cost);
         const uint32_t used = zb_demod_feed(d, w + k, m, first + k);
         k += used;
-        if (used < m)
+        if (used < m || sdr_rt_frame_ended()) /* the end of a frame may be the last sample of a piece */
             return k;
     }
     return n;
@@ -873,8 +873,9 @@ static void still_works(void)
     s.gain = GAIN;
     s.noise = 4;
     s.carrier = 0;
-    memset(s.air, 0, sizeof s.air);
+    s.answer = 0;
     enable(false);
+    memset(s.air, 0, sizeof s.air); /* afterwards: the frame that was on its way may have been answered */
     run_us(200);
     FUZZ_CHECK(s.under_way == 0); /* all reported */
     s.cfg.rx_on = true;
