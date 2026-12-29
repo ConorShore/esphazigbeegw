@@ -14,6 +14,10 @@ Two sessions on the same day. The console output of the first was not saved; its
 the screen. The second ("Later the same day", below) was logged: [`logs/m15/`](logs/m15/), with the lines
 about other networks' frames removed.
 
+**Added on 2026-12-29:** the ESP32-S3 boards of the second day are of the type ESP32-S3-DevKit N16R8, not the Waveshare
+ESP32-S3-LCD-1.28. The receiver is the one whose hardware address ends in 36bc. S3 figures quoted from M4a and M4b are from the
+Waveshare board.
+
 ## Verdict
 
 - **Reception works, continuously.** The capture engine runs as an endless ring at 16 MS/s, and its two

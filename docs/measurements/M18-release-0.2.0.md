@@ -1,5 +1,8 @@
 # M18: release 0.2.0 on a spare board (2026-12-29)
 
+**Corrected on 2026-12-29:** this note first called the board under test a Waveshare ESP32-S3-LCD-1.28. It is an ESP32-S3-DevKit N16R8, and so is
+the peer. The results are unchanged. They show that the released image, unmodified, runs on a board other than the Waveshare one.
+
 ## Summary
 
 - **The first full release, 0.2.0, was installed on a spare board with the command line update tool**, from the files of the GitHub release and
@@ -27,9 +30,12 @@
 
 ## Setup
 
-- Board under test: a spare Waveshare ESP32-S3-LCD-1.28 (hardware address ending in 668c) on a USB port of a Mac, with firmware 0.2.0-dev at the
-  start.
-- Peer: a second ESP32-S3 board (address ending in 36bc) with firmware 0.2.0-dev.
+- Board under test: an ESP32-S3-DevKit N16R8 (hardware address ending in 668c) on a USB port of a Mac, with firmware 0.2.0-dev at
+  the start.
+- Peer: a second ESP32-S3-DevKit N16R8 (address ending in 36bc) with firmware 0.2.0-dev.
+- Both boards: ESP32-S3 (QFN56) revision v0.2, 40 MHz crystal, 8 MB embedded PSRAM (the firmware does not use it), 16 MB quad flash at 3.3 V
+  (manufacturer 68, device 4018), a USB-UART bridge of the CH343 family (`1A86:55D3`). The tool entered the loader through the bridge's DTR and
+  RTS lines; no button was pressed.
 - Tool: `python -m gateway_firmware update` with `--manifest`, on the downloaded files.
 - Not recorded: the distance between the boards, the commit of the two 0.2.0-dev builds, and how the frames were sent and counted. No log is in
   the repository.

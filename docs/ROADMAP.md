@@ -11,7 +11,7 @@ What exists today: [Status and known limits](STATUS.md). How the project got her
 |---|---|---|
 | 1 | [A blank board is flashed from Home Assistant](#1-a-blank-board-is-flashed-from-home-assistant) | Teach the update app to write a factory package |
 | 2 | [ZHA without the Ziggurat app](#2-zha-without-the-ziggurat-app) | Find out whether a Zigbee stack fits on the chip |
-| 3 | [Other boards and other chips](#3-other-boards-and-other-chips) | A second ESP32-S3 board |
+| 3 | [Other boards and other chips](#3-other-boards-and-other-chips) | The firmware runs on a generic board, the ESP32-S3-DevKit N16R8: [what a board needs](HOME-ASSISTANT.md#supported-boards-and-minimum-requirements). Open: a Zigbee device and Home Assistant with one |
 | 4 | [MISRA and coding rules](#4-misra-and-coding-rules) | Measure how far the code is from the rules today |
 | 5 | [Static analysis](#5-static-analysis) | In the pipeline since 2026-12-27, and a new finding fails its check: [M11](measurements/M11-static-analysis.md). Open: whether that check is required for a merge |
 | 6 | [Security fuzzing](#6-security-fuzzing) | Reached on 2026-12-29: eight C targets and the update app, short on every pull request that touches them and an hour each night: [M12](measurements/M12-fuzzing.md). Open: a green run by the schedule |
@@ -91,14 +91,18 @@ is in place.
 
 **Goal.** Know which hardware can run this, and support what can.
 
-**Today.** One board, the Waveshare ESP32-S3-LCD-1.28. The release checks, the update app and the documentation all name it.
+**Today.** The Waveshare ESP32-S3-LCD-1.28 is the board tested with Home Assistant, and the release files and the update app carry its name.
+The same files run unchanged on two boards of the type ESP32-S3-DevKit N16R8. The
+[minimum requirements](HOME-ASSISTANT.md#supported-boards-and-minimum-requirements) are written down.
 
-**Other ESP32-S3 boards.** Probably the small step. What differs between boards:
+**Other ESP32-S3 boards.** A small step, as far as it has been taken: nothing had to change for boards with the same flash size and the same
+kind of bridge. What differs between boards:
 
 - the serial route: a USB-UART bridge on UART0 as here, another bridge chip, or the S3's own USB port. The firmware uses UART0; the
   native USB port would need a second transport;
 - how reset and boot mode are reached from the host, which the update app depends on;
-- flash size (the partition table assumes 16 MB) and whether there is PSRAM;
+- flash size. The image and the update app are made for 16 MB; the partition table itself ends at about 6.1 MB. PSRAM is not used, but a
+  board without it has not been tried;
 - the antenna and the RF path, so every radio measurement has to be repeated per board.
 
 **Other chips.** Three groups:
@@ -113,7 +117,8 @@ is in place.
 
 | Chip | Board | State | Reason |
 |---|---|---|---|
-| ESP32-S3 | Waveshare ESP32-S3-LCD-1.28 | Works | The supported board |
+| ESP32-S3 | Waveshare ESP32-S3-LCD-1.28 | Works | The board tested with Home Assistant |
+| ESP32-S3 (revision v0.2) | ESP32-S3-DevKit N16R8 (two boards), 16 MB flash, 8 MB PSRAM, CH343-family bridge | Released firmware runs unchanged on the bench | Updated with the command line tool without pressing a button; 20 of 20 frames each way between the two ([M18](measurements/M18-release-0.2.0.md)); the timing of acknowledgements was measured on one ([M13](measurements/M13-compiler-warnings.md#on-a-board-2026-12-28)). Not tested: a Zigbee device, a Home Assistant machine, an update from the card, range |
 | ESP32 (ESP32-D0WD-V3) | ESP32-DevKitC-V4, ESP32-WROOM-32E | Gateway firmware runs on the bench; one device paired through Zigbee2MQTT | Continuous capture works with two 32 KiB memory halves in place of the S3's three banks. A playback engine answers where the S3's layout predicts it, but no vendor code uses it, and nothing it plays was received by a second board, nor in a loop on the chip itself, although the transmit chain works. It sends frames another way: the processor steps the vendor's tone generator once per chip, and acknowledgements start 192 us after the frame end. The receive loop needs 87 % of its time budget and falls behind; 68 % with a cheaper demodulator setting. The radio driver is S3 only, so this chip needs its own. 4 MB flash needs its own partition table and release file. [Research](research/09-esp32-wroom-32e.md), [measurements](measurements/M15-esp32-bringup.md), [the RCP firmware on it](measurements/M16-esp32-rcp.md), [design and open decisions](research/10-esp32-port-design.md) |
 | ESP32-S2, C2, C3, C5, C6, C61, H2, S31 | – | Not tried | The upstream capture project lists them as supported for receive, and their vendor libraries have the playback routine |
 
@@ -122,7 +127,9 @@ is in place.
 1. Move everything board-specific into one place: pins, flash size, board name, USB identifiers. Today it is spread over the firmware
    configuration, the release checks and the app.
 2. Bring up a second ESP32-S3 board, repeat [M1](measurements/M1-bringup.md) and [M4b](measurements/M4b-rcp-on-air.md) on it, and write
-   down what had to change.
+   down what had to change. **Partly answered** (2026-12-29): on two ESP32-S3-DevKit N16R8 boards nothing had to change to start, to
+   update and to exchange frames. M1 and M4b as a whole have not been repeated on them, no Zigbee device has joined one, and none has been plugged into a
+   Home Assistant machine. A board with another bridge, another flash size or no PSRAM is still to be tried.
 3. Give releases one firmware file per board, and let the manifest and the app tell them apart.
 4. For other chips: a research note from the radio driver's source first, then a bring-up on the most promising one.
 

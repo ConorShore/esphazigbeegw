@@ -7,9 +7,13 @@ It is experimental, like the gateway itself. The one-minute figure is an estimat
 
 ## Before you start
 
-- The board is a Waveshare ESP32-S3-LCD-1.28 or an ESP32-DevKitC-V4 with 4 MB of flash, and already runs firmware from
+- The board is a Waveshare ESP32-S3-LCD-1.28, another ESP32-S3 board that meets the
+  [minimum requirements](https://github.com/ConorShore/esphazigbeegw/blob/main/docs/HOME-ASSISTANT.md#supported-boards-and-minimum-requirements)
+  (among them exactly 16 MB of flash, and a USB-UART bridge whose DTR and RTS lines reset the chip), or an ESP32-DevKitC-V4 with 4 MB of
+  flash. The app shows every ESP32-S3 board as the Waveshare one. Of the others only the ESP32-S3-DevKit N16R8 has been tried, updated from a
+  Mac with the command line, not yet through Home Assistant. The board already runs firmware from
   [this project](https://github.com/ConorShore/esphazigbeegw). The first installation needs a cable and a computer.
-  The app finds out by itself which of the two it is, and until then takes it for the first one. It has updated a real ESP32-DevKitC-V4 only from a Mac,
+  The app finds out by itself which of the two chips it is, and until then takes it for the first one. It has updated a real ESP32-DevKitC-V4 only from a Mac,
   with its command line ([M17](https://github.com/ConorShore/esphazigbeegw/blob/main/docs/measurements/M17-esp32-update.md)), not yet through Home Assistant,
   and it offers firmware for that board only if a release contains some.
 - The board is plugged into the Home Assistant machine and is used by the **Ziggurat Zigbee Server** app through its `device`

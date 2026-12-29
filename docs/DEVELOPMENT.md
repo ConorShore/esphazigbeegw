@@ -20,8 +20,9 @@ Contents: [1 Host](#1-what-you-need) · [2 Toolchain](#2-install-the-toolchain) 
 
 ## 1. What you need
 
-- A Waveshare ESP32-S3-LCD-1.28 (ESP32-S3R2, 16 MB flash, CH343P USB-UART bridge). It is the only board this has run
-  on. Other ESP32-S3 boards are untested.
+- An ESP32-S3 board with 16 MB of flash and a USB-UART bridge on UART0. This has run on the Waveshare ESP32-S3-LCD-1.28
+  (ESP32-S3R2, CH343P bridge) and on two ESP32-S3-DevKit N16R8 boards with a bridge of the same family. What a board needs, and what was
+  tested on which: [minimum requirements](HOME-ASSISTANT.md#supported-boards-and-minimum-requirements).
 - A computer to build on:
 
 | Host | State |
@@ -416,7 +417,7 @@ Results go in [`docs/measurements/`](measurements), one document per milestone o
 | [M15](measurements/M15-esp32-bringup.md) | the original ESP32: capture engine, continuous receive, demodulator cost, and transmit tests in which nothing played was received |
 | [M16](measurements/M16-esp32-rcp.md) | the RCP firmware on the original ESP32 against an ESP32-S3 as peer: frames, acknowledgements, timing, spectrum |
 | [M17](measurements/M17-esp32-update.md) | the update app on the original ESP32, from a Mac |
-| [M18](measurements/M18-release-0.2.0.md) | release 0.2.0 on a spare board: installed with the update tool, frames in both directions |
+| [M18](measurements/M18-release-0.2.0.md) | release 0.2.0 on an ESP32-S3-DevKit N16R8: installed with the update tool, frames in both directions |
 
 Before committing logs, remove network keys, hardware addresses, LAN addresses and other people's traffic.
 
@@ -585,7 +586,9 @@ overwritten. [`release_assets.py`](../scripts/ci/release_assets.py) is the one p
 | `esphazigbeegw-<v>.elf.gz`, `sdkconfig`, `LICENSE`, `THIRD-PARTY-NOTICES.txt`, `SHA256SUMS` | for crash decoding, licence compliance and verification |
 
 **More than one board.** One tag and one version cover all targets. The table `TARGETS` in `release_assets.py` lists them. The names above
-belong to the Waveshare ESP32-S3-LCD-1.28 and never change, because installed apps fetch `esphazigbeegw-manifest.json`. Every other target
+belong to the Waveshare ESP32-S3-LCD-1.28 and never change, because installed apps fetch `esphazigbeegw-manifest.json`.
+Generic ESP32-S3 boards that meet the [minimum requirements](HOME-ASSISTANT.md#supported-boards-and-minimum-requirements) use the same
+files. Every other target
 adds files of its own, with the board in the name. For the ESP32-DevKitC-V4 (`firmware/rcp_esp32`):
 
 | File | Content |

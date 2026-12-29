@@ -378,6 +378,9 @@ A Release build of the bench (`-O3`) had shown one `-Wnonnull` in the simulator'
 
 ## On a board (2026-12-28)
 
+**Added on 2026-12-29:** the board of this section is an ESP32-S3-DevKit N16R8, not a Waveshare ESP32-S3-LCD-1.28. Two such boards
+were in use; which of them this was is not recorded.
+
 The two warnings that waited. First receive only; then, with the owner's agreement, the ACK self-test, which transmits.
 
 ### Summary
