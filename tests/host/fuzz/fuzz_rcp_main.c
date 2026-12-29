@@ -216,6 +216,7 @@ void esp_restart(void)
 {
     if (c.up && !c.platform) { /* only the watch over core 1 does that */
         FUZZ_CHECK(c.stuck);
+        spinel_rcp_get_config(&rcp, &f.before); /* a command in this very pass counts */
         start_again(ESP_RST_SW, RCP_RESET_WATCHDOG, true);
     }
     f.rtc_good = false;
