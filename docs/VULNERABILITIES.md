@@ -22,17 +22,24 @@ only, not at releases. Both are repository settings and on since 2026-12-27, as 
 vulnerability reporting, which lets somebody report a flaw in this project without a public issue. Alerts are under "Security" on GitHub.
 
 The daily run builds the firmware and the app's image from `main`, makes their [bills of materials](DEVELOPMENT.md#bills-of-materials) and compares
-them with the databases, and with them the lists of the latest firmware release, whose parts stay the same while new reports appear. For a
-release made before there were lists it compares ESP-IDF and radio driver in the manifest with `main`, and fails if they differ.
+them with the databases, and with them the lists of the latest firmware release, whose parts stay the same while new reports appear. The latest
+is the newest one, also if it is a pre-release. Releases carry lists since 0.2.0-rc.2, so the run takes the release's own. For an older release
+it would compare ESP-IDF and radio driver in the manifest with `main`, and fail if they differ.
+
+The same comparison, made by hand on 2026-12-29 with the lists of release 0.2.0: nothing to act on in the firmware or in the update app
+(0.1.3), and 60 findings in the rest of the base image. The daily run itself has not run since that release.
 
 ## What needs action
 
 | Finding in | Result |
 |---|---|
 | the firmware, of `main` or of the latest release; any severity | the run fails |
-| a package that the update app pins; any severity | the run fails |
-| the app's base image, in Python or a library that the app's program loads; high, critical or unrated | the run fails |
-| anything else in the base image | listed in the summary. The program does not load it, or the severity is lower. Alpine's packages can be raised in the app's `Dockerfile`; the rest only Home Assistant can correct |
+| a package that the update app pins, on `main` or in the lists of the latest release; any severity | the run fails |
+| the app's base image on `main`, in Python or a library that the app's program loads; high, critical or unrated | the run fails |
+| anything else in the base image, and all of the base image in the lists of the latest release | listed in the summary. The program does not load it, or the severity is lower. Alpine's packages can be raised in the app's `Dockerfile`; the rest only Home Assistant can correct |
+
+A finding in a pinned package of the *release's* list goes away only with the next firmware release, or with an entry in `reviewed.json`, also
+if `main` is corrected. Users do not get the app from the firmware release: Home Assistant builds it from `main`.
 
 The result is in the summary of the run. GitHub sends an e-mail about a failed scheduled run to whoever last changed the schedule in the
 workflow file, if that account's notifications for Actions are on. No pull request fails because of a finding: only one that changes this check

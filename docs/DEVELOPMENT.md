@@ -99,7 +99,7 @@ A firmware binary therefore contains GPL and AGPL code. Do not commit the fetche
 ```
 
 `firmware/rcp/sdkconfig.defaults` selects the target and options. `sdkconfig` is generated and gitignored: if the defaults
-change, delete it and build again. The version of a build is `0.2.0-dev` unless you pass `-DPROJECT_VER=...` (section 15). Main options of this project (`idf.py menuconfig`):
+change, delete it and build again. The version of a build is `0.3.0-dev` unless you pass `-DPROJECT_VER=...` (section 15). Main options of this project (`idf.py menuconfig`):
 
 | Option | Default | Meaning |
 |---|---|---|
@@ -415,6 +415,8 @@ Results go in [`docs/measurements/`](measurements), one document per milestone o
 | [M14](measurements/M14-coverage.md) | which lines and branches of the C code and of the update app the tests reach |
 | [M15](measurements/M15-esp32-bringup.md) | the original ESP32: capture engine, continuous receive, demodulator cost, and transmit tests in which nothing played was received |
 | [M16](measurements/M16-esp32-rcp.md) | the RCP firmware on the original ESP32 against an ESP32-S3 as peer: frames, acknowledgements, timing, spectrum |
+| [M17](measurements/M17-esp32-update.md) | the update app on the original ESP32, from a Mac |
+| [M18](measurements/M18-release-0.2.0.md) | release 0.2.0 on a spare board: installed with the update tool, frames in both directions |
 
 Before committing logs, remove network keys, hardware addresses, LAN addresses and other people's traffic.
 
@@ -565,8 +567,8 @@ apart), `repository.yaml` or the job itself changes. It takes about three minute
 Home Assistant app shows (at most 160 characters), the rest becomes "what changed" in the release notes.
 
 ```sh
-git tag -a fw-v0.2.0 -m "One line that says what this release is" -m "What changed, in as many lines as it needs."
-git push origin fw-v0.2.0
+git tag -a fw-v0.3.0 -m "One line that says what this release is" -m "What changed, in as many lines as it needs."
+git push origin fw-v0.3.0
 ```
 
 The workflow builds every released target, today `firmware/rcp` alone, with that version in the pinned ESP-IDF image, without a compiler cache, creates a draft
@@ -614,7 +616,7 @@ It refuses to release if
 ESP-IDF installs, whose pyserial is the only package it needs: keep the app's other dependencies out of what `check` imports.
 
 **Try it first.** A manual run of the workflow, a pull request that touches the release pipeline or the app's Python package, or
-`. scripts/env.sh && scripts/ci/release-build.sh --all-targets 0.2.0-dry.1` on your machine is a dry run: the same build, files and checks,
+`. scripts/env.sh && scripts/ci/release-build.sh --all-targets 0.3.0-dry.1` on your machine is a dry run: the same build, files and checks,
 with the result in the job summary (locally in `build/release`), and nothing published. Without `--all-targets` a local dry run makes only the files a release would contain. Your machine makes the bill of materials of the
 update app for its own architecture only, with `scripts/ci/app-image.sh`; a local dry run says which one it goes without.
 
@@ -622,7 +624,7 @@ update app for its own architecture only, with `scripts/ci/app-image.sh`; a loca
 
 [`scripts/ci/sbom/sbom.py`](../scripts/ci/sbom/sbom.py) writes what a build is made of, as CycloneDX 1.6 JSON. The firmware job makes the
 list of `rcp`, the app image job one for each architecture; both upload them (`sbom-firmware`, `sbom-update-app-<arch>`), and a release
-attaches them. Locally they come with the same two scripts:
+attaches them, for the first time 0.2.0-rc.2 and 0.2.0. Locally they come with the same two scripts:
 
 ```sh
 . scripts/env.sh && scripts/ci/firmware-build.sh rcp     # build/ci-report/firmware/rcp/esphazigbeegw-rcp.cdx.json
@@ -730,9 +732,10 @@ logs name their versions.
 its [DOCS.md](../host/gateway_firmware/DOCS.md). `board.py` is the only module that writes flash. It accepts only the two application slots and the two
 `otadata` sectors. The one exception puts back the boot loader and partition table read in the same session, should they have changed.
 
-**State (2026-12-26):** the command line tool and the app's service have updated a spare board from macOS, the service also from a test
+**State (2026-12-29):** the command line tool and the app's service have updated a spare board from macOS, the service also from a test
 Home Assistant with a simulated Supervisor. Installed on a Home Assistant host, the app has made one update, to the pre-release
-0.2.0-rc.1 ([M10](measurements/M10-firmware-update.md)). Continuous integration installs the app in a real Home Assistant
+0.2.0-rc.1 ([M10](measurements/M10-firmware-update.md)). The command line tool installed the first full release, 0.2.0, on a spare board
+([M18](measurements/M18-release-0.2.0.md)); through Home Assistant that has not been done. Continuous integration installs the app in a real Home Assistant
 without a board ([section 15](#the-app-in-a-real-home-assistant)). No cable-pull or power-loss test was made, and one rare fault of a running firmware cannot be repaired
 by the app (M10, "Still open").
 
@@ -783,7 +786,8 @@ How a release is made, and what it contains: [Firmware releases](#firmware-relea
 1. Run the tests of section 9 and, after a change to the radio, the checks of section 11.
 2. Publish a pre-release first and install it on a spare board. The app offers it only with `include_prereleases` on. Publish the final
    version once it has worked there.
-3. Afterwards, set the default `PROJECT_VER` in `firmware/rcp/CMakeLists.txt` to the next `-dev` version.
+3. Afterwards, set the default `PROJECT_VER` in `firmware/rcp/CMakeLists.txt` and `firmware/rcp_esp32/CMakeLists.txt` to the next `-dev` version, and
+   the version of a dry run in `release.yml` and in section 15.
 
 Whoever controls the GitHub account can install firmware on every gateway that follows it. Use two-factor login and immutable releases.
 
