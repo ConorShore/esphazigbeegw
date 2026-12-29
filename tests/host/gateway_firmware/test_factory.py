@@ -135,7 +135,7 @@ def test_archives_packed_strangely():
 
 
 def test_files_that_overlap():
-    """Found by the fuzz test: zipfile only gives a warning."""
+    """Found by the fuzz test: zipfile refuses them, too, but gives a Python warning before."""
     good = packed(method=zipfile.ZIP_STORED)
     first = good.index(b"PK\1\2")
     second = good.index(b"PK\1\2", first + 1)
@@ -229,6 +229,8 @@ def test_only_the_newest_release_counts(s):
         with pytest.raises(image.ManifestError) as e:
             s.feed.factory(S3)
         assert e.value.kind == kind
+        # The manifest is enough to refuse it: nothing else was fetched
+        assert not [r for r in s.github.requests if "factory" in r or SUMS in r]
     s.github.releases.pop()
     add_to_github(s.github, "0.3.0-rc.1")
     s.github.releases[-1]["draft"] = True
@@ -242,6 +244,19 @@ def test_no_release_for_the_board(s):
     with pytest.raises(image.ManifestError) as e:
         s.feed.factory(ESP32)
     assert e.value.kind == "no_release"
+
+
+@pytest.mark.parametrize("name", [MANIFEST, SUMS, ARCHIVE])
+def test_a_file_that_is_not_the_one_github_lists(s, name):
+    """The files fit together, and only GitHub's digest says that one of them is another."""
+    asset = next(a for a in s.github.releases[-1]["assets"] if a["name"] == name)
+    good = asset["digest"]
+    asset["digest"] = "sha256:" + "0" * 64
+    with pytest.raises(image.ImageError, match="GitHub's digest") as e:
+        s.feed.factory(S3)
+    assert e.value.kind == "damaged" and not (s.folder / "cache").exists()
+    asset["digest"] = good.upper().replace("SHA256", "sha256")
+    assert s.feed.factory(S3).package == package()
 
 
 @pytest.mark.parametrize("name", [MANIFEST, SUMS, ARCHIVE])

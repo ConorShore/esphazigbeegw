@@ -110,6 +110,7 @@ def test_blank_board(world):
     w = world()
     assert re.fullmatch(DONE, w.run())
     assert installed(w.board) and len(w.board.new_requests) == 1 and not w.board.requests
+    assert w.board.new_timeouts == [newjob.NEW_LIMIT]
     assert w.store.get("board") == {"hwaddr": HWADDR, "mac": MAC} and w.store.get("previous") is None
     assert w.store.get("reading")["version"] == "0.2.0"
     assert w.store.stages == ["preparing", "preparing", "asking", "examining", "erasing", "testing", "starting",
@@ -143,7 +144,7 @@ def test_every_text_is_complete(world):
                "what": newjob.describe({"kind": "other", "name": "n" * 24, "version": "v" * 24}),
                "op": "new", "zigbee": "off"}
     w = world()
-    w.guard._pending = newjob.Pending("t", MAC, "f", "1", w.clock.monotonic() + 9, "c")
+    w.guard._pending = newjob.Pending("t", MAC, "f", "1", w.clock.monotonic() + 9, w.board.connection())
     for kind in newjob._TEXTS:
         w.store.update(result={**longest, "kind": kind})
         text = w.guard.result_text
@@ -208,6 +209,9 @@ def test_wrong_usb_device_is_not_touched(world):
     w.board.usb = "1cf1:0030"
     refused(w, "has another USB bridge. It was not touched")
     assert not w.board.bauds and not w.board.resets and not w.board.new_requests
+    refused(w, "has another USB bridge", source=lambda _progress: pytest.fail("downloaded"))
+    refused(w, "has another USB bridge", examine=True)
+    assert not w.board.bauds and not w.board.resets and not w.board.new_requests
     w.board.usb = ""  # cannot be told: the chip still has to fit
     assert re.fullmatch(DONE, w.run())
 
@@ -217,6 +221,9 @@ def test_held_by_another_program(world):
     w.board.busy_until = w.clock.now + 1e6
     refused(w, "another program is using the board")
     assert not w.board.resets
+    refused(w, "another program is using the board", source=lambda _progress: pytest.fail("downloaded"))
+    refused(w, "another program is using the board", examine=True)
+    assert not w.board.resets and not w.board.new_requests
     w = world()  # it comes while the board is being asked
     w.board.link_errors = [port.PortBusy(16, "busy")] * 100
     refused(w, "another program is using the board")
@@ -231,6 +238,8 @@ def test_the_zigbee_app_uses_the_device(world, connects):
     w = world(state="started")
     w.supervisor.connects = connects
     refused(w, "the Zigbee app uses this device. Stop it first")
+    refused(w, "the Zigbee app uses this device. Stop it first", source=lambda _progress: pytest.fail("downloaded"))
+    refused(w, "the Zigbee app uses this device. Stop it first", examine=True)
     assert not w.board.bauds and not w.board.resets
 
 
@@ -241,6 +250,20 @@ def test_the_zigbee_app_is_started_during_the_download(world):
         w.supervisor.set("started")
         return w.source(progress)
     refused(w, "the Zigbee app uses this device", source=source)
+
+
+def test_the_zigbee_app_is_started_while_the_board_is_asked(world, monkeypatch):
+    """It has the port then. The other jobs would stop it."""
+    w = world(state="stopped")
+    first_answer = w.guard._first_answer
+
+    def asking():
+        w.supervisor.connects = 0
+        w.supervisor.set("started")
+        return first_answer()
+    monkeypatch.setattr(w.guard, "_first_answer", asking)
+    refused(w, "another program is using the board")
+    assert w.supervisor.calls == [] and w.supervisor.state == "started" and not w.board.new_requests
 
 
 @pytest.mark.parametrize("options", [{"device": "/dev/other"}, {"network_address": "host:1"}, {"device": None}])
@@ -333,7 +356,7 @@ def test_a_confirmation_ends(world):
         token = w.token
         assert w.guard.may_erase(token)
         spoil()
-        assert not w.guard.may_erase(token)
+        assert w.guard.pending is None and not w.guard.may_erase(token)
         asked = w.run(token)  # asks once more instead
         assert "To go on, press" in asked and w.unchanged() and w.token != token
     w.clock.sleep(newjob.CONFIRM_TIME)
@@ -443,8 +466,9 @@ def test_a_session_that_dies_after_the_beginning(world, contents, stage):
         w.run()
         token = w.token
     w.board.new_fail = [("died", stage)]
+    w.store.update(previous={"version": "0.0.9"}, reading={"version": "0.1.0", "at": 0, "connection": "c"})
     assert w.run(token) == UNFINISHED
-    assert w.store.get("reading") is None
+    assert w.store.get("reading") is None and w.store.get("previous") is None
     again(w)
 
 
@@ -467,6 +491,9 @@ def test_told_to_stop(world):
     w = world()
     w.board.new_fail = [("cancel", "write")]
     assert re.fullmatch(DONE, w.run()) and installed(w.board)
+    w = world(faults={"0.2.0": "mute"})  # there is little time for the test then, but it is not given up
+    w.board.new_fail = [("cancel", "write")]
+    assert "0.2.0 was written, but could not be checked" in w.run()
 
 
 def test_told_to_stop_and_out_of_time(world):
@@ -542,12 +569,56 @@ def test_hardware(monkeypatch, tmp_path):
     h = newjob.Hardware("/dev/x", str(tmp_path))
     h.flash_new({"op": "new"}, timeout=5)
     assert seen == {"request": {"port": "/dev/x", "op": "new"}, "timeout": 5, "command": list(newproc.COMMAND)}
+    seen.clear()
     h.flash({"op": "probe"})
-    assert "command" not in {k for k, v in seen.items() if k == "command" and v != list(newproc.COMMAND)}
+    assert seen["request"]["op"] == "probe" and "command" not in seen  # that of the updates
     assert h.usb_id() == ""
+
+
+def usb_tree(top, name, ids, inner):
+    """What /sys looks like for a serial port behind a USB hub, with the kernel's links. inner: the folder of the port below
+    the USB interface, which only the drivers of ttyUSB devices make. Not copied from a machine: after the kernel's sources
+    and pyserial's list_ports_linux.py."""
+    hub = top / "devices/pci0000:00/usb1/1-1"
+    device = hub / "1-1.2"
+    port = device / "1-1.2:1.0" / inner
+    tty = port / "tty" / name
+    tty.mkdir(parents=True)
+    for folder, vendor, product, number in ((hub.parent, "1d6b", "0002", "1"), (hub, "2109", "3431", "2"),
+                                            (device, *ids, "7")):
+        for file, text in (("idVendor", vendor), ("idProduct", product), ("devnum", number)):
+            (folder / file).write_text(text + "\n")
+    (tty / "device").symlink_to(port)
+    (top / "dev/char").mkdir(parents=True)
+    (top / "dev/char/166:0").symlink_to(tty)
+    return top / "dev/char"
+
+
+@pytest.mark.parametrize("name, ids, inner", [
+    ("ttyACM0", ("1A86", "55d3"), ""), ("ttyACM0", ("1a86", "55d4"), ""), ("ttyUSB0", ("10c4", "ea60"), "ttyUSB0"),
+    ("ttyUSB0", ("0403", "6001"), "ttyUSB0"), ("ttyUSB0", ("1a86", "7523"), "ttyUSB0")])
+def test_the_usb_device_behind_a_port(monkeypatch, tmp_path, name, ids, inner):
     monkeypatch.setattr(newjob.serial_port, "device_number", lambda path: (166, 0))
-    monkeypatch.setattr(newjob.pathlib.Path, "read_text", lambda self: {"idVendor": "1A86\n", "idProduct": "55d3\n"}[self.name])
-    assert h.usb_id() == "1a86:55d3" == S3.usb
+    h = newjob.Hardware(str(tmp_path))  # any path that exists
+    h.sysfs = usb_tree(tmp_path, name, ids, inner)
+    assert h.usb_id() == ":".join(ids).lower()
+    assert (h.usb_id() == S3.usb) == (ids[1] == "55d3")
+    assert h.connection() == "166:0 7"
+    (tmp_path / "devices/pci0000:00/usb1/1-1/1-1.2/devnum").write_text("8\n")  # plugged in again
+    assert h.connection() == "166:0 8"
+
+
+def test_a_port_that_is_not_usb(monkeypatch, tmp_path):
+    monkeypatch.setattr(newjob.serial_port, "device_number", lambda path: (4, 64))
+    h = newjob.Hardware(str(tmp_path))
+    h.sysfs = tmp_path / "dev/char"
+    assert h.usb_id() == "" and h.connection().startswith("4:64 inode ")  # no such folder, as on macOS
+    tty = tmp_path / "devices/platform/serial/tty/ttyS0"
+    tty.mkdir(parents=True)
+    (tty / "device").symlink_to(tty.parents[1])
+    h.sysfs.mkdir(parents=True)
+    (h.sysfs / "4:64").symlink_to(tty)
+    assert h.usb_id() == "" and h.connection().startswith("4:64 inode ")
 
 
 # ---- the service -----------------------------------------------------------------------------------------------------------------
@@ -648,6 +719,23 @@ def test_the_button_that_erases_goes_away(app):
     a.new_process()  # a restart of the app starts nothing and forgets the question
     a.steps(5)
     assert a.client.last(ERASE) == "" and not a.guard.busy and a.board.flash_data == a.start
+
+
+def test_the_button_that_erases_goes_away_with_the_board(app):
+    a = app("other")
+    a.press(INSTALL)
+    old = a.client.last(ERASE)
+    a.board.number += 1  # unplugged and plugged in between two looks
+    a.steps(2)
+    assert a.client.last(ERASE) == "" and "and then the button that appears" in a.status
+    a.client.receive(old["command_topic"], old["payload_press"])
+    a.steps(2)
+    assert not a.guard.busy and a.board.flash_data == a.start
+    a.press(INSTALL)
+    assert a.client.last(ERASE)["payload_press"] != old["payload_press"]
+    a.board.plugged = False
+    a.steps(2)
+    assert a.client.last(ERASE) == ""
 
 
 def test_nothing_without_the_option(app):
@@ -765,7 +853,12 @@ def test_command_stopped_at_every_stage(run, monkeypatch, stage):
     with pytest.raises(Death):
         run(board, "new", "--stop-at", stage)
     status, out = run(board, "info")
-    assert "Earlier job: " in out
+    if stage in ("preparing", "asking", "examining", "connect", "examine"):
+        assert "Earlier job: " + STOPPED in out and board.flash_data == flash_with("blank")
+    elif stage in ("testing", "starting"):
+        assert re.search("Earlier job: " + DONE, out) and installed(board)
+    else:
+        assert "Earlier job: " + UNFINISHED in out and not installed(board)
     if installed(board):
         assert status == 0
     else:

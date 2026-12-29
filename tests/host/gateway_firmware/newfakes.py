@@ -163,7 +163,7 @@ class NewFakeBoard(FakeBoard):
     def __init__(self, flash, clock, supervisor=None, **options):
         super().__init__(flash, clock, supervisor, **options)
         self.usb, self.new_requests, self.new_fail, self.devices = "1a86:55d3", [], [], []
-        self.identity = None
+        self.identity, self.new_timeouts = None, []
         self.slot = rom_boot(self.flash_data)
 
     def restart(self):
@@ -175,6 +175,7 @@ class NewFakeBoard(FakeBoard):
     def flash_new(self, request, *, on_progress, on_switch, on_log, cancel, time_left, timeout):
         self.points("flash_new")
         self.new_requests.append(request)
+        self.new_timeouts.append(timeout)
         result, board = flashproc.Result({}), self
         try:
             self._check()

@@ -79,8 +79,8 @@ What the app checks, and what it cannot:
 - It never erases a board that answers as a gateway, or as another radio of the same kind. Use the update card, or a cable.
 - It does not stop another app, and it leaves a device alone that another program holds or that the running Zigbee app is set to. It cannot notice a program that has
   opened the port without locking it.
-- To find out what is on the board, it sends a few octets to the device you chose and restarts it. If Home Assistant shows that the device has another kind of
-  USB bridge than `1A86:55D3`, the one the tested boards have, it does not even do that. A board with another bridge has to be installed by cable.
+- To find out what is on the board, it sends a few octets to the device you chose and restarts it. If the system tells the app that the device has another kind of
+  USB bridge than `1A86:55D3`, the one the tested boards have, it does not even do that. Whether the system does so on Home Assistant OS has not been tried. A board with another bridge has to be installed by cable.
 - An app that was interrupted never goes on erasing or writing by itself. If the installation had begun, the board may not work until you press the button again.
 - While a board is chosen under **New board**, everyone who can press buttons or log in to the MQTT broker can press these two as well.
 
@@ -266,7 +266,7 @@ How long the installation takes on a real board has not been measured. The app g
 | `Press "Install on a new board" to put firmware on a new Waveshare ESP32-S3-LCD-1.28. The app can check the chip and the size of its flash, but not which board it is.` | Do that. The message shows that a board is chosen under **New board** |
 | `Firmware 0.2.0 is installed on the new board ...0001 and passed the check on 29 Dec, 14:05. Next: set "New board" back to "none", then install or start the Zigbee app.` | Do what it says, then go on with [the guide](https://github.com/ConorShore/esphazigbeegw/blob/main/docs/HOME-ASSISTANT.md#3-install-the-ziggurat-app) |
 | `Nothing was changed. The board ...0001 holds other firmware (factory_demo 1.0). Installing 0.2.0 erases all of it for good. To go on, press "Erase board ...0001" within 10 minutes.` | If you want that, press the button that has appeared. If not, do nothing: the board stays as it is, and the button goes away |
-| `Nothing was changed. The board ...0001 holds other firmware (factory_demo 1.0). To erase it, press "Install on a new board" and then the button that appears.` | The time for the answer is over, or the app was restarted. Nothing happens to the board until you press the buttons again |
+| `Nothing was changed. The board ...0001 holds other firmware (factory_demo 1.0). To erase it, press "Install on a new board" and then the button that appears.` | The time for the answer is over, the board was unplugged, or the app was restarted. Nothing happens to the board until you press the buttons again |
 | `The board ...0001 is empty. Nothing was changed.` | Appears only on the command line. The board is ready for an installation |
 | `The board ...0001 holds other firmware (factory_demo 1.0). Nothing was changed.` | Appears only on the command line |
 | `Not installed: this board already runs gateway firmware 0.1.0. Nothing was changed. Use the update card.` | Nothing. This board is not new |
