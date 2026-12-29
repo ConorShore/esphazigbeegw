@@ -441,7 +441,8 @@ def run():
     (supervisor_name, supervisor_version, _), (core_name, core_version, _) = images
     pull(images)
     done("images are there")
-    password = secrets.token_urlsafe(16)  # never printed
+    # Never printed. Hexadecimal, because it is an argument of a command, and token_urlsafe() may begin with a "-"
+    password = secrets.token_hex(16)
     start_supervisor(f"{supervisor_name}:{supervisor_version}", f"{core_name}:{core_version}", core_version, password)
     supervisor = Supervisor()
     done("the Supervisor answers")

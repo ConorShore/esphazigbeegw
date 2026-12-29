@@ -83,7 +83,40 @@ updates:
     schedule:
       interval: weekly
     cooldown:
-      default-days: 7
+      default-days: 7 # without effect so far: Dependabot finds no dates at ghcr.io
+    ignore:
+      # Releases only, no nightly builds (2027.1.0.dev...) and no betas (2027.1.0b3). Dependabot leaves those out by
+      # itself only while the pinned version is not above the one that the image's tag "latest" names, and for Core that
+      # is an old one (2026.3.4 in December 2026). There is no rule for "no pre-releases", so each line covers what comes
+      # before one monthly release, but not the release and its patches. The Supervisor also has nightly builds of
+      # patches, which no line covers; its "latest" is up to date. scripts/ci/pins.py --consistent fails if the pinned
+      # version is not a release, and if this list does not reach three months beyond the pinned Core: then add lines.
+      - dependency-name: home-assistant/*
+        versions:
+          - '>= 2027.1.0.a, < 2027.1.0'
+          - '>= 2027.2.0.a, < 2027.2.0'
+          - '>= 2027.3.0.a, < 2027.3.0'
+          - '>= 2027.4.0.a, < 2027.4.0'
+          - '>= 2027.5.0.a, < 2027.5.0'
+          - '>= 2027.6.0.a, < 2027.6.0'
+          - '>= 2027.7.0.a, < 2027.7.0'
+          - '>= 2027.8.0.a, < 2027.8.0'
+          - '>= 2027.9.0.a, < 2027.9.0'
+          - '>= 2027.10.0.a, < 2027.10.0'
+          - '>= 2027.11.0.a, < 2027.11.0'
+          - '>= 2027.12.0.a, < 2027.12.0'
+          - '>= 2028.1.0.a, < 2028.1.0'
+          - '>= 2028.2.0.a, < 2028.2.0'
+          - '>= 2028.3.0.a, < 2028.3.0'
+          - '>= 2028.4.0.a, < 2028.4.0'
+          - '>= 2028.5.0.a, < 2028.5.0'
+          - '>= 2028.6.0.a, < 2028.6.0'
+          - '>= 2028.7.0.a, < 2028.7.0'
+          - '>= 2028.8.0.a, < 2028.8.0'
+          - '>= 2028.9.0.a, < 2028.9.0'
+          - '>= 2028.10.0.a, < 2028.10.0'
+          - '>= 2028.11.0.a, < 2028.11.0'
+          - '>= 2028.12.0.a, < 2028.12.0'
     groups:
       home-assistant:
         patterns: ['*']

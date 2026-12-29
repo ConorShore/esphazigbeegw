@@ -9,8 +9,8 @@
     scripts/ci/pins.py --raise-downloads  write newer releases into the downloads.txt files, with the SHA-256
                                           that GitHub states for each file
     scripts/ci/pins.py --consistent       offline, part of the lint: pins that belong together say the same, no workflow
-                                          names an image itself, and .github/dependabot.yml has an entry for every
-                                          file that Dependabot can read
+                                          names an image itself, .github/dependabot.yml has an entry for every file
+                                          that Dependabot can read, and Home Assistant is a release, no nightly or beta
     scripts/ci/pins.py --self-test        offline: the comparison of versions
 
 A pin that stays behind on purpose is in scripts/ci/pins-held.txt with the version that was looked at and the reason.
@@ -36,6 +36,7 @@ DOWNLOADS = ("scripts/ci/analysis/downloads.txt", "scripts/ci/sbom/downloads.txt
 IDF = "scripts/ci/images/esp-idf/Dockerfile"
 ANALYSIS = "scripts/ci/images/analysis/Dockerfile"
 APP = "host/gateway_firmware/Dockerfile"
+HOME_ASSISTANT = "scripts/ci/images/home-assistant/Dockerfile"
 HOST_TESTS = ".github/workflows/host-tests.yml"
 DEPENDABOT_YML = ".github/dependabot.yml"
 COOLDOWN = datetime.timedelta(days=7)
@@ -93,6 +94,25 @@ def app_python():
 def not_above(name):
     """The version above which Dependabot leaves an image alone."""
     return find(rf"dependency-name: {name}\n +versions: \['> ([\d.]+)'\]", DEPENDABOT_YML)
+
+
+def home_assistant_faults(dockerfile, dependabot):
+    """What is wrong with the pinned Home Assistant, from the text of both files. Dependabot has proposed a nightly build
+    of Core, and all checks were green with it."""
+    tags = re.findall(r"^FROM \S+/([\w-]+):([\w.-]+)@", dockerfile, re.M)
+    wrong = [f"{HOME_ASSISTANT}: {name} {tag} is not a release (YEAR.MONTH.PATCH). Do not merge a nightly build or a beta"
+             for name, tag in tags if not re.fullmatch(r"\d{4}\.\d{1,2}\.\d+", tag)]
+    core = [tag for name, tag in tags if name.endswith("-homeassistant")]
+    if len(tags) != 2 or len(core) != 1:
+        return [*wrong, f"{HOME_ASSISTANT} does not name one Supervisor and one Core"]
+    pinned = re.match(r"(\d{4})\.(\d{1,2})\.", core[0])
+    for ahead in (1, 2, 3) if pinned else ():  # nightly builds are up to two releases ahead
+        years, month = divmod(int(pinned[2]) - 1 + ahead, 12)
+        release = f"{int(pinned[1]) + years}.{month + 1}.0"
+        if f"- '>= {release}.a, < {release}'\n" not in dependabot:
+            wrong.append(f"{DEPENDABOT_YML}: the entry for Home Assistant does not ignore what comes before {release}. "
+                         f"Continue its list: '>= {release}.a, < {release}'")
+    return wrong
 
 
 def downloads():
@@ -299,6 +319,7 @@ def consistent():
          *((f, v) for f, text in workflows.items() for v in re.findall(r"\bubuntu-(\d\d\.\d\d)\b", text)))
     same("Node", ("host/z2m/package.json", find(r'"node": "\^(\d+)"', "host/z2m/package.json")),
          *((f, v) for f, text in workflows.items() for v in re.findall(r"node-version: '?(\d+)", text)))
+    wrong.extend(home_assistant_faults(read(HOME_ASSISTANT), read(DEPENDABOT_YML)))
     downloads()
     for name in held().keys() - {r[0] for r in rows()}:
         wrong.append(f"{HELD}: there is no pin {name}")
@@ -320,6 +341,11 @@ def consistent():
 
 def self_test():
     hold = ("26", "a reason")
+
+    def faults(core, supervisor="2026.12.4", months=("2026.12", "2027.1", "2027.2", "2027.3")):
+        return len(home_assistant_faults(
+            f"FROM ghcr.io/x/amd64-hassio-supervisor:{supervisor}@sha256:0\nFROM ghcr.io/x/qemux86-64-homeassistant:{core}@sha256:0\n",
+            "".join(f"          - '>= {m}.0.a, < {m}.0'\n" for m in months)))
     cases = [
         (version("v6.1.1") > version("v6.1"), True),
         (version("v6.2-beta1"), None),
@@ -333,6 +359,14 @@ def self_test():
         (judge("24", "28", HAND, hold)[1], True),
         (judge("894ad5ba5", "aaaaaaaaa", HAND, ("aaaaaaaaa", "r"))[1], False),
         (judge("894ad5ba5", "bbbbbbbbb", HAND, ("aaaaaaaaa", "r"))[1], True),
+        (faults("2026.12.4"), 0),
+        (faults("2026.12.10", "2027.01.0"), 0),
+        (faults("2026.12.0.dev202611280216"), 1),
+        (faults("2026.12.0b3"), 1),
+        (faults("2026.12.4", "2026.12.5.dev2808"), 1),
+        (faults("latest"), 1),
+        (faults("2027.1.0"), 1),  # the list ends one month too early
+        (faults("2026.12.4", months=()), 3),
     ]
     wrong = [f"case {i}: {got!r}, expected {want!r}" for i, (got, want) in enumerate(cases) if got != want]
     for line in wrong:
