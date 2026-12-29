@@ -86,8 +86,8 @@ application slot that is not in use, then one `otadata` sector to select it. It 
 | Project name `rcp`, and the text `ESPHAZIGBEEGW/` in the image | `CMakeLists.txt`, `main.c` | the app refuses the file |
 | `NCP_VERSION`, `HWADDR` and the energy scan answer after a reset | `spinel` | as for the version text |
 
-The version is `PROJECT_VER`, at most 16 characters. Without `-DPROJECT_VER=...` a build calls itself `0.2.0-dev`, which sorts below the
-release 0.2.0. Images built before this default existed say `0.1.0`. Boot loader rollback is off.
+The version is `PROJECT_VER`, at most 16 characters. Without `-DPROJECT_VER=...` a build calls itself `0.3.0-dev`, which sorts above the
+release 0.2.0 and below a release 0.3.0. Images built before this default existed say `0.1.0`. Boot loader rollback is off.
 
 ## Size
 

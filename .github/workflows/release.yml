@@ -9,7 +9,7 @@
 #
 # What a release contains, for which targets, and which rules refuse one: scripts/ci/release_assets.py. The Home Assistant app
 # reads that layout. The tag must be annotated; its message is the summary and the release notes.
-# Run the same locally (it publishes nothing):  . scripts/env.sh && scripts/ci/release-build.sh --all-targets 0.2.0-dry.1
+# Run the same locally (it publishes nothing):  . scripts/env.sh && scripts/ci/release-build.sh --all-targets 0.3.0-dry.1
 name: Firmware release
 
 on:
@@ -19,7 +19,7 @@ on:
     inputs:
       version:
         description: Version for the dry run. Nothing is published.
-        default: 0.2.0-dry.1
+        default: 0.3.0-dry.1
   pull_request:
     paths:
       - .github/workflows/release.yml
@@ -118,7 +118,7 @@ jobs:
             echo "Release $VERSION from tag $TAG"
           else
             TAG=
-            VERSION=${INPUT_VERSION:-0.2.0-dry.1}
+            VERSION=${INPUT_VERSION:-0.3.0-dry.1}
             echo "Dry run with version $VERSION: nothing will be published"
           fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
