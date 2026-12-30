@@ -213,13 +213,26 @@ def public_key(text):
     return found[1]
 
 
+def _signers(trust, statement, signature):
+    """Names of the keys that signed the statement. Stricter than _signer(): every signature has to be valid and by a listed
+    key. Otherwise a wrong second key would go unnoticed until an app comes that lists only that one."""
+    _text(statement, STATEMENT_LIMIT, STATEMENT)
+    given = _signatures(signature)
+    for name, octets in given.items():
+        if name not in trust.keys:
+            raise _refused(f"signed with {name}, a key that this app does not list")
+        if not _is_valid(trust.keys[name], octets, statement):
+            raise _refused(f"the signature by {name} is wrong")
+    return list(given)
+
+
 def check_folder(folder, trust, tag=None):
     """The release pipeline's check of all files of a release: the folder holds what the statement names and the two files,
-    nothing else. Returns (the statement as a dictionary, name of the key). OSError, image.ManifestError. No release is
-    accepted without a signature here."""
+    nothing else, and every signature is good. Returns (the statement as a dictionary, names of the keys). OSError,
+    image.ManifestError. No release is accepted without a signature here."""
     folder = pathlib.Path(folder)
     statement = _read(folder / STATEMENT, STATEMENT_LIMIT)
-    signer = _signer(trust, statement, _read(folder / SIGNATURE, SIGNATURE_LIMIT))
+    signers = _signers(trust, statement, _read(folder / SIGNATURE, SIGNATURE_LIMIT))
     found = _parse(statement)
     if tag is not None and tag != "fw-v" + found["version"]:
         raise _refused("the signature is for another version")
@@ -230,4 +243,4 @@ def check_folder(folder, trust, tag=None):
     for name, digest in found["files"].items():
         if hashlib.sha256((folder / name).read_bytes()).hexdigest() != digest:
             raise _refused(f"{name} is not the file of the release")
-    return found, signer
+    return found, signers

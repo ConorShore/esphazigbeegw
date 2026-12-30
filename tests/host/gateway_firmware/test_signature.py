@@ -259,8 +259,8 @@ def test_read(tmp_path, monkeypatch):
 def test_check_folder(tmp_path):
     trust = Trust({"test": KEY.public}, {"0.2.0": {}})  # pinned releases do not count
     folder = write(tmp_path / "a", signed("0.2.0", FILES))
-    found, signer = signature.check_folder(folder, trust)
-    assert signer == "test" and set(found["files"]) == set(FILES)
+    found, signers = signature.check_folder(folder, trust)
+    assert signers == ["test"] and set(found["files"]) == set(FILES)
     assert signature.check_folder(folder, trust, "fw-v0.2.0")
 
     def bad(match, tag=None):

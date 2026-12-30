@@ -479,7 +479,7 @@ Each step is a script in [`scripts/ci`](../scripts/ci), so the same checks run o
 
 | Workflow | Checks | Locally |
 |---|---|---|
-| Lint | `sh -n` on shell scripts, Python compiled without running it and with warnings as errors, `node --check`, the check that no build file or source escapes the warning rule ([section 17](#17-compiler-warnings)), the guard below, and that no private key is in the tree and no workflow but `release.yml` names the [release key](#the-release-key) | `scripts/ci/lint.sh` |
+| Lint | `sh -n` on shell scripts, Python compiled without running it and with warnings as errors, `node --check`, the check that no build file or source escapes the warning rule ([section 17](#17-compiler-warnings)), the guard below, and that no private key is in the tree and no workflow but `release.yml` names the [release key](#the-release-key), in capitals or not | `scripts/ci/lint.sh` |
 | Host tests | Section 9 on Linux with GCC: `ctest` with the address and undefined-behaviour sanitizers and again with the thread sanitizer; the `sdr_radio` host test as product, with `RETRY_GAP_US=3000` and in link-experiment modes 0, 1 and 3; the unit tests, the simulator and the `sdr_radio` host test (product and link-experiment mode 1) built and run with clang 18 and `-Weverything`; Zigbee2MQTT of `host/z2m` against a fake RCP; `pytest` on the host tools; `pytest` on the update app with Python 3.14, its hashed requirements and `rcp_sim` (tests that need an ESP-IDF build are skipped; they are dealt out over four parts that run side by side, each on its own runner, see `SHARD` in `tests/host/gateway_firmware/conftest.py`). The app's tests also measure their coverage, which one more job combines from the four parts, and a job of its own measures that of the C code | `scripts/ci/host-tests.sh`; the thread sanitizer, clang and the app are steps of their own: `scripts/ci/host-tests.sh tsan`, `... clang`, `... app`; coverage: section 9 |
 | Firmware | In the `espressif/idf:v6.1.1` image: `firmware/rcp`, the link-experiment images 0, 1 and 3 through `scripts/build-xp.sh` with its limit of 3,000 bytes, both bring-up projects and `tests/host/target_check`; and our components once more with the build options that are off in all of those (`scripts/ci/firmware-options.sh`, compiled and not linked). Each build job puts image size and the bytes free below `0x3FCB0000` in its summary. For `rcp` also the [bill of materials](#bills-of-materials) | `. scripts/env.sh && scripts/ci/firmware-build.sh rcp` |
 | App image | The update app's container image, built from its `Dockerfile` with the build arguments of the Home Assistant Supervisor, natively for aarch64 and amd64; then the program is started in it without network or board and checks one signature made on the spot, and the image's [bill of materials](#bills-of-materials) is made | `scripts/ci/app-image.sh` (needs Docker; your machine's architecture only) |
@@ -583,7 +583,7 @@ Four jobs do it, one after the other:
 |---|---|---|
 | `build` | builds every released target, today `firmware/rcp` alone, with that version in the pinned ESP-IDF image, without a compiler cache, checks and assembles the files | none |
 | `sign` | waits until the owner has approved it. Then it checks that the files belong to this tag and to a commit of `main`, and signs them with [`sign-release.sh`](../scripts/ci/sign-release.sh) | the [release key](#the-release-key), in one step |
-| `verify` | checks the signature and all files with the app's own code and the keys that the app lists at this tag. A secret that does not fit the listed key stops the release here | none |
+| `verify` | checks the signature and all files with the app's own code and the keys that the app lists at this tag. Every signature must be valid and by a listed key, while one is enough for the app. So a secret that does not fit its listed key stops the release here, also when a second one is good | none |
 | `publish` | compares the files once more, creates a draft release, attaches them and then publishes it. It runs no code from the repository | the token that may write releases |
 
 **The key does not exist yet, so a tag is refused at the moment.** The jobs `sign`, `verify` and `publish` have not run in this form: a dry run does not reach them.
@@ -622,7 +622,7 @@ packages and checks it with the same rules. Before it is switched on, its build 
 
 It refuses to release if
 
-- the update app lists no release key (`KEYS` in [`trust.py`](../host/gateway_firmware/gateway_firmware/trust.py)). This is checked before the build;
+- the update app lists no release key (`KEYS` in [`trust.py`](../host/gateway_firmware/gateway_firmware/trust.py)), or `release.yml` signs with a name that is not in that list. This is checked before the build;
 - the version is not SemVer without build metadata, is longer than 16 characters, is not above 0.1.0, or does not match the tag;
 - the version or the project name inside the image, the hash of the ELF file, the chip or the ESP-IDF version differ from the manifest;
 - the application is larger than the board's slot, or the flash size is not the board's;
@@ -710,11 +710,18 @@ Later releases need step 8 only: tag, look, approve.
 
 An app can only learn of a new key through an update of the app. So the app always comes first.
 
+A signature is found by the name of its key. So a new key always gets a new name, here `fw-2`, and never the name of an old one. That name is in two places that must agree:
+`KEYS` in `trust.py`, and `"fw-1=$KEY"` in the job `sign` of `release.yml`. If the workflow names a key that is not listed, the tag is refused before the build.
+
 - **Planned.** Publish an app that lists `fw-1` and `fw-2`. Then sign with both: a second secret, and a second `NAME=KEYFILE` for `sign-release.sh` in `release.yml`. The lint allows the secret in one place only and has to be changed with it.
-  Apps that know only one of the two accept such a release. Later publish an app without `fw-1`, and stop signing with it.
-- **Lost, with no copy left.** Make a new key, publish an app that lists it, then firmware. An app from before refuses that firmware until it is updated. The gateways go on working.
-- **Stolen.** At once: delete the secret, and every release that is not yours. Then publish an app without that key. If the newest good release was signed with it, add its SHA-256 sums to
-  `RELEASES`; a test pins that table and has to be changed with it. Then make a new key, and publish a security advisory. **The limit:** an app that is never updated goes on trusting the stolen key.
+  Apps that know only one of the two accept such a release. `verify` checks both signatures. Later publish an app without `fw-1`, and stop signing with it in the same pull request.
+- **Lost, with no copy left.** Make a new key as in [steps 1 and 2](#making-the-key), with the name `fw-2`. Store it in place of the old one:
+  `gh secret set FIRMWARE_SIGNING_KEY --repo ConorShore/esphazigbeegw --env release-signing < fw-2.private.pem`. In one pull request add `fw-2` to `KEYS`, change `fw-1=$KEY` to `fw-2=$KEY`
+  in `release.yml`, and raise the version of the app. Then publish firmware. An app from before refuses that firmware until it is updated. The gateways go on working.
+- **Stolen.** At once: delete the secret, and every release that is not yours. Then publish an app without that key. If the newest good release was signed with it, add it to
+  `RELEASES`, the one case in which a signed release belongs there. Take the sums from files that you know to be good, not from the release page. An entry needs, by their names in the release, `SHA256SUMS` and for each released board its
+  manifest, its application image and its factory package (today the four files that 0.2.0 has there). The app refuses a file that is missing in the entry. A test pins that table and has to be changed with it.
+  Then make a new key with a new name, store it, and change `KEYS` and `release.yml` as for a lost key. Publish a security advisory. **The limit:** an app that is never updated goes on trusting the stolen key.
 
 ### Bills of materials
 
@@ -861,7 +868,7 @@ RCP=../../firmware/rcp/build/rcp.bin
 | `new --port P --board B --release-dir DIR` | installs a release on a [new board](#a-new-board). If the flash is not empty: only with `--erase LAST4` | **all of it** |
 | `check --manifest M --file F` | checks a release file, but not its signature. Needs no board | no |
 | `check-factory --release-dir DIR --board B` | checks the factory package of a release, but not its signature. Needs no board | no |
-| `check-signature --release-dir DIR` | checks the signature and every file of a release, which must all be in the folder. Needs no board. `--tag T` compares the version, too; `--trust-key NAME=FILE` takes another public key than the listed ones | no |
+| `check-signature --release-dir DIR` | checks every signature and every file of a release, which must all be in the folder. One bad signature or one by a key that is not listed is enough to refuse. Needs no board. `--tag T` compares the version, too; `--trust-key NAME=FILE` takes another public key than the listed ones | no |
 | `service --fake-supervisor URL --port P` | the app itself, for development only | on request |
 
 **Where the firmware is from.** For a file of a release give `update` and `rehearse` its manifest with `--manifest`. The statement and the signature have to be in the same folder as the

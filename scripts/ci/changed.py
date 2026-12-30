@@ -78,7 +78,7 @@ RULES = [
     ("scripts/ci/coverage_report.py", {"app", "coverage"}),
     ("scripts/ci/coverage/*", {"app"}),
     ("scripts/ci/publish-badges.sh", NONE),  # runs after a push to main only, and no test calls it
-    ("scripts/ci/lint.sh", NONE),
+    ("scripts/ci/lint.sh", {"app"}),  # its guard of the release key is tested with the signing
     ("scripts/ci/pins*", NONE),  # the lint runs its offline part
     ("scripts/ci/check_local_details.py", NONE),
     ("scripts/ci/local-details.allow", NONE),
@@ -189,7 +189,8 @@ def self_test():
         (["scripts/ci/firmware-options.sh"], {"firmware"}),
         (["firmware/warnings/c-gcc.flags"], {"firmware", "host", "app", "coverage", "fuzz"}),
         (["firmware/warnings/README.md"], set()),
-        ([".github/workflows/release.yml", "scripts/ci/lint.sh"], set()),
+        ([".github/workflows/release.yml"], set()),
+        (["scripts/ci/lint.sh"], {"app"}),
         (["scripts/fetch-deps.sh"], set(BUILDS)),
         (["scripts/ci/changed.py"], set(BUILDS)),
         (["third_party/esp32s3-zigbee-sdr/x.c"], set(BUILDS)),

@@ -110,8 +110,22 @@ def test_from_the_pipeline_to_the_app(dist, keys, capsys, monkeypatch):
 def test_two_keys(dist, keys, capsys):
     sign(dist, *(f"{name}={private}" for name, (private, _) in keys.items()))
     assert (dist / signature.SIGNATURE).read_text().count("\n") == 2
-    for name in keys:
-        assert check(capsys, dist, (name, keys[name]))[1].endswith(f"signed with {name}\n")
+    assert check(capsys, dist, *keys.items())[1].endswith("signed with fw-1, fw-2\n")
+
+
+def test_two_keys_and_one_of_them_wrong(dist, keys, tmp_path, capsys, monkeypatch):
+    """The pipeline stops, although the app itself needs only one good signature."""
+    sign(dist, *(f"{name}={private}" for name, (private, _) in keys.items()))
+    stranger = make_key(tmp_path, "stranger")
+    for good, bad in (("fw-1", "fw-2"), ("fw-2", "fw-1")):
+        assert check(capsys, dist, (good, keys[good]), (bad, stranger)) == \
+            (1, f"refused: the signature by {bad} is wrong\n")
+        assert check(capsys, dist, (good, keys[good])) == \
+            (1, f"refused: signed with {bad}, a key that this app does not list\n")
+        listed = {good: signature.public_key(keys[good][1].read_text())}
+        for more in ({}, {bad: signature.public_key(stranger[1].read_text())}):
+            monkeypatch.setattr(signature, "DEFAULT", signature.Trust({**listed, **more}, {}))
+            assert factory.load(dist, S3).package == package()
 
 
 @pytest.mark.parametrize("name", [*sorted(FILES), signature.STATEMENT])
@@ -183,8 +197,27 @@ def test_no_release_without_a_listed_key(monkeypatch):
     release_assets.check_version("0.3.0")
     with pytest.raises(release_assets.Refused, match="lists no release key, see docs/DEVELOPMENT.md"):
         release_assets.check_version("0.3.0", "fw-v0.3.0")
-    monkeypatch.setattr(release_assets, "release_keys", lambda: {"fw-1": "x"})
+    monkeypatch.setattr(release_assets, "release_keys", lambda: {name: "x" for name in release_assets.signing_names()})
     release_assets.check_version("0.3.0", "fw-v0.3.0")
+
+
+def test_the_workflow_signs_with_a_listed_name(monkeypatch, tmp_path):
+    """A new key in the app, and the old name still in the workflow: refused before the build, not after the approval."""
+    names = release_assets.signing_names()
+    assert names and all(signature.KEY_NAME.fullmatch(name) for name in names)
+    monkeypatch.setattr(release_assets, "release_keys", lambda: {"fw-new": "x"})
+    with pytest.raises(release_assets.Refused, match=f"signs with {names[0]}, which the update app does not list"):
+        release_assets.check_version("0.3.0", "fw-v0.3.0")
+    monkeypatch.setattr(release_assets, "WORKFLOW", tmp_path / "release.yml")
+    line = "          scripts/ci/sign-release.sh release/dist"
+    release_assets.WORKFLOW.write_text(f'{line} "fw-new=$KEY" "fw-2=$KEY2"\n')
+    with pytest.raises(release_assets.Refused, match="signs with fw-2"):
+        release_assets.check_version("0.3.0", "fw-v0.3.0")
+    release_assets.WORKFLOW.write_text(f'{line} "fw-new=$KEY"\n')
+    release_assets.check_version("0.3.0", "fw-v0.3.0")
+    release_assets.WORKFLOW.write_text("")
+    with pytest.raises(release_assets.Refused, match="no name of a key"):
+        release_assets.check_version("0.3.0", "fw-v0.3.0")
 
 
 def test_the_real_release_is_not_among_those_that_need_a_signature(dist):
