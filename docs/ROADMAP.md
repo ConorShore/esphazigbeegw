@@ -18,9 +18,9 @@ What exists today: [Status and known limits](STATUS.md). How the project got her
 | 7 | [A gateway over Wi-Fi](#7-a-gateway-over-wi-fi) | From the original plan; needs a second chip |
 | 8 | [All compiler warnings on, none left](#8-all-compiler-warnings-on-none-left) | Reached on 2026-12-28, with the last two places in the radio loop measured on a board: [M13](measurements/M13-compiler-warnings.md#result-after-the-fixes) |
 | 9 | [Updates of everything the project pins](#9-updates-of-everything-the-project-pins) | Built: [who raises what](DEVELOPMENT.md#updates-of-what-the-project-pins). Three kinds have had a real update. Open: one of each other kind |
-| 10 | [A bill of materials with every build](#10-a-bill-of-materials-with-every-build) | In every build since 2026-12-27, and in releases since 0.2.0: [how](DEVELOPMENT.md#bills-of-materials). Open: the first signed release, whose signature covers them |
+| 10 | [A bill of materials with every build](#10-a-bill-of-materials-with-every-build) | In every build since 2026-12-27, and in releases since 0.2.0: [how](DEVELOPMENT.md#bills-of-materials). Signed together with the release since the pre-release 0.3.0-rc.1. Open: a full release with that |
 | 11 | [Known vulnerabilities in what the project uses](#11-known-vulnerabilities-in-what-the-project-uses) | Watched daily since 2026-12-27, and the [first findings](VULNERABILITIES.md#the-first-findings) are dealt with. The lists of the latest release are searched too. Open: whether a finding becomes an issue or an alert |
-| 12 | [Secure boot and flash encryption](#12-secure-boot-and-flash-encryption) | The update app checks a signature before it writes: the code is there since 2026-12-29. Open: the release key, the first signed release, and an update with it. No fuse is burned for that |
+| 12 | [Secure boot and flash encryption](#12-secure-boot-and-flash-encryption) | The update app checks a signature before it writes: shown on a board from the command line with the first signed pre-release, 0.3.0-rc.1: [M20](measurements/M20-first-signed-release.md). No fuse is burned for that. Open: the same through Home Assistant, a full signed release, and all other steps |
 
 A possible order is at the [end](#a-possible-order).
 
@@ -358,8 +358,8 @@ writes CycloneDX; what it misses is added. The first releases with lists are the
 the update app. 0.2.0-rc.1 was made before and has none. So what "Done when" asks for is reached.
 
 **Decided on 2026-12-29:** the lists are signed together with the rest. The signed statement of a release names every file with its SHA-256, the lists
-included ([how](DEVELOPMENT.md#the-release-key)). That begins with the first signed release, which does not exist yet; nothing in a release up to 0.2.0
-is signed. The text below is the plan as it was.
+included ([how](DEVELOPMENT.md#the-release-key)). That began on 2026-12-30 with the pre-release 0.3.0-rc.1 ([M20](measurements/M20-first-signed-release.md)); nothing in a release up to 0.2.0
+is signed, and there is no full signed release yet. The text below is the plan as it was.
 
 **Today.** `THIRD-PARTY-NOTICES` in a release names the parts for a reader. Nothing lists them for a program.
 
@@ -448,8 +448,13 @@ and reads it back to check, and development flashes a board many times a day.
    - *A new key:* the app has a list of keys with names, and a release can carry several signatures. During a change it is signed with both keys.
    - *Old releases:* the app carries the SHA-256 of the files of 0.2.0 and accepts exactly those. The pre-releases before it are refused.
 
-   **Still open:** the release key is made and the app lists its public half (2026-12-30); the environment on GitHub that holds it, the first signed release, and an update with
-   it through Home Assistant and on a board are still missing. Everything so far was tested with throwaway keys on a computer. Until the first signed release the app installs 0.2.0 only.
+   **Shown on a board (2026-12-30),** from a Mac with the app's command line: the workflow signed the pre-release 0.3.0-rc.1 with the release key, the app installed it on a spare board, and it
+   refused a changed image, a changed manifest, a missing signature and one by an unknown key ([M20](measurements/M20-first-signed-release.md)). So the update app refuses unsigned firmware,
+   the first point of "Done when" below.
+
+   **Still open:** a signed release through Home Assistant, a full signed release, and the [protection of the tags and of published releases](DEVELOPMENT.md#making-the-key) (step 5 there). The app
+   installs 0.2.0 and every release with a valid signature by a key that it lists. But it offers pre-releases only on request, so without that option 0.2.0 stays the newest on offer until the
+   full signed release.
 2. A research note, no code and no fuse. **To find out**, each from Espressif's documentation for the ESP32-S3 and then on a board
    that may be lost:
    - what the serial loader still does once secure boot or flash encryption is on (secure download mode), and so whether the update
@@ -476,11 +481,11 @@ has gone through the whole path and the way back for development is documented.
 
 ## A possible order
 
-As of 2026-12-29, after the first full release (0.2.0). What comes next:
+As of 2026-12-30, after the first full release (0.2.0) and the first signed pre-release (0.3.0-rc.1). What comes next:
 
 1. **Flashing a blank board (1):** the code is there and has worked from a Mac; what is left is a board on a Home Assistant machine.
-2. **The signature check in the update app (step 1 of 12):** the code is there. It waits for the owner, who has to make the
-   [release key](DEVELOPMENT.md#the-release-key), and then for the first signed release. That one also signs the bills of materials (10).
+2. **The signature check in the update app (step 1 of 12):** it works on a board from the command line ([M20](measurements/M20-first-signed-release.md)). What is left is a
+   signed release through Home Assistant, and then the first full one. That one also signs the bills of materials (10).
 3. **The research notes for 2 and 3:** no product code. They decide how large those goals are.
 4. **The MISRA count (step 2 of 4):** one run of a checker, report only. The analysers of goal 5 are in place, and the number decides how the rest
    is planned.
@@ -489,7 +494,7 @@ As of 2026-12-29, after the first full release (0.2.0). What comes next:
 **Reached, and kept up by the pipeline:** fuzzing (6) and compiler warnings (8).
 
 **Built, with something left over:** static analysis (5) waits for the owner's decision about the required check, updates (9) for one real update of
-each mechanism, bills of materials (10) for the first signed release, and vulnerabilities (11) for the decision about issues or alerts. None of
+each mechanism, bills of materials (10) for the first full signed release, and vulnerabilities (11) for the decision about issues or alerts. None of
 them holds up the list above.
 
 **The rest of secure boot and flash encryption (12)** comes last and begins with its note: nothing in it can be taken back on a board.

@@ -77,7 +77,7 @@ is shown under that name.
 | | Waveshare ESP32-S3-LCD-1.28 | ESP32-S3-DevKit N16R8, two boards |
 |---|---|---|
 | Hardware | ESP32-S3 revision v0.2, 16 MB flash, 2 MB PSRAM, CH343P bridge | ESP32-S3 revision v0.2, 40 MHz crystal, 16 MB quad flash (3.3 V), 8 MB PSRAM, bridge of the CH343 family with the same USB ID `1A86:55D3` |
-| Released firmware, unchanged | Yes | Yes, on one of the two: 0.2.0-rc.2 and 0.2.0 ([M18](measurements/M18-release-0.2.0.md)) |
+| Released firmware, unchanged | Yes | Yes, on one of the two: 0.2.0-rc.2 and 0.2.0 ([M18](measurements/M18-release-0.2.0.md)), and 0.3.0-rc.1 without a radio test ([M20](measurements/M20-first-signed-release.md)) |
 | Frames sent and received | Yes, with Zigbee devices | Yes, between the two boards: 20 of 20 each way ([M18](measurements/M18-release-0.2.0.md)). The timing of acknowledgements was measured on one of them ([M13](measurements/M13-compiler-warnings.md#on-a-board-2026-12-28)) |
 | Update tool, without pressing a button | Yes | Yes, from a Mac with the command line |
 | First installation with the update app's code | **Not tested** | Yes, on one of the two after erasing it, from a Mac with the command line ([M19](measurements/M19-new-board.md)) |
@@ -258,14 +258,16 @@ sequenceDiagram
 
 - **How long:** on a Raspberry Pi 5 the Ziggurat app was stopped for about 29 seconds, and the card was done after 54 seconds. That is
   one measurement. A faulty new firmware takes longer, because the app checks twice before it goes back.
-- **Pre-releases** are offered only with the option **Offer test versions** switched on.
+- **Pre-releases** are offered only with the option **Offer test versions** switched on. Today that is 0.3.0-rc.1, the firmware of 0.2.0 with a signature. Without the option the newest
+  version on offer is 0.2.0, until there is a full signed release. [What the app accepts](../host/gateway_firmware/DOCS.md#what-the-checks-do-and-do-not-protect-against).
 - **Without pressing Install:** an automation can look for new firmware every night and install it.
   [Updating automatically](../host/gateway_firmware/DOCS.md#updating-automatically).
 - **Do not start an update while a Zigbee device is itself being updated.**
 - **The buttons** on the same page look for new firmware, read the version from the board, test the connection, rehearse an update
   and return to the previous firmware. [What each does](../host/gateway_firmware/DOCS.md#the-buttons).
 - **What the messages mean:** [the app's documentation](../host/gateway_firmware/DOCS.md#what-the-messages-mean).
-- **What has and has not been tested:** [M10](measurements/M10-firmware-update.md), and [M18](measurements/M18-release-0.2.0.md) for release 0.2.0. No test with a pulled cable or lost power was made
+- **What has and has not been tested:** [M10](measurements/M10-firmware-update.md), [M18](measurements/M18-release-0.2.0.md) for release 0.2.0, and
+  [M20](measurements/M20-first-signed-release.md) for the signed pre-release 0.3.0-rc.1, both from a Mac and not through Home Assistant. No test with a pulled cable or lost power was made
   on purpose.
 
 Without the app, or if the board no longer answers, write the firmware over the cable again as in

@@ -38,9 +38,9 @@ overwrite the only working firmware.
 - **Address filtering is not authentication.** At this level sender addresses can be forged. Encryption and authentication of Zigbee are the task of
   the Zigbee stack on the host (Ziggurat, Zigbee2MQTT and others); please report faults there to those projects.
 - **Whoever can open the serial port owns the gateway.** The link has no login, and the chip's boot loader accepts new firmware over it.
-- **No signed firmware release exists yet.** Since version 0.1.5 the update app refuses firmware without a valid signature of this project, except
-  release 0.2.0, whose SHA-256 sums it carries. The release key has not been made yet, so until then the app installs nothing but 0.2.0
-  ([how it works](docs/DEVELOPMENT.md#the-release-key)). Versions up to 0.1.4 check no signature.
+- **Only one firmware release is signed so far, the pre-release 0.3.0-rc.1.** Since version 0.1.5 the update app refuses firmware without a valid signature of this project,
+  except release 0.2.0, whose SHA-256 sums it carries ([how it works](docs/DEVELOPMENT.md#the-release-key)). Versions up to 0.1.4 check no signature.
+- **The tags of the releases are not protected yet, and a published release can still be changed.** The update app refuses a changed file. Somebody who installs by cable has only `SHA256SUMS`.
 - **What the signature does not protect against:** someone who has the release key, or who can use the release workflow as its owner; someone who changes the
   update app itself, which Home Assistant takes from this repository without a signature; a newer release that is hidden, so that a new board gets an
   older genuine one; an update app that is never updated and goes on trusting a key that was stolen; and firmware written by cable, where only
