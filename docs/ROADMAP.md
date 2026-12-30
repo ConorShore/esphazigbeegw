@@ -449,11 +449,11 @@ and reads it back to check, and development flashes a board many times a day.
    - *Old releases:* the app carries the SHA-256 of the files of 0.2.0 and accepts exactly those. The pre-releases before it are refused.
 
    **Shown on a board (2026-12-30),** from a Mac with the app's command line: the workflow signed the pre-release 0.3.0-rc.1 with the release key, the app installed it on a spare board, and it
-   refused a changed image, a changed manifest, a missing signature and one by an unknown key ([M20](measurements/M20-first-signed-release.md)). So the update app refuses unsigned firmware,
-   the first point of "Done when" below.
+   refused a changed image, a changed manifest, a missing signature and a signature line that names a key it does not list
+   ([M20](measurements/M20-first-signed-release.md)). So the update app refuses unsigned firmware, the first point of "Done when" below.
 
    **Still open:** a signed release through Home Assistant, a full signed release, and the [protection of the tags and of published releases](DEVELOPMENT.md#making-the-key) (step 5 there). The app
-   installs 0.2.0 and every release with a valid signature by a key that it lists. But it offers pre-releases only on request, so without that option 0.2.0 stays the newest on offer until the
+   installs only 0.2.0 and firmware with a valid signature by a key that it lists. But it offers pre-releases only on request, so without that option 0.2.0 stays the newest on offer until the
    full signed release.
 2. A research note, no code and no fuse. **To find out**, each from Espressif's documentation for the ESP32-S3 and then on a board
    that may be lost:

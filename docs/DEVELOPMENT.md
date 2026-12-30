@@ -657,7 +657,8 @@ update app for its own architecture only, with `scripts/ci/app-image.sh`; a loca
 The update app installs only firmware that this project has signed. **State (2026-12-30): one release is signed with the key `fw-1`, the pre-release 0.3.0-rc.1.** The signature was
 checked by the workflow, by hand and on a spare board, from a Mac ([M20](measurements/M20-first-signed-release.md)). Not tested: a signed release through Home Assistant, and a change of the key.
 
-The app installs release 0.2.0, which it knows by its hashes, and any release with a valid signature by a listed key. What it *offers* depends on `include_prereleases`, too: with that
+The app installs only release 0.2.0, which it knows by its hashes, and firmware with a valid signature by a listed key. The signature is not enough alone: a signed release that needs
+a newer app or a cable is refused, too. What it *offers* depends on `include_prereleases`, too: with that
 off, as by default, 0.2.0 stays the newest version on offer until a full signed release exists.
 
 **What is signed.** `esphazigbeegw-release.json`, the statement, names version, commit and the SHA-256 of every other file, for all boards and with the bills of materials.
