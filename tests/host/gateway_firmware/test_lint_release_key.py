@@ -6,6 +6,7 @@ import subprocess
 import pytest
 from conftest import ROOT
 
+GIT = shutil.which("git")
 RELEASE = ".github/workflows/release.yml"
 READS = "${{ secrets.FIRMWARE_SIGNING_KEY }}"
 
@@ -16,13 +17,13 @@ def tree(tmp_path):
     (tmp_path / "scripts/ci").mkdir(parents=True)
     for name in ("lint.sh", "check_local_details.py", "local-details.allow"):
         shutil.copy(ROOT / "scripts/ci" / name, tmp_path / "scripts/ci" / name)
-    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True, timeout=60)
+    subprocess.run([GIT, "init", "-q", str(tmp_path)], check=True, timeout=60)
     return tmp_path
 
 
 def lint(tree):
     """(exit status, what the guard complains about)"""
-    subprocess.run(["git", "-C", str(tree), "add", "-A"], check=True, timeout=60)
+    subprocess.run([GIT, "-C", str(tree), "add", "-A"], check=True, timeout=60)
     done = subprocess.run([str(tree / "scripts/ci/lint.sh"), "details"], capture_output=True, text=True, timeout=120, check=False)
     assert "release key: checked" in done.stdout, done.stderr
     return done.returncode, [line for line in done.stderr.splitlines() if line.startswith("release key: ")]
