@@ -644,9 +644,9 @@ update app for its own architecture only, with `scripts/ci/app-image.sh`; a loca
 
 ### The release key
 
-The update app installs only firmware that this project has signed. **State (2026-12-29): the code is there, the key is not.** Nobody has made it, the environment on GitHub
-does not exist, and no release is signed. Until the steps below are done, the app installs release 0.2.0 only, and a tag `fw-v*` is refused. What has run so far
-used keys made by the tests.
+The update app installs only firmware that this project has signed. **State (2026-12-30): the key `fw-1` is made and its public half is listed. No release is signed with it yet.** Until the first signed release, the app installs release 0.2.0
+only. A tag `fw-v*` gets as far as the job `sign`, which needs the environment and the secret of the steps below. What has run so far
+used keys made by the tests: the real key has signed nothing.
 
 **What is signed.** `esphazigbeegw-release.json`, the statement, names version, commit and the SHA-256 of every other file, for all boards and with the bills of materials.
 `esphazigbeegw-release.sig` has one to four lines, each with the name of a key and a plain Ed25519 signature (base64) over the exact octets of the statement. One valid signature by a listed
@@ -671,7 +671,7 @@ jq -r '.files | to_entries[] | "\(.value)  \(.key)"' esphazigbeegw-release.json 
 
 #### Making the key
 
-Steps for the owner of the repository, once, before the next firmware tag. **None of them has been done or tried.**
+Steps for the owner of the repository, once, before the next firmware tag. Steps 1 and 6 were done on 2026-12-30. The others are not recorded here, and **none of this has been tried with a release.**
 
 1. **Make the key** on your own computer, in a folder outside the repository. `openssl version` must say OpenSSL 3 or later. macOS has LibreSSL in `/usr/bin`, which will not do.
 

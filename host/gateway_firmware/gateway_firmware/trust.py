@@ -8,8 +8,10 @@ docs/DEVELOPMENT.md, "The release key", says how a key gets here and how it is r
 # {name of a release key: base64 of its public key in DER form}, that is the one line of 60 characters between
 # "BEGIN PUBLIC KEY" and "END PUBLIC KEY" of the file that openssl makes. The name is the first word of a line in
 # esphazigbeegw-release.sig. A release needs one valid signature by any of these keys.
-# Empty until the owner of the repository has made the key: until then only the releases below can be installed.
-KEYS = {}
+# fw-1: made on 2026-12-30. Until a release is signed with it, only the releases below can be installed.
+KEYS = {
+    "fw-1": "MCowBQYDK2VwAyEAsOrqoU4ZYPAqoI2hkezA3J+shkR8VeYF/pQpWmXNRWw=",
+}
 
 # {version: {name of a file: SHA-256}}: releases from before the signatures. They are known by their contents, and no
 # signature makes other contents acceptable under these versions. Nothing is added here for a signed release,

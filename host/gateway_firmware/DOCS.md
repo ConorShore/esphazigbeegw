@@ -125,8 +125,8 @@ release without a valid signature is shown on the card, but it cannot be install
 older release under a new number is refused.
 
 **No signed release exists yet. Until then the app installs firmware 0.2.0 only.** That release is older than the signatures. The app knows the exact contents of its files,
-and refuses any other firmware that calls itself 0.2.0. No other release from before, such as the pre-releases of 0.2.0, can be installed any more. The key does not exist yet
-either: a later version of this app will bring its public half, and has to be installed before the first signed release can be.
+and refuses any other firmware that calls itself 0.2.0. No other release from before, such as the pre-releases of 0.2.0, can be installed any more. This version of the app
+already lists the public half of the key that the releases after it will be signed with.
 
 What this protects against: files that were exchanged on GitHub or on the way, also by someone who can publish releases there but does not have the key.
 
