@@ -4,15 +4,17 @@
 
     scripts/ci/ha_install.py run    start Home Assistant, install the app, check the entities
     scripts/ci/ha_install.py logs   afterwards, also after a failure: the logs of all containers, without secrets
+    scripts/ci/ha_install.py --self-test   the choice of the serial port, on any machine; part of the lint
 
-Only for a runner of GitHub, which is thrown away afterwards; it refuses to run anywhere else. The Supervisor manages
-the machine it runs on: it takes over Docker, adds firewall rules and uses port 80.
+"run" and "logs" are only for a runner of GitHub, which is thrown away afterwards; they refuse to run anywhere else. The
+Supervisor manages the machine it runs on: it takes over Docker, adds firewall rules and uses port 80.
 
 Real: the Supervisor and Home Assistant Core (scripts/ci/images/home-assistant/Dockerfile), the official Mosquitto app,
 and of ours the repository, config.yaml, the image that the Supervisor builds, the start, the options, the login at the
 broker, MQTT discovery and the entities, read from Core.
 Stood in: the repository is the commit under test, served by git on the runner instead of by GitHub. The board is a
-serial port of the runner with nothing behind it, because the app does not start without the option "device".
+serial port of the runner that opens but has nothing behind it (serial_port()), because the app does not start without
+the option "device".
 Home Assistant has its first user already, made with Core's own command, instead of going through its welcome pages.
 Not there: a Zigbee app and a board. So no version is read, no Zigbee app is stopped and nothing is flashed.
 The button for a new board is pressed all the same: the release then comes from GitHub, the app asks the Supervisor
@@ -21,6 +23,8 @@ mode, which comes after all that.
 
 Every wait asks again until a limit. Logs: build/ci-report/home-assistant. Standard library only.
 """
+import contextlib
+import io
 import json
 import os
 import pathlib
@@ -266,15 +270,71 @@ def install_broker(supervisor):
     return supervisor.get(f"/addons/{MOSQUITTO}/info")["version"]
 
 
-def serial_port(supervisor):
-    """A port that the Supervisor offers for the option "device". It hides virtual terminals, so one of the runner's own
-    has to do. ttyS0 is left alone: it may be the console of the machine."""
-    found = sorted(d["dev_path"] for d in supervisor.get("/hardware/info")["devices"] if d["subsystem"] == "tty")
-    print(f"serial ports: {', '.join(found) or 'none'}")
-    for path in found:
-        if re.fullmatch(r"/dev/ttyS[1-9]\d*", path):
+# Opens each port and reads and sets its line parameters, the first things that the app does with it as well. Written out
+# here instead of taken from the app: a fault in the app must fail the job, not make it choose another port.
+TRY_PORTS = """
+import json, os, sys, termios
+answers = {}
+for path in sys.argv[1:]:
+    fd, step = None, "open"
+    try:
+        fd = os.open(path, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
+        step = "tcgetattr"
+        attributes = termios.tcgetattr(fd)
+        step = "tcsetattr"
+        termios.tcsetattr(fd, termios.TCSANOW, attributes)
+        answers[path] = None
+    except (OSError, termios.error) as e:
+        answers[path] = f"{step}: {os.strerror(e.args[0])}"
+    finally:
+        if fd is not None:
+            os.close(fd)
+print(json.dumps(answers))
+"""
+CONSOLE = "/dev/ttyS0"
+
+
+def try_ports(paths, python):
+    """{path: None if the port can be used, or what failed}. python: the command that starts Python."""
+    return json.loads(command(*python, "-c", TRY_PORTS, *paths))
+
+
+def choose_port(offered, attempt):
+    """The first ttyS that works, by number, and ttyS0 last: it may be the console of the machine. attempt(paths) is
+    try_ports(). A Linux kernel offers ttyS1 to ttyS3 and more whether or not there is hardware behind them; without it they
+    can be opened, but every use is an I/O error. Some runners of GitHub have no other real one than ttyS0."""
+    candidates = sorted((p for p in offered if re.fullmatch(r"/dev/ttyS\d+", p)),
+                        key=lambda p: (p == CONSOLE, int(p.removeprefix("/dev/ttyS"))))
+    answers = attempt(candidates) if candidates else {}
+    print(f"serial ports: {', '.join(sorted(offered)) or 'none'}")
+    for path in candidates:
+        print(f"    {path}: {answers[path] or 'works'}")
+    for path in candidates:
+        if answers[path] is None:
+            why = ("the only one that works; it is the console of the runner" if path == CONSOLE
+                   else "the first one that works, the console aside")
+            print(f"serial port chosen: {path}, {why}", flush=True)
             return path
-    raise Failure("the Supervisor offers no serial port of this runner that could stand in for the board")
+    # Not a reason to leave out the new board: then nobody would notice that it is not tested any more
+    raise Failure(f"none of the {len(offered)} serial port(s) that the Supervisor offers can stand in for the board. That is "
+                  "the runner's fault, not the app's: see the list above")
+
+
+def serial_port(supervisor):
+    """A port for the option "device". It has to be one that the Supervisor offers, which hides virtual terminals, so one of
+    the runner's own has to do. They are tried in a container that has the devices and no other rights, like the app's; the
+    image is Core's, because it has Python."""
+    offered = [d["dev_path"] for d in supervisor.get("/hardware/info")["devices"] if d["subsystem"] == "tty"]
+    image = command("docker", "inspect", "--format", "{{.Image}}", CORE)
+
+    def attempt(paths):
+        return try_ports(paths, ["docker", "run", "--rm", "--network", "none", *(f"--device={p}" for p in paths),
+                                 "--entrypoint", "python3", image])
+    path = choose_port(offered, attempt)
+    if path == CONSOLE:  # a login program waits there, which would read and write between the app's own data
+        command("sudo", "systemctl", "stop", f"serial-getty@{path.removeprefix('/dev/')}.service")
+        print(f"the login program on {path} was stopped", flush=True)
+    return path
 
 
 def install_our_app(supervisor, url):
@@ -394,9 +454,10 @@ def restart_with(supervisor, core, slug, new_board):
 
 
 def press_new_board(core):
-    """Nothing answers at the serial port of the runner, so the job has to end there, after the Supervisor was asked and the
+    """The serial port of the runner opens and nothing answers, so the job has to end there, after the Supervisor was asked and the
     release was downloaded and checked. Only the message about the update mode shows that: the others about the port can come
-    before the download, so they do not count. GitHub may not have answered: that is no fault of the app. Returns the status."""
+    before the download, so they do not count. "The connection to the board broke" is a fault of the app, because
+    serial_port() has found that the port works. GitHub may not have answered: that is no fault of the app. Returns the status."""
     core.post("/api/services/button/press", {"entity_id": NEW_BOARD})
 
     def ended():
@@ -565,7 +626,46 @@ def logs():
             print(f"::group::{name}, the last lines", *text.splitlines()[-80:], "::endgroup::", sep="\n")
 
 
+def self_test():
+    """The choice of the port, and TRY_PORTS on a pseudo-terminal and on two paths that are no serial port."""
+    dead = "tcgetattr: Input/output error"
+    few, many = [f"/dev/ttyS{n}" for n in range(4)], sorted(f"/dev/ttyS{n}" for n in range(32))
+    cases = [  # what it is, the ports offered, those that work, the choice
+        ("only the console works", few, {"/dev/ttyS0"}, "/dev/ttyS0"),
+        ("the console and one more work", many, {"/dev/ttyS0", "/dev/ttyS1"}, "/dev/ttyS1"),
+        ("ttyS1 does not work", many, {"/dev/ttyS0", "/dev/ttyS10", "/dev/ttyS2"}, "/dev/ttyS2"),
+        ("nothing works", few, set(), None),
+        ("another kind of port", ["/dev/ttyACM0"], {"/dev/ttyACM0"}, None),
+        ("no port", [], set(), None),
+    ]
+    wrong = 0
+    for what, offered, working, expected in cases:
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                chosen = choose_port(offered, lambda paths, ok=working: {p: None if p in ok else dead for p in paths})
+        except Failure:
+            chosen = None
+        if chosen != expected:
+            print(f"ha_install.py self-test: {what}: {chosen}, not {expected}", file=sys.stderr)
+            wrong += 1
+    ends = os.openpty()
+    try:
+        terminal = os.ttyname(ends[1])
+        answers = try_ports([terminal, os.devnull, "/dev/not-there"], [sys.executable])
+    finally:
+        for end in ends:
+            os.close(end)
+    steps = [answer and answer.partition(":")[0] for answer in answers.values()]
+    if steps != [None, "tcgetattr", "open"]:
+        print(f"ha_install.py self-test: the ports that were tried say {answers}", file=sys.stderr)
+        wrong += 1
+    print(f"ha_install.py self-test: {len(cases) + 1} cases, {wrong} wrong")
+    return 1 if wrong else 0
+
+
 def main(argv):
+    if argv == ["--self-test"]:
+        return self_test()
     if argv not in (["run"], ["logs"]):
         print(__doc__, file=sys.stderr)
         return 2
