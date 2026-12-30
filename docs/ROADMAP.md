@@ -10,8 +10,8 @@ What exists today: [Status and known limits](STATUS.md). How the project got her
 | # | Goal | First step |
 |---|---|---|
 | 1 | [A blank board is flashed from Home Assistant](#1-a-blank-board-is-flashed-from-home-assistant) | Built, and done on a real erased board from a Mac: [M19](measurements/M19-new-board.md). Not reached: the same from Home Assistant |
-| 2 | [ZHA without the Ziggurat app](#2-zha-without-the-ziggurat-app) | Find out whether a Zigbee stack fits on the chip |
-| 3 | [Other boards and other chips](#3-other-boards-and-other-chips) | The firmware runs on a generic board, the ESP32-S3-DevKit N16R8: [what a board needs](HOME-ASSISTANT.md#supported-boards-and-minimum-requirements). Open: a Zigbee device and Home Assistant with one |
+| 2 | [ZHA without the Ziggurat app](#2-zha-without-the-ziggurat-app) | [Research note](research/11-zha-without-ziggurat.md) written. Next: a decision about route A, and a test whether Ziggurat fits on the chip |
+| 3 | [Other boards and other chips](#3-other-boards-and-other-chips) | The firmware runs on a generic board, the ESP32-S3-DevKit N16R8: [what a board needs](HOME-ASSISTANT.md#supported-boards-and-minimum-requirements). [Research note](research/12-other-esp32-boards-and-chips.md) on other boards and chips written. Open: a Zigbee device and Home Assistant with one, and a board with another USB bridge |
 | 4 | [MISRA and coding rules](#4-misra-and-coding-rules) | Measure how far the code is from the rules today |
 | 5 | [Static analysis](#5-static-analysis) | In the pipeline since 2026-12-27, and a new finding fails its check: [M11](measurements/M11-static-analysis.md). Open: whether that check is required for a merge |
 | 6 | [Security fuzzing](#6-security-fuzzing) | Reached on 2026-12-29: eight C targets and the update app, short on every pull request that touches them and an hour each night: [M12](measurements/M12-fuzzing.md). Open: a green run by the schedule |
@@ -80,25 +80,37 @@ the stack runs on the host, in Ziggurat. To drop the host part, a complete Zigbe
 software radio that already uses one core entirely and much of the other. [PLAN.md](PLAN.md) rejected this for the proof of concept for
 that reason.
 
+**Research note (2026-12-30): [ZHA without Ziggurat](research/11-zha-without-ziggurat.md).** Not possible today. It looks possible only with the whole Zigbee stack inside the ESP32-S3, and
+whether that fits next to the software radio has to be tested. The best way is route B, because ZHA already accepts a radio with Ziggurat
+inside; type and speed would still be entered by hand. Memory is the main doubt: Ziggurat was measured at up to 62.3 KB of heap, plus 16 KiB for its
+task, and this firmware has 77 KB free. The note recommends route A first, because it is certain, then a test of memory and of the time on core 0
+before anything of route B is written, with route C as the fallback and route D dropped.
+
 **Routes, cheapest first.**
 
 | Route | What it is | What speaks for it | What speaks against it |
 |---|---|---|---|
 | A. One app instead of two | Ship Ziggurat inside this project's app, configured for the board | No firmware change. The user installs one app and adds ZHA | Ziggurat is still there, only hidden. ZHA is still set up by hand with a `ws://` address |
-| B. Ziggurat on the chip | ZHA's radio type "Ziggurat" with a serial port expects the stack inside the firmware | ZHA support exists already. One protocol on both sides | **To find out:** whether Ziggurat can be built for the ESP32-S3 at all, and what it needs in memory and processor time |
-| C. Another stack on the chip | For example `open-znp`, which consumes Spinel frames and looks like a Texas Instruments stick to ZHA | ZHA and Zigbee2MQTT both know that protocol | A second code base to port and keep. The same question about memory and time |
-| D. Emulate the ConBee protocol | Write a coordinator that speaks deCONZ's serial protocol | Matches the wish literally | Needs a whole stack of our own behind it. The most work for the least gain |
+| B. Ziggurat on the chip | ZHA's radio type "Ziggurat" with a serial port expects the stack inside the firmware | ZHA support exists already, with type and speed entered by hand. One protocol on both sides | It can be built for the ESP32-S3: an open upstream pull request does so, as a router with a separate radio chip. A coordinator on the radio's own chip does not exist. **Needs an experiment:** memory (experiment 1 of the note) and processor time (experiment 2) |
+| C. Another stack on the chip | For example `open-znp`, which consumes Spinel frames and looks like a Texas Instruments stick to ZHA | ZHA and Zigbee2MQTT both know that protocol | A second code base to port and keep. The same question about memory (author's figures: 24 to 48 KB of heap) and time (experiment 2). It writes flash, which makes this radio deaf (experiment 8), and it is only weeks old |
+| D. Emulate the ConBee protocol | Write a coordinator that speaks deCONZ's serial protocol | Matches the wish literally | Needs a stack behind it. Parts could be taken over, the serial side would be ours. The most work for the least gain |
 
 **First plan.**
 
 1. Measure what is free on the chip today: processor time on core 0 under traffic, RAM, flash. The timing margins in
-   [M4b](measurements/M4b-rcp-on-air.md) are the starting point.
-2. Read Ziggurat's source for its embedded targets and requirements (route B), and `open-znp`'s (route C). Write the result down as a
+   [M4b](measurements/M4b-rcp-on-air.md) are the starting point. **RAM and flash are known, the time on core 0 is not** (experiment 2 of the note).
+2. Done, in the note above. Read Ziggurat's source for its embedded targets and requirements (route B), and `open-znp`'s (route C). Write the result down as a
    research note, as for the earlier decisions.
 3. Decide. If neither fits, do route A, which is worth having on its own.
 
 **Also affected:** the firmware update app stops Ziggurat to get the serial port. Without Ziggurat it has to make ZHA release the port
-instead.
+instead. Which interface and which permission it would need for that was not examined.
+
+**To decide** ([note, section 9](research/11-zha-without-ziggurat.md#9-to-decide)).
+
+- Start route A now, wait for the memory test, or do both side by side?
+- If route A: does the server become part of the update app, or a second app in this repository?
+- Are experiments 1 and 2 worth a Rust toolchain for the ESP32-S3 on a scratch branch? Without them the goal ends with route A.
 
 **Done when** a new user adds the gateway in ZHA by choosing a serial port, or the research note says why that is not possible and route A
 is in place.
@@ -110,6 +122,11 @@ is in place.
 **Today.** The Waveshare ESP32-S3-LCD-1.28 is the board tested with Home Assistant, and the release files and the update app carry its name.
 The same files run unchanged on two boards of the type ESP32-S3-DevKit N16R8. The
 [minimum requirements](HOME-ASSISTANT.md#supported-boards-and-minimum-requirements) are written down.
+
+**Research note (2026-12-30): [Other ESP32 boards and chips](research/12-other-esp32-boards-and-chips.md).** A board with an ESP32-S3, 16 MB of quad flash, a USB bridge on GPIO43 and GPIO44 and the usual reset
+circuit should run the released files unchanged; two types have. The original ESP32 is the only other chip on which the method has been shown to work. None of
+the ESP32-S2, C2, C3 and C61 is a good next target, and chips with a real 802.15.4 radio should use that. The note recommends another USB bridge first
+(a CP2102N on an ESP32-S3-DevKitC-1), then finishing the original ESP32, and no port to another chip.
 
 **Other ESP32-S3 boards.** A small step, as far as it has been taken: nothing had to change for boards with the same flash size and the same
 kind of bridge. What differs between boards:
@@ -125,8 +142,8 @@ kind of bridge. What differs between boards:
 
 | Group | Examples | Expectation |
 |---|---|---|
-| Wi-Fi chips with the sample-capture hardware the radio driver uses | The driver's own chip table lists more than the S3 ([research/01](research/01-esp-sdr.md)) | **To find out** per chip: capture rates, the transmit path, and whether one core is enough. The firmware gives one of the S3's two cores to the radio loop alone |
-| Chips with a real 802.15.4 radio | ESP32-C6, ESP32-H2 | They do not need this project's radio. Espressif's own RCP firmware runs on them. Worth supporting only in the update app and the documentation, if at all |
+| Wi-Fi chips with the sample-capture hardware the radio driver uses | The driver's own chip table lists more than the S3 ([research/01](research/01-esp-sdr.md)) | Answered per chip in [the note](research/12-other-esp32-boards-and-chips.md#3-other-chips): capture rates, the transmit path, memory. By calculation today's design does not fit on a single core at 160 MHz or less. At 240 MHz (ESP32-S2) it **needs an experiment**: test 1 of the note. The firmware gives one of the S3's two cores to the radio loop alone |
+| Chips with a real 802.15.4 radio | ESP32-C5, C6, H2, H21, H4, S31 | They do not need this project's radio. Espressif's own RCP firmware runs on them, and Ziggurat has firmware for the ESP32-C6 that ZHA uses directly over the serial port. The note recommends a sentence in the documentation; the update app would be a separate decision |
 | The original ESP32 | ESP32-WROOM-32E | It has the capture hardware after all: see the table below |
 
 **Chips tried so far.**
@@ -136,7 +153,12 @@ kind of bridge. What differs between boards:
 | ESP32-S3 | Waveshare ESP32-S3-LCD-1.28 | Works | The board tested with Home Assistant |
 | ESP32-S3 (revision v0.2) | ESP32-S3-DevKit N16R8 (two boards), 16 MB flash, 8 MB PSRAM, CH343-family bridge | Released firmware runs unchanged on the bench | Updated with the command line tool without pressing a button; 20 of 20 frames each way between the two ([M18](measurements/M18-release-0.2.0.md)); the timing of acknowledgements was measured on one ([M13](measurements/M13-compiler-warnings.md#on-a-board-2026-12-28)). Not tested: a Zigbee device, a Home Assistant machine, an update from the card, range |
 | ESP32 (ESP32-D0WD-V3) | ESP32-DevKitC-V4, ESP32-WROOM-32E | Gateway firmware runs on the bench; one device paired through Zigbee2MQTT | Continuous capture works with two 32 KiB memory halves in place of the S3's three banks. A playback engine answers where the S3's layout predicts it, but no vendor code uses it, and nothing it plays was received by a second board, nor in a loop on the chip itself, although the transmit chain works. It sends frames another way: the processor steps the vendor's tone generator once per chip, and acknowledgements start 192 us after the frame end. The receive loop needs 87 % of its time budget and falls behind; 68 % with a cheaper demodulator setting. The radio driver is S3 only, so this chip needs its own. 4 MB flash needs its own partition table and release file. [Research](research/09-esp32-wroom-32e.md), [measurements](measurements/M15-esp32-bringup.md), [the RCP firmware on it](measurements/M16-esp32-rcp.md), [design and open decisions](research/10-esp32-port-design.md) |
-| ESP32-S2, C2, C3, C5, C6, C61, H2, S31 | – | Not tried | The upstream capture project lists them as supported for receive, and their vendor libraries have the playback routine |
+| ESP32-S2 | – | Not tried, doubtful | One core at 240 MHz has to do everything, and a finished acknowledgement does not fit in its capture memory at the rate used today. Capture without gaps and transmit on air are not shown |
+| ESP32-C3, C61 | – | Not tried, not practical with today's code | One core at 160 MHz: by calculation the demodulator alone needs all of it or nearly so. The C3's playback is overdriven after a cold start, as another project measured; for the C61 no transmit path was found |
+| ESP32-C2 | – | Cannot work with this design | Time, memory and transmit are all missing, by calculation and reading |
+| ESP32-C5, C6, H2, H21, H4, S31 | – | Not tried, not useful | They have a real 802.15.4 radio |
+
+The last four rows come from reading and arithmetic, not from a board: [the note, section 3](research/12-other-esp32-boards-and-chips.md#3-other-chips).
 
 **First plan.**
 
@@ -145,9 +167,17 @@ kind of bridge. What differs between boards:
 2. Bring up a second ESP32-S3 board, repeat [M1](measurements/M1-bringup.md) and [M4b](measurements/M4b-rcp-on-air.md) on it, and write
    down what had to change. **Partly answered** (2026-12-29): on two ESP32-S3-DevKit N16R8 boards nothing had to change to start, to
    update and to exchange frames. M1 and M4b as a whole have not been repeated on them, no Zigbee device has joined one, and none has been plugged into a
-   Home Assistant machine. A board with another bridge, another flash size or no PSRAM is still to be tried.
-3. Give releases one firmware file per board, and let the manifest and the app tell them apart.
-4. For other chips: a research note from the radio driver's source first, then a bring-up on the most promising one.
+   Home Assistant machine. A board with another bridge, another flash size or no PSRAM is still to be tried (tests 2 to 4 of the note).
+3. Give releases one firmware file per board, and let the manifest and the app tell them apart. Largely built for different chips; two builds for the same chip
+   cannot be told apart yet.
+4. For other chips: a research note from the radio driver's source first. **Done;** it proposes no bring-up beyond the original ESP32.
+
+**To decide** ([note, section 7](research/12-other-esp32-boards-and-chips.md#7-proposed-next-step)).
+
+- Does a board key in the releases and the app name a product or a build?
+- What does "supported" require, and is one unit of a board enough? The note has a proposal in section 5.
+- Should the app ever install other firmware, such as Espressif's RCP, on other chips, or should the documentation only point to it?
+- For a release for the original ESP32: which channels and which transmit level?
 
 **Done when** a second board is supported from build to update, and there is a table of chips with "works", "cannot work" or "not tried",
 each with its reason.
@@ -486,10 +516,12 @@ As of 2026-12-30, after the first full release (0.2.0) and the first signed pre-
 1. **Flashing a blank board (1):** the code is there and has worked from a Mac; what is left is a board on a Home Assistant machine.
 2. **The signature check in the update app (step 1 of 12):** it works on a board from the command line ([M20](measurements/M20-first-signed-release.md)). What is left is a
    signed release through Home Assistant, and then the first full one. That one also signs the bills of materials (10).
-3. **The research notes for 2 and 3:** no product code. They decide how large those goals are.
+3. **The research notes for 2 and 3:** done on 2026-12-30, [ZHA without Ziggurat](research/11-zha-without-ziggurat.md) and [other ESP32 boards and chips](research/12-other-esp32-boards-and-chips.md). What each leaves to the owner
+   is under "To decide" in [goal 2](#2-zha-without-the-ziggurat-app) and [goal 3](#3-other-boards-and-other-chips).
 4. **The MISRA count (step 2 of 4):** one run of a checker, report only. The analysers of goal 5 are in place, and the number decides how the rest
    is planned.
-5. **2, 3 and 4** as the notes and the count allow.
+5. **2, 3 and 4** as those decisions and the count allow. The notes propose as next steps: for 2, one app that contains Ziggurat, and the test of memory and time on a spare
+   board; for 3, a board with a CP2102N bridge. None of them has been decided.
 
 **Reached, and kept up by the pipeline:** fuzzing (6) and compiler warnings (8).
 

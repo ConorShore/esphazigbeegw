@@ -337,7 +337,7 @@ yourself before proposing a change, and the update app's tests if you touch it, 
 | `host/gateway_firmware`, `repository.yaml` | the Home Assistant app that updates the board, section 16 |
 | `scripts` | environment, fetch, flash, capture and analysis helpers |
 | `third_party/esp32s3-zigbee-sdr` | unmodified MIT reference sources |
-| `docs/research`, `docs/measurements` | studies made before building; results |
+| `docs/research`, `docs/measurements` | studies made before building, the latest on [ZHA without Ziggurat](research/11-zha-without-ziggurat.md) and [other ESP32 boards and chips](research/12-other-esp32-boards-and-chips.md); results |
 
 "Pure C" means C11 without heap, floating point, stdio or ESP-IDF headers, with all state in structs owned by the caller. That is what lets the
 same code run on the chip, in the unit tests and in the simulator. Contracts between components, threads and Spinel properties:
