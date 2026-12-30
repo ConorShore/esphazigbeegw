@@ -20,8 +20,9 @@ Sources E1 to E37 are listed in section 9. Paths without a link are in this repo
 - **The original ESP32** is the only other chip on which this method has been shown to work [C]. It is not ready for a release.
 - **ESP32-S2, C2, C3 and C61:** none is a good next target [I]. They can capture samples, but each has a single core. On the C2, C3 and C61
   today's demodulator alone uses up the processor or nearly so. The S2 is the least bad and still doubtful.
-- **ESP32-C5, C6, H2, H21, H4 and S31** have a real 802.15.4 radio, and Espressif ships an RCP firmware for them [C]. This project's radio
-  would be a step back there [I].
+- **ESP32-C5, C6, H2, H21, H4 and S31** have a real 802.15.4 radio, and Espressif has an RCP example for them, as source to build with
+  ESP-IDF [C]. This project's radio would be a step back there [I].
+- **ESP32-P4:** cannot work, it has no radio [C].
 
 **Recommendation**
 
@@ -37,7 +38,7 @@ Sources E1 to E37 are listed in section 9. Paths without a link are in this repo
 | Question in goal 3 | Answer | Where |
 |---|---|---|
 | Capture rates per chip | 16 MS/s on ESP32, S2, S3, C2, C3, C6 and H2. **Not** on C5, C61 and S31, which offer 8, 10, 20 and 40 MS/s among others [C] | 3.2 |
-| The transmit path per chip | Computed samples heard by a second receiver: S3, C3 (with a fault after a cold start), C6, S31. C5: sources disagree. ESP32: no, it uses another method. S2, C2, C61, H2, H21, H4: nothing found | 3.3 |
+| The transmit path per chip | Computed samples heard by a second receiver: S3, C3 (with a fault after a cold start), C6, S31. C5: sources disagree. ESP32: no, it uses another method. C61: not shown, but likely by another way. S2, C2, H2, H21, H4: nothing found | 3.3 |
 | Is one core enough? | Not for the present design at 160 MHz or less [I]. At 240 MHz (S2, C5) unknown; needs test 1 | 3.4 |
 | Is the update app or the documentation worth it for chips with an 802.15.4 radio? | Documentation yes. The app would be a separate product decision | 4 |
 | What if the board has another bridge, or only its own USB port? | Another bridge: probably the same files. Own USB port: a second transport in the firmware and changes in the app | 2.3, 2.4 |
@@ -121,7 +122,7 @@ This opens the most boards and is the largest step for the S3.
 | Part | What it would need |
 |---|---|
 | Firmware | A second transport behind the interface of `board.h`. The USB Serial/JTAG unit is simpler than the OTG port, which needs a USB stack in the image [I, from E19, E20] |
-| Radio | ESP-IDF has an option that keeps the USB port alive beside the radio (`CONFIG_ESP_PHY_ENABLE_USB`), and it is on in this build [C, E21, `firmware/rcp/sdkconfig`]. ESP-SDR shows on the S3 that receiving without gaps goes on while this port sends filtered samples, in runs of 60 s: 8 bits at 250 kS/s, more than 921600 baud carries [C, E26, `docs/iq-stream.md`]. Unknown: transmitting and the timing of acknowledgements beside it, with this project's driver |
+| Radio | ESP-IDF has an option that keeps the USB port alive beside the radio (`CONFIG_ESP_PHY_ENABLE_USB`). It is on by default for the S3 [C, E21], and `firmware/rcp/sdkconfig.defaults` does not change it [C]. ESP-SDR shows on the S3 that receiving without gaps goes on while this port sends filtered samples, in runs of 60 s: 8 bits at 250 kS/s, more than 921600 baud carries [C, E26, `docs/iq-stream.md`]. Unknown: transmitting and the timing of acknowledgements beside it, with this project's driver |
 | Reset | Not covered by that. esptool 5.7.0 has a reset method for this port. Its source says that such chips disappear from the bus during a reset [C, E22]. The app keeps one port open across a reset and reads a changed device number as unplugged (`port.py`, `job.py`) [C], so both may need changes [I] |
 | New-board job | Where it sees the ID, it would refuse `303a:1001`, Espressif's ID for this port [C, E23], for the reason in 2.3 [I] |
 
@@ -163,13 +164,14 @@ Cores, clock, memory and radio are from ESP-IDF 6.1.1 and the data sheets [C, E2
 | ESP32-C2 | 1, 120 MHz | 272 KB | No | Yes | Not claimed; one 32 KiB buffer |
 | ESP32-C3 | 1, 160 MHz | 400 KB | No | Yes | Upstream says no: memory is switched in 128 KiB blocks, and the others hold the program and heap |
 | ESP32-C61 | 1, 160 MHz | 320 KB | No | **No** | Yes |
-| ESP32-C5 | 1, 240 MHz | 384 KB | **Yes** | **No** | Upstream's ring gave a short, incomplete snapshot. Another project has a second path at 40 MS/s [C, E28] |
+| ESP32-C5 | 1, 240 MHz | 384 KB | **Yes** | **No** | Upstream's ring gave a short, incomplete snapshot. Another project has a second path at 40 MS/s, with only 4 bits each of I and Q and over eight GPIO pads that must stay free [C, E28] |
 | ESP32-C6 | 1, 160 MHz | 512 KB | **Yes** | Yes | Yes |
 | ESP32-H2 | 1, 96 MHz | 320 KB | **Yes** | Yes, through the Bluetooth radio; it has no Wi-Fi | Not claimed |
 | ESP32-S31 | 2, 320 MHz | 512 KB | **Yes** | **No** | Yes |
 
 - **ESP32-H21 and H4** also have an 802.15.4 radio and no Wi-Fi. They run at up to 96 MHz with one and two cores [C, E24]. ESP-SDR lists
   both as not yet supported [C, E26].
+- **ESP32-P4** has no radio at all [C, E26].
 - Chips without 16 MS/s need another demodulator input: 8 MS/s with 4 samples a chip, or a faster rate that is reduced first [I].
 - On the S2 and H2 the lower rates appear to skip samples without a filter, so other channels fold in [C as upstream's statement, E27].
 
@@ -184,13 +186,22 @@ Cores, clock, memory and radio are from ESP-IDF 6.1.1 and the data sheets [C, E2
 | ESP32-S31 | Works in another project [C, E28] |
 | ESP32-C5 | **Sources disagree.** One project uses it after the vendor's carrier has switched the transmitter on [C, E28]. Another never received its samples outside the chip [C, E31] |
 | ESP32-S2 | The vendor library has a working playback routine [C, E32]. No report that anything was received [N] |
-| ESP32-C2, C61, H2, H21, H4 | No working vendor routine [C, E32] and no user found [N] |
+| ESP32-C61 | No working vendor playback routine [C, E32] and nobody found who transmits samples with it [N]. The DC register below is likely there [I] |
+| ESP32-C2, H2, H21, H4 | No working vendor routine [C, E32] and no user found [N] |
 
 **A third way to transmit** needs no capture memory: the processor writes each sample to the transmitter's DC register. On the ESP32-C6 a
-whole 802.15.4 frame was sent like that at 16 MS/s and received as often as with playback [C, E33, `phy.md`, "The DC word"]. Another
-project streams through the same register at up to 2 MS/s [C, E30], and zsdr says that its version stops at 250 kS/s [C, E28]. So the
-sources disagree on the rate. It occupies the processor for the whole frame, which suits a single core badly, but it removes the memory
-problem [I]. Whether it works on the S2, C2, C61 and H2 was not found [N].
+whole 802.15.4 frame was sent like that at 16 MS/s and received as often as with playback [C, E33, `phy.md`, "The DC word"]. This too went
+through the loopback path, so only the leak was heard, and an interruption of the stream spoils the frame [C, E33].
+
+- **The rate depends on how much the loop does per sample** [I]. A bare loop over prepared samples reaches the 16 MS/s [C, E33]. zsdr's
+  driver for the C6 fetches and computes its samples in the loop and stops at 250 kS/s [C, E28]. Another project streams at up to 2 MS/s [C, E30].
+- **Other chips.** zsdr also uses this way on the ESP32-C5 and S31. With prepared samples it states up to 8 MS/s for the C5, not measured, and
+  measured 2 MS/s on the S31, or 5 MS/s with a few late writes [C, E28].
+- **ESP32-C61:** its vendor library writes I and Q to the same address, `0x600a0c08`, that zsdr uses on the C5 [C, E28, E32]. So this way is
+  likely there [I], but nobody was found who has shown it [N].
+- **S2, C2, H2, H21 and H4:** nothing was found [N]. Their vendor libraries lack the function that writes this register on the C6, C61 and
+  S31 [C, E32]. The C5's lacks it too, so that proves nothing [C, E32].
+- It occupies the processor for the whole frame, which suits a single core badly, but it removes the memory problem [I].
 
 **Correction to earlier notes.** The table in [research/09](09-esp32-wroom-32e.md), section 3.1, lists the vendor routine `dactrig` for
 all newer chips, and the roadmap said that their libraries "have the playback routine". The name is there, but on C2, C5, C6, C61, H2,
@@ -256,13 +267,16 @@ Whether the S2 can do either was not found [N].
 | ESP32 | Works on the bench | Section 5 |
 | ESP32-S2 | Not tried, doubtful [I] | Proof of capture without gaps and of transmit on air; a design for one core; another way to hold acknowledgements |
 | ESP32-C3 | Not practical with today's code [I] | A demodulator at about half the cost; an image in about 128 KB; a design for one core. Playback exists, but is overdriven after a cold start (3.3) |
-| ESP32-C61 | Not practical with today's code [I] | A cheaper demodulator for another sample rate; a design for one core; a transmit path that nobody has shown |
+| ESP32-C61 | Not practical with today's code [I] | A cheaper demodulator for another sample rate; a design for one core; proof of transmit, which nobody has shown but which the DC register makes likely (3.3). Processor time and the single core decide |
 | ESP32-C2 | Cannot work with this design [I] | Time, memory and transmit are all missing |
 | ESP32-C5, C6, H2, H21, H4, S31 | Not useful [I] | Use their own 802.15.4 radio |
+| ESP32-P4 | Cannot work [C, E26] | It has no radio |
 
 ## 4. Chips with a real 802.15.4 radio
 
 - ESP-IDF 6.1.1's RCP example lists C5, C6, H2, H21, H4 and S31 [C, E24]. The roadmap named only C6 and H2 until this note.
+- It is an example in source form that has to be built, not a finished file. In ESP-IDF 6.1.1 the H21 and H4 are only preview targets
+  [C, E24].
 - It is the same kind of device as this gateway: an OpenThread radio co-processor. Its default is a UART at 460800 baud, not 921600 [C, E24].
 - Earlier reports for Zigbee2MQTT's zoh with it were mixed ([research/04](04-ha-integration.md), section 2.7) [C]. Not checked again.
 - **For the ESP32-C6 there is something that fits better.** Ziggurat has firmware for it that contains the whole stack. ZHA then talks to
@@ -347,7 +361,8 @@ boards bring out GPIO43 and GPIO44.
 ROADMAP.md was corrected together with this note. The others are still to be done.
 
 - **ROADMAP.md, table of groups:** C5, H21, H4 and S31 also have a real 802.15.4 radio.
-- **ROADMAP.md, "Chips tried so far":** the last row now has the verdicts of 3.6. The vendor's playback routine works only on S2, S3 and C3.
+- **ROADMAP.md, "Chips tried so far":** the last row became one row for each verdict of 3.6. The statement that the libraries
+  of these chips have the playback routine was removed, because a working one exists only for S2, S3 and C3.
 - **research/09, section 3.1:** say that `dactrig` does nothing useful on C2, C5, C6, C61, H2, H21, H4 and S31.
 - **HOME-ASSISTANT.md, requirements:** say that the new-board job refuses a bridge other than `1A86:55D3` where the system reports its ID.
 - **DEVELOPMENT.md:631:** "a channel list" does not match the build option.
@@ -386,11 +401,11 @@ schematic were read directly.
 | E21 | https://raw.githubusercontent.com/espressif/esp-idf/release/v6.1/components/esp_phy/Kconfig |
 | E22 | https://github.com/espressif/esptool/tree/v5.7.0/esptool (`loader.py`, `reset.py`, `targets/esp32s3.py`) |
 | E23 | https://raw.githubusercontent.com/espressif/esp-pylib/v1.2.1/esp_pylib/constants.py |
-| E24 | ESP-IDF v6.1.1: https://github.com/espressif/esp-idf/tree/v6.1.1/examples/openthread/ot_rcp (`README.md`, `main/esp_ot_config.h`); `components/soc/*/include/soc/soc_caps.h`; `components/esp_system/port/soc/*/Kconfig.cpu` |
+| E24 | ESP-IDF v6.1.1: https://github.com/espressif/esp-idf/tree/v6.1.1/examples/openthread/ot_rcp (`README.md`, `main/esp_ot_config.h`); `components/soc/*/include/soc/soc_caps.h`; `components/esp_system/port/soc/*/Kconfig.cpu`; `tools/idf_py_actions/constants.py` (targets) |
 | E25 | Chip data sheets, first pages, at https://documentation.espressif.com/: `esp32_`, `esp32-s2_`, `esp32-s3_`, `esp8684_` (the C2), `esp32-c3_`, `esp32-c5_`, `esp32-c6_`, `esp32-c61_`, `esp32-h2_` and `esp32-s31_datasheet_en.pdf` (the last one preliminary) |
 | E26 | ESP-SDR at `1e8715f`: https://github.com/ESPARGOS/esp-sdr (`README.md`, `docs/iq-stream.md`, `main/targets/*`, `main/families/c5_c6_c61/receiver.c`) |
 | E27 | The same, `docs/how-it-works.md` |
-| E28 | zsdr at `85de6c4`: https://github.com/cyber-murmel/zsdr (`doc/samples/rings-c5-diag.md`, `doc/samples/transmit.md`, `doc/dev/transmit-registers.md`, `doc/modem/_ieee802154/` with `04-limits.md`, `apps/zstack/README.rst`) |
+| E28 | zsdr at `85de6c4`: https://github.com/cyber-murmel/zsdr (`doc/samples/rings-c5-diag.md`, `doc/samples/transmit.md`, `doc/samples/paced.md`, `doc/dev/transmit-registers.md`, `doc/dev/_registers-esp32c6/12-front-end.md`, `doc/modem/_ieee802154/` with `04-limits.md`, `apps/zstack/README.rst`) |
 | E29 | https://github.com/jochenhammes/esp32-sdr-trx at `2932ca3`, `docs/research/C3-TX.md` |
 | E30 | https://github.com/EON23/espsdrtx at `7f4301c`, `README.md`, `src/hardware/esp32c6/README.md` |
 | E31 | https://github.com/chenhlSH/esp-sdr-rs at `b92b368`, `docs/development-log.md` (in Chinese), lines 152-153 |

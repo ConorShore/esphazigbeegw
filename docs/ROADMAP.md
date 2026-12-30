@@ -82,9 +82,10 @@ that reason.
 
 **Research note (2026-12-30): [ZHA without Ziggurat](research/11-zha-without-ziggurat.md).** Not possible today. It looks possible only with the whole Zigbee stack inside the ESP32-S3, and
 whether that fits next to the software radio has to be tested. The best way is route B, because ZHA already accepts a radio with Ziggurat
-inside; type and speed would still be entered by hand. Memory is the main doubt: Ziggurat was measured at up to 62.3 KB of heap, plus 16 KiB for its
-task, and this firmware has 77 KB free. The note recommends route A first, because it is certain, then a test of memory and of the time on core 0
-before anything of route B is written, with route C as the fallback and route D dropped.
+inside; type and speed would still be entered by hand. Memory is the main doubt: Ziggurat was measured at up to 62.3 KB of heap, before a later
+reduction. Its task needs a stack of 16 KiB, and it is not known whether the figure includes it. This firmware has 77 KB free. The note recommends route A first, because it is certain, then a test of memory and of the time on core 0
+before anything of route B is written, with route C as the fallback and route D dropped. By its author's figures the stack of route C needs less memory, so if B fails only on memory, C gets its own
+test before the goal is closed with route A.
 
 **Routes, cheapest first.**
 
@@ -92,7 +93,7 @@ before anything of route B is written, with route C as the fallback and route D 
 |---|---|---|---|
 | A. One app instead of two | Ship Ziggurat inside this project's app, configured for the board | No firmware change. The user installs one app and adds ZHA | Ziggurat is still there, only hidden. ZHA is still set up by hand with a `ws://` address |
 | B. Ziggurat on the chip | ZHA's radio type "Ziggurat" with a serial port expects the stack inside the firmware | ZHA support exists already, with type and speed entered by hand. One protocol on both sides | It can be built for the ESP32-S3: an open upstream pull request does so, as a router with a separate radio chip. A coordinator on the radio's own chip does not exist. **Needs an experiment:** memory (experiment 1 of the note) and processor time (experiment 2) |
-| C. Another stack on the chip | For example `open-znp`, which consumes Spinel frames and looks like a Texas Instruments stick to ZHA | ZHA and Zigbee2MQTT both know that protocol | A second code base to port and keep. The same question about memory (author's figures: 24 to 48 KB of heap) and time (experiment 2). It writes flash, which makes this radio deaf (experiment 8), and it is only weeks old |
+| C. Another stack on the chip | For example `open-znp`, which consumes Spinel frames and looks like a Texas Instruments stick to ZHA | ZHA and Zigbee2MQTT both know that protocol | A second code base to port and keep. Memory looks easier than in B, by the author's figures and untested: 24 to 48 KB of heap for 30 to 60 devices, 64 KiB for a whole firmware for 128. The same question about time (experiment 2). It writes flash, which makes this radio deaf (experiment 8), and it is only weeks old |
 | D. Emulate the ConBee protocol | Write a coordinator that speaks deCONZ's serial protocol | Matches the wish literally | Needs a stack behind it. Parts could be taken over, the serial side would be ours. The most work for the least gain |
 
 **First plan.**
@@ -101,7 +102,8 @@ before anything of route B is written, with route C as the fallback and route D 
    [M4b](measurements/M4b-rcp-on-air.md) are the starting point. **RAM and flash are known, the time on core 0 is not** (experiment 2 of the note).
 2. Done, in the note above. Read Ziggurat's source for its embedded targets and requirements (route B), and `open-znp`'s (route C). Write the result down as a
    research note, as for the earlier decisions.
-3. Decide. If neither fits, do route A, which is worth having on its own.
+3. Decide between B and C. The note recommends route A first, whatever the experiments show, because it is worth having on its own. If neither B nor C fits, the
+   goal ends with route A.
 
 **Also affected:** the firmware update app stops Ziggurat to get the serial port. Without Ziggurat it has to make ZHA release the port
 instead. Which interface and which permission it would need for that was not examined.
@@ -111,6 +113,7 @@ instead. Which interface and which permission it would need for that was not exa
 - Start route A now, wait for the memory test, or do both side by side?
 - If route A: does the server become part of the update app, or a second app in this repository?
 - Are experiments 1 and 2 worth a Rust toolchain for the ESP32-S3 on a scratch branch? Without them the goal ends with route A.
+- After experiments 1 and 2: is a stated limit on the number of devices acceptable?
 
 **Done when** a new user adds the gateway in ZHA by choosing a serial port, or the research note says why that is not possible and route A
 is in place.
@@ -143,7 +146,7 @@ kind of bridge. What differs between boards:
 | Group | Examples | Expectation |
 |---|---|---|
 | Wi-Fi chips with the sample-capture hardware the radio driver uses | The driver's own chip table lists more than the S3 ([research/01](research/01-esp-sdr.md)) | Answered per chip in [the note](research/12-other-esp32-boards-and-chips.md#3-other-chips): capture rates, the transmit path, memory. By calculation today's design does not fit on a single core at 160 MHz or less. At 240 MHz (ESP32-S2) it **needs an experiment**: test 1 of the note. The firmware gives one of the S3's two cores to the radio loop alone |
-| Chips with a real 802.15.4 radio | ESP32-C5, C6, H2, H21, H4, S31 | They do not need this project's radio. Espressif's own RCP firmware runs on them, and Ziggurat has firmware for the ESP32-C6 that ZHA uses directly over the serial port. The note recommends a sentence in the documentation; the update app would be a separate decision |
+| Chips with a real 802.15.4 radio | ESP32-C5, C6, H2, H21, H4, S31 | They do not need this project's radio. Espressif offers its own RCP firmware for them, as an example to build (H21 and H4 only as a preview), and Ziggurat has firmware for the ESP32-C6 that ZHA uses directly over the serial port. The note recommends a sentence in the documentation; the update app would be a separate decision |
 | The original ESP32 | ESP32-WROOM-32E | It has the capture hardware after all: see the table below |
 
 **Chips tried so far.**
@@ -154,11 +157,12 @@ kind of bridge. What differs between boards:
 | ESP32-S3 (revision v0.2) | ESP32-S3-DevKit N16R8 (two boards), 16 MB flash, 8 MB PSRAM, CH343-family bridge | Released firmware runs unchanged on the bench | Updated with the command line tool without pressing a button; 20 of 20 frames each way between the two ([M18](measurements/M18-release-0.2.0.md)); the timing of acknowledgements was measured on one ([M13](measurements/M13-compiler-warnings.md#on-a-board-2026-12-28)). Not tested: a Zigbee device, a Home Assistant machine, an update from the card, range |
 | ESP32 (ESP32-D0WD-V3) | ESP32-DevKitC-V4, ESP32-WROOM-32E | Gateway firmware runs on the bench; one device paired through Zigbee2MQTT | Continuous capture works with two 32 KiB memory halves in place of the S3's three banks. A playback engine answers where the S3's layout predicts it, but no vendor code uses it, and nothing it plays was received by a second board, nor in a loop on the chip itself, although the transmit chain works. It sends frames another way: the processor steps the vendor's tone generator once per chip, and acknowledgements start 192 us after the frame end. The receive loop needs 87 % of its time budget and falls behind; 68 % with a cheaper demodulator setting. The radio driver is S3 only, so this chip needs its own. 4 MB flash needs its own partition table and release file. [Research](research/09-esp32-wroom-32e.md), [measurements](measurements/M15-esp32-bringup.md), [the RCP firmware on it](measurements/M16-esp32-rcp.md), [design and open decisions](research/10-esp32-port-design.md) |
 | ESP32-S2 | – | Not tried, doubtful | One core at 240 MHz has to do everything, and a finished acknowledgement does not fit in its capture memory at the rate used today. Capture without gaps and transmit on air are not shown |
-| ESP32-C3, C61 | – | Not tried, not practical with today's code | One core at 160 MHz: by calculation the demodulator alone needs all of it or nearly so. The C3's playback is overdriven after a cold start, as another project measured; for the C61 no transmit path was found |
+| ESP32-C3, C61 | – | Not tried, not practical with today's code | One core at 160 MHz: by calculation the demodulator alone needs all of it or nearly so. The C3's playback is overdriven after a cold start, as another project measured; for the C61 nobody has shown transmit, though a way is likely there |
 | ESP32-C2 | – | Cannot work with this design | Time, memory and transmit are all missing, by calculation and reading |
 | ESP32-C5, C6, H2, H21, H4, S31 | – | Not tried, not useful | They have a real 802.15.4 radio |
+| ESP32-P4 | – | Cannot work | It has no radio |
 
-The last four rows come from reading and arithmetic, not from a board: [the note, section 3](research/12-other-esp32-boards-and-chips.md#3-other-chips).
+The last five rows come from reading and arithmetic, not from a board: [the note, section 3](research/12-other-esp32-boards-and-chips.md#3-other-chips).
 
 **First plan.**
 
