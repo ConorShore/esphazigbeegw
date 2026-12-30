@@ -218,6 +218,8 @@ def _signers(trust, statement, signature):
     key. Otherwise a wrong second key would go unnoticed until an app comes that lists only that one."""
     _text(statement, STATEMENT_LIMIT, STATEMENT)
     given = _signatures(signature)
+    if not given:  # _signatures() refuses that, too. The loop below would accept a release that nobody signed
+        raise _refused("nobody signed the release")
     for name, octets in given.items():
         if name not in trust.keys:
             raise _refused(f"signed with {name}, a key that this app does not list")

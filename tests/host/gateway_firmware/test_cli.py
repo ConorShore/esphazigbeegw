@@ -191,6 +191,13 @@ def test_check_signature(tmp_path, capsys, monkeypatch):
     assert check("--trust-key", f"test={other}")[0] == 1 and check("--trust-key", f"fw-9={own}")[0] == 1
     monkeypatch.setattr(signature, "DEFAULT", signature.Trust({}, {"0.2.0": {}}))
     assert check()[0] == 1 and check("--trust-key", f"test={own}")[0] == 0
+    good = (folder / signature.SIGNATURE).read_bytes()
+    for empty in (b"", b"\n"):  # a release that nobody signed
+        (folder / signature.SIGNATURE).write_bytes(empty)
+        status, out = check("--trust-key", f"test={own}")
+        assert status == 1 and out.startswith(f"refused: {signature.SIGNATURE} ")
+    (folder / signature.SIGNATURE).write_bytes(good)
+    assert check("--trust-key", f"test={own}")[0] == 0
     (folder / "esphazigbeegw-rcp-0.2.0.bin").write_bytes(b"x")
     assert check("--trust-key", f"test={own}")[0] == 1
     assert cli.main(["check-signature", "--release-dir", str(tmp_path / "none")]) == 1
@@ -295,6 +302,29 @@ def test_arguments(capsys):
     assert cli.main(["service", "--unsigned"]) == 2
     assert cli.main(["service", "--fake-supervisor", "http://127.0.0.1:1", "--port", "x", "--data", "y", "--unsigned"]) == 2
     assert "--unsigned needs --fake-supervisor and --release-dir" in capsys.readouterr().err
+
+
+class EverythingIsSet(dict):
+    """An environment in which every variable has a value."""
+
+    def __contains__(self, _):
+        return True
+
+    def __missing__(self, _):
+        return "1"
+
+    def get(self, name, default=None):
+        return super().get(name, "1")
+
+
+def test_unsigned_comes_from_the_command_line_only(monkeypatch):
+    commands = [["update", "--port", "x", "--file", "f"], ["rehearse", "--port", "x", "--file", "f"],
+                ["new", "--port", "x", "--board", "b", "--release-dir", "d"], ["service"]]
+    monkeypatch.setattr(os, "environ", EverythingIsSet(os.environ))
+    assert os.getenv("ANYTHING") == os.environ["ANYTHING"] == "1"
+    for command in commands:
+        assert cli.parser().parse_args(command).unsigned is False
+        assert cli.parser().parse_args([*command, "--unsigned"]).unsigned is True
 
 
 def test_the_log_has_no_addresses():

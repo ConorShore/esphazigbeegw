@@ -19,7 +19,7 @@ from gateway_firmware.newboard import Permit, check_part, check_piece
 from gateway_firmware.profile import ESP32, S3
 from newfakes import (CONTENTS, PIECE, FakeWholeFlash, files_of, flash_with, make_bootloader, make_release, package,
                       rom_boot)
-from sigfakes import Key, proof
+from sigfakes import ExchangeAfterCheck, Key, proof
 
 PACKAGE = package()
 PERMIT = Permit(MAC, "blank", PACKAGE)
@@ -442,6 +442,16 @@ def test_another_package_with_a_manifest_that_fits(request_):
     final, _, _ = serve(request_, None)
     assert final["code"] == "refused" and "not the file of the release" in final["message"]
     assert serve(request_, FakeWholeFlash(flash_with("blank")), proof={"unsigned": True})[0]["outcome"] == "installed"
+
+
+def test_a_package_that_changes_after_the_check(request_):
+    """The file is read once: what is written is what was checked."""
+    path, flash = pathlib.Path(request_["package"]), flash_with("blank")
+    evil = make_release(app=make_image("0.2.0", fill=b"evil"))[ARCHIVE]
+    fake, log = FakeWholeFlash(flash), ExchangeAfterCheck(path, evil)
+    assert newproc.serve(io.StringIO(json.dumps(request_) + "\ngo\n"), io.StringIO(), log, lambda *_: fake) == 0
+    assert log.done and path.read_bytes() == evil
+    check_installed(flash)
 
 
 def test_the_real_child_trusts_only_what_the_app_lists(request_):

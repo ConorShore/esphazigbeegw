@@ -47,13 +47,13 @@ RULES = [
     ("*.md", NONE),
     ("LICENSE", NONE),
     (".gitignore", NONE),
-    # Each workflow file affects its own jobs; release.yml has its own trigger and nothing here.
+    # Each workflow file affects its own jobs. release.yml has its own trigger; the app's tests read how it signs.
     (".github/workflows/firmware.yml", {"firmware"}),
     (".github/workflows/host-tests.yml", {"host", "app", "coverage"}),
     (".github/workflows/app-image.yml", {"image"}),
     (".github/workflows/app-install.yml", {"install"}),
     (".github/workflows/lint.yml", NONE),
-    (".github/workflows/release.yml", NONE),
+    (".github/workflows/release.yml", {"app"}),
     (".github/workflows/pins.yml", NONE),  # starts itself for its own files
     (".github/workflows/vulnerabilities.yml", NONE),  # its own trigger, like release.yml
     # Static analysis: what these files affect is in ANALYSIS_RULES.
@@ -189,7 +189,7 @@ def self_test():
         (["scripts/ci/firmware-options.sh"], {"firmware"}),
         (["firmware/warnings/c-gcc.flags"], {"firmware", "host", "app", "coverage", "fuzz"}),
         (["firmware/warnings/README.md"], set()),
-        ([".github/workflows/release.yml"], set()),
+        ([".github/workflows/release.yml"], {"app"}),
         (["scripts/ci/lint.sh"], {"app"}),
         (["scripts/fetch-deps.sh"], set(BUILDS)),
         (["scripts/ci/changed.py"], set(BUILDS)),
