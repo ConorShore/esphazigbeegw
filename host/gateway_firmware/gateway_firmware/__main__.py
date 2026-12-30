@@ -255,15 +255,16 @@ def _trust_key(text):
 
 
 def check_signature_command(args):
-    """The release pipeline's check of the signature and of every file that it covers: one line, exit status 0 or 1. The
-    keys are those that this app lists. Only here, where nothing is written, others can be given."""
+    """The release pipeline's check of the signature and of every file that it covers: one line, exit status 0 or 1. Every
+    signature has to be good, while one is enough for the app itself. The keys are those that this app lists. Only here,
+    where nothing is written, others can be given."""
     keys = dict(args.trust_key) if args.trust_key else signature.DEFAULT.keys
     try:
-        found, signer = signature.check_folder(args.release_dir, signature.Trust(keys, {}), args.tag)
+        found, signers = signature.check_folder(args.release_dir, signature.Trust(keys, {}), args.tag)
     except (OSError, images.ManifestError) as e:
         print(f"refused: {_reason(e)}")
         return 1
-    print(f"ok: {found['version']}, commit {found['commit']}, {len(found['files'])} files, signed with {signer}")
+    print(f"ok: {found['version']}, commit {found['commit']}, {len(found['files'])} files, signed with {', '.join(signers)}")
     return 0
 
 

@@ -12,7 +12,8 @@ docs/DEVELOPMENT.md, "The release key", says how a key gets here and how it is r
 KEYS = {}
 
 # {version: {name of a file: SHA-256}}: releases from before the signatures. They are known by their contents, and no
-# signature makes other contents acceptable under these versions. Nothing is added here for a signed release.
+# signature makes other contents acceptable under these versions. Nothing is added here for a signed release,
+# with one exception: the newest good release after its key was stolen. docs/DEVELOPMENT.md, "Replacing the key".
 RELEASES = {
     "0.2.0": {
         "esphazigbeegw-manifest.json": "a5c5c9aa55a37a92ebb7f3f0a50a18562155779b4dedad27be079883fcba45ac",

@@ -85,6 +85,7 @@ lint_details() {
 }
 
 # A match in the workflows, or in the tree, that must not be there: <message> <arguments of git grep>
+# GitHub takes the names of secrets and environments in any case, so the workflows are searched with -i.
 lint_none() {
     message=$1
     shift
@@ -94,11 +95,11 @@ lint_none() {
 lint_release_key() {
     flows=':(glob).github/workflows/**'
     release=.github/workflows/release.yml
-    lint_none "a pull request from a fork must never run with secrets" -e 'pull_request_target' -- "$flows"
+    lint_none "a pull request from a fork must never run with secrets" -i -e 'pull_request_target' -- "$flows"
     lint_none "only release.yml may name the signing key and its environment" \
-        -e 'FIRMWARE_SIGNING_KEY|release-signing' -- "$flows" ":!$release"
-    lint_none "secrets are named one by one" -e 'secrets: *inherit|secrets *\[|\( *secrets *[,)]' -- "$flows"
-    n=$(grep -cE 'secrets\.FIRMWARE_SIGNING_KEY' "$release" || true)
+        -i -e 'FIRMWARE_SIGNING_KEY|release-signing' -- "$flows" ":!$release"
+    lint_none "secrets are named one by one" -i -e 'secrets: *inherit|secrets *\[|\( *secrets *[,)]' -- "$flows"
+    n=$(grep -oiE 'secrets *\. *FIRMWARE_SIGNING_KEY' "$release" | wc -l | tr -d ' ')  # each one, not each line
     [ "$n" = 1 ] || { echo "release key: $release reads the secret in $n places, want 1" >&2; FAIL=1; }
     # The brackets keep the pattern from matching this line.
     lint_none "a private key is in the tree. If it was pushed, it is lost: replace it" -e 'BEGIN[ ][A-Z0-9 ]*PRIVATE[ ]KEY'

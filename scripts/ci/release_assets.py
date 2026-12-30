@@ -79,6 +79,7 @@ TAG_PREFIX = "fw-v"
 ESP_IDF = re.search(r"^FROM espressif/idf:(v[0-9.]+)@", (ROOT / "scripts/ci/images/esp-idf/Dockerfile").read_text(), re.M).group(1)
 STATEMENT = f"{PROJECT}-release.json"  # and what is in it: gateway_firmware/signature.py reads it
 TRUST = ROOT / "host/gateway_firmware/gateway_firmware/trust.py"
+WORKFLOW = ROOT / ".github/workflows/release.yml"
 APP_NAME = "rcp"                    # in the names of the files, for every target
 MIN_UPDATER_VERSION = "0.1.0"
 ABOVE = "0.1.0"                     # every release is above the version of a development build
@@ -207,13 +208,23 @@ def release_keys():
     return module.KEYS
 
 
+def signing_names():
+    """Names of the keys that the job "sign" of the workflow gives to scripts/ci/sign-release.sh."""
+    lines = [line for line in WORKFLOW.read_text(encoding="utf-8").splitlines() if "sign-release.sh release/dist " in line]
+    return re.findall(r'"([^"=]*)=\$', lines[0]) if len(lines) == 1 else []
+
+
 def check_version(version, tag=None):
     need(SEMVER.fullmatch(version), f"version {version!r} is not SemVer without build metadata")
     need(len(version) <= 16, f"version {version!r} is longer than the 16 characters the firmware reports")
     need(precedence(version) > precedence(ABOVE), f"version {version} is not above {ABOVE}")
     if tag is not None:
         need(tag == TAG_PREFIX + version, f"tag {tag!r} is not {TAG_PREFIX}{version}")
-        need(release_keys(), "the update app lists no release key, see docs/DEVELOPMENT.md")
+        keys, names = release_keys(), signing_names()
+        need(keys, "the update app lists no release key, see docs/DEVELOPMENT.md")
+        need(names, f"no name of a key was found where {WORKFLOW.name} calls sign-release.sh")
+        for name in names:
+            need(name in keys, f"{WORKFLOW.name} signs with {name}, which the update app does not list, see docs/DEVELOPMENT.md")
 
 
 # ---- the image ----------------------------------------------------------------------------------------
