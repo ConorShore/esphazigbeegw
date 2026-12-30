@@ -62,8 +62,8 @@ In the order of the test.
 
 ## What the app installs now
 
-- **Release 0.2.0,** which has no signature and which the app knows by the SHA-256 of its files, **and every release with a valid signature by a key that the app lists.** Today that key is `fw-1`,
-  and the only such release is 0.3.0-rc.1.
+- **Only release 0.2.0,** which has no signature and which the app knows by the SHA-256 of its files, **and firmware with a valid signature by a key that the app lists.** Today that key is `fw-1`,
+  and the only release signed with it is 0.3.0-rc.1. The other checks of the app still apply: it also refuses a signed release that needs a newer app or a cable.
 - **What is offered is another matter.** Without the option **Offer test versions** (`include_prereleases`), which is off by default, the app offers no pre-release. So the newest version
   offered stays 0.2.0 until there is a full signed release.
 

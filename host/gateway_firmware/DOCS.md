@@ -124,7 +124,7 @@ They also ask who made the firmware. A release carries a signature, made with a 
 release without a valid signature is shown on the card, but it cannot be installed. The signature is checked before anything is written, and it covers the version, too: an
 older release under a new number is refused.
 
-**The app installs every release with a valid signature by a key that it lists, and firmware 0.2.0.** That release is older than the signatures. The app knows the exact contents of
+**The app installs only firmware with a valid signature by a key that it lists, and firmware 0.2.0.** That release is older than the signatures. The app knows the exact contents of
 its files, and refuses any other firmware that calls itself 0.2.0. No other release from before, such as the pre-releases of 0.2.0, can be installed any more.
 
 **The only signed release so far is a test version, 0.3.0-rc.1.** The card offers it only with **Offer test versions** switched on. Without that option 0.2.0 stays the newest version on
