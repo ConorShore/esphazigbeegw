@@ -27,7 +27,9 @@ STATEMENT_LIMIT, SIGNATURE_LIMIT = 64 * 1024, 1024
 TYPE, SCHEMA = "esphazigbeegw-release", 1
 SIGNATURES_MAX = 4
 KEY_NAME = re.compile(r"[a-z0-9-]{1,32}")
-_LINE = re.compile(r"([a-z0-9-]{1,32}) ([A-Za-z0-9+/]{86}==)")
+# 64 octets in base64. The last character carries only two of their bits. b64decode() ignores the others, so they have to be 0:
+# there is one way only to write a signature.
+_LINE = re.compile(r"([a-z0-9-]{1,32}) ([A-Za-z0-9+/]{85}[AQgw]==)")
 _FILE = re.compile(r"[A-Za-z0-9._-]+")
 _PUBLIC_KEY = re.compile(r"-----BEGIN PUBLIC KEY-----\n([A-Za-z0-9+/=]{60})\n-----END PUBLIC KEY-----\n?")
 
