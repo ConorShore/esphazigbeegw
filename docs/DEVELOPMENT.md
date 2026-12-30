@@ -561,8 +561,10 @@ apart), `repository.yaml` or the job itself changes. It took about three minutes
   using such a port is an I/O error. GitHub has two kinds of runners: with 32 ports, where `ttyS1` worked in every run that was looked at, and with four,
   where only `ttyS0` did, the console of the machine (seen on 2026-12-30). So the script tries every port that the Supervisor offers, in a container without
   more rights than the app's. It takes the first that works, and `ttyS0` only if there is no other, after stopping the login program on it. The log shows
-  what each port said and which was chosen. If none works, the job fails and says that the runner is the reason: leaving out the button
-  with a notice would be overlooked. "The connection to the board broke" stays a failure: the port was found to work, so the app has to be looked at.
+  the ports offered, what each one said and which was chosen. If they cannot be tried at all, the job fails and
+  says so. If none works, the job fails and says that the runner is the reason: leaving out the button with a notice would be overlooked.
+  "The connection to the board broke" stays a failure. The port opened and took its settings when it was tried,
+  so look at the app first. That does not rule out the port: the app does more with it, and in another container.
   `scripts/ci/ha_install.py --self-test` tests the choice on any machine, and is part of the lint.
 - "Started" is not enough: the container's health check must say healthy, because the Supervisor calls an app started whose check fails.
   An error or a traceback in the app's log, or a restart of the app, fails the job too. The app runs for a few seconds only, so

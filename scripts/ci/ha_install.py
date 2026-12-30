@@ -305,8 +305,11 @@ def choose_port(offered, attempt):
     can be opened, but every use is an I/O error. Some runners of GitHub have no other real one than ttyS0."""
     candidates = sorted((p for p in offered if re.fullmatch(r"/dev/ttyS\d+", p)),
                         key=lambda p: (p == CONSOLE, int(p.removeprefix("/dev/ttyS"))))
-    answers = attempt(candidates) if candidates else {}
-    print(f"serial ports: {', '.join(sorted(offered)) or 'none'}")
+    print(f"serial ports: {', '.join(sorted(offered)) or 'none'}", flush=True)
+    try:
+        answers = attempt(candidates) if candidates else {}
+    except Failure as e:
+        raise Failure(f"the serial ports listed above could not be tried: {e}") from None
     for path in candidates:
         print(f"    {path}: {answers[path] or 'works'}")
     for path in candidates:
@@ -456,8 +459,9 @@ def restart_with(supervisor, core, slug, new_board):
 def press_new_board(core):
     """The serial port of the runner opens and nothing answers, so the job has to end there, after the Supervisor was asked and the
     release was downloaded and checked. Only the message about the update mode shows that: the others about the port can come
-    before the download, so they do not count. "The connection to the board broke" is a fault of the app, because
-    serial_port() has found that the port works. GitHub may not have answered: that is no fault of the app. Returns the status."""
+    before the download, so they do not count. "The connection to the board broke" is a failure too: the
+    port opened and took its settings in serial_port(), so look at the app first. The app does more with the port, in a container
+    of its own, so the port is not ruled out. GitHub may not have answered: that is no fault of the app. Returns the status."""
     core.post("/api/services/button/press", {"entity_id": NEW_BOARD})
 
     def ended():
@@ -627,7 +631,8 @@ def logs():
 
 
 def self_test():
-    """The choice of the port, and TRY_PORTS on a pseudo-terminal and on two paths that are no serial port."""
+    """The choice of the port, what is said if the ports cannot be tried, and TRY_PORTS on a pseudo-terminal and on two
+    paths that are no serial port."""
     dead = "tcgetattr: Input/output error"
     few, many = [f"/dev/ttyS{n}" for n in range(4)], sorted(f"/dev/ttyS{n}" for n in range(32))
     cases = [  # what it is, the ports offered, those that work, the choice
@@ -648,6 +653,18 @@ def self_test():
         if chosen != expected:
             print(f"ha_install.py self-test: {what}: {chosen}, not {expected}", file=sys.stderr)
             wrong += 1
+
+    def broken(_paths):
+        raise Failure("docker run --rm: no such device")
+    log, message = io.StringIO(), ""
+    try:
+        with contextlib.redirect_stdout(log):
+            choose_port(few, broken)
+    except Failure as e:
+        message = str(e)
+    if f"serial ports: {', '.join(few)}" not in log.getvalue() or "could not be tried: docker run --rm" not in message:
+        print(f"ha_install.py self-test: the ports cannot be tried: {log.getvalue()!r}, {message!r}", file=sys.stderr)
+        wrong += 1
     ends = os.openpty()
     try:
         terminal = os.ttyname(ends[1])
@@ -659,7 +676,7 @@ def self_test():
     if steps != [None, "tcgetattr", "open"]:
         print(f"ha_install.py self-test: the ports that were tried say {answers}", file=sys.stderr)
         wrong += 1
-    print(f"ha_install.py self-test: {len(cases) + 1} cases, {wrong} wrong")
+    print(f"ha_install.py self-test: {len(cases) + 2} cases, {wrong} wrong")
     return 1 if wrong else 0
 
 
