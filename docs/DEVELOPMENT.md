@@ -420,6 +420,7 @@ Results go in [`docs/measurements/`](measurements), one document per milestone o
 | [M17](measurements/M17-esp32-update.md) | the update app on the original ESP32, from a Mac |
 | [M18](measurements/M18-release-0.2.0.md) | release 0.2.0 on an ESP32-S3-DevKit N16R8: installed with the update tool, frames in both directions |
 | [M19](measurements/M19-new-board.md) | release 0.2.0 on an erased ESP32-S3-DevKit N16R8: first installation with the update app's command line, refusals, installations that were cut off |
+| [M20](measurements/M20-first-signed-release.md) | the first signed release, the pre-release 0.3.0-rc.1: the signature checked by hand, altered copies refused, and the update on an ESP32-S3-DevKit N16R8 |
 
 Before committing logs, remove network keys, hardware addresses, LAN addresses and other people's traffic.
 
@@ -595,7 +596,7 @@ Four jobs do it, one after the other:
 | `verify` | checks the signature and all files with the app's own code and the keys that the app lists at this tag. Every signature must be valid and by a listed key, while one is enough for the app. So a secret that does not fit its listed key stops the release here, also when a second one is good | none |
 | `publish` | compares the files once more, creates a draft release, attaches them and then publishes it. It runs no code from the repository | the token that may write releases |
 
-**The key does not exist yet, so a tag is refused at the moment.** The jobs `sign`, `verify` and `publish` have not run in this form: a dry run does not reach them.
+The jobs `sign`, `verify` and `publish` ran for the first time in this form on 2026-12-30, for the pre-release 0.3.0-rc.1 ([M20](measurements/M20-first-signed-release.md)). A dry run does not reach them.
 Nothing else publishes firmware, and a release that exists is never
 overwritten. [`release_assets.py`](../scripts/ci/release_assets.py) is the one place that defines the files:
 
@@ -653,9 +654,11 @@ update app for its own architecture only, with `scripts/ci/app-image.sh`; a loca
 
 ### The release key
 
-The update app installs only firmware that this project has signed. **State (2026-12-30): the key `fw-1` is made and its public half is listed. No release is signed with it yet.** Until the first signed release, the app installs release 0.2.0
-only. A tag `fw-v*` gets as far as the job `sign`, which needs the environment and the secret of the steps below. What has run so far
-used keys made by the tests: the real key has signed nothing.
+The update app installs only firmware that this project has signed. **State (2026-12-30): one release is signed with the key `fw-1`, the pre-release 0.3.0-rc.1.** The signature was
+checked by the workflow, by hand and on a spare board, from a Mac ([M20](measurements/M20-first-signed-release.md)). Not tested: a signed release through Home Assistant, and a change of the key.
+
+The app installs release 0.2.0, which it knows by its hashes, and any release with a valid signature by a listed key. What it *offers* depends on `include_prereleases`, too: with that
+off, as by default, 0.2.0 stays the newest version on offer until a full signed release exists.
 
 **What is signed.** `esphazigbeegw-release.json`, the statement, names version, commit and the SHA-256 of every other file, for all boards and with the bills of materials.
 `esphazigbeegw-release.sig` has one to four lines, each with the name of a key and a plain Ed25519 signature (base64) over the exact octets of the statement. One valid signature by a listed
@@ -680,7 +683,14 @@ jq -r '.files | to_entries[] | "\(.value)  \(.key)"' esphazigbeegw-release.json 
 
 #### Making the key
 
-Steps for the owner of the repository, once, before the next firmware tag. Steps 1 and 6 were done on 2026-12-30. The others are not recorded here, and **none of this has been tried with a release.**
+Steps for the owner of the repository, once. **State (2026-12-30):**
+
+| Step | State |
+|---|---|
+| 1, 3, 4, 6 | done |
+| 2, 7 | not recorded here: the copy of the key and the removal of the working copy are the owner's |
+| 5 | **open:** there is no ruleset for tags, and immutable releases are off |
+| 8 | the pre-release 0.3.0-rc.1 is published and was installed on a spare board ([M20](measurements/M20-first-signed-release.md)). The full version is open |
 
 1. **Make the key** on your own computer, in a folder outside the repository. `openssl version` must say OpenSSL 3 or later. macOS has LibreSSL in `/usr/bin`, which will not do.
 
@@ -845,10 +855,11 @@ its [DOCS.md](../host/gateway_firmware/DOCS.md). `board.py` is the only module t
 `otadata` sectors. The one exception puts back the boot loader and partition table read in the same session, should they have changed. A [new board](#a-new-board) is
 written by `newboard.py`, which no update can reach.
 
-**State (2026-12-29):** the command line tool and the app's service have updated a spare board from macOS, the service also from a test
+**State (2026-12-30):** the command line tool and the app's service have updated a spare board from macOS, the service also from a test
 Home Assistant with a simulated Supervisor. Installed on a Home Assistant host, the app has made one update, to the pre-release
 0.2.0-rc.1 ([M10](measurements/M10-firmware-update.md)). The command line tool installed the first full release, 0.2.0, on a spare board
-([M18](measurements/M18-release-0.2.0.md)); through Home Assistant that has not been done. Continuous integration installs the app in a real Home Assistant
+([M18](measurements/M18-release-0.2.0.md)), and on 2026-12-30 the first signed one, the pre-release 0.3.0-rc.1 ([M20](measurements/M20-first-signed-release.md)); through Home Assistant
+neither has been done. Continuous integration installs the app in a real Home Assistant
 without a board ([section 15](#the-app-in-a-real-home-assistant)). No cable-pull or power-loss test was made, and one rare fault of a running firmware cannot be repaired
 by the app (M10, "Still open"). The command line tool has also made the first
 installation on a real, erased board, from a Mac ([M19](measurements/M19-new-board.md)). **From Home Assistant, and on Linux, the installation on a new board has run only against a
@@ -946,7 +957,7 @@ How a release is made, and what it contains: [Firmware releases](#firmware-relea
 
 1. Run the tests of section 9 and, after a change to the radio, the checks of section 11.
 2. If the release is signed with a key that the published app does not list yet, or needs anything else from a newer app: publish the app first, the firmware later, and name the
-   app's version with `Min-updater-version:` in the tag message. This is so for the first signed release ([the release key](#the-release-key)).
+   app's version with `Min-updater-version:` in the tag message. This was so for the first signed release, 0.3.0-rc.1 ([the release key](#the-release-key)).
 3. Publish a pre-release first and install it on a spare board. The app offers it only with `include_prereleases` on. Publish the final
    version once it has worked there.
 4. Afterwards, set the default `PROJECT_VER` in `firmware/rcp/CMakeLists.txt` and `firmware/rcp_esp32/CMakeLists.txt` to the next `-dev` version, and

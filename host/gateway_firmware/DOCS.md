@@ -124,9 +124,12 @@ They also ask who made the firmware. A release carries a signature, made with a 
 release without a valid signature is shown on the card, but it cannot be installed. The signature is checked before anything is written, and it covers the version, too: an
 older release under a new number is refused.
 
-**No signed release exists yet. Until then the app installs firmware 0.2.0 only.** That release is older than the signatures. The app knows the exact contents of its files,
-and refuses any other firmware that calls itself 0.2.0. No other release from before, such as the pre-releases of 0.2.0, can be installed any more. This version of the app
-already lists the public half of the key that the releases after it will be signed with.
+**The app installs every release with a valid signature by a key that it lists, and firmware 0.2.0.** That release is older than the signatures. The app knows the exact contents of
+its files, and refuses any other firmware that calls itself 0.2.0. No other release from before, such as the pre-releases of 0.2.0, can be installed any more.
+
+**The only signed release so far is a test version, 0.3.0-rc.1.** The card offers it only with **Offer test versions** switched on. Without that option 0.2.0 stays the newest version on
+offer until there is a full signed release. The command line of this app has installed 0.3.0-rc.1 on a real board from a Mac, and refused altered copies of it
+([M20](https://github.com/ConorShore/esphazigbeegw/blob/main/docs/measurements/M20-first-signed-release.md)). From Home Assistant that has not been tried yet.
 
 What this protects against: files that were exchanged on GitHub or on the way, also by someone who can publish releases there but does not have the key.
 
