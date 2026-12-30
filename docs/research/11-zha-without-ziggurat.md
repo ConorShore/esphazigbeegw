@@ -21,8 +21,9 @@ radio has to be tested.**
   stack for the ESP32-S3, as a router with a separate radio chip and with its state in flash (S6). [C] So the question "can it be built for
   the S3 at all" is answered: yes, in that form. The form needed here, a coordinator on the same chip as the radio, does not exist yet.
 - **Memory is the main doubt.** An upstream measurement shows a peak of 62.3 KB of heap in use (S7) [C], probably on a network of about
-  100 devices. [I] This firmware has 77,392 bytes free in all (`docs/RCP-FIRMWARE.md:103`) [C], and the task stack and static data of
-  Ziggurat have to come out of that too. That is too close to decide on paper. A later change removed most heap allocations (S8) [C], but it
+  100 devices. [I] This firmware has 77,392 bytes free in all (`docs/RCP-FIRMWARE.md:103`). [C] Ziggurat's static data has to come out
+  of that too, and so does its task stack of 16 KiB, unless the measured figure already includes it, which is not stated. That is too close
+  to decide on paper. A later change removed most heap allocations (S8) [C], but it
   helps the peak more than the constant part [I], and no newer figure was found. [NF]
 - Even with route B the user would still select "Ziggurat" by hand and type the speed 921600, because ZHA does not detect that type by
   itself (S3). [C]
@@ -31,7 +32,8 @@ radio has to be tested.**
 
 1. **Do route A first:** one app that contains the Ziggurat server. It is certain, needs no firmware change and is useful on its own.
 2. **Test route B for feasibility before writing any of it:** first memory, then time on core 0 (section 7, experiments 1 and 2).
-3. Keep route C (`open-znp`) as the fallback if Ziggurat does not fit for a reason that `open-znp` does not share.
+3. Keep route C (`open-znp`) as the fallback if Ziggurat does not fit for a reason that `open-znp` does not share. Memory may be such a
+   reason: by its author's figures `open-znp` needs clearly less (section 5.2).
 4. Drop the rest: an emulated ConBee, a radio library of our own, a fork of ZHA, a stack in Python.
 
 ## 2. The options compared
@@ -43,7 +45,7 @@ radio has to be tested.**
 | **A. One app that contains Ziggurat** | No: one app remains, and a `ws://` address | Ziggurat, `ws://...:9999` | None | Small to medium | Our server must keep pace with the ZHA library |
 | A+. As A, and the values are handed to ZHA | Nearly: one app, then "confirm" | The same, or `socket://` | None | Medium | Uses internal interfaces of Home Assistant; not tried |
 | **B. Ziggurat in the firmware** | **Yes**, with type and speed entered by hand | Ziggurat, serial port, 921600, no flow control | None | Large | Memory and time on core 0 |
-| C. `open-znp` in the firmware | Yes, by hand at 921600; detected only at 115200 | ZNP, serial port | None | Large | As B, plus flash writes while the radio runs, and a stack that is a few weeks old |
+| C. `open-znp` in the firmware | Yes, by hand at 921600; detected only at 115200 | ZNP, serial port | None | Large | Time on core 0 as in B, flash writes while the radio runs, and a stack that is a few weeks old. Memory looks easier than in B, on paper |
 | C-host. `open-znp` on the host | No: still a separate program | ZNP, `socket://127.0.0.1:6638` | None | Small | Gains nothing over A. Useful only as a test |
 | D. Emulated ConBee (deCONZ) or EZSP stick | Yes | deCONZ or EZSP | None | Very large | We would write the serial side and parts of the stack |
 | E. Espressif's Zigbee stack with a ZNP or deCONZ layer of our own | Yes | ZNP or deCONZ | None | Large to very large | Closed core, unknown memory, and the layer for ZHA is ours to write |
@@ -58,10 +60,10 @@ which all need another stack.
 
 | Question | Answer |
 |---|---|
-| **B: can Ziggurat be built for the ESP32-S3 at all?** | **Yes, in an open pull request.** PR 173 builds it for `xtensa-esp32s3-none-elf`, and its firmware job in CI succeeded on 2026-12-08 (S6). [C] The released tree has no S3 target (S5). [C] The PR's form is a router that drives another chip's radio [C]; a coordinator that uses this firmware's radio does not exist (section 5.1, "Two starting points") |
-| **B: what memory does it need?** | Heap: 50.7 to 58.4 KB in use, 62.3 KB at the peak, before the later reduction (S7, S8). [C] Task stack: 16 KiB, with a warning not to shrink it (S9) [C]; PR 173 uses the same and a second task of 3,072 bytes (S6). [C] Flash is no problem: the complete S3 image of PR 173, with Wi-Fi and ESPHome, is 1,502,487 bytes (S6) [C]; our slots are 3 MiB |
+| **B: can Ziggurat be built for the ESP32-S3 at all?** | **Yes, in an open pull request.** PR 173 builds it for `xtensa-esp32s3-none-elf`, and its firmware job in CI succeeded on 2026-12-08 (S6). [C] The main development branch has no S3 target (S5). [C] The PR's form is a router that drives another chip's radio [C]; a coordinator that uses this firmware's radio does not exist (section 5.1, "Two starting points") |
+| **B: what memory does it need?** | Heap: 50.7 to 58.4 KB in use, 62.3 KB at the peak, before the later reduction (S7, S8). [C] Task stack: 16 KiB, with a warning not to shrink it (S9) [C]; whether the heap figure includes it is not stated; PR 173 uses the same and a second task of 3,072 bytes (S6). [C] Flash is no problem: the complete S3 image of PR 173, with Wi-Fi and ESPHome, is 1,502,487 bytes (S6) [C]; our slots are 3 MiB |
 | **B: what processor time does it need?** | **Not found.** [NF] It runs on slower single-core chips (S5) [C for the chips], but there without a software radio. Experiment 2 |
-| **C: memory and time of `open-znp`?** | Heap: its author states 24 to 48 KB for 30 to 60 devices (S14). [C that it is stated] Time: not found. [NF] Section 5.2 |
+| **C: memory and time of `open-znp`?** | Heap: its author states 24 to 48 KB for 30 to 60 devices, and 64 KiB for a whole firmware for 128 devices on another chip (S14). [C that it is stated] Time: not found. [NF] Section 5.2 |
 | **What is free on our chip today?** | Heap 77,392 bytes, largest piece 31,744; flash 249,360 bytes used of 3 MiB. New static data may take at most 7,440 bytes, or the link fails (`docs/RCP-FIRMWARE.md:99-105`). [C] Those 7,440 bytes are part of the heap figure, not on top of it. [I] Spare time on core 0 has never been measured. [NF] Experiment 2 |
 | **How would the update app free the port without Ziggurat?** | It would have to stop ZHA instead. Section 5.1, "Effect on updates" |
 
@@ -119,27 +121,37 @@ ZHA has no way for an app to announce itself through the Supervisor (S3). [C]
 
 - ZHA supports it today. Upstream lists it for the EFR32MG24, the ESP32-C6 and the nRF52840 (S5). [C]
 - Upstream's direction is the same. A ZHA maintainer calls the Ziggurat serial protocol universal and independent of the chip (S11). [C]
-- **The chip need not store anything.** The released on-chip form, the crate `ziggurat-ot`, keeps no network state in flash: ZHA writes the
+- **The chip need not store anything.** The merged on-chip form, the crate `ziggurat-ot`, keeps no network state in flash: ZHA writes the
   state in before the start and is told about every change (S9). [C] This matters here, because writing flash makes this radio deaf
   (`docs/RCP-FIRMWARE.md`, "Flash writes"). **It is not true of the S3 build** in PR 173, which keeps the network in flash (S6). [C]
 - The interface of `ziggurat-ot` to the radio is short: configure, set channel and power, address match table, transmit, energy scan, plus
   time, random numbers and encryption (S9). [C] This firmware already does the radio part of that list for Spinel. [I]
-- The same firmware could stay a plain radio for Ziggurat on the host and for Zigbee2MQTT. Upstream's firmware does this (S5). [C] For ours
-  it is inferred. [I]
+- The same firmware could stay a plain radio for a Thread border router and for Ziggurat on the host. Upstream's firmware does this (S5). [C]
+  That Zigbee2MQTT could use it too, and that ours would do the same, is inferred. [I]
 - Ziggurat is under Apache-2.0 (S5). [C] Linking it into this AGPL firmware should be allowed. [I]
 
-**Two starting points.** What route B needs is a combination that nobody has built. [I]
+**Two starting points.** No build was found of what route B needs, a coordinator on an ESP32-S3 that uses the chip's own radio. [NF] Nothing
+of Ziggurat has been released as a version: "merged" below means the development branch `dev` at the commit read. [C]
 
-| | `ziggurat-ot`, released | `ziggurat-esp-idf`, PR 173 |
+| | `ziggurat-ot`, merged | `ziggurat-esp-idf`, PR 173, open |
 |---|---|---|
 | Processor | RISC-V with one core, or Arm (S9) [C] | ESP32-S3, two cores (S6) [C] |
 | Role | Coordinator, driven by ZHA (S5, S9) [C] | Router (S6) [C] |
 | Network state | With ZHA, nothing in flash (S9) [C] | In flash, and started from there at boot (S6) [C] |
 | Way to the radio | Direct calls (S9) [C] | Spinel, over two functions that read and write bytes (S6) [C] |
-| What is missing here [I] | Locks and build for the ESP32-S3 | Coordinator instead of router, state with ZHA, and a pipe to our own Spinel code inside the chip |
+| What is missing here [I] | A build for the ESP32-S3: target, locks, and a replacement for one dependency | Coordinator instead of router, state with ZHA, and a pipe to our own Spinel code inside the chip |
 
-The second way looks shorter, because its radio side is only a stream of bytes. [I] It costs a Spinel client in memory. Experiment 1 has to
-say which of the two it builds, because they need different amounts.
+**A third precedent: `ziggurat-ot` on an ESP32-P4.** Issue 87 (2026-11-07) reports it running on this two-core RISC-V chip under ESP-IDF. ZHA
+drives it as a coordinator, over WebSocket. A device was paired and switched, and a load test of 6 minutes passed (S18). [C as the author's
+report] The P4 has no such radio; a separate one is connected over SPI or USB. The authors wrote their own Spinel client in C and built the
+radio functions of `ziggurat-ot` on it. They avoid the one-core locks by making every call from one task that is pinned to one core. [C as
+their report]
+
+**Which one to start from.** `ziggurat-ot` looks shorter. [I] It is already a coordinator that leaves its state with ZHA, its radio functions
+have been implemented outside OpenThread once, and its locks need not cover two cores if all calls come from one task on core 0, where the
+stack has to run here anyway. What it mainly lacks is a build for Xtensa, and PR 173 shows how that is done. The second form has a radio side
+that is only a stream of bytes, but it costs a Spinel client in memory and is not a coordinator. Experiment 1 has to say which of the two it
+builds, because they need different amounts.
 
 **Memory**
 
@@ -158,7 +170,9 @@ static size is the first thing to check.
 How to read the heap figure:
 
 - The table in S7 names neither the chip nor the size of the network. A total of 450 KB fits the ESP32-C6. [I] The same author wrote on the
-  same day that he had tested the change on a home network of about 100 devices. [C]
+  same day that he had tested the change on a home network of about 100 devices. [C] An earlier figure of his supports this reading: on
+  2026-07-01 he saw about 90 KB of peak heap on an ESP32-C6 in his home network of about 100 devices (S7). [C]
+- So the need has been falling. [I] The July figure is from an earlier form of the firmware, so the two are not a strict comparison. [I]
 - It does not say whether the task stack is included. If it is, about 15 KB would remain here. If it is not, the sum is slightly **more**
   than we have. [I]
 - It covers the whole firmware, so it contains parts that ours has already paid for. [I]
@@ -170,8 +184,9 @@ How to read the heap figure:
   `docs/RCP-FIRMWARE.md`, "Size", names more: about 6 KiB from `-O2` for the demodulator, and part of the 10 KiB in the UART and log
   rings. [C] Together that is more than the shortfall discussed here. [I] What either does to the timing of the radio and of code run from
   flash is not known; experiment 3 measures it.
-- PSRAM is no easy way out. Ziggurat allocates from internal memory only (S9), and its maintainer says that there is no support for moving
-  data to PSRAM (S7). [C] This firmware keeps PSRAM off (`firmware/rcp/sdkconfig.defaults`). [C]
+- PSRAM is no way out today. Ziggurat allocates from internal memory only (S9), and its maintainer wrote on 2026-11-26 that there is no
+  support for moving data to PSRAM (S7). [C] It is announced, though: on 2026-10-30 he wrote that a fork of his moves large buffers there and
+  that he will propose it later (S7). [C] No pull request for it was found. [NF] This firmware keeps PSRAM off (`firmware/rcp/sdkconfig.defaults`). [C]
 
 **Processor time**
 
@@ -183,9 +198,10 @@ How to read the heap figure:
 
 **Building it**
 
-- The released crate for ESP-IDF is made for RISC-V, and its locks assume one core (S9). [C] PR 173 replaces them with locks for two
-  cores. [C]
-- A dependency of the released tree, `radium`, does not work on Xtensa; PR 173 removes it (S6). [C]
+- The merged crate's support for ESP-IDF is made for RISC-V, and its locks assume one core (S9). [C] PR 173 uses locks for two cores (S6) [C];
+  issue 87 keeps the locks and pins all calls to one task (S18). [C as reported]
+- A dependency of the merged code, `radium`, does not work on Xtensa; PR 173 removes it (S6). [C] It also failed to build for the ESP32-P4,
+  where a patched copy was used (S18). [C as reported]
 - It needs a Rust toolchain for Xtensa (S6). [C] That would be a second compiler in our build, our CI and our list of parts. [I]
 
 **Known limits of the on-chip form**
@@ -212,8 +228,13 @@ library for the ESP32-S3 (S14). [C]
 
 - **Very young.** The repository was created on 2026-12-06, version 1.0.0 followed on 2026-12-22, and it had one star when read (S14). [C]
   It calls itself early-stage and uncertified. [C] No independent report was found. [NF] It would hold the network's keys.
-- **Memory** is the same question as in B. Its author states 24 to 48 KB of heap for 30 to 60 devices and 8 to 12 KB of stack. Its profiles
-  for other chips reserve 40 KiB for 128 devices and 96 KiB for 256 (S14). [C as claims]
+- **Memory is still to be tested, but on paper it is the easier fit.** Its author states 24 to 48 KB of heap for 30 to 60 devices and 8 to
+  12 KB of stack. The build for 128 devices on an EFR32MG21 is a whole firmware, with the vendor's radio library, in 63,944 of 65,536 bytes of
+  RAM; that includes 40 KiB for the heap and 7 KiB of stack. The profile for 256 devices reserves 96 KiB for the heap (S14). [C as claims]
+  - Heap and stack for 128 devices are thus about 47 KiB (48,128 bytes), against 77,392 bytes free here. For Ziggurat the same sum is 62.3 KB,
+    or about 78.7 KB if the stack comes on top. [I]
+  - The two are not measured alike: one is memory set aside, the other a peak in use of a whole firmware. [I] The 128-device build was tested
+    in a simulation on a computer and still waited for a test on the real stick when read (S14). [C]
 - **It writes flash.** It stores keys and frame counters on the chip; its guide reserves 128 KB for that (S14). [C] Ours has 16 KiB
   (`firmware/rcp/partitions.csv`). [C] Every write would make the radio deaf for a time that has not been measured. [I]
 - **Battery devices.** Its finished ESP32-S3 profile takes at most 4 of them directly, and none once a mains-powered router has joined
@@ -285,7 +306,7 @@ Zigbee2MQTT and an MQTT broker. [I] No device has been joined that way on the ES
 
 | # | Open question | Experiment | Decides |
 |---|---|---|---|
-| 1 | Does Ziggurat fit in memory? | Choose one of the two starting points of section 5.1 and say which. Build it for the ESP32-S3 and link it into a scratch copy of the firmware **with stub radio functions**. First check: static memory in the link map, where more than 7,440 new bytes fail the link. Then run it on a spare board without transmitting, load a made-up network of 10, 50 and 100 devices, and log free heap for each region, largest piece and stack depth | **B or not B** |
+| 1 | Does Ziggurat fit in memory? | Choose one of the two starting points of section 5.1 and say which; `ziggurat-ot` looks shorter. Build it for the ESP32-S3 and link it into a scratch copy of the firmware **with stub radio functions**. First check: static memory in the link map, where more than 7,440 new bytes fail the link. Then run it on a spare board without transmitting, load a made-up network of 10, 50 and 100 devices, and log free heap for each region, largest piece and stack depth | **B or not B** |
 | 2 | How much time is left on core 0? | Measure idle time under traffic. Then add a dummy load at low priority, including short sections with interrupts masked, and count late and unstaged acknowledgements as in [M4b](../measurements/M4b-rcp-on-air.md). M4b's test sends its acknowledgements on the air | **B and C** |
 | 3 | What do the savings inside the chip cost? | Build with a data cache of 16 KiB and `-O2` for the demodulator, and repeat experiment 2 | Only if 1 fails narrowly |
 | 4 | Does the S3 build work as a coordinator? | After 1 and 2: connect it to the real radio, form a network, join one device | B |
@@ -300,7 +321,8 @@ Reading or asking can settle these:
 - Would upstream add Ziggurat to the types that ZHA tries by itself, with 921600 among the speeds? No discussion was found. [NF] It is the
   difference between "choose port, type and speed" and "choose port".
 - Will PR 173 be merged, and would upstream accept a coordinator for a chip whose radio is not OpenThread's? Its last commit is from
-  2026-12-08, its last review comments from 2026-12-09. [C]
+  2026-12-08, its last review comments from 2026-12-09. [C] Partly answered: to the authors of the ESP32-P4 port the maintainer wrote that they
+  may submit pull requests for anything they run into (S18). [C] That radio still runs OpenThread's firmware.
 - Is there a written rule for new radio libraries in ZHA? None was found. [NF]
 
 ## 8. Proposed next step
@@ -313,7 +335,8 @@ new to this project: a Rust toolchain for the ESP32-S3 and linking its output wi
 |---|---|
 | At least 10 KB of heap stays free with 100 devices, and no acknowledgement is late | Plan route B: experiment 4, then the update app. Size: large |
 | It fails narrowly, or fits only with fewer devices | Experiment 3. After that a decision by the owner: is a stated limit acceptable? |
-| It does not fit, or acknowledgements suffer | Route B is closed. Route C is worth a look only if memory was the reason and it needs clearly less. Goal 2 then ends with route A |
+| It does not fit in memory | Route B is closed. The author's figures already suggest that `open-znp` needs less (section 5.2), so route C gets its own memory test, in the same way, before goal 2 is closed with route A |
+| Acknowledgements suffer | Routes B and C are closed, because both need that time on core 0. Goal 2 ends with route A |
 
 The limit of 10 KB is a proposal, not a measured need. [I]
 
@@ -333,7 +356,7 @@ These are the owner's:
 
 ROADMAP.md was corrected together with this note; the others are listed here only.
 
-- [research/04](04-ha-integration.md), section 5, "no S3 target" for Ziggurat: still true for the released tree; PR 173 builds it for the S3
+- [research/04](04-ha-integration.md), section 5, "no S3 target" for Ziggurat: still true for the development branch; PR 173 builds it for the S3
   as a router.
 - The same section, on `open-znp` and interface numbers: its host program now has an option for that. For the C library on the chip the task
   remains, as far as was read.
@@ -355,17 +378,18 @@ All read on 2026-12-30.
 | S4 | The same repository: `zha/repairs/wrong_silabs_firmware.py` (also at 2026.12.3), `zha/homeassistant_hardware.py`; [PR 200485](https://github.com/home-assistant/core/pull/200485) | `f0c1f48` |
 | S5 | [zigpy/ziggurat](https://github.com/zigpy/ziggurat): `README.md:48-100`, `firmwares/` | `b7a6a29` |
 | S6 | [Ziggurat PR 173](https://github.com/zigpy/ziggurat/pull/173): description, `crates/ziggurat-esp-idf/src/{lib,router,nvs,platform}.rs`, `firmwares/ziggurat-esphome/`; [build log](https://github.com/zigpy/ziggurat/actions/runs/48171424433/job/147850143420) with the sizes | `b8f7071` |
-| S7 | [Ziggurat PR 74](https://github.com/zigpy/ziggurat/pull/74), comments of 2026-10-30 (heap figures); [issue 159](https://github.com/zigpy/ziggurat/issues/159) (PSRAM) | - |
+| S7 | [Ziggurat PR 74](https://github.com/zigpy/ziggurat/pull/74), comments of 2026-10-30 (heap figures); [PR 29](https://github.com/zigpy/ziggurat/pull/29), comment of 2026-07-01 (earlier heap figure); [issue 159](https://github.com/zigpy/ziggurat/issues/159) and [issue 72](https://github.com/zigpy/ziggurat/issues/72), comment of 2026-10-30 (PSRAM) | - |
 | S8 | [Ziggurat PR 99](https://github.com/zigpy/ziggurat/pull/99), merged 2026-11-13 | - |
 | S9 | Ziggurat: `firmwares/esp32-c6/{build.sh,sdkconfig.defaults}`, `crates/ziggurat-ot/{Cargo.toml,src/lib.rs,src/platform.rs}`, `crates/ziggurat-driver/src/virtual_nvram.rs` | `b7a6a29` |
 | S10 | Ziggurat: `crates/ziggurat-server/src/main.rs`, release list, [issue 71](https://github.com/zigpy/ziggurat/issues/71); [zigpy/addons](https://github.com/zigpy/addons) `1a0a827`: `ziggurat/{config.yaml,Dockerfile,DOCS.md}` | `b7a6a29` |
 | S11 | [zha PR 461](https://github.com/zigpy/zha/pull/461) and its comments; [zha issue 193](https://github.com/zigpy/zha/issues/193); [Ziggurat PR 26](https://github.com/zigpy/ziggurat/pull/26) and its comments | - |
 | S12 | [zigpy/zigpy-znp](https://github.com/zigpy/zigpy-znp): `api.py:145, 660-690`, `config.py:101-120` | `2657eed` |
 | S13 | Ziggurat issues [239](https://github.com/zigpy/ziggurat/issues/239) and [241](https://github.com/zigpy/ziggurat/issues/241) | - |
-| S14 | [open-znp](https://github.com/gregoreesmaa/open-znp): `README.md`, `ARCHITECTURE.md:169-173`, `docs/DEVICE_PROFILES.md`, `crates/zigbee-host/src/host/mod.rs:176-192, 377`, `crates/zigbee-ncp/Cargo.toml:30-40`, `crates/zigbee-ncp/src/{ffi.rs,ncp/network_form.rs:286-289}`, `docs/EMBEDDING_AND_RUNBOOKS.md:163`, `docs/TROUBLESHOOTING.md` section 4, `crates/zigbee-ncp/src/bin/zigbee_ncp_host.rs:219-248`, `crates/zigbee-ncp/src/ncp/spinel_af_bridge.rs:1404`; release 1.0.1 | `86dde3c` |
+| S14 | [open-znp](https://github.com/gregoreesmaa/open-znp): `README.md`, `ARCHITECTURE.md:169-173`, `docs/DEVICE_PROFILES.md`, `firmware/efr32-zigbee-ncp-shim/README.md`, `crates/zigbee-host/src/host/mod.rs:176-192, 377`, `crates/zigbee-ncp/Cargo.toml:30-40`, `crates/zigbee-ncp/src/{ffi.rs,ncp/network_form.rs:286-289}`, `docs/EMBEDDING_AND_RUNBOOKS.md:163`, `docs/TROUBLESHOOTING.md` section 4, `crates/zigbee-ncp/src/bin/zigbee_ncp_host.rs:219-248`, `crates/zigbee-ncp/src/ncp/spinel_af_bridge.rs:1404`; release 1.0.1 | `86dde3c` |
 | S15 | [zigpy-deconz](https://github.com/zigpy/zigpy-deconz) `69518a8`; [phoscon-zbstack](https://github.com/dresden-elektronik/phoscon-zbstack) `eb53a8b`: `README.md`, `docs/status.md`, `docs/memory.md`; `zigpy-spinel` `e5adc5e`, linked at the end of Ziggurat's README | as given |
 | S16 | [espressif/esp-zigbee-sdk](https://github.com/espressif/esp-zigbee-sdk): `README.md`, `examples/zigbee_gateway/README.md`, `components/esp-zigbee-lib/{Kconfig,CMakeLists.txt}`, `src/radio_spinel/esp_zigbee_radio_spinel_uart.c`, `include/ezbee/platform/radio.h`, `lib/esp32s3/*.a` (symbols read with the toolchain) | `9787e9b` |
 | S17 | [espressif/esp-idf](https://github.com/espressif/esp-idf): `components/heap/port/esp32s3/memory_layout.c`, `components/esp_system/port/soc/esp32s3/Kconfig.cache` | v6.1.1 |
+| S18 | [Ziggurat issue 87](https://github.com/zigpy/ziggurat/issues/87) and its comments (ESP32-P4) | - |
 
 **How far this was checked.** The research was done in three parts, and the claims behind the recommendation were then opened a second
 time: ZHA's list and setup, Ziggurat's serial mode, its memory figures, PR 173 with its build log, and the state of the pull requests
