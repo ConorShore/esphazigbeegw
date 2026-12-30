@@ -448,8 +448,8 @@ and reads it back to check, and development flashes a board many times a day.
    - *A new key:* the app has a list of keys with names, and a release can carry several signatures. During a change it is signed with both keys.
    - *Old releases:* the app carries the SHA-256 of the files of 0.2.0 and accepts exactly those. The pre-releases before it are refused.
 
-   **Still open:** the owner has to make the release key and store it; the first signed release; and an update with it through Home Assistant and on a
-   board. Everything so far was tested with throwaway keys on a computer. Until the key exists, no firmware can be released, and the app installs 0.2.0 only.
+   **Still open:** the release key is made and the app lists its public half (2026-12-30); the environment on GitHub that holds it, the first signed release, and an update with
+   it through Home Assistant and on a board are still missing. Everything so far was tested with throwaway keys on a computer. Until the first signed release the app installs 0.2.0 only.
 2. A research note, no code and no fuse. **To find out**, each from Espressif's documentation for the ESP32-S3 and then on a board
    that may be lost:
    - what the serial loader still does once secure boot or flash encryption is on (secure download mode), and so whether the update
