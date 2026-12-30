@@ -231,6 +231,17 @@ def test_which_check_refuses_a_signature_file():
         refused(Proof(TEXT, bad), match="has a bad line")
 
 
+def test_a_signature_is_written_in_one_way_only():
+    """Found by test_fuzz.py: base64 ignores the last four bits, so 15 other texts gave the same 64 octets."""
+    letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+    head, last = LINE[:-4], letters.index(chr(LINE[-4]))
+    assert LINE[-3:] == b"==\n" and last % 16 == 0
+    for more in range(1, 16):
+        bad = head + letters[last + more].encode() + b"==\n"
+        assert base64.b64decode(bad[5:-1], validate=True) == base64.b64decode(LINE[5:-1])
+        refused(Proof(TEXT, bad), match="has a bad line")
+
+
 def test_four_lines_are_allowed():
     assert Proof(TEXT, b"".join(KEY.line(TEXT, f"k{i}") for i in range(3)) + LINE).check("0.2.0", FILES)
 
