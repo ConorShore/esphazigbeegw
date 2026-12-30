@@ -11,7 +11,7 @@ from gateway_firmware import __main__ as cli
 from gateway_firmware import board as boards
 from gateway_firmware import factory, feed, flashproc, image, job, mqtt, newjob, newproc, port, service, signature
 from gateway_firmware.profile import ESP32, S3
-from newfakes import CONTENTS, NewFakeBoard, add_to_github, files_of, flash_with, package, rom_boot
+from newfakes import CONTENTS, NewFakeBoard, add_to_github, files_of, flash_with, make_release, package, rom_boot
 from svcfakes import HWADDR, Death, FakeClock, FakeSupervisor, Points, PointStore
 from test_feed import SERVER, Setup
 from test_mqtt import FakeClient
@@ -23,6 +23,12 @@ DONE = (rf'Firmware 0\.2\.0 is installed on the new board \.\.\.0001 and passed 
         r'board" back to "none", then install or start the Zigbee app\.')
 APP = ROOT / "host/gateway_firmware"
 INSTALL, ERASE = "homeassistant/button/esphazigbeegw_new_board/config", "homeassistant/button/esphazigbeegw_erase_board/config"
+
+
+def proof_of_the_release():
+    """What a child process has to get for a signed 0.2.0, whoever has asked for the installation."""
+    files = files_of("0.2.0")
+    return {"statement": files[signature.STATEMENT].decode(), "signature": files[signature.SIGNATURE].decode()}
 
 
 def installed(board):
@@ -336,6 +342,17 @@ def test_a_package_that_changes_after_the_check(world):
         release.path.write_bytes(release.path.read_bytes()[:-1])
         return release
     refused(w, "could not be examined", source=source)
+
+
+def test_the_child_refuses_a_package_that_the_signature_does_not_cover(world):
+    """The last line of defence: the source of the job is wrong, and nothing is written."""
+    other = make_release(app=make_image("0.2.0", fill=b"other"))
+    w = world()
+
+    def source(progress):
+        return dataclasses.replace(w.source(progress), proof=signature.Proof(other[signature.STATEMENT], other[signature.SIGNATURE]))
+    refused(w, "could not be examined", source=source)
+    assert [r["proof"]["statement"] for r in w.board.new_requests] == [other[signature.STATEMENT].decode()]
 
 
 @pytest.mark.parametrize("code, words", [("no_loader", "Hold BOOT"), ("link", "connection to the board broke"),
@@ -737,6 +754,7 @@ def test_the_button_installs_on_a_blank_board(app):
     assert a.client.last(ERASE) == ""
     a.press(INSTALL)
     assert re.fullmatch(DONE, a.status) and installed(a.board) and a.supervisor.calls == []
+    assert [r["proof"] for r in a.board.new_requests] == [proof_of_the_release()]
     assert a.client.last("esphazigbeegw/update/state")["installed_version"] == "0.2.0"
 
 
@@ -756,6 +774,7 @@ def test_the_button_that_erases(app):
     assert entity["name"] == "Erase board ...0001 and install 0.2.0" and 'press "Erase board ...0001"' in a.status
     a.press(ERASE)
     assert re.fullmatch(DONE, a.status) and installed(a.board) and a.client.last(ERASE) == ""
+    assert [r["proof"] for r in a.board.new_requests] == [proof_of_the_release()] * 2
 
 
 def test_the_button_that_erases_goes_away(app):
@@ -857,6 +876,7 @@ def test_command_on_a_blank_board(run):
     assert board.flash_data == flash_with("blank")
     status, out = run(board, "new")
     assert status == 0 and re.search(COMMAND_DONE + "\n", out) and installed(board)
+    assert board.new_requests[-1]["proof"] == proof_of_the_release()
     status, out = run(board, "new", "--erase", "0001")
     assert status == 1 and 'already runs gateway firmware 0.2.0. Nothing was changed. Use the command "update".' in out
     assert installed(board)

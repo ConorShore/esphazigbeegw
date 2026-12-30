@@ -2,6 +2,7 @@
 """A release key that exists only while the tests run, and what the release pipeline would sign with it."""
 import base64
 import hashlib
+import io
 import json
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -51,3 +52,18 @@ def proof(version, files, *keys, **changes):
 def proof_of(image, data):
     """For an image.Image and its octets."""
     return proof(image.version, {image.profile.image_file.format(image.version): data})
+
+
+class ExchangeAfterCheck(io.StringIO):
+    """The log of a child process. As soon as it says that the signature is good, the file gets other contents."""
+
+    def __init__(self, path, data):
+        super().__init__()
+        self.path, self.data, self.done = path, data, False
+
+    def write(self, text):
+        if "signature: signed with" in text:
+            assert not self.done
+            self.path.write_bytes(self.data)
+            self.done = True
+        return super().write(text)

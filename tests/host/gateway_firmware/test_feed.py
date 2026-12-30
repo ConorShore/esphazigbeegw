@@ -464,6 +464,21 @@ def test_a_release_without_a_valid_signature(s, what):
     assert not [r for r in s.github.requests if r.endswith(".bin") or "0.2.0" in r]
 
 
+@pytest.mark.parametrize("text", [b"", b"x", b"{}", json.dumps(manifest("0.3.0", b"", board="other")).encode(),
+                                  json.dumps(manifest("0.3.0", b"", schema=2)).encode(),
+                                  json.dumps(manifest("0.3.0", b"", requires_cable_flash=True)).encode()])
+def test_an_unsigned_manifest_is_not_read(s, text):
+    """What is wrong with its contents does not even become known."""
+    s.github.add("0.3.0", digest=False)  # GitHub's digest is that of what somebody has uploaded there
+    offer = s.feed.check()
+    damage(s, feed.MANIFEST, text)
+    for call in (lambda: s.feed.fetch(offer), lambda: s.feed.factory(S3)):
+        with pytest.raises(image.ManifestError, match="is not the file of the release") as e:
+            call()
+        assert e.value.kind == "signature"
+    assert s.feed.check().kind == "signature"
+
+
 def test_an_image_that_the_statement_does_not_name(s):
     """Manifest and image fit together, and the signature is genuine, but for another image."""
     data = make_image("0.3.0")

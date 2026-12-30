@@ -59,6 +59,26 @@ def test_an_altered_file(name):
         refused(proof("0.2.0", FILES), files={**FILES, name: bad}, match="is not the file")
 
 
+def almost(digest):
+    """The SHA-256 with one other digit, for each of its places."""
+    return [digest[:i] + f"{int(digest[i], 16) ^ 1:x}" + digest[i + 1:] for i in range(64)]
+
+
+def test_the_whole_hash_is_compared(tmp_path, monkeypatch):
+    """Otherwise somebody could search for an altered file whose hash has the same beginning."""
+    digests = {name: hashlib.sha256(data).hexdigest() for name, data in FILES.items()}
+    folder = write(tmp_path / "a", FILES)
+    for bad in almost(digests[APP]):
+        text = json.dumps(altered(files={**digests, APP: bad})).encode()
+        refused(Proof(text, KEY.line(text)), match=f"{APP} is not the file")
+        write(folder, {STATEMENT: text, SIGNATURE: KEY.line(text)})
+        with pytest.raises(image.ManifestError, match=f"{APP} is not the file"):
+            signature.check_folder(folder, Trust({"test": KEY.public}, {}))
+    for bad in almost(digests[APP]):
+        trusting(monkeypatch, releases={"0.2.0": {**digests, APP: bad}})
+        refused(Proof(None, None), match=f"{APP} is not the file")
+
+
 def test_a_file_that_the_statement_does_not_name():
     refused(proof("0.2.0", FILES), files={**FILES, "more.bin": b""}, match="not part of the release")
 
@@ -84,6 +104,15 @@ def test_another_release():
     refused(Proof(TEXT, old[SIGNATURE]))
     refused(proof("0.2.0", FILES), files={MANIFEST: old[MANIFEST]})
     refused(proof("0.2.0", FILES), files={MANIFEST: FILES[MANIFEST], S3.image_file.format("0.1.5"): old[S3.image_file.format("0.1.5")]})
+
+
+@pytest.mark.parametrize("signed_for, offered_as", [
+    ("0.3.0-rc.1", "0.3.0"), ("0.3.0", "0.3.0-rc.1"), ("0.3.0-rc.1", "0.3.0-rc.2"), ("0.3.0-rc.1", "0.3.0-rc.10"),
+    ("0.2", "0.2.0"), (" 0.2.0", "0.2.0"), ("0.2.0\n", "0.2.0"), ("", "0.2.0")])
+def test_a_version_that_is_almost_the_same(signed_for, offered_as):
+    """Above all a signed pre-release that is offered as the full version after it."""
+    assert proof(signed_for, FILES).check(signed_for, FILES)
+    refused(proof(signed_for, FILES), version=offered_as, match="for another version")
 
 
 def test_the_image_of_the_other_board_under_the_name_of_this_one():
@@ -164,14 +193,14 @@ def test_a_newer_format():
 @pytest.mark.parametrize("bad", [
     b"", b"x", b"[]", b"7", b"null", b"[" * 60000, b'{"a":' * 10000, altered(schema=True), altered(schema=0), altered(schema="1"),
     altered(schema=1.0), altered(schema=None), altered(type="x"), altered(type=None), altered(more=1), altered(version=2),
-    altered(version=None), altered(version="0.2"), altered(version=" 0.2.0"), altered(commit="0" * 39), altered(commit="A" * 40),
+    altered(version=None), altered(commit="0" * 39), altered(commit="A" * 40),
     altered(commit=None), altered(files={}), altered(files=[]), altered(files=None), altered(files={"a/b": "0" * 64}),
     altered(files={"": "0" * 64}), altered(files={APP: "0" * 63}), altered(files={APP: "A" * 64}), altered(files={APP: None}),
     altered(files={APP: "0" * 64 + "\n"}), altered(files={"a\n": "0" * 64}), {"type": "esphazigbeegw-release", "schema": 1}],
     ids=lambda b: str(b)[:40] if isinstance(b, bytes) else None)
 def test_a_malformed_statement_with_a_valid_signature(bad):
     text = bad if isinstance(bad, bytes) else json.dumps(bad).encode()
-    refused(Proof(text, KEY.line(text)))
+    refused(Proof(text, KEY.line(text)), match="is not JSON|is not the statement|is malformed")
 
 
 def test_sizes_and_characters_of_the_statement():
@@ -192,6 +221,14 @@ LINE = KEY.line(TEXT)
     LINE + b"".join(KEY.line(TEXT, f"k{i}") for i in range(4)), LINE + b"x" * 1024, b"\0" + LINE])
 def test_a_bad_signature_file(bad):
     refused(Proof(TEXT, bad))
+
+
+def test_which_check_refuses_a_signature_file():
+    refused(Proof(TEXT, LINE + b"x" * signature.SIGNATURE_LIMIT), match="too large")
+    for bad in (b"", LINE[:-1], LINE + b"x", LINE + LINE[:-1], LINE * 5):
+        refused(Proof(TEXT, bad), match="does not have 1 to 4 whole lines")
+    for bad in (b"\n", LINE + b"\n", LINE + LINE):
+        refused(Proof(TEXT, bad), match="has a bad line")
 
 
 def test_four_lines_are_allowed():
@@ -276,7 +313,31 @@ def test_check_folder(tmp_path):
     (folder / APP).unlink()
     bad(f"not the files of the release: {APP}")
     (folder / SIGNATURE).unlink()
-    bad("has no")
+    bad("has no esphazigbeegw-release.sig")
+
+
+def test_check_folder_without_a_whole_signature_or_statement(tmp_path, monkeypatch):
+    """The rest of the folder is right in each case."""
+    folder = write(tmp_path / "a", signed("0.2.0", FILES))
+
+    def bad(match, signed_with, text=TEXT):
+        write(folder, {STATEMENT: text, SIGNATURE: signed_with})
+        with pytest.raises(image.ManifestError, match=match) as e:
+            signature.check_folder(folder, Trust({"test": KEY.public}, {}))
+        assert e.value.kind == "signature"
+    bad("does not have 1 to 4 whole lines", b"")
+    bad("has a bad line", b"\n")
+    bad("does not have 1 to 4 whole lines", LINE + b"x")
+    bad("esphazigbeegw-release.sig is too large", LINE + b"x" * signature.SIGNATURE_LIMIT)
+    for text, match in ((TEXT.decode().encode("utf-16"), "json is not ASCII"), (b"\xef\xbb\xbf" + TEXT, "json is not ASCII"),
+                        (TEXT + b" " * signature.STATEMENT_LIMIT, "json is too large")):
+        # check_folder() reads one octet more than allowed, so that is what a signature could be made for
+        bad(match, KEY.line(text[:signature.STATEMENT_LIMIT + 1]), text)
+    (folder / STATEMENT).unlink()
+    with pytest.raises(image.ManifestError, match="has no esphazigbeegw-release.json"):
+        signature.check_folder(folder, Trust({"test": KEY.public}, {}))
+    monkeypatch.setattr(signature, "_signatures", lambda _: {})  # whatever that function lets through
+    bad("nobody signed the release", LINE)
 
 
 def test_public_key():

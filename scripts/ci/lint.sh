@@ -98,7 +98,9 @@ lint_release_key() {
     lint_none "a pull request from a fork must never run with secrets" -i -e 'pull_request_target' -- "$flows"
     lint_none "only release.yml may name the signing key and its environment" \
         -i -e 'FIRMWARE_SIGNING_KEY|release-signing' -- "$flows" ":!$release"
-    lint_none "secrets are named one by one" -i -e 'secrets: *inherit|secrets *\[|\( *secrets *[,)]' -- "$flows"
+    # The word "secrets" may be followed by ".NAME" and by nothing else, in comments too: GitHub looks into those of a script.
+    # So "secrets: inherit", toJSON(secrets), secrets['X'] and secrets.* do not pass.
+    lint_none "secrets are named one by one, as secrets.NAME" -i -e 'secrets *($|[^ .]|\. *($|[^ A-Z_]))' -- "$flows"
     n=$(grep -oiE 'secrets *\. *FIRMWARE_SIGNING_KEY' "$release" | wc -l | tr -d ' ')  # each one, not each line
     [ "$n" = 1 ] || { echo "release key: $release reads the secret in $n places, want 1" >&2; FAIL=1; }
     # The brackets keep the pattern from matching this line.

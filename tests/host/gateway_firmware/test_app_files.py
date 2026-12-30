@@ -70,8 +70,15 @@ def test_the_ways_around_the_signature():
     assert {name for name, text in texts.items() if "board.install(" in text} == {"flashproc.py", "newproc.py"}
     assert {name for name, text in texts.items() if "UNSIGNED" in text} == \
         {"signature.py", "__main__.py", "factory.py", "feed.py"}
+    # The same as a dictionary, as it goes to a child process
+    assert {name for name, text in texts.items() if re.search("[\"']unsigned[\"']", text)} == {"signature.py"}
     run = (APP / "rootfs/etc/s6-overlay/s6-rc.d/updater/run").read_text()
     assert "gateway_firmware service" in run and "unsigned" not in run
+    assert "unsigned" not in (APP / "config.yaml").read_text().lower()
+    # What the app takes from its environment. flashproc.py passes all of it on to the child process
+    assert not [name for name, text in texts.items() if "getenv" in text]
+    assert sorted((name, found) for name, text in texts.items() for found in re.findall(r"\benviron\b(?:\.get\([^,)]*)?", text)) == [
+        ("__main__.py", 'environ.get("SUPERVISOR_TOKEN"'), ("__main__.py", 'environ.get("XDG_STATE_HOME"'), ("flashproc.py", "environ")]
 
 
 def test_what_the_app_imports_is_in_its_requirements():

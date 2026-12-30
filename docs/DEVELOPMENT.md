@@ -479,7 +479,7 @@ Each step is a script in [`scripts/ci`](../scripts/ci), so the same checks run o
 
 | Workflow | Checks | Locally |
 |---|---|---|
-| Lint | `sh -n` on shell scripts, Python compiled without running it and with warnings as errors, `node --check`, the check that no build file or source escapes the warning rule ([section 17](#17-compiler-warnings)), the guard below, and that no private key is in the tree and no workflow but `release.yml` names the [release key](#the-release-key), in capitals or not | `scripts/ci/lint.sh` |
+| Lint | `sh -n` on shell scripts, Python compiled without running it and with warnings as errors, `node --check`, the check that no build file or source escapes the warning rule ([section 17](#17-compiler-warnings)), the guard below, and that no private key is in the tree and no workflow but `release.yml` names the [release key](#the-release-key), in capitals or not, and every secret is named as `secrets.NAME` | `scripts/ci/lint.sh` |
 | Host tests | Section 9 on Linux with GCC: `ctest` with the address and undefined-behaviour sanitizers and again with the thread sanitizer; the `sdr_radio` host test as product, with `RETRY_GAP_US=3000` and in link-experiment modes 0, 1 and 3; the unit tests, the simulator and the `sdr_radio` host test (product and link-experiment mode 1) built and run with clang 18 and `-Weverything`; Zigbee2MQTT of `host/z2m` against a fake RCP; `pytest` on the host tools; `pytest` on the update app with Python 3.14, its hashed requirements and `rcp_sim` (tests that need an ESP-IDF build are skipped; they are dealt out over four parts that run side by side, each on its own runner, see `SHARD` in `tests/host/gateway_firmware/conftest.py`). The app's tests also measure their coverage, which one more job combines from the four parts, and a job of its own measures that of the C code | `scripts/ci/host-tests.sh`; the thread sanitizer, clang and the app are steps of their own: `scripts/ci/host-tests.sh tsan`, `... clang`, `... app`; coverage: section 9 |
 | Firmware | In the `espressif/idf:v6.1.1` image: `firmware/rcp`, the link-experiment images 0, 1 and 3 through `scripts/build-xp.sh` with its limit of 3,000 bytes, both bring-up projects and `tests/host/target_check`; and our components once more with the build options that are off in all of those (`scripts/ci/firmware-options.sh`, compiled and not linked). Each build job puts image size and the bytes free below `0x3FCB0000` in its summary. For `rcp` also the [bill of materials](#bills-of-materials) | `. scripts/env.sh && scripts/ci/firmware-build.sh rcp` |
 | App image | The update app's container image, built from its `Dockerfile` with the build arguments of the Home Assistant Supervisor, natively for aarch64 and amd64; then the program is started in it without network or board and checks one signature made on the spot, and the image's [bill of materials](#bills-of-materials) is made | `scripts/ci/app-image.sh` (needs Docker; your machine's architecture only) |
@@ -666,7 +666,7 @@ A signature for another version is refused, so an old release under a new tag is
 ```sh
 sed -n 's/^fw-1 //p' esphazigbeegw-release.sig | openssl base64 -d -A > signature.bin
 openssl pkeyutl -verify -rawin -pubin -inkey fw-1.public.pem -sigfile signature.bin -in esphazigbeegw-release.json
-jq -r '.files | to_entries[] | "\(.value)  \(.key)"' esphazigbeegw-release.json | sha256sum -c
+jq -r '.files | to_entries[] | "\(.value)  \(.key)"' esphazigbeegw-release.json | shasum -a 256 -c
 ```
 
 #### Making the key

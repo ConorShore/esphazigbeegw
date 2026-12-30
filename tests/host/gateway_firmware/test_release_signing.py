@@ -8,6 +8,7 @@ import shutil
 import subprocess
 
 import pytest
+import sigfakes
 from conftest import ROOT, SHIPPED
 from gateway_firmware import __main__ as cli
 from gateway_firmware import factory, image, signature
@@ -190,6 +191,45 @@ def test_another_openssl(dist, keys, tmp_path, version, words):
     assert done.returncode == 1 and words in done.stderr and "OpenSSL 3 or later is needed" in done.stderr
 
 
+def test_the_script_checks_its_own_signature(dist, keys, tmp_path):
+    """An openssl that writes 64 wrong octets as the signature, and is the real one for everything else."""
+    (tmp_path / "bin").mkdir()
+    fake = tmp_path / "bin/openssl"
+    fake.write_text(f"""#!/bin/sh
+"{shutil.which("openssl")}" "$@" || exit
+case " $* " in *' -sign '*) ;; *) exit 0 ;; esac
+while [ "$1" != -out ]; do shift; done
+printf '%064d' 0 > "$2"
+""")
+    fake.chmod(0o755)
+    done = run(SCRIPT, dist, f"fw-1={keys['fw-1'][0]}", env={**os.environ, "PATH": f"{tmp_path / 'bin'}:{os.environ['PATH']}"})
+    assert done.returncode == 1 and "the signature by fw-1 is wrong" in done.stderr
+    assert not (dist / signature.SIGNATURE).exists()
+
+
+def test_the_commands_of_the_guide(dist, keys):
+    """docs/DEVELOPMENT.md, "The release key", "By hand"."""
+    for tool in ("jq", "shasum"):
+        if not shutil.which(tool):
+            pytest.skip(f"{tool} is missing")
+    guide = (ROOT / "docs/DEVELOPMENT.md").read_text()
+    commands = re.search(r"\n\*\*By hand\*\*.*?\n```sh\n(.*?)```", guide, re.S)[1].splitlines()
+    assert len(commands) == 3
+    sign(dist, f"fw-1={keys['fw-1'][0]}")
+    shutil.copy(keys["fw-1"][1], dist / "fw-1.public.pem")
+
+    def results():
+        return [run("sh", "-c", command, cwd=dist) for command in commands]
+    good = results()
+    assert [r.returncode for r in good] == [0, 0, 0] and good[2].stdout.count(": OK\n") == len(FILES), good
+    (dist / "LICENSE").write_bytes(b"")  # one that the statement does not name does not matter
+    (dist / S3.image_file.format("0.2.0")).write_bytes(b"other")
+    assert [r.returncode for r in results()] == [0, 0, 1]
+    with open(dist / signature.STATEMENT, "ab") as file:
+        file.write(b" ")
+    assert [r.returncode != 0 for r in results()][:2] == [False, True]
+
+
 def test_no_release_without_a_listed_key(monkeypatch):
     """The tag is refused before the build. A dry run needs no key."""
     assert release_assets.release_keys() == SHIPPED.keys
@@ -218,6 +258,88 @@ def test_the_workflow_signs_with_a_listed_name(monkeypatch, tmp_path):
     release_assets.WORKFLOW.write_text("")
     with pytest.raises(release_assets.Refused, match="no name of a key"):
         release_assets.check_version("0.3.0", "fw-v0.3.0")
+
+
+COMMAND_LINES = [["--check-version", "0.3.0"], ["--version", "0.3.0", "--app-sboms", "/nowhere", "--out", "/nowhere"]]
+
+
+@pytest.mark.parametrize("arguments", COMMAND_LINES, ids=lambda a: a[0])
+def test_the_command_checks_the_tag(monkeypatch, arguments):
+    """As the pipeline calls it, before the build and again with the finished build."""
+    def answer(tag):
+        monkeypatch.setattr("sys.argv", ["release_assets.py", *arguments, "--tag", tag])
+        with pytest.raises(SystemExit) as e:
+            release_assets.main()
+        return e.value.code
+    monkeypatch.setattr(release_assets, "release_keys", dict)
+    assert answer("fw-v0.3.0").startswith("release refused: the update app lists no release key")
+    monkeypatch.setattr(release_assets, "release_keys", lambda: {name: "x" for name in release_assets.signing_names()})
+    assert answer("fw-v0.3.1") == "release refused: tag 'fw-v0.3.1' is not fw-v0.3.0"
+
+
+@pytest.mark.parametrize("more, boards", [([], 1), (["--all-targets"], len(release_assets.TARGETS))])
+def test_the_statement_names_every_file_of_the_release(monkeypatch, tmp_path, more, boards):
+    """release_assets.py as a whole. Only what needs a real build, or the network, is made up."""
+    flasher = {"write_flash_args": [], **{role: {"offset": "0x0"} for role in ("bootloader", "partition-table", "otadata", "app")}}
+    made_up = {"read_build": release_assets.Built(dict.fromkeys(flasher, b"x"), b"elf", b"sdkconfig", flasher),
+               "pinned_driver": "0" * 40, "source_tarball": b"source", "notices": b"notices", "check_image": None,
+               "app_check": "nothing", "bills_of_materials": {"list.cdx.json": b"{}"}}
+    for name, value in made_up.items():
+        monkeypatch.setattr(release_assets, name, lambda *_, value=value: value)
+    real = release_assets.git
+    monkeypatch.setattr(release_assets, "git", lambda *a: f"{COMMIT}\n".encode() if a == ("rev-parse", "HEAD") else real(*a))
+    monkeypatch.setattr("sys.argv", ["release_assets.py", "--version", "0.3.0", "--app-sboms", "x", "--out", str(tmp_path), *more])
+    release_assets.main()
+    folder = tmp_path / "dist"
+    names = {path.name for path in folder.iterdir()}
+    (folder / signature.SIGNATURE).write_bytes(sigfakes.KEY.line((folder / signature.STATEMENT).read_bytes()))
+    found, _ = signature.check_folder(folder, sigfakes.trust(), "fw-v0.3.0")
+    assert set(found["files"]) == names - {signature.STATEMENT} and found["commit"] == COMMIT
+    assert len(names) == 6 + 5 * boards and "SHA256SUMS" in names  # for each board all but its bill of materials
+
+
+# ---- the workflow: a dry run does not reach these jobs ----------------------------------------------------------------------
+
+def jobs():
+    """{name: text} of the jobs of release.yml, without comments that have a line of their own."""
+    text = re.sub(r"(?m)^ *#.*\n", "", release_assets.WORKFLOW.read_text())
+    parts = re.split(r"(?m)^  ([\w-]+):\n", text.split("\njobs:\n")[1])
+    return dict(zip(parts[1::2], parts[2::2]))
+
+
+def field(job, name):
+    """The value of a key of the job itself, not of a step. None if it has none."""
+    found = re.findall(rf"(?m)^    {name}: *(.*?)(?: +#.*)?$", job)
+    assert len(found) <= 1
+    return found[0] if found else None
+
+
+def test_the_order_of_the_jobs():
+    """Nothing is signed without the approval, and nothing is published without the check of the signature."""
+    found = jobs()
+    assert list(found) == ["image", "app-lists", "build", "sign", "verify", "publish"]
+    assert {name: field(job, "environment") for name, job in found.items() if "environment:" in job} == {"sign": "release-signing"}
+    assert (field(found["sign"], "needs"), field(found["verify"], "needs"), field(found["publish"], "needs")) == \
+        ("build", "[image, build, sign]", "[build, verify]")
+    for name in ("sign", "verify", "publish"):
+        assert field(found[name], "if") == "github.event_name == 'push' && github.ref_type == 'tag' && needs.build.outputs.tag != ''"
+    assert [name for name, job in found.items() if "contents: write" in job] == ["publish"]
+    assert not [name for name, job in found.items() if "continue-on-error" in job]
+    # The files that are published are those that were checked
+    for name in ("verify", "publish"):
+        assert re.findall(r"name: (release-\w+)", found[name]) == ["release-signed"]
+    assert "gateway_firmware check-signature --release-dir release/dist --tag \"$TAG\"\n" in found["verify"]
+
+
+@pytest.mark.parametrize("status, good", [("identical", True), ("behind", True), ("ahead", False), ("diverged", False), ("", False)])
+def test_only_a_commit_of_main_is_signed(status, good):
+    """The lines of the workflow, with a "gh" that gives GitHub's possible answers."""
+    job = jobs()["sign"]
+    lines = re.search(r"(?m)^ *case \$\(gh api .*\n(?:.*\n)*? *esac$", job)
+    assert '"repos/$GH_REPO/compare/main...$COMMIT" --jq .status' in lines[0]
+    assert lines.end() < job.index("secrets.FIRMWARE_SIGNING_KEY")  # before the key is there
+    done = run("bash", "-e", "-c", f"gh() {{ echo '{status}'; }}\n{lines[0]}", env={**os.environ, "TAG": "t", "COMMIT": "c", "GH_REPO": "r"})
+    assert (done.returncode == 0) == good and ("which is on main" in done.stdout) == good, done
 
 
 def test_the_real_release_is_not_among_those_that_need_a_signature(dist):

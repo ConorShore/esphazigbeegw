@@ -5,6 +5,8 @@ import subprocess
 
 import pytest
 from conftest import ROOT
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives.serialization import Encoding, NoEncryption, PrivateFormat
 
 GIT = shutil.which("git")
 RELEASE = ".github/workflows/release.yml"
@@ -21,16 +23,32 @@ def tree(tmp_path):
     return tmp_path
 
 
-def lint(tree):
+def lint(tree, what="details"):
     """(exit status, what the guard complains about)"""
     subprocess.run([GIT, "-C", str(tree), "add", "-A"], check=True, timeout=60)
-    done = subprocess.run([str(tree / "scripts/ci/lint.sh"), "details"], capture_output=True, text=True, timeout=120, check=False)
+    done = subprocess.run([str(tree / "scripts/ci/lint.sh"), what], capture_output=True, text=True, timeout=120, check=False)
     assert "release key: checked" in done.stdout, done.stderr
     return done.returncode, [line for line in done.stderr.splitlines() if line.startswith("release key: ")]
 
 
 def test_the_workflows_as_they_are(tree):
     assert lint(tree) == (0, [])
+
+
+def test_a_private_key_in_the_tree(tree):
+    for kind in (PrivateFormat.PKCS8, PrivateFormat.OpenSSH):
+        key = Ed25519PrivateKey.generate().private_bytes(Encoding.PEM, kind, NoEncryption())
+        (tree / "notes.txt").write_bytes(b"a key:\n" + key)
+        status, said = lint(tree)
+        assert status == 1 and len(said) == 1 and "a private key is in the tree" in said[0]
+
+
+def test_all_includes_the_guard(tree):
+    """The other checks of "all" fail here, because the copy does not have their files."""
+    assert lint(tree, "all") == (1, [])
+    (tree / ".github/workflows/zz.yml").write_text("secrets: inherit\n")
+    status, said = lint(tree, "all")
+    assert status == 1 and len(said) == 1 and "one by one" in said[0]
 
 
 @pytest.mark.parametrize("text, words", [
@@ -40,11 +58,38 @@ def test_the_workflows_as_they_are(tree):
     ("environment: Release-Signing", "only release.yml may name"),
     ("K: ${{ toJSON(Secrets) }}", "one by one"),
     ("K: ${{ SECRETS['x'] }}", "one by one"),
+    ("K: ${{ secrets ['x'] }}", "one by one"),
+    ("K: ${{ secrets.X }} ${{ secrets['y'] }}", "one by one"),
+    ("K: ${{ toJSON(true && secrets) }}", "one by one"),
+    ("K: ${{ toJSON(secrets || 1) }}", "one by one"),
+    ("K: ${{ join(secrets.*) }}", "one by one"),
+    ("K: ${{ join(secrets . *) }}", "one by one"),
+    ("run: |\n  # ${{ toJSON(secrets) }}", "one by one"),
+    ("K: ${{ toJSON(secrets\n  ) }}", "one by one"),
+    ("secrets: inherit", "one by one"),
+    ("secrets : inherit", "one by one"),
+    ("secrets:\n  inherit", "one by one"),
+    ('secrets: "inherit"', "one by one"),
+    ('"secrets": inherit', "one by one"),
+    ("'secrets' : 'inherit'", "one by one"),
     ("on: pull_request_target", "fork")])
 def test_another_workflow(tree, text, words):
     (tree / ".github/workflows/zz.yml").write_text(text + "\n")
     status, said = lint(tree)
     assert status == 1 and len(said) == 1 and words in said[0]
+
+
+def test_another_secret_by_its_name(tree):
+    (tree / ".github/workflows/zz.yml").write_text("K: ${{ secrets.OTHER }} ${{ secrets . other_2 }}\n")
+    assert lint(tree) == (0, [])
+
+
+def test_all_secrets_at_once_in_the_job_that_signs(tree):
+    """It would read the key a second time without its name."""
+    path = tree / RELEASE
+    path.write_text(path.read_text().replace(READS, READS + "\n          K: ${{ toJSON(true && secrets) }}"))
+    status, said = lint(tree)
+    assert status == 1 and len(said) == 1 and "one by one" in said[0]
 
 
 @pytest.mark.parametrize("more", [READS, READS.lower(), "${{ secrets . Firmware_Signing_Key }}"])

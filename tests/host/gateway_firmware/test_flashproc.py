@@ -14,7 +14,7 @@ import bootmodel
 import pytest
 from fwfakes import MAC, SLOTS, FakeFlash, make_flash, make_image
 from gateway_firmware import board, flashproc, image
-from sigfakes import KEY, Key, proof, proof_of, statement
+from sigfakes import KEY, ExchangeAfterCheck, Key, proof, proof_of, statement
 
 HERE = pathlib.Path(__file__).parent
 OLD, NEW = make_image("0.1.0"), make_image("0.2.0")
@@ -269,6 +269,15 @@ def test_the_octets_that_are_written_are_the_ones_that_are_checked(setup):
     fake = FakeFlash(make_flash(OLD, None, (1, None)))
     (folder / "new.bin").write_bytes(EVIL)
     assert serve(request, fake, proof={"unsigned": True})[0]["outcome"] == "switched"  # asked for on the command line
+
+
+def test_a_file_that_changes_after_the_check(setup):
+    """The file is read once: what is written is what was checked."""
+    request, path = setup[0], setup[3] / "new.bin"
+    fake, log = FakeFlash(make_flash(OLD, None, (1, None))), ExchangeAfterCheck(path, EVIL)
+    assert flashproc.serve(io.StringIO(json.dumps(request) + "\ngo\n"), io.StringIO(), log, lambda *_: fake) == 0
+    assert log.done and path.read_bytes() == EVIL != NEW and bootmodel.boot(fake.flash) == 1
+    assert fake.flash[SLOTS[1]:SLOTS[1] + len(NEW)] == NEW
 
 
 def test_a_bad_proof_through_a_child(setup):
